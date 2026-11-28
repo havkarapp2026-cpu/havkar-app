@@ -74,10 +74,10 @@ body {
         Arial,
         sans-serif;
 
-    background-color: #dff5e4;
-    /* Owner photo: continuous luminous mint map (no frosted wash plate) */
+    background-color: #ecf8f1;
+    /* Pale whitish-green map: natural geographic aspect (not vertically stretched) */
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-home-layers-clean-20261128f");
+        url("assets/home/home-mint-map-bg.png?v=owner-home-five-fix-20261128j");
     background-size: cover;
     background-position: center top;
     background-repeat: no-repeat;
@@ -136,13 +136,13 @@ body {
 .home-header {
     display: block;
     width: 100%;
-    max-width: 420px;
+    max-width: 400px;
     margin: 0 auto;
     height: auto;
     object-fit: contain;
     background: transparent;
-    /* Soft depth without rectangular plate */
-    filter: drop-shadow(0 4px 8px rgba(20, 90, 40, 0.10));
+    /* No drop-shadow halo that reads as black fringe */
+    filter: none;
 }
 
 .globe-image {
@@ -520,8 +520,8 @@ h1 {
 .home-globe-horizon {
     position: relative;
     width: 100%;
-    margin: 2px 0 8px;
-    padding: 18px 0 10px;
+    margin: 4px 0 6px;
+    padding: 44px 0 16px;
     z-index: 2;
     background: transparent;
     border: 0;
@@ -530,16 +530,30 @@ h1 {
 }
 
 .home-globe-horizon::before {
-    /* No solid ellipse plate — curve comes from the horizon PNG only */
-    content: none;
+    /* Soft atmospheric glow only — not a plate/button/frame */
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -8px;
+    transform: translateX(-50%);
+    width: 145%;
+    height: 140px;
+    pointer-events: none;
+    z-index: 0;
+    background: radial-gradient(
+        ellipse 70% 55% at 50% 100%,
+        rgba(170, 255, 220, 0.55) 0%,
+        rgba(190, 250, 230, 0.28) 42%,
+        rgba(236, 248, 241, 0) 72%
+    );
 }
 
 .home-globe-curve {
     position: absolute;
     left: 50%;
-    bottom: -6px;
+    bottom: -14px;
     transform: translateX(-50%);
-    width: 118%;
+    width: 142%;
     max-width: none;
     height: auto;
     pointer-events: none;
@@ -794,7 +808,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=owner-home-layers-clean-20261128f"
+            src="assets/home/header.png?v=owner-home-five-fix-20261128j"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1024"
             height="594"
@@ -880,7 +894,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     <div class="home-globe-horizon" data-havkar-home-horizon="1">
         <img
             class="home-globe-curve"
-            src="assets/home/home-globe-horizon.png?v=owner-home-layers-clean-20261128f"
+            src="assets/home/home-globe-horizon.png?v=owner-home-five-fix-20261128j"
             alt=""
             width="1200"
             height="146"
