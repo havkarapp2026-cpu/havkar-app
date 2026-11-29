@@ -63,7 +63,7 @@ html {
     background-color: #024d0c;
     /* Continuous full-bleed map — independent layer, no baked UI */
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-fix-doublebar-20261129aq");
+        url("assets/home/home-mint-map-bg.png?v=owner-mandate-exact-20261129ar");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -89,7 +89,7 @@ body {
     /* Same continuous map wash — avoids gray gap if html height < viewport */
     background-color: #024d0c;
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-fix-doublebar-20261129aq");
+        url("assets/home/home-mint-map-bg.png?v=owner-mandate-exact-20261129ar");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -547,16 +547,16 @@ h1 {
    (full width of 3-tile row)
    ========================= */
 
-/* Use owner-approved image-1 footer chrome directly in the BG; keep a visible 3D pill
-   for readable dynamic text, but disable any extra globe image to avoid duplication. */
+/* Owner photo: earth-horizon glow lives in map BG (no baked pill).
+   Live dark pill with neon-green rim sits on top — single bar only. */
 .home-globe-horizon {
     position: relative;
     width: 100%;
     max-width: 760px;
     margin: 0 auto;
     margin-top: auto;
-    padding: 12px 6px max(10px, env(safe-area-inset-bottom));
-    min-height: clamp(88px, 12vh, 120px);
+    padding: 18px 6px max(12px, env(safe-area-inset-bottom));
+    min-height: clamp(110px, 15vh, 150px);
     z-index: 2;
     background: transparent;
     border: 0;
@@ -566,6 +566,7 @@ h1 {
 }
 
 .home-globe-horizon::before { content: none; }
+/* Extra globe PNG disabled — BG already carries the photo earth limb. */
 .home-globe-curve { display: none; }
 
 .home-settings-bar {
@@ -581,19 +582,25 @@ h1 {
     text-decoration: none;
     color: #f4fff6;
     border-radius: 999px;
-    background: linear-gradient(180deg, #34e963 0%, #1ed850 28%, #11bf40 58%, #0a9a2e 82%, #067a22 100%);
+    /* Exact owner photo: dark glass capsule + neon green glowing rim */
+    background:
+        linear-gradient(180deg,
+            rgba(12, 42, 18, 0.82) 0%,
+            rgba(6, 28, 12, 0.88) 45%,
+            rgba(4, 22, 10, 0.92) 100%);
+    border: 2px solid rgba(90, 255, 130, 0.95);
     box-shadow:
-        0 0 0 1.5px rgba(220, 255, 230, 0.78),
-        0 0 18px rgba(120, 255, 170, 0.42),
-        inset 0 2px 0 rgba(255, 255, 255, 0.5),
-        inset 0 10px 16px rgba(255, 255, 255, 0.18),
-        inset 0 -3px 6px rgba(0, 50, 18, 0.35);
-    border: 0;
+        0 0 0 1px rgba(180, 255, 200, 0.35),
+        0 0 22px rgba(60, 255, 120, 0.55),
+        0 0 48px rgba(40, 220, 90, 0.28),
+        inset 0 1px 0 rgba(200, 255, 210, 0.35),
+        inset 0 -2px 8px rgba(0, 0, 0, 0.45),
+        inset 0 10px 18px rgba(255, 255, 255, 0.06);
     outline: none;
     transition: transform .2s ease, filter .2s ease;
 }
 
-.home-settings-bar:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.home-settings-bar:hover { transform: translateY(-1px); filter: brightness(1.06); }
 .home-settings-bar:active { transform: scale(.99); }
 .home-settings-bar:focus-visible {
     outline: 3px solid rgba(180, 255, 210, 0.5);
@@ -610,8 +617,9 @@ h1 {
     justify-content: center;
     font-size: 1.25rem;
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.12);
+    background: transparent;
     position: relative;
+    filter: drop-shadow(0 0 6px rgba(120, 255, 160, 0.45));
 }
 
 .home-settings-bar-icon svg { display: block; color: inherit; }
@@ -623,7 +631,7 @@ h1 {
     bottom: 18%;
     width: 2px;
     border-radius: 1px;
-    background: rgba(255, 255, 255, 0.82);
+    background: rgba(255, 255, 255, 0.75);
 }
 
 .home-settings-bar-copy {
@@ -640,14 +648,22 @@ h1 {
     font-weight: 800;
     letter-spacing: -0.01em;
     color: #ffffff;
-    text-shadow: 0 1px 2px rgba(0, 40, 10, 0.25);
+    text-shadow: 0 0 10px rgba(80, 255, 140, 0.35);
 }
 
 .home-settings-bar-copy span {
     font-size: .76rem;
     font-weight: 600;
     line-height: 1.25;
-    color: rgba(240, 255, 244, 0.92);
+    color: rgba(235, 255, 240, 0.9);
+}
+
+.home-settings-bar-arrow {
+    flex: 0 0 auto;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    filter: drop-shadow(0 0 6px rgba(120, 255, 160, 0.4));
 }
 
 /* =========================
@@ -826,7 +842,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=owner-fix-doublebar-20261129aq"
+            src="assets/home/header.png?v=owner-mandate-exact-20261129ar"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1024"
             height="594"
@@ -912,7 +928,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     <div class="home-globe-horizon" data-havkar-home-horizon="1">
         <img
             class="home-globe-curve"
-            src="assets/home/home-globe-horizon.png?v=owner-fix-doublebar-20261129aq"
+            src="assets/home/home-globe-horizon.png?v=owner-mandate-exact-20261129ar"
             alt=""
             width="1400"
             height="420"
