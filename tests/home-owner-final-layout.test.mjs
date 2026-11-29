@@ -29,12 +29,15 @@ const TILES = [
 test("home matches Owner final frameless layout invariants", async () => {
   const index = read("index.html");
   assert.match(index, /Frameless 3D icons on shared world-map background/);
-  assert.match(index, /home-mint-map-bg\.png\?v=owner-home-photo-exact-20261128p/);
+  assert.match(index, /home-mint-map-bg\.png\?v=owner-home-width-fix-20261129b/);
   assert.match(index, /\.menu-item[\s\S]{0,320}background:\s*transparent/);
   assert.match(index, /\.home-settings-bar[\s\S]{0,220}border-radius:\s*999px/);
   assert.match(index, /home-globe-horizon/);
   assert.match(index, /home-globe-curve/);
   assert.match(index, /home-settings-bar[\s\S]{0,80}href="profile\.html"/);
+  // Full-width centered container — no skinny column leaving empty right
+  assert.match(index, /\.container\s*\{[\s\S]{0,220}width:\s*100%/);
+  assert.match(index, /fa-gear|viewBox="0 0 24 24"/);
   // Old rectangular horizon-art class must stay gone (curve uses home-globe-curve)
   assert.doesNotMatch(index, /home-globe-horizon-art/);
   assert.ok(fs.existsSync(path.join(root, "assets/icons/havkar-home-final-owner-approved.jpg")));
@@ -43,7 +46,7 @@ test("home matches Owner final frameless layout invariants", async () => {
   const bgHash = createHash("md5")
     .update(fs.readFileSync(path.join(root, "assets/home/home-mint-map-bg.png")))
     .digest("hex");
-  assert.equal(bgHash, "384dc3a290bb9aa19b2dcada2a1ba7ea", "clean shared map only");
+  assert.equal(bgHash, "3f1fc0f034eb65fc92c380efb9acd72f", "clean shared map only");
   assert.notEqual(bgHash, "bba9dc21137bcaad1af788b3e57edc93", "reject full-mockup background");
 
   const tiles = [...index.matchAll(/class="menu-item"[^>]*href="([^"]+)"/g)].map((m) => m[1]);

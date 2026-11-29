@@ -58,12 +58,21 @@
 html {
     width: 100%;
     min-height: 100%;
+    background-color: #ecf8f1;
+    /* Continuous full-bleed map — no rectangular plate */
+    background-image:
+        url("assets/home/home-mint-map-bg.png?v=owner-home-width-fix-20261129b");
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
 }
 
 body {
     width: 100%;
+    max-width: 100%;
     min-height: 100vh;
     overflow-x: hidden;
+    margin: 0 auto;
 
     font-family:
         -apple-system,
@@ -74,36 +83,32 @@ body {
         Arial,
         sans-serif;
 
-    background-color: #ecf8f1;
-    /* Pale whitish-green map: natural geographic aspect (not vertically stretched) */
-    background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-home-photo-exact-20261128p");
-    background-size: cover;
-    background-position: center top;
-    background-repeat: no-repeat;
-    background-attachment: scroll;
+    background-color: transparent;
+    background-image: none;
 
-    /* Column flex keeps Home full-width centered; never side-by-side with extras. */
+    /* Full viewport width, content centered as one column */
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    align-items: center;
+    align-items: stretch;
 
     padding:
-        max(6px, env(safe-area-inset-top))
-        max(8px, env(safe-area-inset-right))
-        max(8px, env(safe-area-inset-bottom))
-        max(8px, env(safe-area-inset-left));
+        max(4px, env(safe-area-inset-top))
+        max(10px, env(safe-area-inset-right))
+        max(10px, env(safe-area-inset-bottom))
+        max(10px, env(safe-area-inset-left));
 }
 
 .container {
     position: relative;
 
-    width: min(100%, 560px);
-    max-width: 560px;
+    /* Fill display width equally L/R — no skinny column leaving empty right */
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
     flex: 0 1 auto;
 
-    padding: 4px 4px 22px;
+    padding: 2px 0 14px;
 
     /* Owner final home: continuous shared map — no frosted outer card frame */
     background: transparent;
@@ -135,10 +140,11 @@ body {
 
 .home-header {
     display: block;
-    width: 96%;
-    /* Owner photo: logo ~91% of content width — keep large */
-    max-width: 540px;
-    margin: 0 auto -2px;
+    /* Owner photo: logo ~22% viewport height, ~90% content width */
+    width: min(90%, 560px);
+    max-width: 560px;
+    max-height: min(26vh, 260px);
+    margin: 0 auto 0;
     height: auto;
     object-fit: contain;
     background: transparent;
@@ -199,11 +205,14 @@ h1 {
         repeat(3, minmax(0, 1fr));
 
     /* Owner photo: dense 3×4 — tight vertical rhythm */
-    gap: clamp(2px, 0.8vw, 6px) clamp(2px, 1vw, 8px);
+    gap: clamp(2px, 0.8vw, 6px) clamp(4px, 1.2vw, 10px);
 
-    margin: 0 0 0;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
     position: relative;
-    z-index: 2;
+    /* Above bottom horizon glow so labels stay readable */
+    z-index: 4;
 }
 
 .menu-item {
@@ -238,13 +247,14 @@ h1 {
 
 .menu-item img {
     display: block;
-    /* Owner photo density: icons ~88% of cell, not full-bleed tall */
-    width: 86%;
+    /* Owner photo density: fit 12 tiles + profile in one viewport */
+    width: 78%;
+    max-height: min(14vh, 118px);
     height: auto;
     aspect-ratio: 380 / 320;
     object-fit: contain;
     /* Soft float shadow matching Owner reference — not a rectangular plate */
-    filter: drop-shadow(0 8px 12px rgba(20, 90, 40, 0.15));
+    filter: drop-shadow(0 6px 10px rgba(20, 90, 40, 0.14));
     background: transparent;
 }
 
@@ -317,20 +327,23 @@ h1 {
 }
 
 .menu-item .tile-label {
-    position: static;
+    position: relative;
     display: block;
     width: 100%;
     margin: 2px 0 0;
     padding: 0 2px;
-    color: #0b1a10;
+    color: #07140c;
     font-weight: 800;
     font-size: 8.2cqw;
-    line-height: 1.1;
+    line-height: 1.15;
     letter-spacing: -0.02em;
     text-align: center;
-    z-index: 2;
+    z-index: 5;
+    /* Survive soft bottom glow without washing out (HAVKAR AI etc.) */
     text-shadow:
-        0 1px 0 rgba(255, 255, 255, 0.55);
+        0 0 2px rgba(236, 248, 241, 0.95),
+        0 1px 0 #ffffff,
+        0 -1px 0 rgba(255, 255, 255, 0.7);
 }
 
 .icon-buy,
@@ -523,8 +536,10 @@ h1 {
 .home-globe-horizon {
     position: relative;
     width: 100%;
-    margin: 0 0 4px;
-    padding: 28px 0 10px;
+    max-width: 720px;
+    margin: 4px auto 0;
+    /* Glow stays under the Profile pill — not over row-4 labels */
+    padding: 18px 0 10px;
     z-index: 2;
     background: transparent;
     border: 0;
@@ -533,35 +548,35 @@ h1 {
 }
 
 .home-globe-horizon::before {
-    /* Soft atmospheric glow only — not a plate/button/frame */
+    /* Soft atmospheric glow only — behind Profile, low enough to spare AI label */
     content: "";
     position: absolute;
     left: 50%;
-    bottom: -10px;
+    bottom: -6px;
     transform: translateX(-50%);
-    width: 160%;
-    height: 160px;
+    width: 140%;
+    height: 100px;
     pointer-events: none;
     z-index: 0;
     background: radial-gradient(
-        ellipse 72% 58% at 50% 100%,
-        rgba(160, 255, 215, 0.72) 0%,
-        rgba(180, 250, 225, 0.40) 38%,
-        rgba(236, 248, 241, 0) 74%
+        ellipse 70% 50% at 50% 100%,
+        rgba(190, 255, 230, 0.38) 0%,
+        rgba(210, 250, 235, 0.18) 45%,
+        rgba(236, 248, 241, 0) 78%
     );
 }
 
 .home-globe-curve {
     position: absolute;
     left: 50%;
-    bottom: -22px;
+    bottom: -16px;
     transform: translateX(-50%);
-    width: 168%;
+    width: 150%;
     max-width: none;
     height: auto;
     pointer-events: none;
     z-index: 0;
-    opacity: 1;
+    opacity: 0.82;
 }
 
 .home-settings-bar {
@@ -569,7 +584,8 @@ h1 {
     align-items: center;
     gap: 14px;
     width: 100%;
-    margin: 0;
+    max-width: 100%;
+    margin: 0 auto;
     position: relative;
     z-index: 3;
     padding: 16px 18px;
@@ -665,9 +681,15 @@ h1 {
 
 .home-settings-bar-arrow {
     flex: 0 0 auto;
-    font-size: 1.55rem;
-    font-weight: 300;
-    color: rgba(255, 255, 255, 0.85);
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
     line-height: 1;
 }
 /* =========================
@@ -675,34 +697,47 @@ h1 {
    ========================= */
 
 @media (min-width: 768px) {
-    /* Keep Owner photo density — do not stretch into sparse tablet gaps */
+    body {
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
+    }
+
     .container {
-        width: min(100%, 560px);
-        max-width: 560px;
-        padding: 4px 4px 18px;
+        width: 100%;
+        max-width: 100%;
+        padding: 4px 0 18px;
         border-radius: 0;
     }
 
     .home-header {
-        max-width: 540px;
-        width: 98%;
+        width: min(86%, 560px);
+        max-width: 560px;
+        max-height: min(24vh, 250px);
     }
 
-    .menu-grid {
-        gap: 4px 8px;
-        margin: 0;
+    .menu-grid,
+    .home-globe-horizon {
+        max-width: 680px;
+        gap: 4px 10px;
     }
 }
 
 @media (min-width: 1024px) {
     .container {
-        width: min(100%, 560px);
-        max-width: 560px;
-        padding: 4px 4px 18px;
+        width: 100%;
+        max-width: 100%;
+        padding: 6px 0 20px;
     }
 
-    .menu-grid {
-        gap: 4px 8px;
+    .home-header {
+        width: min(70%, 560px);
+        max-width: 560px;
+        max-height: min(22vh, 240px);
+    }
+
+    .menu-grid,
+    .home-globe-horizon {
+        max-width: 720px;
     }
 }
 
@@ -823,7 +858,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=owner-home-photo-exact-20261128p"
+            src="assets/home/header.png?v=owner-home-width-fix-20261129b"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1024"
             height="594"
@@ -909,7 +944,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     <div class="home-globe-horizon" data-havkar-home-horizon="1">
         <img
             class="home-globe-curve"
-            src="assets/home/home-globe-horizon.png?v=owner-home-photo-exact-20261128p"
+            src="assets/home/home-globe-horizon.png?v=owner-home-width-fix-20261129b"
             alt=""
             width="1200"
             height="146"
@@ -922,16 +957,19 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
             aria-label="Profile and Settings"
         >
             <span class="home-settings-bar-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="3"></circle>
-                    <path d="M12 1v2.5M12 20.5V23M4.2 4.2l1.8 1.8M18 18l1.8 1.8M1 12h2.5M20.5 12H23M4.2 19.8l1.8-1.8M18 6l1.8-1.8"></path>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                    <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94l-.36-2.54A.49.49 0 0 0 13.98 2h-3.96a.49.49 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.55-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.66 8.47a.49.49 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.38.3.59.22l2.39-.96c.49.39 1.03.7 1.62.94l.36 2.54c.05.24.25.41.48.41h3.96c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.55 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
                 </svg>
             </span>
             <span class="home-settings-bar-copy">
                 <strong data-i18n="Profile &amp; Settings">Profile &amp; Settings</strong>
                 <span data-i18n="Language, support, about, account, and privacy">Language, support, about, account, and privacy</span>
             </span>
-            <span class="home-settings-bar-arrow" aria-hidden="true">›</span>
+            <span class="home-settings-bar-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 6l6 6-6 6"/>
+                </svg>
+            </span>
         </a>
     </div>
 
