@@ -76,23 +76,32 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
   <div class="header-inner top">
     <button class="back" type="button" id="backButton" aria-label="Back"><i class="fas fa-arrow-left"></i></button>
     <div>
-      <h1>Accommodation</h1>
-      <p class="subtitle">Search published HAVKAR stays + eligible suppliers. Live booking stays Owner-gated.</p>
+      <h1>HAVKAR Accommodation</h1>
+      <p class="subtitle">Real published stays only. Live booking &amp; charges require Owner authorization.</p>
     </div>
   </div>
 </header>
 <main>
   <style>
-    .acc-feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+    .acc-feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
     @media(max-width:900px){.acc-feed{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:560px){.acc-feed{grid-template-columns:1fr}}
-    .acc-feed .card.listing{margin:0;overflow:hidden;border-radius:14px;background:#fff;border:1px solid #d7e6db;box-shadow:0 6px 16px rgba(0,0,0,.05)}
-    .acc-feed .acc-photo{display:block;width:100%;aspect-ratio:1/1;object-fit:cover;background:linear-gradient(145deg,#e8f5e9,#c8e6c9 55%,#a5d6a7)}
-    .acc-feed .acc-photo-fallback{display:flex;align-items:center;justify-content:center;color:#2e7d32;font-size:2rem}
-    .acc-feed .acc-body{padding:10px 12px 12px}
-    .acc-feed .acc-body h2{margin:0 0 4px;font-size:1rem;line-height:1.25;color:#1b5e20}
-    .acc-feed .acc-body p{margin:0;font-size:.86rem;color:#456;line-height:1.35}
+    .acc-feed .card.listing{margin:0}
+    .search-panel{background:linear-gradient(180deg,#f7fbf4,#eef6e8);border:1px solid #c9dbc0;border-radius:16px;padding:12px;margin:8px 0;box-shadow:0 10px 28px rgba(47,90,28,.08)}
+    #map{height:min(48vh,420px);min-height:280px;border-radius:14px;margin-top:8px;border:1px solid #c9dbc0}
+    #searchResults{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:8px 0}
+    #searchResults .card.listing{margin:0}
   </style>
+
+  <aside class="legal-banner" aria-label="Legal and payment gates">
+    <strong>Production honesty</strong>
+    Live guest charges: <span class="gate-pill off" id="liveChargePill">OFF</span>
+    · Payable hotel currencies now: <strong id="payableCurrencyCount">0</strong>
+    · Stripe presentment catalog: 133 (+ XLM separate rail, quote-only)
+    · Publish eligible country today: Italy (CIN) · other countries geo-blocked until legal/pay ready
+    · Live cams: licensed public streams only · never private/room cameras
+    · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · report illegal/fraud via <a href="support.html?tile=accommodation">Support</a>
+  </aside>
 
   <section class="search-panel" aria-label="Hotel search">
     <div class="filter-row">
@@ -107,8 +116,15 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
           <option value="">All types</option>
           <option value="hotel">Hotel</option>
           <option value="apartment">Apartment</option>
+          <option value="villa">Villa</option>
+          <option value="rural">Rural</option>
+          <option value="holiday_home">Holiday home</option>
           <option value="guesthouse">Guesthouse</option>
-          <option value="other">Other</option>
+          <option value="hostel">Hostel</option>
+          <option value="resort">Resort</option>
+          <option value="camping">Camping</option>
+          <option value="coastal">Coastal</option>
+          <option value="mountain">Mountain</option>
         </select>
       </div>
     </div>
@@ -162,9 +178,62 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     <div id="currencySelectMount" aria-label="Featured currencies"></div>
     <p id="currencyCount" class="provider-note"></p>
 
+    <div class="filters-advanced" aria-label="Advanced filters">
+      <div>
+        <label for="priceMinInput">Min price</label>
+        <input id="priceMinInput" type="number" min="0" step="1" placeholder="Any">
+      </div>
+      <div>
+        <label for="priceMaxInput">Max price</label>
+        <input id="priceMaxInput" type="number" min="0" step="1" placeholder="Any">
+      </div>
+      <div>
+        <label for="starsFilter">Stars</label>
+        <select id="starsFilter">
+          <option value="">Any</option>
+          <option value="5">5★</option>
+          <option value="4">4★+</option>
+          <option value="3">3★+</option>
+          <option value="2">2★+</option>
+          <option value="1">1★+</option>
+        </select>
+      </div>
+      <div>
+        <label for="distanceFilter">Max distance (km)</label>
+        <input id="distanceFilter" type="number" min="1" max="200" step="1" placeholder="Any">
+      </div>
+      <div>
+        <label for="sortFilter">Sort</label>
+        <select id="sortFilter">
+          <option value="relevance">Relevance</option>
+          <option value="price_asc">Price ↑</option>
+          <option value="price_desc">Price ↓</option>
+          <option value="distance">Distance</option>
+          <option value="rating">Rating</option>
+          <option value="popularity">Popularity</option>
+        </select>
+      </div>
+      <div>
+        <label for="cancelFilter">Cancellation</label>
+        <select id="cancelFilter">
+          <option value="">Any</option>
+          <option value="free">Free cancel / refund</option>
+        </select>
+      </div>
+    </div>
+    <div class="amenity-chips" role="group" aria-label="Amenities">
+      <label><input type="checkbox" data-amenity="wifi"> Wi‑Fi</label>
+      <label><input type="checkbox" data-amenity="parking"> Parking</label>
+      <label><input type="checkbox" data-amenity="pool"> Pool</label>
+      <label><input type="checkbox" data-amenity="breakfast"> Breakfast</label>
+      <label><input type="checkbox" data-amenity="ac"> A/C</label>
+      <label><input type="checkbox" data-amenity="pets"> Pets</label>
+      <label><input type="checkbox" data-amenity="accessibility"> Accessibility</label>
+    </div>
+
     <section class="pay-panel" aria-label="Payment methods">
       <h2 class="pay-title">Payment methods</h2>
-      <p class="provider-note">Two separate rails. XLM is not a Stripe currency. Live hotel charges stay OFF.</p>
+      <p class="provider-note">Two separate rails. XLM is not a Stripe currency. Live hotel charges stay OFF — quotes only.</p>
       <div class="pay-grid">
         <article class="pay-card" id="payStripeCard" data-method="stripe">
           <div class="pay-card-head">
@@ -757,8 +826,22 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     }
   }
 
+  function selectedAmenities() {
+    return Array.prototype.map
+      .call(document.querySelectorAll("[data-amenity]:checked"), function (el) {
+        return String(el.getAttribute("data-amenity") || "");
+      })
+      .filter(Boolean);
+  }
+
   function searchPayload() {
     var categoryEl = document.getElementById("categoryFilter");
+    var starsEl = document.getElementById("starsFilter");
+    var sortEl = document.getElementById("sortFilter");
+    var cancelEl = document.getElementById("cancelFilter");
+    var priceMin = Number(document.getElementById("priceMinInput") && document.getElementById("priceMinInput").value);
+    var priceMax = Number(document.getElementById("priceMaxInput") && document.getElementById("priceMaxInput").value);
+    var distanceKm = Number(document.getElementById("distanceFilter") && document.getElementById("distanceFilter").value);
     return {
       action: "hotels_search",
       city: document.getElementById("cityInput").value,
@@ -770,7 +853,14 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
       currency: currencySelect && currencySelect.value,
       latitude: selectedGeo.latitude,
       longitude: selectedGeo.longitude,
-      category: categoryEl ? String(categoryEl.value || "").trim() : ""
+      category: categoryEl ? String(categoryEl.value || "").trim() : "",
+      stars_min: starsEl && starsEl.value ? Number(starsEl.value) : null,
+      price_min: Number.isFinite(priceMin) ? priceMin : null,
+      price_max: Number.isFinite(priceMax) ? priceMax : null,
+      distance_km: Number.isFinite(distanceKm) ? distanceKm : null,
+      amenities: selectedAmenities(),
+      free_cancellation: cancelEl && cancelEl.value === "free",
+      sort: sortEl ? String(sortEl.value || "relevance") : "relevance"
     };
   }
 
@@ -795,12 +885,16 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
       var direct = (body.results && body.results.havkar_direct) || [];
       var duffel = (body.results && body.results.duffel_stays) || {};
       var duffelRows = duffel.results || [];
+      var payableNow = Number(body.payable_currency_count);
+      if (!Number.isFinite(payableNow)) payableNow = 0;
+      var payableEl = document.getElementById("payableCurrencyCount");
+      if (payableEl) payableEl.textContent = String(payableNow);
       setStatus(
         "Direct: " + direct.length +
         " · Duffel: " + duffelRows.length +
         " (" + String(duffel.access || "unknown") + ")" +
-        " · Live booking: OFF · currencies: " +
-        String(body.stripe_presentment_count || "")
+        " · Live booking: OFF · payable now: " + payableNow +
+        " · presentment: " + String(body.stripe_presentment_count || "")
       );
       var categoryWanted = String(
         (document.getElementById("categoryFilter") &&
@@ -835,15 +929,47 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
         window.__havkarHotelsBoundsOnly = false;
       }
       searchResults.innerHTML = cards.map(function () {
-        return '<article class="card listing"><h2></h2><p></p><p class="provider-note"></p><div class="card-actions"></div></article>';
+        return (
+          '<article class="card listing">' +
+          '<div class="acc-photo acc-photo-fallback" aria-hidden="true"><i class="fas fa-hotel"></i></div>' +
+          '<div class="acc-body"><h2></h2><p></p><p class="provider-note"></p></div>' +
+          '<div class="acc-actions card-actions"></div>' +
+          "</article>"
+        );
       }).join("");
       var pins = [];
       Array.prototype.forEach.call(searchResults.querySelectorAll("article"), function (card, i) {
         var row = cards[i];
         var rid = String(row.id || row.title || ("row-" + i));
         card.setAttribute("data-listing-id", rid);
+        var photo = card.querySelector(".acc-photo");
+        if (photo && row.image_url && /^https:\/\//i.test(String(row.image_url))) {
+          var img = document.createElement("img");
+          img.className = "acc-photo";
+          img.alt = "";
+          img.loading = "lazy";
+          img.src = String(row.image_url);
+          img.onerror = function () {
+            img.replaceWith(photo);
+          };
+          photo.replaceWith(img);
+        }
         card.querySelector("h2").textContent = row.title || "";
-        card.querySelector("p").textContent = row.summary || "";
+        var metaBits = [];
+        if (row.category || row.property_type) metaBits.push(row.category || row.property_type);
+        if (row.price_label) metaBits.push(row.price_label);
+        else if (row.price_nightly_cents != null) {
+          metaBits.push(
+            (Number(row.price_nightly_cents) / 100).toFixed(2) +
+              " " +
+              String(row.currency || "EUR").toUpperCase() +
+              "/night"
+          );
+        }
+        if (row.distance_km != null) metaBits.push(Number(row.distance_km).toFixed(1) + " km");
+        if (row.star_rating) metaBits.push(String(row.star_rating) + "★");
+        card.querySelector(".acc-body p").textContent =
+          (row.summary || "") + (metaBits.length ? " · " + metaBits.join(" · ") : "");
         card.querySelector(".provider-note").textContent =
           "provider=" + (row.provider || "") +
           " · bookable=" + String(row.bookable) +
@@ -852,11 +978,12 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
         var fav = document.createElement("button");
         fav.type = "button";
         fav.className = "fav-btn" + (favIds().indexOf(rid) >= 0 ? " active" : "");
-        fav.textContent = favIds().indexOf(rid) >= 0 ? "Remove from favorites" : "Add to favorites";
+        fav.textContent = favIds().indexOf(rid) >= 0 ? "Saved" : "Save";
+        fav.setAttribute("aria-label", "Save stay");
         fav.addEventListener("click", function () {
           toggleFavorite(rid, row.title || rid);
           fav.classList.toggle("active");
-          fav.textContent = fav.classList.contains("active") ? "Remove from favorites" : "Add to favorites";
+          fav.textContent = fav.classList.contains("active") ? "Saved" : "Save";
         });
         var cmp = document.createElement("button");
         cmp.type = "button";
@@ -928,6 +1055,11 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
         })
       });
       var body = await res.json();
+      var payableEl = document.getElementById("payableCurrencyCount");
+      if (payableEl) {
+        var pc = Number(body && body.payable_currency_count);
+        payableEl.textContent = String(Number.isFinite(pc) ? pc : 0);
+      }
       var methods = (body && body.methods) || [];
       var stripe = methods.find(function (m) { return m.id === "stripe"; }) || {};
       var xlm = methods.find(function (m) { return m.id === "xlm_mainnet"; }) || {};

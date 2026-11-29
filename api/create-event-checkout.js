@@ -2560,6 +2560,7 @@ export default async function handler(req, res) {
           ok: true,
           action: "hotels_status",
           public_live_booking: false,
+          payable_currency_count: 0,
           owner_live_booking_flag: publicLiveHotelBooking,
           providers: {
             havkar_direct: {
@@ -2573,9 +2574,11 @@ export default async function handler(req, res) {
           },
           payments: {
             stripe_presentment_count: PRESENTMENT_COUNT,
+            payable_currency_count: 0,
             settlement_currency: "eur",
             stripe_live: cardPaymentsAllowed(),
             xlm_live: mainnetCustomerLiveReady(),
+            hotel_guest_charges: false,
             real_payments_enabled: realPaymentsEnabled(),
             xlm_for_duffel:
               "XLM checkout for Duffel Stays stays OFF until supplier funding/settlement is verified."
@@ -2628,6 +2631,7 @@ export default async function handler(req, res) {
           currency: getCurrencyMeta(currency),
           settlement_currency: "eur",
           stripe_presentment_count: PRESENTMENT_COUNT,
+          payable_currency_count: 0,
           xlm_is_not_a_stripe_currency: true,
           public_live_booking: false,
           methods: [
@@ -2740,22 +2744,82 @@ export default async function handler(req, res) {
           (req.body && req.body.longitude) ||
             (req.query && req.query.longitude)
         );
+        const categoryWanted = String(
+          (req.body && req.body.category) ||
+            (req.query && req.query.category) ||
+            ""
+        )
+          .trim()
+          .toLowerCase();
+        const starsMin = Number(
+          (req.body && req.body.stars_min) ||
+            (req.query && req.query.stars_min)
+        );
+        const priceMin = Number(
+          (req.body && req.body.price_min) ||
+            (req.query && req.query.price_min)
+        );
+        const priceMax = Number(
+          (req.body && req.body.price_max) ||
+            (req.query && req.query.price_max)
+        );
+        const distanceKm = Number(
+          (req.body && req.body.distance_km) ||
+            (req.query && req.query.distance_km)
+        );
+        const sortBy = String(
+          (req.body && req.body.sort) ||
+            (req.query && req.query.sort) ||
+            "relevance"
+        )
+          .trim()
+          .toLowerCase();
+        const freeCancellation =
+          (req.body && req.body.free_cancellation) === true ||
+          String((req.query && req.query.free_cancellation) || "") === "true";
+        const amenitiesWanted = Array.isArray(req.body && req.body.amenities)
+          ? req.body.amenities.map((a) => String(a || "").toLowerCase()).filter(Boolean)
+          : [];
+
+        function haversineKm(lat1, lon1, lat2, lon2) {
+          const toRad = (d) => (Number(d) * Math.PI) / 180;
+          const R = 6371;
+          const dLat = toRad(lat2 - lat1);
+          const dLon = toRad(lon2 - lon1);
+          const a =
+            Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(toRad(lat1)) *
+              Math.cos(toRad(lat2)) *
+              Math.sin(dLon / 2) *
+              Math.sin(dLon / 2);
+          return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+        }
 
         let direct = [];
         try {
           const admin = getSupabaseAdmin();
           let query = admin
             .from("accommodation_listings")
-            .select("id,title,summary,publication_status,property_id")
+            .select(
+              "id,title,summary,publication_status,property_id,category,star_rating,amenities,price_nightly_cents,currency,free_cancellation,accessibility_features,popularity_score"
+            )
             .eq("publication_status", "published")
-            .limit(40);
+            .limit(80);
           if (city) {
             const safe = city.replace(/[%(),]/g, "").slice(0, 80);
             if (safe) {
               query = query.ilike("title", "%" + safe + "%");
             }
           }
-          const loaded = await query;
+          let loaded = await query;
+          if (loaded && loaded.error) {
+            // Pre-migration fallback: core columns only.
+            loaded = await admin
+              .from("accommodation_listings")
+              .select("id,title,summary,publication_status,property_id")
+              .eq("publication_status", "published")
+              .limit(80);
+          }
           direct = (loaded && loaded.data) || [];
           const propertyIds = direct
             .map(function (row) {
@@ -2769,24 +2833,143 @@ export default async function handler(req, res) {
                 "property_id,latitude,longitude,city,country_code,street,street_number"
               )
               .in("property_id", propertyIds);
+            const propRes = await admin
+              .from("accommodation_properties")
+              .select("id,marketing_type,display_name")
+              .in("id", propertyIds);
             const byProp = Object.create(null);
             ((addrRes && addrRes.data) || []).forEach(function (a) {
               byProp[String(a.property_id)] = a;
             });
+            const typeByProp = Object.create(null);
+            ((propRes && propRes.data) || []).forEach(function (p) {
+              typeByProp[String(p.id)] = p;
+            });
             direct = direct.map(function (row) {
               const a = byProp[String(row.property_id)] || null;
-              if (!a) return row;
+              const p = typeByProp[String(row.property_id)] || null;
+              const lat =
+                a && a.latitude != null ? Number(a.latitude) : null;
+              const lng =
+                a && a.longitude != null ? Number(a.longitude) : null;
+              let distance = null;
+              if (
+                Number.isFinite(latitude) &&
+                Number.isFinite(longitude) &&
+                Number.isFinite(lat) &&
+                Number.isFinite(lng)
+              ) {
+                distance = haversineKm(latitude, longitude, lat, lng);
+              }
               return Object.assign({}, row, {
-                latitude: a.latitude != null ? Number(a.latitude) : null,
-                longitude: a.longitude != null ? Number(a.longitude) : null,
-                address_city: a.city || null,
-                address_country: a.country_code || null,
-                address_line: [a.street_number, a.street, a.city]
-                  .filter(Boolean)
-                  .join(" ")
+                latitude: Number.isFinite(lat) ? lat : null,
+                longitude: Number.isFinite(lng) ? lng : null,
+                address_city: (a && a.city) || null,
+                address_country: (a && a.country_code) || null,
+                address_line: a
+                  ? [a.street_number, a.street, a.city].filter(Boolean).join(" ")
+                  : null,
+                category:
+                  row.category ||
+                  (p && p.marketing_type) ||
+                  null,
+                property_type: (p && p.marketing_type) || null,
+                distance_km:
+                  distance != null ? Math.round(distance * 10) / 10 : null
               });
             });
           }
+
+          direct = direct.filter(function (row) {
+            if (categoryWanted) {
+              const cat = String(
+                row.category || row.property_type || ""
+              ).toLowerCase();
+              if (cat && cat.indexOf(categoryWanted) === -1) return false;
+            }
+            if (Number.isFinite(starsMin) && starsMin > 0) {
+              if (!(Number(row.star_rating) >= starsMin)) return false;
+            }
+            if (Number.isFinite(priceMin) && priceMin >= 0) {
+              if (
+                row.price_nightly_cents == null ||
+                Number(row.price_nightly_cents) < priceMin * 100
+              ) {
+                return false;
+              }
+            }
+            if (Number.isFinite(priceMax) && priceMax >= 0) {
+              if (
+                row.price_nightly_cents == null ||
+                Number(row.price_nightly_cents) > priceMax * 100
+              ) {
+                return false;
+              }
+            }
+            if (Number.isFinite(distanceKm) && distanceKm > 0) {
+              if (
+                row.distance_km == null ||
+                Number(row.distance_km) > distanceKm
+              ) {
+                return false;
+              }
+            }
+            if (freeCancellation && row.free_cancellation !== true) {
+              return false;
+            }
+            if (amenitiesWanted.length) {
+              const am = Array.isArray(row.amenities)
+                ? row.amenities.map((x) => String(x).toLowerCase())
+                : [];
+              const access = Array.isArray(row.accessibility_features)
+                ? row.accessibility_features.map((x) => String(x).toLowerCase())
+                : [];
+              const bag = am.concat(access);
+              for (let i = 0; i < amenitiesWanted.length; i += 1) {
+                const want = amenitiesWanted[i];
+                if (want === "accessibility") {
+                  if (!access.length && bag.indexOf("accessibility") === -1) {
+                    return false;
+                  }
+                } else if (bag.indexOf(want) === -1) {
+                  return false;
+                }
+              }
+            }
+            return true;
+          });
+
+          direct.sort(function (a, b) {
+            if (sortBy === "price_asc") {
+              return (
+                (Number(a.price_nightly_cents) || Number.MAX_SAFE_INTEGER) -
+                (Number(b.price_nightly_cents) || Number.MAX_SAFE_INTEGER)
+              );
+            }
+            if (sortBy === "price_desc") {
+              return (
+                (Number(b.price_nightly_cents) || 0) -
+                (Number(a.price_nightly_cents) || 0)
+              );
+            }
+            if (sortBy === "distance") {
+              return (
+                (Number(a.distance_km) || Number.MAX_SAFE_INTEGER) -
+                (Number(b.distance_km) || Number.MAX_SAFE_INTEGER)
+              );
+            }
+            if (sortBy === "rating") {
+              return (Number(b.star_rating) || 0) - (Number(a.star_rating) || 0);
+            }
+            if (sortBy === "popularity") {
+              return (
+                (Number(b.popularity_score) || 0) -
+                (Number(a.popularity_score) || 0)
+              );
+            }
+            return 0;
+          });
+          direct = direct.slice(0, 40);
         } catch (_error) {
           direct = [];
         }
@@ -2821,10 +3004,14 @@ export default async function handler(req, res) {
           };
         }
 
+        // Live hotel charges remain OFF regardless of platform Stripe/XLM arming.
+        const payableCurrencyCount = 0;
+
         return res.status(200).json({
           ok: true,
           action: "hotels_search",
           public_live_booking: false,
+          payable_currency_count: payableCurrencyCount,
           query: {
             city: city || null,
             check_in: checkIn || null,
@@ -2834,7 +3021,15 @@ export default async function handler(req, res) {
             rooms: Number.isFinite(rooms) ? rooms : 1,
             currency: isSupportedCheckoutCurrency(currency) ? currency : "eur",
             latitude: Number.isFinite(latitude) ? latitude : null,
-            longitude: Number.isFinite(longitude) ? longitude : null
+            longitude: Number.isFinite(longitude) ? longitude : null,
+            category: categoryWanted || null,
+            stars_min: Number.isFinite(starsMin) ? starsMin : null,
+            price_min: Number.isFinite(priceMin) ? priceMin : null,
+            price_max: Number.isFinite(priceMax) ? priceMax : null,
+            distance_km: Number.isFinite(distanceKm) ? distanceKm : null,
+            amenities: amenitiesWanted,
+            free_cancellation: freeCancellation,
+            sort: sortBy
           },
           results: {
             havkar_direct: direct.map((row) => ({
@@ -2843,6 +3038,22 @@ export default async function handler(req, res) {
               property_id: row.property_id,
               title: row.title,
               summary: row.summary,
+              category: row.category || row.property_type || null,
+              property_type: row.property_type || null,
+              star_rating: row.star_rating != null ? Number(row.star_rating) : null,
+              amenities: Array.isArray(row.amenities) ? row.amenities : [],
+              accessibility_features: Array.isArray(row.accessibility_features)
+                ? row.accessibility_features
+                : [],
+              price_nightly_cents:
+                row.price_nightly_cents != null
+                  ? Number(row.price_nightly_cents)
+                  : null,
+              currency: row.currency || "EUR",
+              free_cancellation: row.free_cancellation === true,
+              popularity_score: Number(row.popularity_score) || 0,
+              distance_km:
+                row.distance_km != null ? Number(row.distance_km) : null,
               latitude:
                 row.latitude != null && Number.isFinite(Number(row.latitude))
                   ? Number(row.latitude)
@@ -2861,8 +3072,10 @@ export default async function handler(req, res) {
             duffel_stays: duffelSearch
           },
           payments_ready: {
-            stripe: cardPaymentsAllowed(),
-            xlm: mainnetCustomerLiveReady()
+            stripe: false,
+            xlm: false,
+            note:
+              "Platform rails may be armed elsewhere; hotel guest charges stay OFF until Owner live-booking authorization."
           },
           stripe_presentment_count: PRESENTMENT_COUNT
         });

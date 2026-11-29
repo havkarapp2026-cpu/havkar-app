@@ -71,7 +71,70 @@ async function start() {
   });
 
   form.hidden = false;
-  show("Photos stay private. Draft prices are not charged. Stays are not accepted.");
+  show("Photos stay private. Draft prices are not charged. Stays are not accepted. Live payouts stay OFF.");
+
+  async function loadSeasons() {
+    const box = document.getElementById("seasonList");
+    if (!box) return;
+    const result = await db
+      .from("accommodation_seasonal_prices")
+      .select("starts_on,ends_on,nightly_amount_cents,currency,label")
+      .eq("property_id", selectedProperty())
+      .order("starts_on", { ascending: true });
+    if (result.error) {
+      box.textContent =
+        result.error.code === "42P01" || /does not exist/i.test(result.error.message || "")
+          ? "Seasonal pricing table awaits migration apply."
+          : result.error.message;
+      return;
+    }
+    box.textContent = (result.data || [])
+      .map(function (row) {
+        return (
+          (row.label || "Season") +
+          ": " +
+          row.starts_on +
+          "→" +
+          row.ends_on +
+          " · " +
+          row.nightly_amount_cents +
+          " " +
+          (row.currency || "EUR") +
+          "¢ (not charged)"
+        );
+      })
+      .join(" · ") || "No seasonal drafts yet.";
+  }
+
+  async function loadRooms() {
+    const box = document.getElementById("roomList");
+    if (!box) return;
+    const result = await db
+      .from("accommodation_rooms")
+      .select("name,category,quantity,max_adults,max_children")
+      .eq("property_id", selectedProperty())
+      .order("created_at", { ascending: true });
+    if (result.error) {
+      box.textContent = result.error.message;
+      return;
+    }
+    box.textContent = (result.data || [])
+      .map(function (row) {
+        return (
+          row.name +
+          " · " +
+          row.category +
+          " · qty " +
+          row.quantity +
+          " · " +
+          row.max_adults +
+          "A/" +
+          row.max_children +
+          "C"
+        );
+      })
+      .join(" · ") || "No rooms yet.";
+  }
 
   document.getElementById("saveDate").addEventListener("click", async function() {
     const state = accommodation.availabilityState(document.getElementById("stayState").value);
@@ -143,10 +206,69 @@ async function start() {
     show(recorded.error ? recorded.error.message : "Private photo stored. It is not published.");
   });
 
+  const saveSeasonBtn = document.getElementById("saveSeason");
+  if (saveSeasonBtn) {
+    saveSeasonBtn.addEventListener("click", async function () {
+      const starts = document.getElementById("seasonStart").value;
+      const ends = document.getElementById("seasonEnd").value;
+      const raw = document.getElementById("seasonNightly").value.trim();
+      const amount = Number(raw);
+      const label = document.getElementById("seasonLabel").value.trim();
+      if (!starts || !ends || !Number.isInteger(amount) || amount < 0) {
+        show("Enter a valid seasonal date range and whole-cent nightly draft.");
+        return;
+      }
+      const saved = await db.from("accommodation_seasonal_prices").insert({
+        property_id: selectedProperty(),
+        starts_on: starts,
+        ends_on: ends,
+        nightly_amount_cents: amount,
+        currency: "EUR",
+        label: label || null,
+        charge_status: "not_charged"
+      });
+      show(
+        saved.error
+          ? saved.error.message
+          : "Seasonal draft saved. Not charged. Guest booking remains gated."
+      );
+      await loadSeasons();
+    });
+  }
+
+  const saveRoomBtn = document.getElementById("saveRoom");
+  if (saveRoomBtn) {
+    saveRoomBtn.addEventListener("click", async function () {
+      const name = document.getElementById("roomName").value.trim();
+      const category = document.getElementById("roomCategory").value;
+      const quantity = Number(document.getElementById("roomQty").value || 1);
+      const maxAdults = Number(document.getElementById("roomAdults").value || 2);
+      const maxChildren = Number(document.getElementById("roomChildren").value || 0);
+      if (name.length < 2) {
+        show("Enter a room name.");
+        return;
+      }
+      const saved = await db.from("accommodation_rooms").insert({
+        property_id: selectedProperty(),
+        name: name,
+        category: category,
+        quantity: quantity,
+        max_adults: maxAdults,
+        max_children: maxChildren
+      });
+      show(saved.error ? saved.error.message : "Room saved. Inventory is draft-only until live booking is armed.");
+      await loadRooms();
+    });
+  }
+
   propertySelect.addEventListener("change", function() {
     loadDays(db);
+    loadSeasons();
+    loadRooms();
   });
   await loadDays(db);
+  await loadSeasons();
+  await loadRooms();
 }
 
 async function loadDays(db) {

@@ -10,11 +10,17 @@
 
     var MARKETING_TYPES = [
         "hotel",
-        "bnb",
         "apartment",
-        "holiday_home",
         "villa",
-        "guesthouse"
+        "rural",
+        "holiday_home",
+        "guesthouse",
+        "hostel",
+        "resort",
+        "camping",
+        "coastal",
+        "mountain",
+        "bnb"
     ];
 
     var LEGAL_CATEGORIES = [
@@ -31,7 +37,10 @@
         "regional_code",
         "local_permit",
         "exterior_photo",
-        "safety_declaration"
+        "safety_declaration",
+        "activity_license",
+        "tax_id_record",
+        "payout_account_proof"
     ];
 
     var REVIEW_DECISIONS = [
