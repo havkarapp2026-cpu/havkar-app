@@ -36,8 +36,9 @@
   </div>
   <p id="message" class="error" role="status"></p>
   <form id="tools" hidden>
-    <label for="propertyId">Property</label>
+    <label for="propertyId">Property (multi-property)</label>
     <select id="propertyId" required></select>
+    <p class="provider-note">Guest bookings / cancel / refund / payouts stay OFF until KYC + Owner payment gates. Double-book prevention uses availability blocks below.</p>
     <label for="stayDate">Date</label>
     <input id="stayDate" type="date" required>
     <label for="stayState">Availability</label>
@@ -45,13 +46,25 @@
       <option value="open">Open</option>
       <option value="blocked">Blocked</option>
     </select>
-    <button type="button" id="saveDate">Save date</button>
+    <button type="button" id="saveDate" class="primary">Save date</button>
     <label for="nightly">Nightly draft price in cents</label>
     <input id="nightly" inputmode="numeric" placeholder="Not charged">
-    <button type="button" id="savePrice">Save draft price</button>
+    <button type="button" id="savePrice" class="secondary">Save draft price</button>
+    <hr>
+    <label for="seasonStart">Seasonal draft — start</label>
+    <input id="seasonStart" type="date">
+    <label for="seasonEnd">Seasonal draft — end</label>
+    <input id="seasonEnd" type="date">
+    <label for="seasonNightly">Seasonal nightly cents</label>
+    <input id="seasonNightly" inputmode="numeric" placeholder="Not charged">
+    <label for="seasonLabel">Season label</label>
+    <input id="seasonLabel" maxlength="80" placeholder="High season">
+    <button type="button" id="saveSeason" class="secondary">Save seasonal draft</button>
+    <p id="seasonList" class="provider-note"></p>
+    <hr>
     <label for="photo">Property photo</label>
     <input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
-    <button type="button" id="savePhoto">Upload private photo</button>
+    <button type="button" id="savePhoto" class="secondary">Upload private photo</button>
     <hr>
     <label for="roomName">Room name</label>
     <input id="roomName" maxlength="120" placeholder="Deluxe double">
@@ -61,13 +74,23 @@
       <option value="deluxe">Deluxe</option>
       <option value="suite">Suite</option>
       <option value="family">Family</option>
+      <option value="dorm">Dorm</option>
       <option value="studio">Studio</option>
       <option value="other">Other</option>
     </select>
     <label for="roomQty">Quantity</label>
     <input id="roomQty" type="number" min="1" max="500" value="1">
-    <button type="button" id="saveRoom">Save room</button>
+    <label for="roomAdults">Max adults</label>
+    <input id="roomAdults" type="number" min="1" max="20" value="2">
+    <label for="roomChildren">Max children</label>
+    <input id="roomChildren" type="number" min="0" max="20" value="0">
+    <button type="button" id="saveRoom" class="primary">Save room</button>
+    <p id="roomList" class="provider-note"></p>
     <p id="days"></p>
+    <hr>
+    <p class="provider-note">Host ↔ guest messaging uses HAVKAR Messenger only (no external chat vendor).</p>
+    <a class="secondary" href="chat.html" style="display:block;text-align:center;text-decoration:none;line-height:46px">Open HAVKAR Messenger</a>
+    <p class="provider-note">Finance reports / receipts appear after real paid bookings exist. Calendar sync (iCal/Google) stays DISABLED until a licensed connector is approved.</p>
   </form>
 </main>
 <nav class="bottom" aria-label="Accommodation">

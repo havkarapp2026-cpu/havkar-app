@@ -41,17 +41,43 @@ async function loadPublic(supabase) {
     }
 
     document.getElementById("empty").hidden = true;
-    // Visual discovery cards. Evidence bucket is private — never invent photos.
+    // Visual discovery cards. Evidence/owner buckets stay private — never invent photos.
+    // Save control lives outside the image plane (Owner mandate).
     list.innerHTML = data.map(function (listing) {
         const title = String(listing.title || "").replace(/</g, "&lt;");
         const summary = String(listing.summary || "").replace(/</g, "&lt;");
+        const id = String(listing.id || "").replace(/"/g, "");
         return (
-            '<article class="card listing">' +
+            '<article class="card listing" data-listing-id="' + id + '">' +
             '<div class="acc-photo acc-photo-fallback" aria-hidden="true"><i class="fas fa-hotel"></i></div>' +
             '<div class="acc-body"><h2>' + title + "</h2><p>" + summary + "</p></div>" +
+            '<div class="acc-actions">' +
+            '<button type="button" class="fav-btn" data-save-listing="' + id + '">Save</button>' +
+            "</div>" +
             "</article>"
         );
     }).join("");
+    Array.prototype.forEach.call(list.querySelectorAll("[data-save-listing]"), function (btn) {
+        btn.addEventListener("click", function () {
+            const key = "havkar_hotel_favorites_v1";
+            let ids = [];
+            try {
+                ids = JSON.parse(localStorage.getItem(key) || "[]");
+                if (!Array.isArray(ids)) ids = [];
+            } catch (_e) {
+                ids = [];
+            }
+            const id = String(btn.getAttribute("data-save-listing") || "");
+            const i = ids.indexOf(id);
+            if (i >= 0) ids.splice(i, 1);
+            else ids.push(id);
+            try {
+                localStorage.setItem(key, JSON.stringify(ids));
+            } catch (_e2) {}
+            btn.classList.toggle("active", ids.indexOf(id) >= 0);
+            btn.textContent = ids.indexOf(id) >= 0 ? "Saved" : "Save";
+        });
+    });
 }
 
 async function saveOperator(supabase, user) {

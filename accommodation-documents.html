@@ -33,14 +33,18 @@
   <div class="card">
     <label for="evidenceType">Property record</label>
     <select id="evidenceType">
-      <option value="ownership_record">Ownership record</option>
+      <option value="ownership_record">Ownership / authority record</option>
       <option value="management_mandate">Management mandate</option>
-      <option value="cin_record">CIN record</option>
+      <option value="cin_record">Italy CIN record</option>
       <option value="regional_code">Regional code</option>
-      <option value="local_permit">Local permit</option>
+      <option value="local_permit">Local / tourism permit</option>
+      <option value="activity_license">Activity license</option>
+      <option value="tax_id_record">Tax ID record</option>
+      <option value="payout_account_proof">Payout account proof</option>
       <option value="exterior_photo">Exterior photo</option>
       <option value="safety_declaration">Safety declaration</option>
     </select>
+    <p class="provider-note">Private storage with RLS. Passport / national ID / selfie uploads stay blocked until an identity-provider contract exists. App-level document encryption beyond platform storage encryption stays Owner-gated (KMS).</p>
     <label for="evidenceFile">File</label>
     <input id="evidenceFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
     <button class="primary" id="uploadEvidence" type="button">Store privately</button>

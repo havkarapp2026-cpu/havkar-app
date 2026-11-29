@@ -1,0 +1,116 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const html = fs.readFileSync("accommodation.html", "utf8");
+const css = fs.readFileSync("havkar-accommodation.css", "utf8");
+const core = fs.readFileSync("havkar-accommodation.js", "utf8");
+const manageHtml = fs.readFileSync("accommodation-manage.html", "utf8");
+const propertyHtml = fs.readFileSync("accommodation-property.html", "utf8");
+const docsHtml = fs.readFileSync("accommodation-documents.html", "utf8");
+const api = fs.readFileSync("api/create-event-checkout.js", "utf8");
+const migration = fs.readFileSync(
+  "supabase/migrations/20261129230000_accommodation_production_readiness.sql",
+  "utf8"
+);
+const terms = fs.readFileSync("terms.html", "utf8");
+const privacy = fs.readFileSync("privacy.html", "utf8");
+const index = fs.readFileSync("index.html", "utf8");
+const { PRESENTMENT_COUNT } = require("../lib/stripe-supported-currencies-60.cjs");
+const acc = require("../havkar-accommodation.js");
+
+test("Home keeps accommodation tile and is untouched by this PR", () => {
+  // Current home uses 12 menu tiles + full-width Profile & Settings bar
+  // (Owner replaced the old fifth tile row). This Hotels PR must not edit index.html.
+  const tiles = index.match(/class="menu-item"/g) || [];
+  assert.ok(tiles.length >= 12);
+  assert.match(index, /href="accommodation\.html"/);
+  assert.match(index, /data-i18n="accommodation"/);
+});
+
+test("Owner categories present in public + host property UI", () => {
+  for (const cat of [
+    "hotel",
+    "apartment",
+    "villa",
+    "rural",
+    "holiday_home",
+    "guesthouse",
+    "hostel",
+    "resort",
+    "camping",
+    "coastal",
+    "mountain"
+  ]) {
+    assert.match(html, new RegExp(`value="${cat}"`));
+    assert.match(propertyHtml, new RegExp(`value="${cat}"`));
+    assert.ok(acc.MARKETING_TYPES.includes(cat));
+  }
+});
+
+test("Search filters, save-outside-image, live charge honesty", () => {
+  assert.match(html, /id="priceMinInput"/);
+  assert.match(html, /id="starsFilter"/);
+  assert.match(html, /id="sortFilter"/);
+  assert.match(html, /data-amenity="wifi"/);
+  assert.match(html, /data-amenity="pets"/);
+  assert.match(html, /payableCurrencyCount/);
+  assert.match(html, /Live guest charges/);
+  assert.match(html, /acc-actions/);
+  assert.match(html, /textContent = fav\.classList\.contains\("active"\) \? "Saved" : "Save"/);
+  assert.doesNotMatch(html, /sample hotel/i);
+  assert.match(css, /--green:#609b38/);
+  assert.match(css, /\.listing \.acc-actions/);
+});
+
+test("Host KYC evidence kinds + manage seasonal/rooms/messenger", () => {
+  assert.match(docsHtml, /activity_license/);
+  assert.match(docsHtml, /tax_id_record/);
+  assert.match(docsHtml, /payout_account_proof/);
+  assert.ok(acc.EVIDENCE_TYPES.includes("activity_license"));
+  assert.equal(acc.identityVerifiedAllowed(), false);
+  assert.equal(acc.priceDraftChargeable(), false);
+  assert.equal(acc.publicationAllowed({ identityStatus: "verified", propertyStatus: "approved", countryPublishEnabled: true }), false);
+  assert.match(manageHtml, /saveSeason/);
+  assert.match(manageHtml, /Open HAVKAR Messenger/);
+  assert.match(manageHtml, /Calendar sync/);
+});
+
+test("API keeps live hotel charges OFF and reports payable_currency_count 0", () => {
+  assert.match(api, /payable_currency_count: 0/);
+  assert.match(api, /payable_currency_count: payableCurrencyCount/);
+  assert.match(api, /const payableCurrencyCount = 0/);
+  assert.match(api, /HOTELS_LIVE_BOOKING_OFF/);
+  assert.match(api, /public_live_booking: false/);
+  assert.match(api, /stars_min/);
+  assert.match(api, /distance_km/);
+  assert.match(api, /free_cancellation/);
+  assert.equal(PRESENTMENT_COUNT, 133);
+});
+
+test("Migration expands categories, seasonal prices, keeps booking gate false", () => {
+  assert.match(migration, /'rural'/);
+  assert.match(migration, /'hostel'/);
+  assert.match(migration, /'coastal'/);
+  assert.match(migration, /'mountain'/);
+  assert.match(migration, /accommodation_seasonal_prices/);
+  assert.match(migration, /activity_license/);
+  assert.match(migration, /SELECT false;/);
+  assert.match(migration, /publish_enabled/);
+});
+
+test("Legal drafts mention accommodation intermediary + gates", () => {
+  assert.match(terms, /id="accommodation"/);
+  assert.match(terms, /intermediary/);
+  assert.match(privacy, /id="accommodation"/);
+  assert.match(privacy, /private\/room cameras/i);
+});
+
+test("Core gate helpers remain closed", () => {
+  assert.match(core, /identityVerifiedAllowed\(\) \{\s*return false;/);
+  assert.match(core, /priceDraftChargeable\(\) \{\s*return false;/);
+});
+
+console.log("HOTELS_ACCOMMODATION_PRODUCTION_TEST_OK");
