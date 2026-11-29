@@ -348,7 +348,7 @@ h1 {
     width: 100%;
     margin: -10px 0 0;
     padding: 0 2px;
-    color: #041008;
+    color: #ffffff;
     font-weight: 900;
     font-size: 8.2cqw;
     line-height: 1.02;
@@ -556,8 +556,8 @@ h1 {
     max-width: 760px;
     margin: 0 auto;
     margin-top: auto;
-    padding: 12px 6px max(10px, env(safe-area-inset-bottom));
-    min-height: clamp(146px, 20vh, 190px);
+    padding: 0 6px max(10px, env(safe-area-inset-bottom));
+    min-height: clamp(196px, 26vh, 250px);
     z-index: 2;
     background: transparent;
     border: 0;
@@ -567,7 +567,17 @@ h1 {
 }
 
 .home-globe-horizon::before { content: none; }
-.home-globe-curve { display: none; }
+.home-globe-curve {
+    display: block;
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: 100%;
+    height: auto;
+    z-index: 1;
+    pointer-events: none;
+}
 
 .home-settings-bar {
     display: flex;
@@ -576,7 +586,10 @@ h1 {
     width: calc(100% - 8px);
     max-width: 100%;
     margin: 0 auto;
-    position: relative;
+    position: absolute;
+    left: 50%;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
     z-index: 3;
     padding: 15px 18px;
     text-decoration: none;
@@ -594,8 +607,8 @@ h1 {
     transition: transform .2s ease, filter .2s ease;
 }
 
-.home-settings-bar:hover { transform: translateY(-1px); filter: brightness(1.04); }
-.home-settings-bar:active { transform: scale(.99); }
+.home-settings-bar:hover { transform: translateX(-50%) translateY(-1px); filter: brightness(1.04); }
+.home-settings-bar:active { transform: translateX(-50%) scale(.99); }
 .home-settings-bar:focus-visible {
     outline: 3px solid rgba(180, 255, 210, 0.5);
     outline-offset: 3px;
@@ -684,6 +697,10 @@ h1 {
         max-width: 172px;
         max-height: min(16.5vh, 160px);
     }
+
+    .home-globe-horizon {
+        min-height: clamp(210px, 26vh, 270px);
+    }
 }
 
 @media (min-width: 1024px) {
@@ -707,6 +724,10 @@ h1 {
     .menu-item img {
         max-width: 176px;
         max-height: min(15.5vh, 164px);
+    }
+
+    .home-globe-horizon {
+        min-height: clamp(220px, 28vh, 286px);
     }
 }
 
