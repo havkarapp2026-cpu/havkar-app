@@ -29,7 +29,7 @@ const TILES = [
 test("home matches Owner final frameless layout invariants", async () => {
   const index = read("index.html");
   assert.match(index, /Frameless 3D icons on shared world-map background/);
-  assert.match(index, /home-mint-map-bg\.png\?v=owner-logo-clarity-20261129ab/);
+  assert.match(index, /home-mint-map-bg\.png\?v=owner-olive-clean-20261129ak/);
   assert.match(index, /\.menu-item[\s\S]{0,320}background:\s*transparent/);
   assert.match(index, /\.home-settings-bar[\s\S]{0,600}border-radius:\s*999px/);
   assert.match(index, /home-globe-horizon/);
@@ -48,7 +48,7 @@ test("home matches Owner final frameless layout invariants", async () => {
   const bgHash = createHash("md5")
     .update(fs.readFileSync(path.join(root, "assets/home/home-mint-map-bg.png")))
     .digest("hex");
-  assert.equal(bgHash, "b4a0340b9902a90b02e6d7a073ae06dd", "clean shared map only (no baked earth)");
+  assert.equal(bgHash, "b02dc4a3074760db32543f52bb6b9e8e", "clean shared map only (no baked earth)");
   assert.notEqual(bgHash, "bba9dc21137bcaad1af788b3e57edc93", "reject full-mockup background");
 
   const tiles = [...index.matchAll(/class="menu-item"[^>]*href="([^"]+)"/g)].map((m) => m[1]);

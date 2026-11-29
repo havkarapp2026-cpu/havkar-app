@@ -60,10 +60,10 @@ html {
     max-width: 100%;
     min-height: 100%;
     overflow-x: hidden;
-    background-color: #4fbf8f;
+    background-color: #7a8f4a;
     /* Continuous full-bleed map — independent layer, no baked UI */
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-logo-clarity-20261129ab");
+        url("assets/home/home-mint-map-bg.png?v=owner-olive-clean-20261129ak");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -87,9 +87,9 @@ body {
         sans-serif;
 
     /* Same continuous map wash — avoids gray gap if html height < viewport */
-    background-color: #4fbf8f;
+    background-color: #7a8f4a;
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-logo-clarity-20261129ab");
+        url("assets/home/home-mint-map-bg.png?v=owner-olive-clean-20261129ak");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -107,17 +107,6 @@ body {
         max(4px, env(safe-area-inset-left));
 }
 
-/* Dim shared map so icons stay dominant; does not recolor icon assets */
-body::before {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background:
-        radial-gradient(ellipse at center, rgba(0, 35, 18, 0.18) 0%, rgba(0, 25, 12, 0.42) 70%, rgba(0, 18, 10, 0.55) 100%);
-}
-body > * { position: relative; z-index: 1; }
 
 .container {
     position: relative;
@@ -168,14 +157,13 @@ body > * { position: relative; z-index: 1; }
     display: block;
     width: 100%;
     max-width: 620px;
-    max-height: min(22vh, 220px);
+    max-height: min(24vh, 240px);
     margin: 0 auto 2px;
     height: auto;
     object-fit: contain;
     background: transparent;
-    filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.75))
-            drop-shadow(0 0 2px rgba(0, 0, 0, 0.85))
-            drop-shadow(0 3px 6px rgba(0, 25, 10, 0.55));
+    filter: drop-shadow(0 0 14px rgba(120, 200, 140, 0.28))
+            drop-shadow(0 6px 12px rgba(20, 80, 40, 0.18));
 }
 
 .globe-image {
@@ -838,7 +826,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=owner-logo-clarity-20261129ab"
+            src="assets/home/header.png?v=owner-olive-clean-20261129ak"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1024"
             height="594"
@@ -924,7 +912,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     <div class="home-globe-horizon" data-havkar-home-horizon="1">
         <img
             class="home-globe-curve"
-            src="assets/home/home-globe-horizon.png?v=owner-logo-clarity-20261129ab"
+            src="assets/home/home-globe-horizon.png?v=owner-olive-clean-20261129ak"
             alt=""
             width="1400"
             height="420"
