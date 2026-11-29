@@ -23,7 +23,7 @@
 
 <meta name="robots" content="index, follow">
 <meta name="author" content="HAVKAR">
-<meta name="theme-color" content="#2e7d32">
+<meta name="theme-color" content="#0a3d14">
 
 <link rel="canonical"
       href="https://havkar.online/">
@@ -49,670 +49,201 @@
 
 <style>
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
-html {
+html, body {
     width: 100%;
     max-width: 100%;
     min-height: 100%;
     overflow-x: hidden;
-    background-color: #84e4c6;
-    /* Continuous full-bleed map — independent layer, no baked UI */
-    background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-home-fix-20261129t");
-    background-size: cover;
-    background-position: center center;
-    background-repeat: no-repeat;
-    background-attachment: scroll;
+    background: #041a08;
 }
 
 body {
-    width: 100%;
-    max-width: 100%;
     min-height: 100vh;
-    overflow-x: hidden;
+    min-height: 100dvh;
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* Aspect-locked stage = owner 640×1024 composition, fit fully on tablet/phone */
+.container {
+    position: relative;
+    width: min(100vw - 8px, calc((100dvh - 8px) * 640 / 1024));
+    height: min(100dvh - 8px, calc((100vw - 8px) * 1024 / 640));
+    max-width: 100%;
     margin: 0 auto;
-
-    font-family:
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        Roboto,
-        Helvetica,
-        Arial,
-        sans-serif;
-
-    /* Same continuous map wash — avoids gray gap if html height < viewport */
-    background-color: #84e4c6;
-    background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-home-fix-20261129t");
+    overflow: hidden;
+    background-color: #041a08;
+    background-image: url("assets/home/home-mint-map-bg.png?v=owner-layers-20261129v");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
-
-    /* Full viewport width, content centered as one column */
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: stretch;
-
-    padding:
-        max(2px, env(safe-area-inset-top))
-        max(4px, env(safe-area-inset-right))
-        max(4px, env(safe-area-inset-bottom))
-        max(4px, env(safe-area-inset-left));
-}
-
-.container {
-    position: relative;
-
-    /* Fill display width — equal L/R; clip children that used to force scrollW > vw */
-    width: 100%;
-    max-width: 100%;
-    margin: 0 auto;
-    flex: 1 1 auto;
-    display: flex;
-    flex-direction: column;
-    min-height: calc(100vh - 16px);
-    min-height: calc(100dvh - 16px);
-    justify-content: flex-start;
-
-    padding: 2px 0 8px;
-
-    /* Owner final home: continuous shared map — no frosted outer card frame */
-    background: transparent;
     border: 0;
     border-radius: 0;
     box-shadow: none;
-    overflow-x: hidden;
-    overflow-y: visible;
+    display: flex;
+    flex-direction: column;
 }
 
-.container::before {
-    content: none;
-}
+.container::before { content: none; }
 
-.container > * {
-    position: relative;
-    z-index: 1;
-}
-
-/* =========================
-   LOGO
-   ========================= */
-
+.container > * { position: relative; z-index: 1; }
 
 .logo-section {
-    text-align: center;
-    margin: 0 0 0;
+    flex: 0 0 26%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
     z-index: 2;
+    pointer-events: none;
 }
 
 .home-header {
     display: block;
-    /* Compact brand — free vertical room for larger 3D icons */
-    width: 100%;
-    max-width: 560px;
-    max-height: min(14vh, 148px);
-    margin: 0 auto 0;
+    width: 92%;
+    max-width: 100%;
+    max-height: 100%;
     height: auto;
     object-fit: contain;
     background: transparent;
-    filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.4))
-            drop-shadow(0 6px 14px rgba(20, 120, 60, 0.16));
-}
-
-.globe-image {
-    display: block;
-
-    width: 210px;
-    height: 128px;
-
-    margin: -2px auto 2px;
-
-    object-fit: contain;
-
-    filter:
-        drop-shadow(
-            0 12px 20px
-            rgba(46,125,50,.18)
-        );
-}
-
-h1 {
-    margin-bottom: 8px;
-
-    color: #17652a;
-
-    font-size: 2.25rem;
-    font-weight: 900;
-
-    letter-spacing: 2.5px;
-    line-height: 1.1;
-
-    text-shadow:
-        0 2px 0 rgba(255,255,255,.9),
-        0 5px 12px rgba(46,125,50,.14);
-}
-
-.tagline {
-    color: #25352a;
-
-    font-size: .82rem;
-    font-weight: 700;
-
-    letter-spacing: 1px;
-}
-
-/* =========================
-   MAIN OPTIONS
-   ========================= */
-
-.menu-grid {
-    display: grid;
-
-    grid-template-columns:
-        repeat(3, minmax(0, 1fr));
-
-    /* Dense 3×4 — larger icons, minimal row/label gaps */
-    gap: 0 clamp(0px, 0.6vw, 4px);
-    margin-bottom: 0;
-
-    width: 100%;
-    max-width: 760px;
-    margin: 0 auto;
-    position: relative;
-    z-index: 4;
-}
-
-.menu-item {
-    min-height: 0;
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: flex-start;
-
-    padding: 0 0 0;
-
-    text-align: center;
-    text-decoration: none;
-
-    /* Frameless 3D icons on shared world-map background */
-    background: transparent;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-
-    position: relative;
-
-    container-type: inline-size;
-
-    cursor: pointer;
-
-    overflow: visible;
-
-    transition: transform .2s ease, filter .2s ease;
-}
-
-.menu-item img {
-    display: block;
-    /* Owner ref: large 3D icons — slightly over column so they read big */
-    width: 118%;
-    max-width: 178px;
-    max-height: min(19.2vh, 168px);
-    height: auto;
-    aspect-ratio: 380 / 320;
-    object-fit: contain;
-    margin: 0 auto -4px;
-    filter: drop-shadow(0 6px 12px rgba(20, 90, 40, 0.2))
-            drop-shadow(0 0 14px rgba(100, 255, 170, 0.28));
-    background: transparent;
+    filter: drop-shadow(0 0 12px rgba(80, 255, 120, 0.35));
 }
 
 .visually-hidden {
     position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0);
+    white-space: nowrap; border: 0;
 }
 
-.menu-item:hover {
-    transform: translateY(-3px);
-    filter: brightness(1.03);
+/* Frameless 3D icons on shared world-map background */
+.menu-grid {
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 1.5% 0;
+    z-index: 3;
+    align-content: stretch;
 }
 
-.menu-item:active {
-    transform: scale(.98);
-}
-
-.menu-item:focus-visible {
-    outline:
-        3px solid
-        rgba(46,125,50,.3);
-
-    outline-offset: 3px;
-}
-
-.menu-icon {
-    width: 52px;
-    height: 52px;
-
+.menu-item {
+    min-height: 0;
     display: flex;
-
-    justify-content: center;
+    flex-direction: column;
     align-items: center;
+    justify-content: flex-start;
+    padding: 0 2px;
+    text-align: center;
+    text-decoration: none;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    position: relative;
+    container-type: inline-size;
+    cursor: pointer;
+    overflow: visible;
+    transition: transform .18s ease, filter .18s ease;
+}
 
-    margin-bottom: 8px;
-
-    border-radius: 16px;
-
-    font-size: 1.72rem;
-
-    color: #43a85b;
-
-    background:
-        linear-gradient(
-            145deg,
-            #f0faf2,
-            #e3f4e7
-        );
-
-    box-shadow:
-        0 7px 14px
-        rgba(44,116,57,.10),
-
-        inset 0 1px 0
-        rgba(255,255,255,.95);
-
-    text-shadow:
-        0 2px 1px
-        rgba(20,80,32,.22),
-
-        0 5px 10px
-        rgba(46,125,50,.15);
+.menu-item img {
+    display: block;
+    width: 96%;
+    max-width: 160px;
+    height: auto;
+    max-height: 68%;
+    object-fit: contain;
+    margin: 0 auto;
+    background: transparent;
+    filter: drop-shadow(0 0 10px rgba(60, 255, 120, 0.35));
 }
 
 .menu-item .tile-label {
     position: relative;
     display: block;
     width: 100%;
-    margin: -10px 0 0;
+    margin: 0;
     padding: 0 2px;
-    color: #041008;
-    font-weight: 900;
-    font-size: 8.2cqw;
-    line-height: 1.02;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: clamp(0.62rem, 3.6cqw, 0.95rem);
+    line-height: 1.05;
     letter-spacing: -0.01em;
     text-align: center;
-    /* Above single earth horizon — never sit behind globe */
-    z-index: 6;
+    z-index: 4;
     text-shadow:
-        0 0 2px rgba(236, 248, 241, 0.95),
-        0 1px 0 #ffffff,
-        0 -1px 0 rgba(255, 255, 255, 0.7);
+        0 0 4px rgba(0, 40, 10, 0.85),
+        0 1px 2px rgba(0, 0, 0, 0.55);
 }
 
-.icon-buy,
-.icon-jobs,
-.icon-services,
-.icon-wallet,
-.icon-tickets,
-.icon-taxi,
-.icon-ads,
-.icon-chat,
-.icon-language,
-.icon-delivery,
-.icon-reviews,
-.icon-events,
-.icon-support,
-.icon-ai,
-.icon-about,
-.icon-accommodation {
-    color: #43a85b;
+.menu-item:hover { transform: translateY(-2px); filter: brightness(1.05); }
+.menu-item:active { transform: scale(.98); }
+.menu-item:focus-visible {
+    outline: 3px solid rgba(120, 255, 160, 0.55);
+    outline-offset: 2px;
 }
 
-.menu-item .language-mark {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 1px;
-    line-height: 1;
-    color: #43a85b;
-    font-weight: 900;
-}
-
-.menu-item .language-mark span {
-    display: block;
-    color: #43a85b;
-    line-height: 1;
-}
-
-.menu-item .language-latin {
-    font-size: 1.45rem;
-    font-weight: 900;
-}
-
-.menu-item .language-kurdish {
-    font-size: .92rem;
-    font-weight: 800;
-}
-
-.menu-item .language-east {
-    font-size: .68rem;
-    font-weight: 700;
-}
-
-/* =========================
-   ABOUT HAVKAR
-   ========================= */
-
-.about-link {
-    width: 100%;
-
-    display: flex;
-    align-items: center;
-
-    gap: 12px;
-
-    margin-bottom: 16px;
-    padding: 13px 15px;
-
-    color: #1f7037;
-    text-decoration: none;
-
-    background:
-        linear-gradient(
-            145deg,
-            #f7fcf8 0%,
-            #edf8ef 100%
-        );
-
-    border:
-        1px solid
-        rgba(46,125,50,.13);
-
-    border-radius: 18px;
-
-    box-shadow:
-        0 7px 18px
-        rgba(46,100,55,.07);
-
-    transition:
-        transform .2s ease,
-        box-shadow .2s ease;
-}
-
-.about-link:hover {
-    transform: translateY(-2px);
-
-    box-shadow:
-        0 10px 24px
-        rgba(46,100,55,.11);
-}
-
-.about-link:active {
-    transform: scale(.985);
-}
-
-.about-link:focus-visible {
-    outline:
-        3px solid
-        rgba(46,125,50,.3);
-
-    outline-offset: 3px;
-}
-
-.about-icon {
-    width: 42px;
-    height: 42px;
-
-    flex: 0 0 42px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    border-radius: 13px;
-
-    color: #43a85b;
-
-    background:
-        linear-gradient(
-            145deg,
-            #edf8ef,
-            #dff1e3
-        );
-
-    font-size: 1.15rem;
-}
-
-.about-text {
-    flex: 1;
-    min-width: 0;
-}
-
-.about-title {
-    display: block;
-
-    color: #1d542b;
-
-    font-size: .88rem;
-    font-weight: 850;
-
-    line-height: 1.2;
-}
-
-.about-description {
-    display: block;
-
-    margin-top: 3px;
-
-    color: #68806e;
-
-    font-size: .68rem;
-    font-weight: 600;
-
-    line-height: 1.25;
-}
-
-.about-arrow {
-    flex: 0 0 auto;
-
-    color: #6ca778;
-
-    font-size: .8rem;
-}
-
-/* Guest Create Account / Log In chrome removed from Home (auth via Profile & Settings). */
-
-.account-panel { margin: 14px 0 10px; padding: 12px 14px; border: 1px solid #cbe4d0; background: #f4fbf5; border-radius: 18px; text-align: center; }
-.account-panel p { overflow-wrap: anywhere; font-size: .83rem; margin: 0; color: #315c3d; }
-.account-actions { display: flex; gap: 10px; }
-.account-actions a, .account-actions button { flex: 1; padding: 13px 8px; border-radius: 12px; font-weight: 800; font-size: .82rem; text-decoration: none; cursor: pointer; }
-.account-actions a { background: #268c46; color: #fff; border: 1px solid #268c46; }
-.account-actions button { background: #fff; color: #267a3b; border: 1px solid #267a3b; }
-[hidden] { display: none !important; }
-
-/* =========================
-   PROFILE & SETTINGS BAR
-   (full width of 3-tile row)
-   ========================= */
-
-/* Single glowing globe — Profile pill sits ON the earth (not above a second copy).
-   CRITICAL: never exceed 100% width — prior 140–168% caused scrollW > vw. */
+/* Profile bar overlays empty chrome baked into owner BG image 1 */
 .home-globe-horizon {
-    position: relative;
-    width: 100%;
-    max-width: 760px;
-    /* Pin to viewport bottom so one earth fills under the settings pill */
-    margin: 0 auto;
-    margin-top: auto;
-    padding: 36px 6px max(10px, env(safe-area-inset-bottom));
-    min-height: clamp(168px, 24vh, 230px);
-    z-index: 2;
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 22%;
+    z-index: 5;
+    margin: 0;
+    padding: 0;
     background: transparent;
     border: 0;
     box-shadow: none;
-    overflow: hidden;
-    flex: 0 0 auto;
+    overflow: visible;
+    pointer-events: none;
 }
 
-.home-globe-horizon::before {
-    /* Soft elliptical atmosphere only — never a filled rectangle */
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: -12%;
-    width: 150%;
-    height: 85%;
-    transform: translateX(-50%);
-    pointer-events: none;
-    z-index: 0;
-    border-radius: 50% 50% 40% 40%;
-    background: radial-gradient(
-        ellipse 68% 58% at 50% 72%,
-        rgba(120, 255, 180, 0.38) 0%,
-        rgba(180, 250, 210, 0.14) 46%,
-        rgba(236, 251, 244, 0) 70%
-    );
-}
-
-.home-globe-curve {
-    position: absolute;
-    left: 50%;
-    top: 0;
-    bottom: 0;
-    width: 128%;
-    max-width: none;
-    height: 100%;
-    /* Fill horizon box so the arc sits behind the settings pill on every viewport */
-    max-height: none;
-    min-height: 0;
-    object-fit: cover;
-    object-position: center top;
-    transform: translateX(-50%);
-    margin: 0;
-    pointer-events: none;
-    z-index: 0;
-    opacity: 1;
-    display: block;
-    /* Soft top fade — no hard rectangular shelf under row-4 labels */
-    -webkit-mask-image: linear-gradient(
-        to bottom,
-        transparent 0%,
-        rgba(0, 0, 0, 0.35) 14%,
-        #000 32%,
-        #000 100%
-    );
-    mask-image: linear-gradient(
-        to bottom,
-        transparent 0%,
-        rgba(0, 0, 0, 0.35) 14%,
-        #000 32%,
-        #000 100%
-    );
-}
+.home-globe-curve { display: none; }
 
 .home-settings-bar {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    width: calc(100% - 8px);
-    max-width: 100%;
-    margin: 0 auto;
-    position: relative;
-    z-index: 3;
-    padding: 15px 18px;
-    text-decoration: none;
-    color: #f4fff6;
-    border-radius: 999px;
-    background:
-        linear-gradient(
-            180deg,
-            #3af06a 0%,
-            #1ed850 22%,
-            #12c040 48%,
-            #0a9a2e 78%,
-            #067a22 100%
-        );
-    /* Owner ref: 3D glossy pill + luminous outer rim (no rectangular plate behind) */
-    box-shadow:
-        0 0 0 1.5px rgba(220, 255, 230, 0.85),
-        0 0 18px rgba(120, 255, 170, 0.55),
-        0 0 36px rgba(60, 230, 120, 0.35),
-        0 12px 24px rgba(8, 90, 30, 0.32),
-        inset 0 2px 0 rgba(255, 255, 255, 0.72),
-        inset 0 12px 22px rgba(255, 255, 255, 0.22),
-        inset 0 -3px 6px rgba(0, 50, 18, 0.35);
-    border: 0;
-    outline: none;
-    transition: transform .2s ease, box-shadow .2s ease;
-}
-
-.home-settings-bar:hover {
-    transform: translateY(-2px);
-    box-shadow:
-        0 0 0 1.5px rgba(230, 255, 240, 0.95),
-        0 0 22px rgba(120, 255, 170, 0.65),
-        0 16px 30px rgba(8, 90, 30, 0.36),
-        inset 0 2px 0 rgba(255, 255, 255, 0.78),
-        inset 0 12px 22px rgba(255, 255, 255, 0.24),
-        inset 0 -3px 6px rgba(0, 50, 18, 0.32);
-}
-
-.home-settings-bar:active {
-    transform: scale(.985);
-}
-
-.home-settings-bar:focus-visible {
-    outline: 3px solid rgba(46, 125, 50, 0.45);
-    outline-offset: 3px;
-}
-
-.home-settings-bar-icon {
-    flex: 0 0 auto;
-    width: 46px;
-    height: 46px;
-    border-radius: 999px;
+    pointer-events: auto;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.25rem;
-    color: #ffffff;
-    background: rgba(255, 255, 255, 0.16);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.35),
-        0 0 10px rgba(255, 255, 255, 0.18);
-    position: relative;
-}
-
-.home-settings-bar-icon svg {
-    display: block;
-    color: inherit;
-    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.45));
-}
-
-.home-settings-bar-icon::after {
-    /* Owner ref: thin white vertical divider after gear */
-    content: "";
+    gap: 0;
     position: absolute;
-    right: -10px;
-    top: 18%;
-    bottom: 18%;
-    width: 2px;
-    border-radius: 1px;
-    background: rgba(255, 255, 255, 0.85);
-    box-shadow: 0 0 5px rgba(255, 255, 255, 0.45);
+    left: 6.5%;
+    right: 6.5%;
+    top: 28%;
+    height: 38%;
+    margin: 0;
+    padding: 0 14% 0 16%;
+    text-decoration: none;
+    color: #fff;
+    border-radius: 999px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    z-index: 6;
+}
+
+.home-settings-bar:hover { filter: brightness(1.06); }
+.home-settings-bar:active { transform: scale(.99); }
+.home-settings-bar:focus-visible {
+    outline: 3px solid rgba(120, 255, 160, 0.55);
+    outline-offset: 3px;
+}
+
+/* Gear + chevron come from owner BG; keep spacing only */
+.home-settings-bar-icon,
+.home-settings-bar-arrow {
+    display: none;
 }
 
 .home-settings-bar-copy {
@@ -720,195 +251,38 @@ h1 {
     min-width: 0;
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
     gap: 2px;
-    padding-left: 4px;
+    text-align: left;
 }
 
 .home-settings-bar-copy strong {
-    font-size: 1.02rem;
+    font-size: clamp(0.78rem, 3.4vw, 1.05rem);
     font-weight: 800;
-    letter-spacing: -0.01em;
     color: #ffffff;
-    text-shadow: 0 1px 2px rgba(0, 40, 10, 0.25);
+    letter-spacing: -0.01em;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.45);
 }
 
 .home-settings-bar-copy span {
-    font-size: .76rem;
+    font-size: clamp(0.55rem, 2.2vw, 0.78rem);
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.2;
     color: rgba(240, 255, 244, 0.92);
 }
 
-.home-settings-bar-arrow {
-    flex: 0 0 auto;
-    width: 36px;
-    height: 36px;
-    border-radius: 999px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: #ffffff;
-    background: transparent;
-    box-shadow: none;
-    line-height: 1;
-    font-size: 1.35rem;
-    font-weight: 700;
-    text-shadow: 0 0 6px rgba(255, 255, 255, 0.4);
-}
-/* =========================
-   SMALL PHONES
-   ========================= */
+.account-panel { margin: 0; padding: 0; }
+.account-panel p { font-size: .75rem; color: #cfead3; }
+[hidden] { display: none !important; }
 
-@media (min-width: 768px) {
-    body {
-        padding-left: max(16px, env(safe-area-inset-left));
-        padding-right: max(16px, env(safe-area-inset-right));
-    }
-
-    .container {
-        width: 100%;
-        max-width: 100%;
-        padding: 4px 0 18px;
-        border-radius: 0;
-    }
-
-    .home-header {
-        width: 100%;
-        max-width: 580px;
-        max-height: min(13vh, 150px);
-    }
-
-    .menu-grid,
-    .home-globe-horizon {
-        max-width: 720px;
-        gap: 0 6px;
-    }
-
-    .menu-item img {
-        max-width: 172px;
-        max-height: min(16.5vh, 160px);
-    }
-}
-
-@media (min-width: 1024px) {
-    .container {
-        width: 100%;
-        max-width: 100%;
-        padding: 6px 0 20px;
-    }
-
-    .home-header {
-        width: 100%;
-        max-width: 600px;
-        max-height: min(12vh, 140px);
-    }
-
-    .menu-grid,
-    .home-globe-horizon {
-        max-width: 760px;
-    }
-
-    .menu-item img {
-        max-width: 176px;
-        max-height: min(15.5vh, 164px);
-    }
-}
-
-/* Home never mounts public operator/legal registration beside the tiles. */
 body[data-havkar-home="1"] .havkar-legal-footer,
 html[data-havkar-entry="home"] .havkar-legal-footer {
     display: none !important;
 }
 
-@media (max-width: 360px) {
-
-    body {
-        padding: 8px;
-    }
-
-    .container {
-        padding:
-            6px 4px 18px;
-
-        border-radius: 0;
-    }
-
-    .menu-grid {
-        gap: 8px 4px;
-    }
-
-    .globe-image {
-        width: 195px;
-        height: 118px;
-    }
-
-    h1 {
-        font-size: 2rem;
-    }
-
-    .tagline {
-        font-size: .74rem;
-    }
-
-    .menu-item {
-        min-height: 0;
-        border-radius: 0;
-    }
-
-    .menu-icon {
-        width: 48px;
-        height: 48px;
-
-        font-size: 1.55rem;
-    }
-
-    .menu-item .language-latin {
-        font-size: 1.22rem;
-    }
-
-    .menu-item .language-kurdish {
-        font-size: .78rem;
-    }
-
-    .menu-item .language-east {
-        font-size: .58rem;
-    }
-
-    .menu-item span {
-        font-size: .67rem;
-    }
-
-    .about-link {
-        padding: 11px 12px;
-        gap: 10px;
-    }
-
-    .about-icon {
-        width: 39px;
-        height: 39px;
-        flex-basis: 39px;
-    }
-
-    .about-title {
-        font-size: .82rem;
-    }
-
-    .about-description {
-        font-size: .63rem;
-    }
-}
-
-/* =========================
-   REDUCED MOTION
-   ========================= */
-
 @media (prefers-reduced-motion: reduce) {
-
-    *,
-    *::before,
-    *::after {
-        transition: none !important;
-    }
+    *, *::before, *::after { transition: none !important; }
 }
 
 </style>
@@ -931,7 +305,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=owner-home-fix-20261129t"
+            src="assets/home/header.png?v=owner-layers-20261129v"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1024"
             height="594"
@@ -949,52 +323,52 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     >
 
         <a class="menu-item" href="buy-sell.html">
-            <img src="assets/home/buy-sell.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
+            <img src="assets/home/buy-sell.png?v=owner-layers-20261129v" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="buySell">Buy &amp; Sell</span>
         </a>
 
         <a class="menu-item" href="jobs.html">
-            <img src="assets/home/jobs.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
+            <img src="assets/home/jobs.png?v=owner-layers-20261129v" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="jobs">Jobs</span>
         </a>
 
         <a class="menu-item" href="services.html">
-            <img src="assets/home/services.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
+            <img src="assets/home/services.png?v=owner-layers-20261129v" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="services">Services</span>
         </a>
 
         <a class="menu-item" href="wallet.html">
-            <img src="assets/home/wallet.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
+            <img src="assets/home/wallet.png?v=owner-layers-20261129v" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="wallet">Wallet</span>
         </a>
 
         <a class="menu-item" href="tickets.html">
-            <img src="assets/home/tickets.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
+            <img src="assets/home/tickets.png?v=owner-layers-20261129v" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="tickets">Tickets</span>
         </a>
 
         <a class="menu-item" href="accommodation.html">
-            <img src="assets/home/accommodation.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
+            <img src="assets/home/accommodation.png?v=owner-layers-20261129v" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="accommodation">Accommodation</span>
         </a>
 
         <a class="menu-item" href="ads.html">
-            <img src="assets/home/ads.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
+            <img src="assets/home/ads.png?v=owner-layers-20261129v" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="ads">Ads</span>
         </a>
 
         <a class="menu-item" href="delivery.html">
-            <img src="assets/home/delivery.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
+            <img src="assets/home/delivery.png?v=owner-layers-20261129v" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="delivery">Delivery</span>
         </a>
 
         <a class="menu-item" href="events.html">
-            <img src="assets/home/events.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
+            <img src="assets/home/events.png?v=owner-layers-20261129v" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="events">Events</span>
         </a>
 
         <a class="menu-item" href="chat.html" data-havkar-tile="messenger">
-            <img src="assets/home/chat.png?v=owner-home-uncropped-b-20261127" alt="HAVKAR Messenger" width="380" height="320">
+            <img src="assets/home/chat.png?v=owner-layers-20261129v" alt="HAVKAR Messenger" width="380" height="320">
             <span class="tile-label" data-i18n="Messenger">Messenger</span>
         </a>
 
@@ -1002,12 +376,12 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
              Languages / Support / About remain at language.html, support.html, about.html
              and are reached from the Settings hub — pages are not deleted. -->
         <a class="menu-item" href="havkar-ai.html" data-havkar-tile="havkar-ai">
-            <img src="assets/home/havkar-ai.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
+            <img src="assets/home/havkar-ai.png?v=owner-layers-20261129v" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="havkarAi">HAVKAR AI</span>
         </a>
 
         <a class="menu-item" href="health.html" data-havkar-tile="health">
-            <img src="assets/home/doctors-pharmacies.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
+            <img src="assets/home/doctors-pharmacies.png?v=owner-layers-20261129v" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="doctorsPharmacies">Doctors &amp; Pharmacies</span>
         </a>
 
@@ -1017,7 +391,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     <div class="home-globe-horizon" data-havkar-home-horizon="1">
         <img
             class="home-globe-curve"
-            src="assets/home/home-globe-horizon.png?v=owner-home-fix-20261129t"
+            src="assets/home/home-globe-horizon.png?v=owner-layers-20261129v"
             alt=""
             width="1400"
             height="420"

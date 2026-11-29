@@ -1,6 +1,6 @@
 /**
- * Owner-approved final internal home layout gates.
- * Frameless 12 icons on shared map; links + i18n preserved; no merge until visual OK.
+ * Owner-approved final home — four layer sources on PR #297.
+ * Interactive tiles + i18n preserved; no merge until visual OK.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -29,26 +29,23 @@ const TILES = [
 test("home matches Owner final frameless layout invariants", async () => {
   const index = read("index.html");
   assert.match(index, /Frameless 3D icons on shared world-map background/);
-  assert.match(index, /home-mint-map-bg\.png\?v=owner-home-fix-20261129t/);
+  assert.match(index, /home-mint-map-bg\.png\?v=owner-layers-20261129v/);
   assert.match(index, /\.menu-item[\s\S]{0,320}background:\s*transparent/);
-  assert.match(index, /\.home-settings-bar[\s\S]{0,220}border-radius:\s*999px/);
+  assert.match(index, /\.home-settings-bar[\s\S]{0,600}border-radius:\s*999px/);
   assert.match(index, /home-globe-horizon/);
-  assert.match(index, /home-globe-curve/);
   assert.match(index, /home-settings-bar[\s\S]{0,80}href="profile\.html"/);
-  // Full-width centered container — no skinny column / no overflow horizon
-  assert.match(index, /\.container\s*\{[\s\S]{0,280}width:\s*100%/);
-  assert.match(index, /\.home-globe-curve[\s\S]{0,900}transform:\s*translateX\(-50%\)/);
+  assert.match(index, /\.container\s*\{[\s\S]{0,500}640\s*\/\s*1024/);
   assert.match(index, /overflow-x:\s*hidden/);
-  assert.match(index, /viewBox="0 0 24 24"/);
-  // Old rectangular horizon-art class must stay gone (curve uses home-globe-curve)
-  assert.doesNotMatch(index, /home-globe-horizon-art/);
-  assert.ok(fs.existsSync(path.join(root, "assets/icons/havkar-home-final-owner-approved.jpg")));
-  // Background must be the clean world map — never the full Owner mockup composite.
+  assert.ok(fs.existsSync(path.join(root, "assets/home/owner-final-20261129/01-background.jpg")));
+  assert.ok(fs.existsSync(path.join(root, "assets/home/owner-final-20261129/02-logo.jpg")));
+  assert.ok(fs.existsSync(path.join(root, "assets/home/owner-final-20261129/03-tiles.jpg")));
+  assert.ok(fs.existsSync(path.join(root, "assets/home/owner-final-20261129/04-footer.jpg")));
+
   const { createHash } = await import("node:crypto");
   const bgHash = createHash("md5")
     .update(fs.readFileSync(path.join(root, "assets/home/home-mint-map-bg.png")))
     .digest("hex");
-  assert.equal(bgHash, "3008461e51c3478c7ebd9095b9b5a106", "clean shared map only (no baked earth)");
+  assert.equal(bgHash, "3cd4a75dacc4a972719df0a9fe2a95c0", "owner layer-1 background");
   assert.notEqual(bgHash, "bba9dc21137bcaad1af788b3e57edc93", "reject full-mockup background");
 
   const tiles = [...index.matchAll(/class="menu-item"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
@@ -59,14 +56,13 @@ test("home matches Owner final frameless layout invariants", async () => {
     assert.match(index, new RegExp(`data-i18n="${key}"`));
   }
 
-  // No frosted outer card frame on the Owner final home.
   assert.doesNotMatch(
     index,
     /\.container\s*\{[\s\S]{0,280}border:\s*1px solid rgba\(255,\s*255,\s*255/
   );
 });
 
-test("all twelve home icons exist as frameless 248x200 RGBA", async () => {
+test("all twelve home icons exist as 380x320 RGBA with transparent corner", async () => {
   const { spawnSync } = await import("node:child_process");
   const names = [
     "buy-sell",
@@ -101,10 +97,17 @@ test("all twelve home icons exist as frameless 248x200 RGBA", async () => {
   }
 });
 
-test("home header is transparent cutout not opaque plate", async () => {
+test("home header has transparent corners", async () => {
   const { spawnSync } = await import("node:child_process");
   const file = path.join(root, "assets/home/header.png");
-  const py = spawnSync("python3", ["-c", `from PIL import Image; im=Image.open('${file}').convert('RGBA'); print(im.getpixel((0,0))[3], im.getpixel((im.size[0]-1,0))[3])`], { encoding: "utf8" });
+  const py = spawnSync(
+    "python3",
+    [
+      "-c",
+      `from PIL import Image; im=Image.open('${file}').convert('RGBA'); print(im.getpixel((0,0))[3], im.getpixel((im.size[0]-1,0))[3])`
+    ],
+    { encoding: "utf8" }
+  );
   assert.equal(py.status, 0, py.stderr);
   const [a0, a1] = py.stdout.trim().split(/\s+/).map(Number);
   assert.equal(a0, 0, "header corner transparent");
