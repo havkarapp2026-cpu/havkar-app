@@ -63,7 +63,7 @@ html {
     background-color: #84e4c6;
     /* Continuous full-bleed map — independent layer, no baked UI */
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-home-exact-20261129n");
+        url("assets/home/home-mint-map-bg.png?v=owner-home-mission-20261129s");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -89,7 +89,7 @@ body {
     /* Same continuous map wash — avoids gray gap if html height < viewport */
     background-color: #84e4c6;
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-home-exact-20261129n");
+        url("assets/home/home-mint-map-bg.png?v=owner-home-mission-20261129s");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -114,9 +114,14 @@ body {
     width: 100%;
     max-width: 100%;
     margin: 0 auto;
-    flex: 0 1 auto;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 16px);
+    min-height: calc(100dvh - 16px);
+    justify-content: flex-start;
 
-    padding: 2px 0 14px;
+    padding: 2px 0 8px;
 
     /* Owner final home: continuous shared map — no frosted outer card frame */
     background: transparent;
@@ -149,17 +154,16 @@ body {
 
 .home-header {
     display: block;
-    /* Lossless brand block from owner mockup — full width of content column */
+    /* Owner ref: compact brand so 4 icon rows + labels sit above earth horizon */
     width: 100%;
-    max-width: 620px;
-    max-height: min(26vh, 260px);
-    margin: 0 auto 2px;
+    max-width: 560px;
+    max-height: min(20vh, 200px);
+    margin: 0 auto 0;
     height: auto;
     object-fit: contain;
     background: transparent;
-    /* Soft luminous edge matching owner glow — not rembg */
-    filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.45))
-            drop-shadow(0 8px 16px rgba(20, 120, 60, 0.18));
+    filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.4))
+            drop-shadow(0 6px 14px rgba(20, 120, 60, 0.16));
 }
 
 .globe-image {
@@ -214,8 +218,9 @@ h1 {
     grid-template-columns:
         repeat(3, minmax(0, 1fr));
 
-    /* Owner photo: dense 3×4 — tight vertical rhythm */
-    gap: clamp(0px, 0.4vw, 4px) clamp(2px, 1vw, 8px);
+    /* Owner photo: dense 3×4 — tight vertical rhythm, labels above horizon */
+    gap: 0 clamp(2px, 1vw, 8px);
+    margin-bottom: 0;
 
     width: 100%;
     max-width: 720px;
@@ -257,16 +262,15 @@ h1 {
 
 .menu-item img {
     display: block;
-    /* Owner photo: large glossy icons filling the grid cells */
-    width: 98%;
-    max-height: min(15.8vh, 138px);
+    /* Owner photo: fill vertical space — large icons, compact rows */
+    width: 100%;
+    max-height: min(15.2vh, 134px);
     height: auto;
     aspect-ratio: 380 / 320;
     object-fit: contain;
     margin: 0;
-    /* Soft float + luminous edge matching Owner reference */
     filter: drop-shadow(0 5px 10px rgba(20, 90, 40, 0.18))
-            drop-shadow(0 0 14px rgba(100, 255, 170, 0.28));
+            drop-shadow(0 0 12px rgba(100, 255, 170, 0.26));
     background: transparent;
 }
 
@@ -342,16 +346,16 @@ h1 {
     position: relative;
     display: block;
     width: 100%;
-    margin: -4px 0 0;
+    margin: -6px 0 2px;
     padding: 0 2px;
     color: #041008;
     font-weight: 900;
-    font-size: 8.6cqw;
-    line-height: 1.1;
+    font-size: 8.4cqw;
+    line-height: 1.05;
     letter-spacing: -0.01em;
     text-align: center;
-    z-index: 5;
-    /* Survive soft bottom glow without washing out (HAVKAR AI etc.) */
+    /* Above earth horizon art — never sit behind globe */
+    z-index: 6;
     text-shadow:
         0 0 2px rgba(236, 248, 241, 0.95),
         0 1px 0 #ffffff,
@@ -550,13 +554,15 @@ h1 {
     position: relative;
     width: 100%;
     max-width: 720px;
+    /* Tight under row-4 — owner ref has little gap above profile */
     margin: 4px auto 0;
-    padding: 22px 0 10px;
+    padding: 6px 0 6px;
     z-index: 2;
     background: transparent;
     border: 0;
     box-shadow: none;
-    overflow: hidden; /* clip glow/curve — prevent horizontal overflow */
+    overflow: hidden;
+    flex: 0 0 auto;
 }
 
 .home-globe-horizon::before {
@@ -582,10 +588,13 @@ h1 {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: -4px;
+    bottom: 0;
     width: 100%;
     max-width: 100%;
     height: auto;
+    max-height: 96px;
+    object-fit: cover;
+    object-position: center bottom;
     margin: 0 auto;
     pointer-events: none;
     z-index: 0;
@@ -663,13 +672,16 @@ h1 {
 }
 
 .home-settings-bar-icon::after {
+    /* Owner ref: thin white vertical divider after gear */
     content: "";
     position: absolute;
-    right: -8px;
-    top: 20%;
-    bottom: 20%;
-    width: 1px;
-    background: rgba(255, 255, 255, 0.45);
+    right: -10px;
+    top: 18%;
+    bottom: 18%;
+    width: 2px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: 0 0 4px rgba(255, 255, 255, 0.35);
 }
 
 .home-settings-bar-copy {
@@ -726,8 +738,8 @@ h1 {
 
     .home-header {
         width: 100%;
-        max-width: 640px;
-        max-height: min(22vh, 230px);
+        max-width: 580px;
+        max-height: min(18vh, 190px);
     }
 
     .menu-grid,
@@ -746,8 +758,8 @@ h1 {
 
     .home-header {
         width: 100%;
-        max-width: 680px;
-        max-height: min(20vh, 220px);
+        max-width: 600px;
+        max-height: min(16vh, 180px);
     }
 
     .menu-grid,
@@ -873,7 +885,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=owner-home-exact-20261129n"
+            src="assets/home/header.png?v=owner-home-mission-20261129s"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1024"
             height="594"
@@ -959,7 +971,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     <div class="home-globe-horizon" data-havkar-home-horizon="1">
         <img
             class="home-globe-curve"
-            src="assets/home/home-globe-horizon.png?v=owner-home-exact-20261129n"
+            src="assets/home/home-globe-horizon.png?v=owner-home-mission-20261129s"
             alt=""
             width="1200"
             height="146"
