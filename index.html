@@ -63,7 +63,7 @@ html {
     background-color: #84e4c6;
     /* Continuous full-bleed map — independent layer, no baked UI */
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-restore-20261129w");
+        url("assets/home/home-mint-map-bg.png?v=owner-healthy-20261129y");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -89,7 +89,7 @@ body {
     /* Same continuous map wash — avoids gray gap if html height < viewport */
     background-color: #84e4c6;
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-restore-20261129w");
+        url("assets/home/home-mint-map-bg.png?v=owner-healthy-20261129y");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -357,9 +357,8 @@ h1 {
     /* Above single earth horizon — never sit behind globe */
     z-index: 6;
     text-shadow:
-        0 0 2px rgba(236, 248, 241, 0.95),
-        0 1px 0 #ffffff,
-        0 -1px 0 rgba(255, 255, 255, 0.7);
+        0 1px 2px rgba(0, 40, 10, 0.55),
+        0 0 8px rgba(0, 60, 20, 0.35);
 }
 
 .icon-buy,
@@ -556,8 +555,8 @@ h1 {
     max-width: 760px;
     margin: 0 auto;
     margin-top: auto;
-    padding: 0 6px max(10px, env(safe-area-inset-bottom));
-    min-height: clamp(196px, 26vh, 250px);
+    padding: 12px 6px max(10px, env(safe-area-inset-bottom));
+    min-height: clamp(146px, 20vh, 190px);
     z-index: 2;
     background: transparent;
     border: 0;
@@ -567,17 +566,7 @@ h1 {
 }
 
 .home-globe-horizon::before { content: none; }
-.home-globe-curve {
-    display: block;
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    width: 100%;
-    height: auto;
-    z-index: 1;
-    pointer-events: none;
-}
+.home-globe-curve { display: none; }
 
 .home-settings-bar {
     display: flex;
@@ -586,10 +575,7 @@ h1 {
     width: calc(100% - 8px);
     max-width: 100%;
     margin: 0 auto;
-    position: absolute;
-    left: 50%;
-    bottom: max(18px, env(safe-area-inset-bottom));
-    transform: translateX(-50%);
+    position: relative;
     z-index: 3;
     padding: 15px 18px;
     text-decoration: none;
@@ -607,8 +593,8 @@ h1 {
     transition: transform .2s ease, filter .2s ease;
 }
 
-.home-settings-bar:hover { transform: translateX(-50%) translateY(-1px); filter: brightness(1.04); }
-.home-settings-bar:active { transform: translateX(-50%) scale(.99); }
+.home-settings-bar:hover { transform: translateY(-1px); filter: brightness(1.04); }
+.home-settings-bar:active { transform: scale(.99); }
 .home-settings-bar:focus-visible {
     outline: 3px solid rgba(180, 255, 210, 0.5);
     outline-offset: 3px;
@@ -697,10 +683,6 @@ h1 {
         max-width: 172px;
         max-height: min(16.5vh, 160px);
     }
-
-    .home-globe-horizon {
-        min-height: clamp(210px, 26vh, 270px);
-    }
 }
 
 @media (min-width: 1024px) {
@@ -724,10 +706,6 @@ h1 {
     .menu-item img {
         max-width: 176px;
         max-height: min(15.5vh, 164px);
-    }
-
-    .home-globe-horizon {
-        min-height: clamp(220px, 28vh, 286px);
     }
 }
 
@@ -848,7 +826,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=owner-restore-20261129w"
+            src="assets/home/header.png?v=owner-healthy-20261129y"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1024"
             height="594"
@@ -934,7 +912,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     <div class="home-globe-horizon" data-havkar-home-horizon="1">
         <img
             class="home-globe-curve"
-            src="assets/home/home-globe-horizon.png?v=owner-restore-20261129w"
+            src="assets/home/home-globe-horizon.png?v=owner-healthy-20261129y"
             alt=""
             width="1400"
             height="420"
