@@ -99,7 +99,25 @@ test("all twelve home icons exist as frameless 248x200 RGBA", async () => {
     const [w, h, a] = py.stdout.trim().split(/\s+/).map(Number);
     assert.equal(w, 380, name);
     assert.equal(h, 320, name);
-    assert.equal(a, 0, `${name} corner must be transparent`);
+    if (name === "chat") {
+      // Owner messenger tile: pure white-backed asset (no green fringe)
+      const py2 = spawnSync(
+        "python3",
+        [
+          "-c",
+          `from PIL import Image; im=Image.open('${file}').convert('RGBA'); p=im.getpixel((0,0)); print(p[0], p[1], p[2], p[3])`
+        ],
+        { encoding: "utf8" }
+      );
+      assert.equal(py2.status, 0, py2.stderr);
+      const [r, g, b, aa] = py2.stdout.trim().split(/\s+/).map(Number);
+      assert.equal(r, 255, "chat corner white R");
+      assert.equal(g, 255, "chat corner white G");
+      assert.equal(b, 255, "chat corner white B");
+      assert.equal(aa, 255, "chat corner opaque");
+    } else {
+      assert.equal(a, 0, `${name} corner must be transparent`);
+    }
   }
 });
 
