@@ -60,10 +60,10 @@ html {
     max-width: 100%;
     min-height: 100%;
     overflow-x: hidden;
-    background-color: #012e05;
+    background-color: #024d0c;
     /* Continuous full-bleed map — independent layer, no baked UI */
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-exact-photo-20261129an");
+        url("assets/home/home-mint-map-bg.png?v=owner-fix-doublebar-20261129aq");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -87,9 +87,9 @@ body {
         sans-serif;
 
     /* Same continuous map wash — avoids gray gap if html height < viewport */
-    background-color: #012e05;
+    background-color: #024d0c;
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-exact-photo-20261129an");
+        url("assets/home/home-mint-map-bg.png?v=owner-fix-doublebar-20261129aq");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -556,7 +556,7 @@ h1 {
     margin: 0 auto;
     margin-top: auto;
     padding: 12px 6px max(10px, env(safe-area-inset-bottom));
-    min-height: clamp(146px, 20vh, 190px);
+    min-height: clamp(88px, 12vh, 120px);
     z-index: 2;
     background: transparent;
     border: 0;
@@ -566,19 +566,7 @@ h1 {
 }
 
 .home-globe-horizon::before { content: none; }
-.home-globe-curve {
-    display: block;
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    transform: translateX(-50%);
-    width: min(120%, 900px);
-    height: auto;
-    pointer-events: none;
-    z-index: 1;
-    opacity: 0.95;
-    filter: saturate(1.05) brightness(1.05);
-}
+.home-globe-curve { display: none; }
 
 .home-settings-bar {
     display: flex;
@@ -838,7 +826,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=owner-exact-photo-20261129an"
+            src="assets/home/header.png?v=owner-fix-doublebar-20261129aq"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1024"
             height="594"
@@ -924,7 +912,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     <div class="home-globe-horizon" data-havkar-home-horizon="1">
         <img
             class="home-globe-curve"
-            src="assets/home/home-globe-horizon.png?v=owner-exact-photo-20261129an"
+            src="assets/home/home-globe-horizon.png?v=owner-fix-doublebar-20261129aq"
             alt=""
             width="1400"
             height="420"
