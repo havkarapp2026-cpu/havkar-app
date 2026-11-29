@@ -29,11 +29,11 @@ const TILES = [
 test("home matches Owner final frameless layout invariants", async () => {
   const index = read("index.html");
   assert.match(index, /Frameless 3D icons on shared world-map background/);
-  assert.match(index, /home-mint-map-bg\.png\?v=owner-mandate-exact-20261129ar/);
+  assert.match(index, /home-mint-map-bg\.png\?v=owner-want-match-20261129au/);
   assert.match(index, /\.menu-item[\s\S]{0,320}background:\s*transparent/);
   assert.match(index, /\.home-settings-bar[\s\S]{0,800}border-radius:\s*999px/);
   // Owner photo: dark glass pill + neon green rim (not solid lime fill)
-  assert.match(index, /\.home-settings-bar[\s\S]{0,900}border:\s*2px solid rgba\(90,\s*255,\s*130/);
+  assert.match(index, /\.home-settings-bar[\s\S]{0,900}border:\s*1\.5px solid rgba\(220,\s*255,\s*230/);
   assert.match(index, /home-globe-horizon/);
   assert.match(index, /home-globe-curve/);
   assert.match(index, /home-settings-bar[\s\S]{0,80}href="profile\.html"/);
@@ -50,7 +50,7 @@ test("home matches Owner final frameless layout invariants", async () => {
   const bgHash = createHash("md5")
     .update(fs.readFileSync(path.join(root, "assets/home/home-mint-map-bg.png")))
     .digest("hex");
-  assert.equal(bgHash, "f196bae304f88626a191beac1a3a370a", "scrubbed neon map (earth glow, no baked pill)");
+  assert.equal(bgHash, "d6a8b144ead08b76eb163373deb33092", "scrubbed neon map (earth glow, no baked pill)");
   assert.notEqual(bgHash, "bba9dc21137bcaad1af788b3e57edc93", "reject full-mockup background");
 
   const tiles = [...index.matchAll(/class="menu-item"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
