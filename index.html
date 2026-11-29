@@ -63,7 +63,7 @@ html {
     background-color: #84e4c6;
     /* Continuous full-bleed map — independent layer, no baked UI */
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-home-mission-20261129s");
+        url("assets/home/home-mint-map-bg.png?v=owner-home-fix-20261129t");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -89,7 +89,7 @@ body {
     /* Same continuous map wash — avoids gray gap if html height < viewport */
     background-color: #84e4c6;
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-home-mission-20261129s");
+        url("assets/home/home-mint-map-bg.png?v=owner-home-fix-20261129t");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -101,10 +101,10 @@ body {
     align-items: stretch;
 
     padding:
-        max(4px, env(safe-area-inset-top))
-        max(10px, env(safe-area-inset-right))
-        max(10px, env(safe-area-inset-bottom))
-        max(10px, env(safe-area-inset-left));
+        max(2px, env(safe-area-inset-top))
+        max(4px, env(safe-area-inset-right))
+        max(4px, env(safe-area-inset-bottom))
+        max(4px, env(safe-area-inset-left));
 }
 
 .container {
@@ -154,10 +154,10 @@ body {
 
 .home-header {
     display: block;
-    /* Owner ref: compact brand so 4 icon rows + labels sit above earth horizon */
+    /* Compact brand — free vertical room for larger 3D icons */
     width: 100%;
     max-width: 560px;
-    max-height: min(20vh, 200px);
+    max-height: min(14vh, 148px);
     margin: 0 auto 0;
     height: auto;
     object-fit: contain;
@@ -218,15 +218,14 @@ h1 {
     grid-template-columns:
         repeat(3, minmax(0, 1fr));
 
-    /* Owner photo: dense 3×4 — tight vertical rhythm, labels above horizon */
-    gap: 0 clamp(2px, 1vw, 8px);
+    /* Dense 3×4 — larger icons, minimal row/label gaps */
+    gap: 0 clamp(0px, 0.6vw, 4px);
     margin-bottom: 0;
 
     width: 100%;
-    max-width: 720px;
+    max-width: 760px;
     margin: 0 auto;
     position: relative;
-    /* Above bottom horizon glow so labels stay readable */
     z-index: 4;
 }
 
@@ -238,7 +237,7 @@ h1 {
     align-items: center;
     justify-content: flex-start;
 
-    padding: 2px 2px 4px;
+    padding: 0 0 0;
 
     text-align: center;
     text-decoration: none;
@@ -262,15 +261,16 @@ h1 {
 
 .menu-item img {
     display: block;
-    /* Owner photo: fill vertical space — large icons, compact rows */
-    width: 100%;
-    max-height: min(15.2vh, 134px);
+    /* Owner ref: large 3D icons — slightly over column so they read big */
+    width: 118%;
+    max-width: 178px;
+    max-height: min(19.2vh, 168px);
     height: auto;
     aspect-ratio: 380 / 320;
     object-fit: contain;
-    margin: 0;
-    filter: drop-shadow(0 5px 10px rgba(20, 90, 40, 0.18))
-            drop-shadow(0 0 12px rgba(100, 255, 170, 0.26));
+    margin: 0 auto -4px;
+    filter: drop-shadow(0 6px 12px rgba(20, 90, 40, 0.2))
+            drop-shadow(0 0 14px rgba(100, 255, 170, 0.28));
     background: transparent;
 }
 
@@ -346,15 +346,15 @@ h1 {
     position: relative;
     display: block;
     width: 100%;
-    margin: -6px 0 2px;
+    margin: -10px 0 0;
     padding: 0 2px;
     color: #041008;
     font-weight: 900;
-    font-size: 8.4cqw;
-    line-height: 1.05;
+    font-size: 8.2cqw;
+    line-height: 1.02;
     letter-spacing: -0.01em;
     text-align: center;
-    /* Above earth horizon art — never sit behind globe */
+    /* Above single earth horizon — never sit behind globe */
     z-index: 6;
     text-shadow:
         0 0 2px rgba(236, 248, 241, 0.95),
@@ -548,15 +548,17 @@ h1 {
    (full width of 3-tile row)
    ========================= */
 
-/* Owner photo: curved glowing globe under icons + Profile pill.
-   CRITICAL: never exceed 100% width — prior 140–168% caused scrollW > vw (empty-right). */
+/* Single glowing globe — Profile pill sits ON the earth (not above a second copy).
+   CRITICAL: never exceed 100% width — prior 140–168% caused scrollW > vw. */
 .home-globe-horizon {
     position: relative;
     width: 100%;
-    max-width: 720px;
-    /* Tight under row-4 — owner ref has little gap above profile */
-    margin: 4px auto 0;
-    padding: 6px 0 6px;
+    max-width: 760px;
+    /* Pin to viewport bottom so one earth fills under the settings pill */
+    margin: 0 auto;
+    margin-top: auto;
+    padding: 36px 6px max(10px, env(safe-area-inset-bottom));
+    min-height: clamp(168px, 24vh, 230px);
     z-index: 2;
     background: transparent;
     border: 0;
@@ -566,79 +568,106 @@ h1 {
 }
 
 .home-globe-horizon::before {
-    /* Soft glow behind Profile only — does not wash row-4 labels */
+    /* Soft elliptical atmosphere only — never a filled rectangle */
     content: "";
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: 100%;
-    height: 120px;
+    left: 50%;
+    bottom: -12%;
+    width: 150%;
+    height: 85%;
+    transform: translateX(-50%);
     pointer-events: none;
     z-index: 0;
+    border-radius: 50% 50% 40% 40%;
     background: radial-gradient(
-        ellipse 90% 70% at 50% 100%,
-        rgba(170, 255, 210, 0.42) 0%,
-        rgba(200, 250, 225, 0.22) 42%,
-        rgba(236, 251, 244, 0) 78%
+        ellipse 68% 58% at 50% 72%,
+        rgba(120, 255, 180, 0.38) 0%,
+        rgba(180, 250, 210, 0.14) 46%,
+        rgba(236, 251, 244, 0) 70%
     );
 }
 
 .home-globe-curve {
     position: absolute;
-    left: 0;
-    right: 0;
+    left: 50%;
+    top: 0;
     bottom: 0;
-    width: 100%;
-    max-width: 100%;
-    height: auto;
-    max-height: 96px;
+    width: 128%;
+    max-width: none;
+    height: 100%;
+    /* Fill horizon box so the arc sits behind the settings pill on every viewport */
+    max-height: none;
+    min-height: 0;
     object-fit: cover;
-    object-position: center bottom;
-    margin: 0 auto;
+    object-position: center top;
+    transform: translateX(-50%);
+    margin: 0;
     pointer-events: none;
     z-index: 0;
     opacity: 1;
     display: block;
+    /* Soft top fade — no hard rectangular shelf under row-4 labels */
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 0.35) 14%,
+        #000 32%,
+        #000 100%
+    );
+    mask-image: linear-gradient(
+        to bottom,
+        transparent 0%,
+        rgba(0, 0, 0, 0.35) 14%,
+        #000 32%,
+        #000 100%
+    );
 }
 
 .home-settings-bar {
     display: flex;
     align-items: center;
     gap: 14px;
-    width: 100%;
+    width: calc(100% - 8px);
     max-width: 100%;
     margin: 0 auto;
     position: relative;
     z-index: 3;
-    padding: 16px 18px;
+    padding: 15px 18px;
     text-decoration: none;
     color: #f4fff6;
     border-radius: 999px;
     background:
         linear-gradient(
             180deg,
-            #2ae05a 0%,
-            #14c244 38%,
-            #0a9a2e 72%,
-            #087a24 100%
+            #3af06a 0%,
+            #1ed850 22%,
+            #12c040 48%,
+            #0a9a2e 78%,
+            #067a22 100%
         );
-    /* Owner photo: glossy pill with horizontal light streaks */
+    /* Owner ref: 3D glossy pill + luminous outer rim (no rectangular plate behind) */
     box-shadow:
-        0 10px 22px rgba(12, 120, 40, 0.28),
-        0 0 22px rgba(80, 255, 140, 0.28),
-        inset 0 2px 0 rgba(255, 255, 255, 0.55),
-        inset 0 10px 18px rgba(255, 255, 255, 0.18),
-        inset 0 -2px 0 rgba(0, 60, 20, 0.28);
-    border: 1px solid rgba(8, 90, 28, 0.18);
+        0 0 0 1.5px rgba(220, 255, 230, 0.85),
+        0 0 18px rgba(120, 255, 170, 0.55),
+        0 0 36px rgba(60, 230, 120, 0.35),
+        0 12px 24px rgba(8, 90, 30, 0.32),
+        inset 0 2px 0 rgba(255, 255, 255, 0.72),
+        inset 0 12px 22px rgba(255, 255, 255, 0.22),
+        inset 0 -3px 6px rgba(0, 50, 18, 0.35);
+    border: 0;
+    outline: none;
     transition: transform .2s ease, box-shadow .2s ease;
 }
 
 .home-settings-bar:hover {
     transform: translateY(-2px);
     box-shadow:
-        0 18px 34px rgba(15, 61, 28, 0.34),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+        0 0 0 1.5px rgba(230, 255, 240, 0.95),
+        0 0 22px rgba(120, 255, 170, 0.65),
+        0 16px 30px rgba(8, 90, 30, 0.36),
+        inset 0 2px 0 rgba(255, 255, 255, 0.78),
+        inset 0 12px 22px rgba(255, 255, 255, 0.24),
+        inset 0 -3px 6px rgba(0, 50, 18, 0.32);
 }
 
 .home-settings-bar:active {
@@ -652,23 +681,25 @@ h1 {
 
 .home-settings-bar-icon {
     flex: 0 0 auto;
-    width: 48px;
-    height: 48px;
-    /* Owner photo: circular gear well */
+    width: 46px;
+    height: 46px;
     border-radius: 999px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 1.25rem;
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.14);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        0 0 10px rgba(255, 255, 255, 0.18);
     position: relative;
 }
 
 .home-settings-bar-icon svg {
     display: block;
     color: inherit;
+    filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.45));
 }
 
 .home-settings-bar-icon::after {
@@ -680,8 +711,8 @@ h1 {
     bottom: 18%;
     width: 2px;
     border-radius: 1px;
-    background: rgba(255, 255, 255, 0.72);
-    box-shadow: 0 0 4px rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.85);
+    box-shadow: 0 0 5px rgba(255, 255, 255, 0.45);
 }
 
 .home-settings-bar-copy {
@@ -689,7 +720,8 @@ h1 {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
+    padding-left: 4px;
 }
 
 .home-settings-bar-copy strong {
@@ -697,27 +729,31 @@ h1 {
     font-weight: 800;
     letter-spacing: -0.01em;
     color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 40, 10, 0.25);
 }
 
 .home-settings-bar-copy span {
-    font-size: .78rem;
+    font-size: .76rem;
     font-weight: 600;
     line-height: 1.25;
-    color: rgba(232, 245, 233, 0.88);
+    color: rgba(240, 255, 244, 0.92);
 }
 
 .home-settings-bar-arrow {
     flex: 0 0 auto;
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border-radius: 999px;
     display: flex;
     align-items: center;
     justify-content: center;
     color: #ffffff;
-    background: rgba(255, 255, 255, 0.12);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    background: transparent;
+    box-shadow: none;
     line-height: 1;
+    font-size: 1.35rem;
+    font-weight: 700;
+    text-shadow: 0 0 6px rgba(255, 255, 255, 0.4);
 }
 /* =========================
    SMALL PHONES
@@ -739,13 +775,18 @@ h1 {
     .home-header {
         width: 100%;
         max-width: 580px;
-        max-height: min(18vh, 190px);
+        max-height: min(13vh, 150px);
     }
 
     .menu-grid,
     .home-globe-horizon {
-        max-width: 680px;
-        gap: 4px 10px;
+        max-width: 720px;
+        gap: 0 6px;
+    }
+
+    .menu-item img {
+        max-width: 172px;
+        max-height: min(16.5vh, 160px);
     }
 }
 
@@ -759,12 +800,17 @@ h1 {
     .home-header {
         width: 100%;
         max-width: 600px;
-        max-height: min(16vh, 180px);
+        max-height: min(12vh, 140px);
     }
 
     .menu-grid,
     .home-globe-horizon {
-        max-width: 720px;
+        max-width: 760px;
+    }
+
+    .menu-item img {
+        max-width: 176px;
+        max-height: min(15.5vh, 164px);
     }
 }
 
@@ -885,7 +931,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=owner-home-mission-20261129s"
+            src="assets/home/header.png?v=owner-home-fix-20261129t"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1024"
             height="594"
@@ -971,10 +1017,10 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     <div class="home-globe-horizon" data-havkar-home-horizon="1">
         <img
             class="home-globe-curve"
-            src="assets/home/home-globe-horizon.png?v=owner-home-mission-20261129s"
+            src="assets/home/home-globe-horizon.png?v=owner-home-fix-20261129t"
             alt=""
-            width="1200"
-            height="146"
+            width="1400"
+            height="420"
             aria-hidden="true"
         >
         <a
