@@ -60,10 +60,10 @@ html {
     max-width: 100%;
     min-height: 100%;
     overflow-x: hidden;
-    background-color: #7a8f4a;
+    background-color: #012e05;
     /* Continuous full-bleed map — independent layer, no baked UI */
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-olive-clean-20261129ak");
+        url("assets/home/home-mint-map-bg.png?v=owner-exact-photo-20261129an");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -87,9 +87,9 @@ body {
         sans-serif;
 
     /* Same continuous map wash — avoids gray gap if html height < viewport */
-    background-color: #7a8f4a;
+    background-color: #012e05;
     background-image:
-        url("assets/home/home-mint-map-bg.png?v=owner-olive-clean-20261129ak");
+        url("assets/home/home-mint-map-bg.png?v=owner-exact-photo-20261129an");
     background-size: cover;
     background-position: center center;
     background-repeat: no-repeat;
@@ -157,13 +157,13 @@ body {
     display: block;
     width: 100%;
     max-width: 620px;
-    max-height: min(24vh, 240px);
+    max-height: min(30vh, 300px);
     margin: 0 auto 2px;
     height: auto;
     object-fit: contain;
     background: transparent;
-    filter: drop-shadow(0 0 14px rgba(120, 200, 140, 0.28))
-            drop-shadow(0 6px 12px rgba(20, 80, 40, 0.18));
+    filter: drop-shadow(0 0 18px rgba(80, 255, 120, 0.35))
+            drop-shadow(0 8px 16px rgba(0, 40, 10, 0.35));
 }
 
 .globe-image {
@@ -566,7 +566,19 @@ h1 {
 }
 
 .home-globe-horizon::before { content: none; }
-.home-globe-curve { display: none; }
+.home-globe-curve {
+    display: block;
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    transform: translateX(-50%);
+    width: min(120%, 900px);
+    height: auto;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.95;
+    filter: saturate(1.05) brightness(1.05);
+}
 
 .home-settings-bar {
     display: flex;
@@ -670,7 +682,7 @@ h1 {
     .home-header {
         width: 100%;
         max-width: 640px;
-        max-height: min(22vh, 240px);
+        max-height: min(30vh, 300px);
     }
 
     .menu-grid,
@@ -695,7 +707,7 @@ h1 {
     .home-header {
         width: 100%;
         max-width: 600px;
-        max-height: min(24vh, 250px);
+        max-height: min(30vh, 300px);
     }
 
     .menu-grid,
@@ -826,7 +838,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=owner-olive-clean-20261129ak"
+            src="assets/home/header.png?v=owner-exact-photo-20261129an"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1024"
             height="594"
@@ -912,7 +924,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     <div class="home-globe-horizon" data-havkar-home-horizon="1">
         <img
             class="home-globe-curve"
-            src="assets/home/home-globe-horizon.png?v=owner-olive-clean-20261129ak"
+            src="assets/home/home-globe-horizon.png?v=owner-exact-photo-20261129an"
             alt=""
             width="1400"
             height="420"
