@@ -293,7 +293,71 @@ test("Blockers clearance: KYC path, commission proposal, overlap migration, publ
   assert.match(terms, /Still blank for counsel/);
   assert.match(manageHtml, /startConnectOnboard/);
   assert.match(manageHtml, /hotels_connect_onboard|Start Stripe Connect Express/);
+  assert.match(manageHtml, /id="authLinks"/);
+  assert.match(manageHtml, /id="emptyHostState"/);
+  assert.match(manageHtml, /Register a real stay/);
+  assert.match(manageHtml, /href="accommodation-apply\.html"/);
+  const manageJs = fs.readFileSync("havkar-accommodation-manage.js", "utf8");
+  assert.match(manageJs, /authLinks\.hidden = true/);
+  assert.match(manageJs, /showEmptyHostState/);
+  assert.match(
+    manageJs,
+    /No property file is linked to this signed-in account/
+  );
+  assert.match(manageJs, /Only your own properties appear here/);
+  assert.doesNotMatch(
+    manageJs,
+    /if \(properties\.error \|\| !properties\.data \|\| !properties\.data\.length\) \{\s*show\("No property file was found\."\);/
+  );
   assert.equal(acc.identityVerifiedAllowed(), false);
+
+  const adminHtml = fs.readFileSync("admin.html", "utf8");
+  assert.match(adminHtml, /id="hotelsOpsPanel"/);
+  assert.match(adminHtml, /loadHotelsOpsPanel/);
+  assert.match(adminHtml, /hotels_admin_files/);
+  assert.match(api, /action === "hotels_admin_files"/);
+  assert.match(api, /Primary Owner admin access required/);
+  assert.match(api, /is_test_fixture/);
+
+  const testFixture = require("../lib/hotels-test-fixture.cjs");
+  assert.equal(
+    testFixture.isHotelsTestFixture({
+      display_name: "E2E Crotone Flat",
+      operator_email: "owner.e2e.1794591957@havkar.test"
+    }),
+    true
+  );
+  assert.equal(
+    testFixture.isHotelsTestFixture({
+      display_name: "Sea View",
+      operator_email: "havkarapp2026@gmail.com"
+    }),
+    false
+  );
+  const oversight = require("../lib/hotels-admin-oversight.cjs").hotelsAdminOversightPayload([
+    {
+      property_id: "7cd33fda-8621-4125-95cf-bc05e7adae60",
+      display_name: "E2E Crotone Flat",
+      property_status: "approved",
+      operator_email: "owner.e2e.1794591957@havkar.test",
+      listing_publication_status: "draft"
+    }
+  ]);
+  assert.equal(oversight.ok, true);
+  assert.equal(oversight.ownership_changed, false);
+  assert.equal(oversight.rls_weakened, false);
+  assert.equal(oversight.public_live_booking, false);
+  assert.equal(oversight.files[0].is_test_fixture, true);
+  assert.equal(oversight.files[0].publicly_publishable, false);
+  assert.match(oversight.files[0].operator_email, /test fixture/i);
+
+  const fixtureMig = fs.readFileSync(
+    "supabase/migrations/20261130090000_hotels_test_fixture_publish_block_and_owner_reviewer.sql",
+    "utf8"
+  );
+  assert.match(fixtureMig, /Test fixture listings cannot be publicly published/);
+  assert.match(fixtureMig, /9b34b0bb-271a-49ee-aeb7-a9d28be06a06/);
+  assert.doesNotMatch(fixtureMig, /operator_id\s*=\s*'873819b8/);
 });
 
 test("Activation matrix reflects applied commission but keeps publish/pay OFF", () => {

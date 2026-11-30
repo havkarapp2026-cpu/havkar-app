@@ -76,6 +76,21 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     <div class="grid" id="moderationGrid"></div>
   </section>
 
+  <section class="panel hidden" id="hotelsOpsPanel">
+    <h2>Hotels / accommodation oversight</h2>
+    <p class="note">Owner ADMIN oversight only. Does not change host ownership. Does not weaken RLS. Host Property tools still show only that host’s own files. Test fixtures are labeled and never treated as real. Public publish + live booking/pay stay OFF.</p>
+    <div class="grid" id="hotelsOpsGrid"></div>
+    <p id="hotelsOpsNote" class="note"></p>
+    <div id="hotelsOpsList"></div>
+    <p class="note">
+      <a href="/accommodation-review.html">Review queue</a>
+      ·
+      <a href="/accommodation-manage.html">Host Property tools</a>
+      ·
+      <a href="/accommodation-apply.html">Register real stay (host path)</a>
+    </p>
+  </section>
+
   <section class="panel hidden" id="servicesOpsPanel">
     <h2>Services operations</h2>
     <p class="note">Owner-only: categories, provider verification (requires Stripe charges_enabled), complaints. No fake badges.</p>
@@ -290,6 +305,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
       role === "owner" || role === "admin" ? ["#staffPanel", "Staff"] : null,
       role === "owner" ? ["#financePanel", "Finance"] : null,
       role === "owner" ? ["#servicesOpsPanel", "Services"] : null,
+      role === "owner" ? ["#hotelsOpsPanel", "Hotels"] : null,
       role === "owner" ? ["#securityPanel", "Security"] : null
     ].filter(Boolean).forEach(function (item) {
       var a = el("a", null, item[1]);
@@ -337,6 +353,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     setHidden("financePanel", role !== "owner");
     setHidden("securityPanel", role !== "owner");
     setHidden("servicesOpsPanel", role !== "owner");
+    setHidden("hotelsOpsPanel", role !== "owner");
     setHidden("jobsCompanyReviewPanel", role !== "owner");
     setHidden("staffPanel", !(role === "owner" || role === "admin"));
     setHidden("staffForm", role !== "owner");
@@ -344,6 +361,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     if (role === "owner") {
       loadJobsCompanyReview();
       loadServicesOpsPanel();
+      loadHotelsOpsPanel();
     }
 
     if (role === "owner" && data.finance) {
@@ -554,6 +572,90 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     jobsRefresh.addEventListener("click", function () {
       loadJobsCompanyReview();
     });
+  }
+
+  async function loadHotelsOpsPanel() {
+    var grid = document.getElementById("hotelsOpsGrid");
+    var note = document.getElementById("hotelsOpsNote");
+    var list = document.getElementById("hotelsOpsList");
+    if (!grid || !note || !list) return;
+    grid.innerHTML = "";
+    list.innerHTML = "";
+    note.textContent = "Loading Hotels oversight…";
+    try {
+      var session = await db.auth.getSession();
+      var token = session.data.session && session.data.session.access_token;
+      if (!token) throw new Error("Sign in again as Owner.");
+      var res = await fetch("/api/hotels", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token
+        },
+        body: JSON.stringify({ action: "hotels_admin_files" })
+      });
+      var data = await res.json().catch(function () { return null; });
+      if (!data || data.ok !== true) {
+        throw new Error((data && data.error) || ("Hotels oversight failed (" + res.status + ")"));
+      }
+      var counts = data.counts || {};
+      fillGrid("hotelsOpsGrid", [
+        { label: "Property files", value: counts.total || 0 },
+        { label: "Real hosts", value: counts.real_hosts || 0 },
+        { label: "Test fixtures", value: counts.test_fixtures || 0 },
+        { label: "Published", value: counts.published || 0 }
+      ]);
+      note.textContent =
+        "Live booking=" +
+        String(data.public_live_booking === true) +
+        " · live charges=" +
+        String(data.hotel_guest_charges === true) +
+        " · ownership_changed=" +
+        String(data.ownership_changed === true) +
+        " · rls_weakened=" +
+        String(data.rls_weakened === true);
+      var files = data.files || [];
+      if (!files.length) {
+        list.appendChild(el("p", "note", "No accommodation property files yet."));
+        return;
+      }
+      var table = el("table");
+      table.innerHTML =
+        "<thead><tr><th>Name</th><th>Status</th><th>Listing</th><th>Host</th><th>Place</th><th>Flag</th></tr></thead>";
+      var body = el("tbody");
+      files.forEach(function (file) {
+        var tr = el("tr");
+        tr.appendChild(el("td", null, file.display_name || ""));
+        tr.appendChild(el("td", "mono", file.property_status || ""));
+        tr.appendChild(el("td", "mono", file.listing_publication_status || "none"));
+        tr.appendChild(
+          el(
+            "td",
+            file.is_test_fixture ? "note" : "mono",
+            file.operator_email || "—"
+          )
+        );
+        tr.appendChild(
+          el(
+            "td",
+            null,
+            [file.city, file.country_code].filter(Boolean).join(", ") || "—"
+          )
+        );
+        tr.appendChild(
+          el(
+            "td",
+            "note",
+            file.is_test_fixture ? "TEST — not real" : "oversight only"
+          )
+        );
+        body.appendChild(tr);
+      });
+      table.appendChild(body);
+      list.appendChild(table);
+    } catch (err) {
+      note.textContent = (err && err.message) || "Hotels oversight unavailable.";
+    }
   }
 
   async function loadServicesOpsPanel() {
