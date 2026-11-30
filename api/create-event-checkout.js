@@ -395,6 +395,22 @@ function isDeliveryBillingRequest(req) {
   );
 }
 
+function isDeliveryTaxiRequest(req) {
+  const action = String((req && req.body && req.body.action) || "");
+  const url = String((req && req.url) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "deliveryTaxi") ||
+      url.indexOf("havkarAction=deliveryTaxi") !== -1 ||
+      action === "delivery_taxi_completion" ||
+      action === "delivery_vicant_status" ||
+      action === "delivery_notification_honesty" ||
+      action === "delivery_taxi_notify" ||
+      action === "delivery_taxi_owner_list" ||
+      action === "delivery_taxi_owner_review_doc" ||
+      action === "delivery_taxi_owner_review_application"
+  );
+}
+
 function isCurrencyMatrixRequest(req) {
   const action = String((req && req.body && req.body.action) || "");
   const url = String((req && req.url) || "");
@@ -2725,6 +2741,40 @@ export default async function handler(req, res) {
     } catch (error) {
       console.error("HAVKAR Delivery billing error:", error && error.message);
       return sendError(res, 500, "Delivery billing request failed");
+    }
+  }
+
+  if (isDeliveryTaxiRequest(req)) {
+    if (req.method !== "POST" && req.method !== "GET") {
+      res.setHeader("Allow", "GET, POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const {
+        handleDeliveryTaxiAction
+      } = require("../lib/havkar-delivery-taxi-api.cjs");
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      const action = String(
+        body.action ||
+          (req.query && req.query.action) ||
+          "delivery_taxi_completion"
+      );
+      const handled = await handleDeliveryTaxiAction({
+        action,
+        req,
+        res,
+        body,
+        authenticateUser,
+        isPrimaryHavkarOwner,
+        getSupabaseAdmin
+      });
+      if (handled === false) {
+        return sendError(res, 400, "Unknown Delivery taxi action");
+      }
+      return;
+    } catch (error) {
+      console.error("HAVKAR Delivery taxi error:", error && error.message);
+      return sendError(res, 500, "Delivery taxi request failed");
     }
   }
 

@@ -248,3 +248,42 @@ body.hk-delivery-global {
   color: var(--hk-delivery-muted);
   line-height: 1.4;
 }
+
+/* HAS-51 taxi / airport / fleet */
+.hk-taxi-intent-card {
+  padding: 10px 12px;
+  margin: 8px 0;
+  border-radius: 12px;
+  border: 1px solid var(--hk-delivery-border);
+  background: #fff;
+}
+
+.hk-taxi-intent-list,
+.hk-saved-routes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hk-saved-routes {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.hk-vicant-limits {
+  margin: 8px 0 0;
+  padding-inline-start: 1.2em;
+  color: var(--hk-delivery-muted);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+body.hk-delivery-global[dir="rtl"] .hk-delivery-hub-btn,
+html[dir="rtl"] body.hk-delivery-global .hk-delivery-hub-btn {
+  text-align: start;
+}
+
+body.hk-delivery-global[dir="rtl"] .hk-vicant-limits,
+html[dir="rtl"] body.hk-delivery-global .hk-vicant-limits {
+  padding-inline-start: 1.2em;
+}

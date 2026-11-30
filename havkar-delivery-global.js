@@ -11,8 +11,8 @@
     { id: "goods", label: "Goods transport", icon: "fa-truck", panel: "panel-request" },
     { id: "heavy", label: "Heavy freight", icon: "fa-truck-moving", panel: "panel-heavy-gated" },
     { id: "transit", label: "International transit", icon: "fa-globe", panel: "panel-transit-gated" },
-    { id: "passenger", label: "Passenger transfer", icon: "fa-car-side", panel: "panel-passenger-gated" },
-    { id: "group", label: "Group transfer", icon: "fa-users", panel: "panel-passenger-gated" },
+    { id: "passenger", label: "Passenger transfer", icon: "fa-car-side", panel: "panel-taxi-airport" },
+    { id: "group", label: "Group transfer", icon: "fa-users", panel: "panel-taxi-airport" },
     { id: "tracking", label: "Shipment tracking", icon: "fa-location-crosshairs", panel: "panel-tracking" },
     { id: "my_requests", label: "My requests", icon: "fa-list-check", panel: "panel-my-requests" },
     { id: "drivers_companies", label: "Drivers & companies", icon: "fa-id-card", panel: "panel-drivers-companies" },
@@ -47,6 +47,7 @@
     "Truck / refrigerated / passenger commercial / multimodal stay catalog-only until licensed routing + permits are proven.";
 
   var draftWaypoints = [];
+  var taxiStops = [];
 
   function t(key) {
     if (typeof root.havkarDeliveryT === "function") {
@@ -703,6 +704,20 @@
         countries: String(document.getElementById("hkCompanyCountries").value || "").trim() || null,
         fleet_size: Number(document.getElementById("hkCompanyFleet").value) || null,
         notes: String(document.getElementById("hkCompanyNotes").value || "").trim() || null,
+        taxi_operator_license_ref:
+          String((document.getElementById("hkCompanyTaxiLicense") || {}).value || "").trim() || null,
+        airport_permit_ref:
+          String((document.getElementById("hkCompanyAirportPermit") || {}).value || "").trim() || null,
+        service_categories: (function () {
+          var sel = document.getElementById("hkCompanyServices");
+          if (!sel) return ["package"];
+          var picked = Array.prototype.slice
+            .call(sel.selectedOptions || [])
+            .map(function (o) {
+              return o.value;
+            });
+          return picked.length ? picked : ["package"];
+        })(),
         status: "pending"
       };
       if (!payload.company_name || !payload.legal_contact_name || !payload.phone) {
@@ -757,8 +772,497 @@
       await persistWaypointsForDelivery(deliveryId, userId, supabase);
       draftWaypoints = [];
       renderWaypoints();
+      try {
+        await supabase.from("delivery_notification_events").insert({
+          user_id: userId,
+          delivery_id: deliveryId,
+          event_type: "request_received",
+          dedupe_key: "dlv:request_received:" + userId + ":" + deliveryId + ":created:x",
+          channel: "in_app",
+          payload_json: { delivery_id: deliveryId }
+        });
+      } catch (_e) {}
     };
     root.HAVKAR_DELIVERY_GLOBAL.filterItems = applyJobFilters;
+  }
+
+  function renderTaxiStops() {
+    var host = document.getElementById("hkTaxiStopList");
+    if (!host) return;
+    host.innerHTML = "";
+    taxiStops.forEach(function (stop, idx) {
+      host.appendChild(
+        el("div", { className: "hk-waypoint-row" }, [
+          el("input", {
+            className: "input-field",
+            type: "text",
+            value: stop.address || "",
+            placeholder: t("Stop address"),
+            oninput: function (e) {
+              taxiStops[idx].address = e.target.value;
+            }
+          }),
+          el("button", {
+            type: "button",
+            className: "cancel-delivery-btn",
+            style: "width:auto;padding:10px 12px",
+            text: t("Remove"),
+            onclick: function () {
+              taxiStops.splice(idx, 1);
+              renderTaxiStops();
+            }
+          })
+        ])
+      );
+    });
+  }
+
+  function wireTaxiAirport() {
+    var addStop = document.getElementById("hkTaxiAddStopBtn");
+    if (addStop) {
+      addStop.addEventListener("click", function () {
+        taxiStops.push({ address: "" });
+        renderTaxiStops();
+      });
+    }
+    renderTaxiStops();
+
+    var form = document.getElementById("hkTaxiIntentForm");
+    if (form) {
+      form.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var sb = root.havkarSupabase;
+        var user = root.currentUser;
+        if (!sb || !user) {
+          if (typeof root.showToast === "function") {
+            root.showToast(t("Please sign in to use HAVKAR Delivery."), "error");
+          }
+          return;
+        }
+        var pickup = String((document.getElementById("hkTaxiPickup") || {}).value || "").trim();
+        var dropoff = String((document.getElementById("hkTaxiDropoff") || {}).value || "").trim();
+        if (!pickup || !dropoff) {
+          if (typeof root.showToast === "function") {
+            root.showToast(t("Please complete pickup and drop-off."), "error");
+          }
+          return;
+        }
+        var flightDtRaw = String((document.getElementById("hkTaxiFlightDt") || {}).value || "").trim();
+        var payload = {
+          user_id: user.id,
+          service_kind: String((document.getElementById("hkTaxiKind") || {}).value || "taxi"),
+          pickup_address: pickup,
+          dropoff_address: dropoff,
+          stops_json: taxiStops
+            .map(function (s) {
+              return { address: String(s.address || "").trim() };
+            })
+            .filter(function (s) {
+              return s.address;
+            }),
+          flight_number: String((document.getElementById("hkTaxiFlight") || {}).value || "").trim() || null,
+          flight_datetime: flightDtRaw ? new Date(flightDtRaw).toISOString() : null,
+          airport_code: String((document.getElementById("hkTaxiAirport") || {}).value || "")
+            .trim()
+            .toUpperCase() || null,
+          passenger_count: Number((document.getElementById("hkTaxiPax") || {}).value) || 1,
+          luggage_count: Number((document.getElementById("hkTaxiLuggage") || {}).value) || 0,
+          vehicle_preference: String((document.getElementById("hkTaxiVehicle") || {}).value || "").trim() || null,
+          notes: String((document.getElementById("hkTaxiNotes") || {}).value || "").trim() || null,
+          status: "draft",
+          booking_armed: false,
+          money_armed: false
+        };
+        var btn = document.getElementById("hkTaxiIntentSubmit");
+        if (btn) btn.disabled = true;
+        var { data, error } = await sb
+          .from("delivery_taxi_intents")
+          .insert(payload)
+          .select("id,service_kind,status,booking_armed,money_armed,created_at")
+          .maybeSingle();
+        if (btn) btn.disabled = false;
+        if (error) {
+          if (typeof root.showToast === "function") {
+            root.showToast(error.message || t("Unable to save taxi draft."), "error");
+          }
+          return;
+        }
+        if (typeof root.showToast === "function") {
+          root.showToast(t("Taxi/airport draft saved. Booking and money stay OFF."));
+        }
+        try {
+          await sb.from("delivery_notification_events").insert({
+            user_id: user.id,
+            event_type: "taxi_intent_saved",
+            dedupe_key:
+              "dlv:taxi_intent_saved:" +
+              user.id +
+              ":none:draft:" +
+              (data && data.id ? String(data.id) : "x"),
+            channel: "in_app",
+            payload_json: { intent_id: data && data.id }
+          });
+        } catch (_e) {}
+        form.reset();
+        taxiStops = [];
+        renderTaxiStops();
+        loadTaxiIntents();
+      });
+    }
+
+    var docForm = document.getElementById("hkTaxiDriverRegForm");
+    if (docForm) {
+      docForm.addEventListener("submit", async function (event) {
+        event.preventDefault();
+        var sb = root.havkarSupabase;
+        var user = root.currentUser;
+        var statusEl = document.getElementById("hkTaxiDocStatus");
+        if (!sb || !user) {
+          if (typeof root.showToast === "function") {
+            root.showToast(t("Please sign in to use HAVKAR Delivery."), "error");
+          }
+          return;
+        }
+        var fileInput = document.getElementById("hkTaxiDocFile");
+        var file = fileInput && fileInput.files && fileInput.files[0];
+        var docKind = String((document.getElementById("hkTaxiDocKind") || {}).value || "").trim();
+        if (!file || !docKind) {
+          if (typeof root.showToast === "function") {
+            root.showToast(t("Document kind and file are required."), "error");
+          }
+          return;
+        }
+        var category = String((document.getElementById("hkTaxiDrvCategory") || {}).value || "taxi");
+        var vehicle = String((document.getElementById("hkTaxiDrvVehicle") || {}).value || "taxi");
+        var taxiLic = String((document.getElementById("hkTaxiDrvLicense") || {}).value || "").trim() || null;
+        var permit = String((document.getElementById("hkTaxiDrvPermit") || {}).value || "").trim() || null;
+
+        // Keep / refresh application row with taxi category (pending until Owner review).
+        var appPatch = {
+          user_id: user.id,
+          full_name: String((user.user_metadata && user.user_metadata.full_name) || user.email || "Driver").slice(0, 120),
+          phone: String((user.phone) || "pending").slice(0, 40),
+          city: "pending",
+          vehicle_type: vehicle,
+          service_category: category,
+          taxi_license_ref: taxiLic,
+          passenger_permit_ref: permit,
+          status: "pending"
+        };
+        var existing = await sb
+          .from("driver_applications")
+          .select("id,full_name,phone,city")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (existing.data) {
+          appPatch.full_name = existing.data.full_name;
+          appPatch.phone = existing.data.phone;
+          appPatch.city = existing.data.city;
+        }
+        await sb.from("driver_applications").upsert(appPatch, { onConflict: "user_id" });
+
+        var ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+        var path = user.id + "/" + docKind + "/" + Date.now() + "." + ext;
+        var up = await sb.storage.from("delivery-docs").upload(path, file, {
+          contentType: file.type || "application/octet-stream",
+          upsert: false
+        });
+        if (up.error) {
+          if (statusEl) statusEl.textContent = up.error.message || t("Upload failed.");
+          return;
+        }
+        var { error } = await sb.from("delivery_driver_documents").insert({
+          user_id: user.id,
+          application_kind: "driver",
+          doc_kind: docKind,
+          storage_path: path,
+          mime_type: file.type || null,
+          label: file.name,
+          status: "pending"
+        });
+        if (error) {
+          if (statusEl) statusEl.textContent = error.message || t("Unable to save document record.");
+          return;
+        }
+        if (statusEl) {
+          statusEl.textContent = t(
+            "Document uploaded for Owner review. Unapproved applicants stay blocked from passenger missions."
+          );
+        }
+        if (typeof root.showToast === "function") {
+          root.showToast(t("Document submitted for Owner review."));
+        }
+        docForm.reset();
+      });
+    }
+
+    loadTaxiIntents();
+    loadVicantStatus();
+  }
+
+  async function loadTaxiIntents() {
+    var host = document.getElementById("hkTaxiIntentList");
+    if (!host) return;
+    var sb = root.havkarSupabase;
+    var user = root.currentUser;
+    if (!sb || !user) {
+      host.textContent = t("Sign in to see your taxi/airport drafts.");
+      return;
+    }
+    var { data, error } = await sb
+      .from("delivery_taxi_intents")
+      .select("id,service_kind,pickup_address,dropoff_address,passenger_count,status,booking_armed,money_armed,created_at")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (error) {
+      host.textContent = error.message || t("Unable to load drafts.");
+      return;
+    }
+    host.innerHTML = "";
+    if (!data || !data.length) {
+      host.appendChild(el("p", { className: "form-note", text: t("No taxi/airport drafts yet.") }));
+      return;
+    }
+    data.forEach(function (row) {
+      host.appendChild(
+        el("div", { className: "hk-taxi-intent-card" }, [
+          el("strong", {
+            text: "#" + row.id + " · " + row.service_kind + " · " + row.status
+          }),
+          el("div", {
+            className: "form-note",
+            text:
+              row.pickup_address +
+              " → " +
+              row.dropoff_address +
+              " · pax " +
+              row.passenger_count +
+              " · booking=" +
+              String(row.booking_armed) +
+              " · money=" +
+              String(row.money_armed)
+          })
+        ])
+      );
+    });
+  }
+
+  async function loadVicantStatus() {
+    var note = document.getElementById("hkVicantStatusNote");
+    var list = document.getElementById("hkVicantLimits");
+    try {
+      var res = await fetch("/api/create-event-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "delivery_vicant_status" })
+      });
+      var body = await res.json();
+      if (!body || !body.ok) throw new Error("vicant_unavailable");
+      if (note) {
+        note.textContent =
+          "Vicant: architecture only · live_http=" +
+          String(body.live_http_calls) +
+          " · fake_calls=" +
+          String(body.fake_calls) +
+          " · booking_armed=" +
+          String(body.booking_armed) +
+          " · " +
+          (body.reason || "");
+      }
+      if (list) {
+        list.innerHTML = "";
+        var limits = (body.exit_and_contract_limits && body.exit_and_contract_limits.owner_checklist) || [];
+        limits.forEach(function (item) {
+          list.appendChild(el("li", { text: item }));
+        });
+      }
+    } catch (_e) {
+      if (note) {
+        note.textContent = t("Vicant adapter architecture status unavailable.");
+      }
+    }
+  }
+
+  function wireFleetForm() {
+    var form = document.getElementById("hkFleetForm");
+    if (!form) return;
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      var sb = root.havkarSupabase;
+      var user = root.currentUser;
+      if (!sb || !user) {
+        if (typeof root.showToast === "function") {
+          root.showToast(t("Please sign in to use HAVKAR Delivery."), "error");
+        }
+        return;
+      }
+      var payload = {
+        company_user_id: user.id,
+        plate: String((document.getElementById("hkFleetPlate") || {}).value || "").trim(),
+        vehicle_class: String((document.getElementById("hkFleetClass") || {}).value || "taxi"),
+        make: String((document.getElementById("hkFleetMake") || {}).value || "").trim() || null,
+        model: String((document.getElementById("hkFleetModel") || {}).value || "").trim() || null,
+        model_year: Number((document.getElementById("hkFleetYear") || {}).value) || null,
+        seats: Number((document.getElementById("hkFleetSeats") || {}).value) || null,
+        luggage_capacity: Number((document.getElementById("hkFleetLuggage") || {}).value) || null,
+        status: "pending"
+      };
+      if (!payload.plate) {
+        if (typeof root.showToast === "function") {
+          root.showToast(t("Plate is required."), "error");
+        }
+        return;
+      }
+      var { error } = await sb.from("delivery_fleet_vehicles").insert(payload);
+      if (error) {
+        if (typeof root.showToast === "function") {
+          root.showToast(error.message || t("Unable to add fleet vehicle."), "error");
+        }
+        return;
+      }
+      if (typeof root.showToast === "function") {
+        root.showToast(t("Fleet vehicle added as pending."));
+      }
+      form.reset();
+      loadFleetList();
+    });
+    loadFleetList();
+  }
+
+  async function loadFleetList() {
+    var host = document.getElementById("hkFleetList");
+    if (!host) return;
+    var sb = root.havkarSupabase;
+    var user = root.currentUser;
+    if (!sb || !user) {
+      host.textContent = "";
+      return;
+    }
+    var { data, error } = await sb
+      .from("delivery_fleet_vehicles")
+      .select("id,plate,vehicle_class,make,model,status,seats")
+      .eq("company_user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(30);
+    if (error) {
+      host.textContent = error.message || "";
+      return;
+    }
+    host.innerHTML = "";
+    (data || []).forEach(function (row) {
+      host.appendChild(
+        el("div", { className: "form-note" }, [
+          document.createTextNode(
+            "#" +
+              row.id +
+              " · " +
+              row.plate +
+              " · " +
+              row.vehicle_class +
+              " · " +
+              (row.make || "") +
+              " " +
+              (row.model || "") +
+              " · " +
+              row.status
+          )
+        ])
+      );
+    });
+  }
+
+  function wireSavedRoutes() {
+    var saveBtn = document.getElementById("hkSaveRouteBtn");
+    if (saveBtn) {
+      saveBtn.addEventListener("click", async function () {
+        var sb = root.havkarSupabase;
+        var user = root.currentUser;
+        if (!sb || !user) {
+          if (typeof root.showToast === "function") {
+            root.showToast(t("Please sign in to use HAVKAR Delivery."), "error");
+          }
+          return;
+        }
+        var title = String((document.getElementById("hkSavedRouteTitle") || {}).value || "").trim();
+        var pickup = String((document.getElementById("pickupAddress") || {}).value || "").trim();
+        var dropoff = String((document.getElementById("deliveryAddress") || {}).value || "").trim();
+        if (!title || !pickup || !dropoff) {
+          if (typeof root.showToast === "function") {
+            root.showToast(t("Title, pickup and delivery addresses are required to save a route."), "error");
+          }
+          return;
+        }
+        var { error } = await sb.from("delivery_saved_routes").insert({
+          user_id: user.id,
+          title: title,
+          pickup_address: pickup,
+          delivery_address: dropoff,
+          waypoints_json: draftWaypoints
+            .map(function (wp) {
+              return { kind: wp.kind || "stop", address: String(wp.address || "").trim() };
+            })
+            .filter(function (wp) {
+              return wp.address;
+            })
+        });
+        if (error) {
+          if (typeof root.showToast === "function") {
+            root.showToast(error.message || t("Unable to save route."), "error");
+          }
+          return;
+        }
+        if (typeof root.showToast === "function") {
+          root.showToast(t("Route saved."));
+        }
+        var titleEl = document.getElementById("hkSavedRouteTitle");
+        if (titleEl) titleEl.value = "";
+        loadSavedRoutes();
+      });
+    }
+    loadSavedRoutes();
+  }
+
+  async function loadSavedRoutes() {
+    var host = document.getElementById("hkSavedRoutesList");
+    if (!host) return;
+    var sb = root.havkarSupabase;
+    var user = root.currentUser;
+    if (!sb || !user) {
+      host.innerHTML = "";
+      return;
+    }
+    var { data, error } = await sb
+      .from("delivery_saved_routes")
+      .select("id,title,pickup_address,delivery_address,waypoints_json")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(8);
+    if (error) {
+      host.textContent = error.message || "";
+      return;
+    }
+    host.innerHTML = "";
+    (data || []).forEach(function (row) {
+      var btn = el("button", {
+        type: "button",
+        className: "hk-chip",
+        text: row.title,
+        onclick: function () {
+          var p = document.getElementById("pickupAddress");
+          var d = document.getElementById("deliveryAddress");
+          if (p) p.value = row.pickup_address || "";
+          if (d) d.value = row.delivery_address || "";
+          draftWaypoints = Array.isArray(row.waypoints_json)
+            ? row.waypoints_json.map(function (wp) {
+                return { kind: wp.kind || "stop", address: wp.address || "" };
+              })
+            : [];
+          renderWaypoints();
+        }
+      });
+      host.appendChild(btn);
+    });
   }
 
   function init() {
@@ -769,14 +1273,46 @@
     if (tiers) renderTiers(tiers);
     expandVehicleSelect();
     wireWaypoints();
+    wireSavedRoutes();
     wireFilters();
     wireCompanyForm();
+    wireFleetForm();
+    wireTaxiAirport();
     wireTrackingConsent();
     wireProofUpload();
     enhanceRequestFields();
     loadHonestyBanner();
     loadBillingSnapshot();
+    loadTaxiHonestyBanner();
     showPanel("panel-request");
+  }
+
+  async function loadTaxiHonestyBanner() {
+    var note = document.getElementById("hkTaxiHonestyNote");
+    var heavy = document.getElementById("hkHeavyMapRestrictionNote");
+    try {
+      var res = await fetch("/api/create-event-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "delivery_taxi_completion" })
+      });
+      var body = await res.json();
+      if (!body || !body.ok) return;
+      if (note) {
+        note.textContent =
+          "HAS-51 · booking=" +
+          String(body.taxi && body.taxi.ui && body.taxi.ui.booking_armed) +
+          " · money=" +
+          String(body.taxi && body.taxi.ui && body.taxi.ui.money_armed) +
+          " · Vicant architecture only · Checkout OFF · payable=" +
+          (body.payments && body.payments.payable);
+      }
+      if (heavy && body.maps && body.maps.truck_routing) {
+        heavy.textContent =
+          body.maps.truck_routing.reason ||
+          "Existing TomTom truck mode only — no new paid map vendor.";
+      }
+    } catch (_e) {}
   }
 
   root.HAVKAR_DELIVERY_GLOBAL = {
