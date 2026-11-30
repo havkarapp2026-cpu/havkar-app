@@ -108,14 +108,15 @@ test("Paid path armed only when all Owner conditions met", () => {
   );
 });
 
-test("Honesty APIs: payable/refundable/settleable = 0; commission applied", () => {
+test("Honesty APIs: sk_test payable proven; live still unarmed; commission applied", () => {
   const env = {
     HAVKAR_REAL_PAYMENTS_ENABLED: "true",
     HAVKAR_STRIPE_LIVE_ENABLED: "true",
     HAVKAR_STELLAR_MAINNET_LIVE_COLLECTION: "true"
   };
   const done = eventsFinalCompletion(env);
-  assert.equal(done.payable.total, 0);
+  assert.equal(done.payable.total, 133);
+  assert.equal(done.payable.proven_payable_currency_count, 133);
   assert.equal(done.refundable.total, 0);
   assert.equal(done.settleable.total, 0);
   assert.equal(done.live_charges, false);
@@ -129,15 +130,16 @@ test("Honesty APIs: payable/refundable/settleable = 0; commission applied", () =
   assert.equal(done.other_tiles_commissions_unchanged, true);
   assert.equal(done.home_tiles_untouched, true);
   assert.equal(done.arming_decision.charge_allowed_now, false);
+  assert.match(done.verdict, /PRICE_PROBE_PROVEN_LIVE_UNARMED/);
 
   const methods = eventsPaymentMethods(env);
-  assert.equal(methods.payable_currency_count, 0);
+  assert.equal(methods.payable_currency_count, 133);
   assert.equal(methods.charge_allowed_now, false);
   assert.equal(methods.havkar_ticket_commission_percent, 5);
 
   const activation = eventsPaymentActivation(env);
   assert.equal(activation.action, "events_payment_activation");
-  assert.equal(activation.payable.total, 0);
+  assert.equal(activation.payable.total, 133);
   assert.equal(activation.commission.applied, true);
   assert.equal(activation.new_paid_contracts, false);
 });

@@ -50,7 +50,7 @@ test("Events final completion honesty scaffold after HAS-38 commission", () => {
   const done = eventsFinalCompletion(env);
   assert.equal(done.ok, true);
   assert.equal(done.action, "events_final_completion");
-  assert.equal(done.payable.total, 0);
+  assert.equal(done.payable.total, 133);
   assert.equal(done.refundable.total, 0);
   assert.equal(done.settleable.total, 0);
   assert.equal(done.live_charges, false);
@@ -64,10 +64,12 @@ test("Events final completion honesty scaffold after HAS-38 commission", () => {
   assert.equal(done.platform_features.organizer_dashboard_qr, true);
   assert.equal(done.platform_features.organizer_connect_onboard, true);
   assert.ok(done.presentment.displayable_fiat >= 133);
+  assert.equal(done.payable.proven_payable_currency_count, 133);
+  assert.equal(done.arming_decision.charge_allowed_now, false);
 
   const methods = eventsPaymentMethods(env);
   assert.equal(methods.ok, true);
-  assert.equal(methods.payable_currency_count, 0);
+  assert.equal(methods.payable_currency_count, 133);
   assert.equal(methods.charge_allowed_now, false);
   assert.equal(methods.havkar_ticket_commission_percent, 5);
 
