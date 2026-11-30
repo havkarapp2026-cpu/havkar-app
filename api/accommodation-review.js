@@ -118,6 +118,10 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
         ok: true,
-        identityVerified: false
+        identityVerified: false,
+        publish_armed: false,
+        guest_booking_armed: false,
+        activation_note:
+            "Property decision recorded only. Public publish, Identity Verified, and guest booking/charges stay OFF until Owner+counsel authorize identity bridge (badges alone ≠ legal KYC) and commercial terms."
     });
 }
