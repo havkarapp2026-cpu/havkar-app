@@ -646,10 +646,15 @@ nav.bottom a i{font-size:1.05rem}
       initDb();
       var tasks = [];
       var wantAll = selectedScope === "all";
+      // HAS-55: never show advertising inventory outside the Ads tile.
+      // Scope "ads" deep-links into ads.html; "all" excludes Ads results.
+      if (selectedScope === "ads") {
+        location.href = "ads.html?q=" + encodeURIComponent(query);
+        return;
+      }
       if (wantAll || selectedScope === "buy-sell") tasks.push(fetchBuySell(needle).then(function (r) { return ["buy-sell", r]; }));
       if (wantAll || selectedScope === "services") tasks.push(fetchServices(needle).then(function (r) { return ["services", r]; }));
       if (wantAll || selectedScope === "jobs") tasks.push(fetchJobs(needle).then(function (r) { return ["jobs", r]; }));
-      if (wantAll || selectedScope === "ads") tasks.push(fetchAds(needle).then(function (r) { return ["ads", r]; }));
       if (wantAll || selectedScope === "events") tasks.push(fetchEvents(needle).then(function (r) { return ["events", r]; }));
 
       var settled = await Promise.allSettled(tasks);

@@ -445,6 +445,8 @@ function isGlobalPaymentsRequest(req) {
       action === "global_payment_quote" ||
       action === "global_live_checkout" ||
       action === "ads_payment_methods" ||
+      action === "ads_payment_capability" ||
+      action === "ads_tariff_checkout_status" ||
       action === "business_payment_methods" ||
       action === "hotels_payment_methods" ||
       action === "ai_payment_methods" ||
@@ -2298,6 +2300,25 @@ export default async function handler(req, res) {
       }
       if (action === "ads_payment_methods") {
         return res.status(200).json(modulePayments.adsPaymentMethods(process.env));
+      }
+      if (
+        action === "ads_payment_capability" ||
+        action === "ads_tariff_checkout_status"
+      ) {
+        const adsPlatform = require("../lib/havkar-ads-platform.cjs");
+        if (action === "ads_payment_capability") {
+          return res
+            .status(200)
+            .json(adsPlatform.buildPaymentCapabilityMatrix(process.env));
+        }
+        const gate = adsPlatform.evaluateTariffCheckoutGate(
+          (req.body && req.body.tariff_version) || {
+            status: "draft",
+            checkout_enabled: false
+          },
+          process.env
+        );
+        return res.status(200).json(gate);
       }
       if (action === "business_payment_methods") {
         return res
