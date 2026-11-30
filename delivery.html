@@ -1220,6 +1220,14 @@
                             <i class="fas fa-map-pin"></i>&nbsp; Add stop / warehouse / border
                         </button>
                         <p class="form-note">Coordinates are geocoded only when available — never invented. Price stays pending until a real provider tariff or offer exists.</p>
+                        <div class="form-row" style="margin-top:10px;gap:8px;align-items:end">
+                            <div class="input-group" style="flex:1">
+                                <label class="input-label" for="hkSavedRouteTitle">Save this route</label>
+                                <input id="hkSavedRouteTitle" class="input-field" maxlength="120" placeholder="Route title">
+                            </div>
+                            <button type="button" id="hkSaveRouteBtn" class="driver-action-secondary driver-action-btn" style="width:auto">Save route</button>
+                        </div>
+                        <div id="hkSavedRoutesList" class="hk-saved-routes" style="margin-top:8px"></div>
                     </div>
 
 
@@ -1314,8 +1322,9 @@
 
         <div id="panel-heavy-gated" class="hk-delivery-panel">
             <div class="hk-delivery-gate">
-                <h3>Heavy freight — not operational yet</h3>
-                <p>Heavy trucks, trailers, tankers and oversized haul require licensed carrier permits plus truck routing that respects height, weight, bridges and tunnels. OSM/TomTom car routing is not truck routing. This service stays disabled until a licensed truck routing provider and permits are proven.</p>
+                <h3>Heavy freight — restrictions from existing maps</h3>
+                <p>Heavy trucks, trailers, tankers and oversized haul require licensed carrier permits. Height, weight, bridge and tunnel gates use the existing TomTom truck travelMode on HAVKAR’s current Routing key when configured — no new paid map vendor. Carrier license still required before operational heavy missions. No invented truck routes.</p>
+                <p class="form-note" id="hkHeavyMapRestrictionNote">Truck restriction preview uses existing TomTom params only when the key is present.</p>
             </div>
         </div>
         <div id="panel-transit-gated" class="hk-delivery-panel">
@@ -1324,11 +1333,148 @@
                 <p>Cross-border transit needs customs/border data, corridor permits and licensed partners. No fake border ETAs. Apply as a company with transport license references for Owner review.</p>
             </div>
         </div>
-        <div id="panel-passenger-gated" class="hk-delivery-panel">
+        <div id="panel-taxi-airport" class="hk-delivery-panel">
             <div class="hk-delivery-gate">
-                <h3>Passenger / group transfer — gated</h3>
-                <p>Commercial passenger transport requires local passenger-transport licensing. Not activated as an operational HAVKAR service without proven permits.</p>
+                <h3>Taxi &amp; airport transfer — technical UI ready</h3>
+                <p>Save a draft intent with flight, passengers, luggage, vehicle and stops. <strong>Booking and money stay OFF</strong> until Owner approves licenses. Vicant is architecture-only (no live/fake partner calls). Unapproved drivers/companies stay blocked.</p>
             </div>
+            <section class="section">
+                <div class="card request-card">
+                    <div class="request-title">Taxi / airport draft (no charge)</div>
+                    <p class="form-note" id="hkTaxiHonestyNote">Draft only · booking_armed=false · money_armed=false · Vicant live OFF</p>
+                    <form id="hkTaxiIntentForm">
+                        <div class="input-group">
+                            <label class="input-label" for="hkTaxiKind">Service *</label>
+                            <select id="hkTaxiKind" class="input-field select-field" required>
+                                <option value="taxi">Taxi</option>
+                                <option value="airport_transfer">Airport transfer</option>
+                                <option value="group_transfer">Group transfer</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiPickup">Pickup *</label>
+                                <input id="hkTaxiPickup" class="input-field" required maxlength="300" placeholder="Pickup address">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiDropoff">Drop-off *</label>
+                                <input id="hkTaxiDropoff" class="input-field" required maxlength="300" placeholder="Drop-off address">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label">Stops (multi-stop)</label>
+                            <div id="hkTaxiStopList" class="hk-waypoint-list"></div>
+                            <button type="button" class="cancel-delivery-btn" id="hkTaxiAddStopBtn" style="width:auto;margin-top:8px">Add stop</button>
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiFlight">Flight number</label>
+                                <input id="hkTaxiFlight" class="input-field" maxlength="20" placeholder="e.g. SK528">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiFlightDt">Flight date/time</label>
+                                <input id="hkTaxiFlightDt" class="input-field" type="datetime-local">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiAirport">Airport code</label>
+                                <input id="hkTaxiAirport" class="input-field" maxlength="8" placeholder="ARN / MXP">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiPax">Passengers *</label>
+                                <input id="hkTaxiPax" class="input-field" type="number" min="1" max="50" value="1" required>
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiLuggage">Luggage</label>
+                                <input id="hkTaxiLuggage" class="input-field" type="number" min="0" max="100" value="0">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiVehicle">Vehicle</label>
+                                <select id="hkTaxiVehicle" class="input-field select-field">
+                                    <option value="taxi">Taxi</option>
+                                    <option value="transfer_car">Transfer car</option>
+                                    <option value="airport_transfer">Airport transfer</option>
+                                    <option value="passenger_van">Passenger van</option>
+                                    <option value="chauffeur">Chauffeur / VIP</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="hkTaxiNotes">Notes</label>
+                            <textarea id="hkTaxiNotes" class="input-field" rows="2" maxlength="400"></textarea>
+                        </div>
+                        <button class="request-btn" type="submit" id="hkTaxiIntentSubmit">Save draft (booking OFF)</button>
+                    </form>
+                    <div id="hkTaxiIntentList" class="hk-taxi-intent-list" style="margin-top:14px"></div>
+                </div>
+            </section>
+            <section class="section">
+                <div class="card request-card">
+                    <div class="request-title">Taxi / airport driver registration</div>
+                    <p class="form-note">Upload license docs for Owner review. Unapproved applicants cannot run passenger missions.</p>
+                    <form id="hkTaxiDriverRegForm">
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiDrvCategory">Category *</label>
+                                <select id="hkTaxiDrvCategory" class="input-field select-field" required>
+                                    <option value="taxi">Taxi</option>
+                                    <option value="airport_transfer">Airport transfer</option>
+                                    <option value="mixed">Taxi + airport</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiDrvVehicle">Vehicle type *</label>
+                                <select id="hkTaxiDrvVehicle" class="input-field select-field" required>
+                                    <option value="taxi">Taxi</option>
+                                    <option value="airport_transfer">Airport transfer</option>
+                                    <option value="transfer_car">Transfer car</option>
+                                    <option value="passenger_van">Passenger van</option>
+                                    <option value="chauffeur">Chauffeur</option>
+                                    <option value="car">Car</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiDrvLicense">Taxi license ref</label>
+                                <input id="hkTaxiDrvLicense" class="input-field" maxlength="120">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiDrvPermit">Passenger / airport permit ref</label>
+                                <input id="hkTaxiDrvPermit" class="input-field" maxlength="120">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiDocKind">Document kind *</label>
+                                <select id="hkTaxiDocKind" class="input-field select-field" required>
+                                    <option value="driving_license">Driving license</option>
+                                    <option value="taxi_license">Taxi license</option>
+                                    <option value="passenger_permit">Passenger permit</option>
+                                    <option value="airport_permit">Airport permit</option>
+                                    <option value="vehicle_registration">Vehicle registration</option>
+                                    <option value="insurance">Insurance</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkTaxiDocFile">Document file *</label>
+                                <input id="hkTaxiDocFile" class="input-field" type="file" accept="image/*,application/pdf" required>
+                            </div>
+                        </div>
+                        <button class="request-btn" type="submit">Upload doc for Owner review</button>
+                    </form>
+                    <p class="form-note" id="hkTaxiDocStatus" style="margin-top:10px"></p>
+                </div>
+            </section>
+            <section class="section">
+                <div class="card request-card">
+                    <div class="request-title">Vicant partner (architecture only)</div>
+                    <p class="form-note" id="hkVicantStatusNote">Loading Vicant honesty…</p>
+                    <ul class="hk-vicant-limits" id="hkVicantLimits"></ul>
+                </div>
+            </section>
         </div>
         <div id="panel-tracking" class="hk-delivery-panel">
             <div class="hk-delivery-gate">
@@ -1407,7 +1553,7 @@
             <section class="section">
                 <div class="card request-card">
                     <div class="request-title">Company transport application</div>
-                    <p class="form-note">Companies are not operational until Owner reviews registration, tax ID and transport license. Sensitive docs stay out of the public UI.</p>
+                    <p class="form-note">Companies are not operational until Owner reviews registration, tax ID and transport license. Taxi/airport categories need Owner docs review. Sensitive docs stay private.</p>
                     <form id="hkCompanyForm">
                         <div class="input-group">
                             <label class="input-label" for="hkCompanyName">Company name *</label>
@@ -1424,8 +1570,26 @@
                             </div>
                         </div>
                         <div class="input-group">
-                            <label class="input-label" for="hkCompanyLicense">Transport license reference</label>
-                            <input id="hkCompanyLicense" class="input-field" maxlength="120">
+                            <label class="input-label" for="hkCompanyServices">Service categories</label>
+                            <select id="hkCompanyServices" class="input-field select-field" multiple size="4">
+                                <option value="package" selected>Package / courier</option>
+                                <option value="taxi">Taxi</option>
+                                <option value="airport_transfer">Airport transfer</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkCompanyLicense">Transport license reference</label>
+                                <input id="hkCompanyLicense" class="input-field" maxlength="120">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkCompanyTaxiLicense">Taxi operator license</label>
+                                <input id="hkCompanyTaxiLicense" class="input-field" maxlength="120">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkCompanyAirportPermit">Airport permit</label>
+                                <input id="hkCompanyAirportPermit" class="input-field" maxlength="120">
+                            </div>
                         </div>
                         <div class="form-row">
                             <div class="input-group">
@@ -1457,6 +1621,58 @@
                         </div>
                         <button id="hkCompanySubmit" class="request-btn" type="submit">Submit company application</button>
                     </form>
+                </div>
+            </section>
+            <section class="section">
+                <div class="card request-card">
+                    <div class="request-title">Fleet management</div>
+                    <p class="form-note">Add company vehicles. Active passenger use requires Owner-approved company + licenses. No fake fleet inventory for public browse.</p>
+                    <form id="hkFleetForm">
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkFleetPlate">Plate *</label>
+                                <input id="hkFleetPlate" class="input-field" required maxlength="32">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkFleetClass">Class *</label>
+                                <select id="hkFleetClass" class="input-field select-field" required>
+                                    <option value="taxi">Taxi</option>
+                                    <option value="airport_transfer">Airport transfer</option>
+                                    <option value="transfer_car">Transfer car</option>
+                                    <option value="passenger_van">Passenger van</option>
+                                    <option value="chauffeur">Chauffeur</option>
+                                    <option value="van">Van</option>
+                                    <option value="car">Car</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkFleetMake">Make</label>
+                                <input id="hkFleetMake" class="input-field" maxlength="60">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkFleetModel">Model</label>
+                                <input id="hkFleetModel" class="input-field" maxlength="60">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkFleetYear">Year</label>
+                                <input id="hkFleetYear" class="input-field" type="number" min="1980" max="2100">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkFleetSeats">Seats</label>
+                                <input id="hkFleetSeats" class="input-field" type="number" min="1" max="60">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkFleetLuggage">Luggage capacity</label>
+                                <input id="hkFleetLuggage" class="input-field" type="number" min="0" max="50">
+                            </div>
+                        </div>
+                        <button class="request-btn" type="submit">Add fleet vehicle (pending)</button>
+                    </form>
+                    <div id="hkFleetList" style="margin-top:12px"></div>
                 </div>
             </section>
         </div>

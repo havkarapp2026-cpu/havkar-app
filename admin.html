@@ -112,11 +112,14 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
 
   <section class="panel hidden" id="deliveryOpsPanel">
     <h2>Delivery oversight</h2>
-    <p class="note">Owner-only. Company applications need license review before operational. Subscription entitlement rows are webhook-written. Mission live pay stays unproven. Events Stripe Test ≠ Delivery Live.</p>
+    <p class="note">Owner-only. Company/taxi/airport applications need license docs review before operational. Unapproved stay blocked. Taxi booking + money OFF. Vicant architecture only. Subscription Checkout stays OFF (HAS-50). Mission live pay unproven.</p>
     <div class="grid" id="deliveryOpsGrid"></div>
     <p id="deliveryOpsNote" class="note"></p>
     <h3>Pending company applications</h3>
     <div id="deliveryCompanyAppsWrap"></div>
+    <h3>Taxi / airport Owner review</h3>
+    <p id="deliveryTaxiReviewNote" class="note">Loading taxi/airport review queue…</p>
+    <div id="deliveryTaxiReviewWrap"></div>
     <p class="note"><a href="/delivery.html">Open Delivery</a> · <a href="/terms.html#delivery-logistics">Legal draft</a></p>
   </section>
 
@@ -637,18 +640,40 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     });
   }
 
+  async function deliveryTaxiOwnerApi(action, body) {
+    var session = await db.auth.getSession();
+    var token = session.data.session && session.data.session.access_token;
+    if (!token) throw new Error("Sign in again as Owner.");
+    var res = await fetch("/api/create-event-checkout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify(Object.assign({ action: action }, body || {}))
+    });
+    var data = await res.json().catch(function () { return null; });
+    if (!data || data.ok !== true) {
+      throw new Error((data && data.error) || ("Request failed (" + res.status + ")"));
+    }
+    return data;
+  }
+
   async function loadDeliveryOpsPanel() {
     var grid = document.getElementById("deliveryOpsGrid");
     var note = document.getElementById("deliveryOpsNote");
     var wrap = document.getElementById("deliveryCompanyAppsWrap");
+    var taxiNote = document.getElementById("deliveryTaxiReviewNote");
+    var taxiWrap = document.getElementById("deliveryTaxiReviewWrap");
     if (!grid || !note || !wrap) return;
     grid.innerHTML = "";
     wrap.innerHTML = "";
+    if (taxiWrap) taxiWrap.innerHTML = "";
     note.textContent = "Loading Delivery oversight…";
     try {
       var companies = await db
         .from("delivery_company_applications")
-        .select("id,company_name,status,created_at,transport_license_ref,countries,fleet_size")
+        .select("id,company_name,status,created_at,transport_license_ref,countries,fleet_size,taxi_operator_license_ref,airport_permit_ref")
         .order("created_at", { ascending: false })
         .limit(50);
       if (companies.error) throw companies.error;
@@ -665,14 +690,14 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
         { label: "Subscription rows", value: deliverySubsCount }
       ]);
       note.textContent =
-        "Owner FINAL subscription prices registered. Checkout stays gated until STRIPE_DELIVERY_PRICE_* + HAVKAR_DELIVERY_SUB_* flags. Mission payable=0.";
+        "HAS-51 taxi/airport docs review below. Checkout stays OFF (HAS-50). Mission payable=0. Vicant architecture only.";
       if (!rows.length) {
         wrap.appendChild(el("p", "note", "No company applications yet."));
       } else {
         var table = el("table");
         var thead = el("thead");
         var hr = el("tr");
-        ["ID", "Company", "Status", "License ref", "Fleet", "Countries"].forEach(function (h) {
+        ["ID", "Company", "Status", "License", "Taxi lic", "Fleet", "Actions"].forEach(function (h) {
           hr.appendChild(el("th", null, h));
         });
         thead.appendChild(hr);
@@ -684,16 +709,142 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
           tr.appendChild(el("td", null, r.company_name || "—"));
           tr.appendChild(el("td", null, r.status || "—"));
           tr.appendChild(el("td", "mono", r.transport_license_ref || "—"));
+          tr.appendChild(el("td", "mono", r.taxi_operator_license_ref || "—"));
           tr.appendChild(el("td", null, r.fleet_size != null ? String(r.fleet_size) : "—"));
-          tr.appendChild(el("td", null, r.countries || "—"));
+          var actions = el("td");
+          var actionRow = el("div", "cell-actions");
+          ["approved", "rejected", "pending", "suspended"].forEach(function (status) {
+            var btn = el("button");
+            btn.type = "button";
+            btn.textContent = status;
+            btn.addEventListener("click", async function () {
+              note.textContent = "Updating company #" + r.id + " → " + status + "…";
+              try {
+                await deliveryTaxiOwnerApi("delivery_taxi_owner_review_application", {
+                  kind: "company",
+                  application_id: r.id,
+                  status: status
+                });
+                await loadDeliveryOpsPanel();
+              } catch (error) {
+                note.className = "err";
+                note.textContent = (error && error.message) || "Update failed.";
+              }
+            });
+            actionRow.appendChild(btn);
+          });
+          actions.appendChild(actionRow);
+          tr.appendChild(actions);
           tbody.appendChild(tr);
         });
         table.appendChild(tbody);
         mountTable(wrap, table);
       }
+
+      if (taxiNote && taxiWrap) {
+        taxiNote.textContent = "Loading taxi/airport review…";
+        var taxi = await deliveryTaxiOwnerApi("delivery_taxi_owner_list", {});
+        var counts = taxi.counts || {};
+        taxiNote.textContent =
+          "Docs pending=" +
+          (counts.docs_pending || 0) +
+          " · Drivers pending=" +
+          (counts.drivers_pending || 0) +
+          " · Fleet pending=" +
+          (counts.fleet_pending || 0) +
+          " · booking/money OFF";
+        var docs = taxi.documents || [];
+        if (!docs.length) {
+          taxiWrap.appendChild(el("p", "note", "No taxi/airport documents uploaded yet."));
+        } else {
+          var dtable = el("table");
+          dtable.innerHTML =
+            "<thead><tr><th>ID</th><th>User</th><th>Kind</th><th>Doc</th><th>Status</th><th>Actions</th></tr></thead>";
+          var dbody = el("tbody");
+          docs.slice(0, 40).forEach(function (d) {
+            var tr = el("tr");
+            tr.appendChild(el("td", "mono", String(d.id)));
+            tr.appendChild(el("td", "mono", String(d.user_id || "").slice(0, 8)));
+            tr.appendChild(el("td", null, d.application_kind || "—"));
+            tr.appendChild(el("td", null, d.doc_kind || "—"));
+            tr.appendChild(el("td", null, d.status || "—"));
+            var actions = el("td");
+            var actionRow = el("div", "cell-actions");
+            ["approved", "rejected"].forEach(function (status) {
+              var btn = el("button");
+              btn.type = "button";
+              btn.textContent = status;
+              btn.addEventListener("click", async function () {
+                taxiNote.textContent = "Updating doc #" + d.id + " → " + status + "…";
+                try {
+                  await deliveryTaxiOwnerApi("delivery_taxi_owner_review_doc", {
+                    doc_id: d.id,
+                    status: status
+                  });
+                  await loadDeliveryOpsPanel();
+                } catch (error) {
+                  taxiNote.className = "err";
+                  taxiNote.textContent = (error && error.message) || "Doc review failed.";
+                }
+              });
+              actionRow.appendChild(btn);
+            });
+            actions.appendChild(actionRow);
+            tr.appendChild(actions);
+            dbody.appendChild(tr);
+          });
+          dtable.appendChild(dbody);
+          mountTable(taxiWrap, dtable);
+        }
+
+        var drivers = taxi.driver_applications || [];
+        if (drivers.length) {
+          taxiWrap.appendChild(el("h3", null, "Taxi / airport driver applications"));
+          var drvTable = el("table");
+          drvTable.innerHTML =
+            "<thead><tr><th>ID</th><th>Name</th><th>Category</th><th>Vehicle</th><th>Status</th><th>Actions</th></tr></thead>";
+          var drvBody = el("tbody");
+          drivers.forEach(function (drv) {
+            var tr = el("tr");
+            tr.appendChild(el("td", "mono", String(drv.id)));
+            tr.appendChild(el("td", null, drv.full_name || "—"));
+            tr.appendChild(el("td", null, drv.service_category || "—"));
+            tr.appendChild(el("td", null, drv.vehicle_type || "—"));
+            tr.appendChild(el("td", null, drv.status || "—"));
+            var actions = el("td");
+            var actionRow = el("div", "cell-actions");
+            ["approved", "rejected", "suspended"].forEach(function (status) {
+              var btn = el("button");
+              btn.type = "button";
+              btn.textContent = status;
+              btn.addEventListener("click", async function () {
+                taxiNote.textContent = "Updating driver #" + drv.id + " → " + status + "…";
+                try {
+                  await deliveryTaxiOwnerApi("delivery_taxi_owner_review_application", {
+                    kind: "driver",
+                    application_id: drv.id,
+                    status: status
+                  });
+                  await loadDeliveryOpsPanel();
+                } catch (error) {
+                  taxiNote.className = "err";
+                  taxiNote.textContent = (error && error.message) || "Driver review failed.";
+                }
+              });
+              actionRow.appendChild(btn);
+            });
+            actions.appendChild(actionRow);
+            tr.appendChild(actions);
+            drvBody.appendChild(tr);
+          });
+          drvTable.appendChild(drvBody);
+          mountTable(taxiWrap, drvTable);
+        }
+      }
     } catch (err) {
       note.textContent = (err && err.message) || "Delivery oversight unavailable.";
       wrap.appendChild(el("p", "note", "Company applications require the delivery_company_applications table + Owner session."));
+      if (taxiNote) taxiNote.textContent = (err && err.message) || "Taxi review unavailable.";
     }
   }
 
