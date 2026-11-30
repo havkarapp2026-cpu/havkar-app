@@ -271,7 +271,8 @@ test("repo wiring preserves Home 12 and Ads billing files", () => {
 
   const webhook = fs.readFileSync(path.join(root, "api/stripe-webhook.js"), "utf8");
   assert.match(webhook, /isAdsPackageEvent/);
-  assert.match(webhook, /HAVKAR_ADS_BILLING_ENABLED/);
+  /* HAS-59: billing gate via adsBillingAllowedForEvent (public BILLING or live_verify). */
+  assert.match(webhook, /adsBillingAllowedForEvent|HAVKAR_ADS_BILLING_ENABLED/);
   assert.match(webhook, /ads_package/);
 
   const adsHtml = fs.readFileSync(path.join(root, "ads.html"), "utf8");

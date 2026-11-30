@@ -873,9 +873,15 @@ export default async function handler(req, res) {
       });
     }
 
-    /* Ads Owner FINAL package one-time Checkout (exact duration; no auto-renew). */
+    /* Ads Owner FINAL package one-time Checkout (exact duration; no auto-renew).
+       HAS-59: Owner one-shot Italy Live verify (metadata.ads_live_verify=true)
+       may process while public BILLING stays OFF — public SALES/CHECKOUT remain OFF. */
     if (isAdsPackageEvent(event)) {
-      if (String(process.env.HAVKAR_ADS_BILLING_ENABLED || "") !== "true") {
+      const {
+        adsBillingAllowedForEvent
+      } = require("../lib/havkar-ads-live-payment-verify.cjs");
+      const adsBillGate = adsBillingAllowedForEvent(process.env, event);
+      if (!adsBillGate.ok) {
         return res.status(403).json({
           ok: false,
           code: "ADS_BILLING_OFF",
