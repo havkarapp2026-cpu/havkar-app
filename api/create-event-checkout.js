@@ -426,7 +426,8 @@ function isHotelsRequest(req) {
       action === "hotels_stripe_currency_audit" ||
       action === "hotels_owner_rooms" ||
       action === "hotels_listing_detail" ||
-      action === "hotels_payment_probe"
+      action === "hotels_payment_probe" ||
+      action === "hotels_activation_status"
   );
 }
 
@@ -2554,6 +2555,40 @@ export default async function handler(req, res) {
         String(process.env.HAVKAR_HOTELS_LIVE_BOOKING_ENABLED || "")
           .trim()
           .toLowerCase() === "true";
+
+      if (action === "hotels_activation_status") {
+        const { hotelsActivationMatrix } = require("../lib/hotels-activation-matrix.cjs");
+        let counts = {
+          published_listings: 0,
+          approved_properties: 0,
+          active_reviewers: 0
+        };
+        try {
+          const admin = getSupabaseAdmin();
+          const [listings, properties, reviewers] = await Promise.all([
+            admin
+              .from("accommodation_listings")
+              .select("id", { count: "exact", head: true })
+              .eq("publication_status", "published"),
+            admin
+              .from("accommodation_properties")
+              .select("id", { count: "exact", head: true })
+              .eq("property_status", "approved"),
+            admin
+              .from("accommodation_reviewers")
+              .select("user_id", { count: "exact", head: true })
+              .eq("active", true)
+          ]);
+          counts = {
+            published_listings: Number(listings.count || 0),
+            approved_properties: Number(properties.count || 0),
+            active_reviewers: Number(reviewers.count || 0)
+          };
+        } catch (_e) {
+          /* keep zeros — honesty panel still reports gates OFF */
+        }
+        return res.status(200).json(hotelsActivationMatrix(process.env, counts));
+      }
 
       if (action === "hotels_duffel_probe" || action === "hotels_status") {
         const stays = await probeDuffelStaysAccess(process.env);

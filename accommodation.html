@@ -95,6 +95,7 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     · <span>Publish eligible country today: Italy (CIN) · other countries geo-blocked until legal/pay ready</span>
     · <span>Live cams: licensed public streams only · never private/room cameras</span>
     · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <span>report illegal/fraud via</span> <a href="support.html?tile=accommodation">Support</a>
+    <p id="activationMatrixNote" class="provider-note" style="margin:8px 0 0">Activation matrix loading…</p>
   </aside>
 
   <nav class="acc-pro-bar" aria-label="Hotels pro tools">
@@ -1074,6 +1075,37 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     });
   }
 
+  async function loadActivationMatrix() {
+    var note = document.getElementById("activationMatrixNote");
+    if (!note) return;
+    try {
+      var res = await fetch("/api/hotels", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "hotels_activation_status" })
+      });
+      var body = await res.json();
+      if (!body || body.ok !== true) {
+        note.textContent = "Activation matrix unavailable.";
+        return;
+      }
+      var caps = body.capabilities || {};
+      var inv = body.inventory || {};
+      note.textContent =
+        "Activation: reviewer=" + String((caps.property_reviewer_decide || {}).status || "—") +
+        " · Italy publish=" + String((caps.italy_public_publish || {}).status || "OFF") +
+        " · booking=" + String((caps.live_guest_booking || {}).status || "OFF") +
+        " · payable=" + String(body.payable_currency_count || 0) +
+        " · published listings=" + String(inv.published_listings || 0) +
+        " · badges≠legal KYC · counsel blanks keep publish/pay OFF.";
+      if (window.HAVKAR_ACCOMMODATION_I18N) {
+        window.HAVKAR_ACCOMMODATION_I18N.apply(note);
+      }
+    } catch (_e) {
+      note.textContent = "Activation matrix unavailable.";
+    }
+  }
+
   async function loadPaymentMethods() {
     try {
       var res = await fetch("/api/hotels", {
@@ -1360,6 +1392,7 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
   setGeo(selectedGeo);
   loadCurrencies().then(function () {
     loadPaymentMethods();
+    loadActivationMatrix();
     var mount = document.getElementById("currencySelectMount");
     if (mount && window.HAVKAR_CURRENCY_SELECT) {
       window.HAVKAR_CURRENCY_SELECT.mount(mount, {
@@ -1373,6 +1406,7 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
           if (currencySelect && sel.currency) {
             currencySelect.value = sel.currency;
             loadPaymentMethods();
+    loadActivationMatrix();
           }
         }
       });

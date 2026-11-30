@@ -180,4 +180,29 @@ test("Core gate helpers remain closed", () => {
   assert.match(core, /return false;/);
 });
 
+test("FINAL activation matrix keeps publish/pay OFF; reviewer ACTIVE", () => {
+  const matrix = require("../lib/hotels-activation-matrix.cjs").hotelsActivationMatrix(
+    {},
+    { published_listings: 0, approved_properties: 1, active_reviewers: 1 }
+  );
+  assert.equal(matrix.ok, true);
+  assert.equal(matrix.public_live_booking, false);
+  assert.equal(matrix.hotel_guest_charges, false);
+  assert.equal(matrix.payable_currency_count, 0);
+  assert.equal(matrix.identityVerifiedAllowed, false);
+  assert.equal(matrix.badges_alone_not_legal_kyc, true);
+  assert.equal(matrix.capabilities.property_reviewer_decide.status, "ACTIVE");
+  assert.equal(matrix.capabilities.italy_public_publish.status, "OFF");
+  assert.equal(matrix.capabilities.live_guest_booking.status, "OFF");
+  assert.equal(matrix.capabilities.payable_currencies.status, "OFF");
+  assert.equal(matrix.inventory.published_listings, 0);
+  assert.match(api, /hotels_activation_status/);
+  assert.match(html, /activationMatrixNote/);
+  assert.match(html, /loadActivationMatrix/);
+  assert.doesNotMatch(fs.readFileSync("index.html", "utf8"), /hotels_activation_status/);
+  const reviewApi = fs.readFileSync("api/accommodation-review.js", "utf8");
+  assert.match(reviewApi, /publish_armed: false/);
+  assert.match(reviewApi, /guest_booking_armed: false/);
+});
+
 console.log("HOTELS_ACCOMMODATION_PRODUCTION_TEST_OK");
