@@ -770,6 +770,25 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
             tr.appendChild(el("td", null, d.status || "—"));
             var actions = el("td");
             var actionRow = el("div", "cell-actions");
+            var viewBtn = el("button");
+            viewBtn.type = "button";
+            viewBtn.textContent = "view";
+            viewBtn.addEventListener("click", async function () {
+              taxiNote.textContent = "Opening secure doc #" + d.id + "…";
+              try {
+                var viewed = await deliveryTaxiOwnerApi("delivery_taxi_owner_doc_url", {
+                  doc_id: d.id
+                });
+                if (viewed && viewed.signed_url) {
+                  window.open(viewed.signed_url, "_blank", "noopener,noreferrer");
+                  taxiNote.textContent = "Secure signed URL opened (120s · private bucket).";
+                }
+              } catch (error) {
+                taxiNote.className = "err";
+                taxiNote.textContent = (error && error.message) || "Secure doc view failed.";
+              }
+            });
+            actionRow.appendChild(viewBtn);
             ["approved", "rejected"].forEach(function (status) {
               var btn = el("button");
               btn.type = "button";
@@ -839,6 +858,76 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
           });
           drvTable.appendChild(drvBody);
           mountTable(taxiWrap, drvTable);
+        }
+
+        var fleetRows = taxi.fleet_vehicles || [];
+        taxiWrap.appendChild(el("h3", null, "Fleet vehicles (Owner approve/reject · docs required)"));
+        if (!fleetRows.length) {
+          taxiWrap.appendChild(el("p", "note", "No fleet vehicles yet."));
+        } else {
+          var fleetTable = el("table");
+          fleetTable.innerHTML =
+            "<thead><tr><th>ID</th><th>Company</th><th>Plate</th><th>Class</th><th>Status</th><th>Actions</th></tr></thead>";
+          var fleetBody = el("tbody");
+          fleetRows.forEach(function (fv) {
+            var tr = el("tr");
+            tr.appendChild(el("td", "mono", String(fv.id)));
+            tr.appendChild(el("td", "mono", String(fv.company_user_id || "").slice(0, 8)));
+            tr.appendChild(el("td", "mono", fv.plate || "—"));
+            tr.appendChild(el("td", null, fv.vehicle_class || "—"));
+            tr.appendChild(el("td", null, fv.status || "—"));
+            var actions = el("td");
+            var actionRow = el("div", "cell-actions");
+            [
+              { decision: "approve", label: "approve→active" },
+              { decision: "reject", label: "reject→suspended" }
+            ].forEach(function (item) {
+              var btn = el("button");
+              btn.type = "button";
+              btn.textContent = item.label;
+              btn.addEventListener("click", async function () {
+                taxiNote.textContent =
+                  "Fleet #" + fv.id + " → " + item.decision + " (docs required)…";
+                try {
+                  await deliveryTaxiOwnerApi("delivery_taxi_owner_review_fleet", {
+                    fleet_id: fv.id,
+                    decision: item.decision
+                  });
+                  await loadDeliveryOpsPanel();
+                } catch (error) {
+                  taxiNote.className = "err";
+                  taxiNote.textContent = (error && error.message) || "Fleet review failed.";
+                }
+              });
+              actionRow.appendChild(btn);
+            });
+            actions.appendChild(actionRow);
+            tr.appendChild(actions);
+            fleetBody.appendChild(tr);
+          });
+          fleetTable.appendChild(fleetBody);
+          mountTable(taxiWrap, fleetTable);
+        }
+
+        var auditRows = taxi.audit || [];
+        if (auditRows.length) {
+          taxiWrap.appendChild(el("h3", null, "Owner review audit (latest)"));
+          var auditTable = el("table");
+          auditTable.innerHTML =
+            "<thead><tr><th>When</th><th>Kind</th><th>ID</th><th>From</th><th>To</th><th>Note</th></tr></thead>";
+          var auditBody = el("tbody");
+          auditRows.slice(0, 20).forEach(function (a) {
+            var tr = el("tr");
+            tr.appendChild(el("td", "mono", String(a.created_at || "").slice(0, 19)));
+            tr.appendChild(el("td", null, a.target_kind || "—"));
+            tr.appendChild(el("td", "mono", String(a.target_id)));
+            tr.appendChild(el("td", null, a.from_status || "—"));
+            tr.appendChild(el("td", null, a.to_status || "—"));
+            tr.appendChild(el("td", null, a.note || "—"));
+            auditBody.appendChild(tr);
+          });
+          auditTable.appendChild(auditBody);
+          mountTable(taxiWrap, auditTable);
         }
       }
     } catch (err) {
