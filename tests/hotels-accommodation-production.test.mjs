@@ -90,6 +90,17 @@ test("Explore-style luxury grid + stay page + booking still OFF", () => {
   assert.match(i18n, /HOTELS_UI/);
   assert.match(i18n, /"HAVKAR Accommodation": "HAVKAR Boende"/);
   assert.match(i18n, /"Book \(OFF\)": "Boka \(AV\)"/);
+  assert.match(i18n, /resolvePhrase/);
+  assert.match(i18n, /Supplier search is unavailable/);
+  assert.match(html, /Payable hotel currencies now:/);
+  assert.match(stay, /Host KYC \+ legal gates required before publish\/charge/);
+  assert.match(fs.readFileSync("accommodation-status.html", "utf8"), /How review works/);
+  assert.match(fs.readFileSync("accommodation-apply.html", "utf8"), /acc-steps/);
+  assert.match(fs.readFileSync("havkar-accommodation-ui.js", "utf8"), /Upload at least one ownership, CIN, permit/);
+  assert.match(
+    fs.readFileSync("supabase/migrations/20261130073000_accommodation_submit_guard_expand.sql", "utf8"),
+    /ownership_record/
+  );
   assert.match(api, /hotels_listing_detail/);
   assert.match(api, /bookable: false/);
   assert.match(api, /payable_currency_count: 0/);

@@ -21,10 +21,15 @@ body{
   background:var(--bg-glow);
   color:var(--text);
   font-family:"Segoe UI",ui-sans-serif,system-ui,-apple-system,sans-serif;
-  padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px));
+  padding-bottom:calc(64px + env(safe-area-inset-bottom, 0px));
 }
-body.is-acc-empty{
-  min-height:100dvh;
+body.is-acc-empty,
+body.is-stay-missing{
+  min-height:auto;
+}
+body.is-acc-empty main,
+body.is-stay-missing main{
+  padding-bottom:8px;
 }
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
@@ -237,7 +242,36 @@ nav.bottom a{
   text-decoration:none;color:var(--muted);font-size:11px;font-weight:700;text-align:center;
 }
 nav.bottom a strong{display:block;color:var(--dark);font-size:12px}
+.acc-steps{
+  list-style:none;margin:8px 0 10px;padding:0;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+}
+.acc-steps li{
+  background:var(--green-soft);border:1px solid var(--border);border-radius:12px;
+  padding:8px 6px;text-align:center;font-size:11px;font-weight:700;color:var(--muted);
+  line-height:1.25;
+}
+.acc-steps li.active,.acc-steps li a{
+  color:var(--green-rich);text-decoration:none;
+}
+.acc-steps li.active{background:#fff;border-color:var(--green-deep);box-shadow:var(--shadow)}
+.acc-review-how{
+  margin:8px 0 10px;padding:12px 14px;border-radius:14px;
+  background:linear-gradient(180deg,#f4faf0,#e8f3df);border:1px solid var(--border);
+  line-height:1.45;font-size:.92rem;
+}
+.acc-review-how strong{display:block;color:var(--green-rich);margin-bottom:4px}
+@media(max-width:760px){
+  .acc-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .legal-banner{font-size:12px;padding:10px 12px;margin:6px 0 8px}
+  .empty{margin:8px 0;padding:12px}
+  .acc-pro-bar{margin:6px 0 8px;padding:6px}
+  body.is-acc-empty .links,
+  body.is-stay-missing .legal-banner{margin-bottom:6px}
+}
 @media(max-width:560px){
-  main{padding:8px 10px 20px}
+  main{padding:8px 10px 10px}
   header{padding:12px 10px 14px}
+  body{padding-bottom:calc(58px + env(safe-area-inset-bottom, 0px))}
+  .havkar-contextual-help{margin:4px 0 !important}
 }

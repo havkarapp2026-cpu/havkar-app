@@ -23,12 +23,18 @@
   </div>
 </header>
 <main>
+  <ol class="acc-steps" aria-label="Host registration steps">
+    <li class="active">1. Operator</li>
+    <li><a href="accommodation-property.html">2. Property + CIN</a></li>
+    <li><a href="accommodation-documents.html">3. Documents</a></li>
+    <li><a href="accommodation-status.html">4. Status</a></li>
+  </ol>
   <p class="links" id="authLinks">
     <a href="login.html">Log In</a>
     <a href="signup.html">Create New Account</a>
   </p>
   <div class="card">
-    <p class="notice">A confirmed email is required. Identity Verified stays off until a contracted identity service is connected. Monthly plans are not priced and are not charged.</p>
+    <p class="notice">A confirmed email is required. Identity Verified stays off until a contracted identity service is connected. Monthly plans are not priced and are not charged. HAVKAR reuses existing Auth + verification badges + Stripe Connect Express KYC — no new paid Identity product.</p>
     <label for="legalName">Legal name</label>
     <input id="legalName" maxlength="160" autocomplete="name">
     <label for="actingAs">Role</label>

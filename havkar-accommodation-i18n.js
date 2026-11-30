@@ -258,6 +258,16 @@
             "Live cams: licensed public streams only · never private/room cameras": "Livekameror: endast licensierade publika strömmar · aldrig privata/rumskameror",
             "report illegal/fraud via": "rapportera olagligt/bedrägeri via",
             "Support": "Support",
+            "Supplier search is unavailable. HAVKAR shows only real published stays.": "Leverantörssökning är otillgänglig. HAVKAR visar endast riktiga publicerade boenden.",
+            "Failed to load listing.": "Kunde inte ladda annonsen.",
+            "Upload at least one ownership, CIN, permit, or license document before submission.": "Ladda upp minst ett ägar-, CIN-, tillstånds- eller licensdokument före inlämning.",
+            "Host registration steps": "Steg för värdregistrering",
+            "1. Operator": "1. Operatör",
+            "2. Property + CIN": "2. Fastighet + CIN",
+            "3. Documents": "3. Dokument",
+            "4. Status": "4. Status",
+            "How review works": "Så fungerar granskning",
+            "After you submit, a HAVKAR reviewer opens the case, checks CIN and property documents, then records approved / needs more info / rejected. Identity Verified and public publish stay OFF until Owner unlocks existing HAVKAR badge/Connect reuse — no new paid Identity product.": "Efter inlämning öppnar en HAVKAR-granskare ärendet, kontrollerar CIN och fastdokument och registrerar godkänt / mer info / avvisat. Identity Verified och offentlig publicering förblir AV tills ägaren låser upp återanvändning av befintliga HAVKAR-badges/Connect — ingen ny betald Identity-produkt.",
             "Search": "Sök",
             "Filter": "Filter",
             "Map": "Karta",
@@ -281,6 +291,7 @@
             "Payable currencies now:": "Betalbara valutor nu:",
             "Display currencies: 133 Stripe presentment + XLM (quote/display)": "Visningsvalutor: 133 Stripe + XLM (offert/visning)",
             "Host KYC + legal gates required before publish/charge": "Värd-KYC och juridiska grindar krävs före publicering/debitering",
+            "Live book:": "Livebokning:",
             "Amenities": "Bekvämligheter",
             "Video": "Video",
             "Guest reviews": "Gästrecensioner",
@@ -307,6 +318,27 @@
             "Production honesty": "صداقت تولید",
             "Live guest charges:": "شارژ زنده مهمان:",
             "Payable hotel currencies now:": "ارزهای قابل‌پرداخت هتل اکنون:",
+            "Stripe presentment catalog: 133 (+ XLM separate rail, quote-only)": "کاتالوگ نمایش Stripe: ۱۳۳ (+ ریل جدا XLM، فقط پیش‌فاکتور)",
+            "Publish eligible country today: Italy (CIN) · other countries geo-blocked until legal/pay ready": "کشور مجاز انتشار امروز: ایتالیا (CIN) · سایر کشورها تا آمادگی حقوقی/پرداخت مسدودند",
+            "Live cams: licensed public streams only · never private/room cameras": "دوربین زنده: فقط جریان‌های عمومی مجاز · هرگز دوربین خصوصی/اتاق",
+            "report illegal/fraud via": "گزارش غیرقانونی/تقلب از طریق",
+            "Supplier search is unavailable. HAVKAR shows only real published stays.": "جستجوی تأمین‌کننده در دسترس نیست. هاوکار فقط اقامتگاه‌های منتشرشدهٔ واقعی را نشان می‌دهد.",
+            "Failed to load listing.": "بارگذاری آگهی ناموفق بود.",
+            "Upload at least one ownership, CIN, permit, or license document before submission.": "قبل از ارسال حداقل یک سند مالکیت، CIN، مجوز یا پروانه بارگذاری کنید.",
+            "Host registration steps": "مراحل ثبت میزبان",
+            "1. Operator": "۱. متصدی",
+            "2. Property + CIN": "۲. ملک + CIN",
+            "3. Documents": "۳. مدارک",
+            "4. Status": "۴. وضعیت",
+            "How review works": "نحوهٔ بررسی",
+            "After you submit, a HAVKAR reviewer opens the case, checks CIN and property documents, then records approved / needs more info / rejected. Identity Verified and public publish stay OFF until Owner unlocks existing HAVKAR badge/Connect reuse — no new paid Identity product.": "پس از ارسال، بازبین هاوکار پرونده را باز می‌کند، CIN و مدارک ملک را بررسی و approved / needs more info / rejected ثبت می‌کند. Identity Verified و انتشار عمومی خاموش می‌ماند تا مالک بازاستفاده از badge/Connect موجود را باز کند — بدون خرید Identity پولی.",
+            "Missing listing id.": "شناسهٔ آگهی موجود نیست.",
+            "Listing not found or not published.": "آگهی یافت نشد یا منتشر نشده است.",
+            "Live book:": "رزرو زنده:",
+            "Payable currencies now:": "ارزهای قابل‌پرداخت اکنون:",
+            "Display currencies: 133 Stripe presentment + XLM (quote/display)": "ارزهای نمایش: ۱۳۳ Stripe + XLM (پیش‌فاکتور/نمایش)",
+            "Host KYC + legal gates required before publish/charge": "KYC میزبان و گیت‌های حقوقی قبل از انتشار/شارژ لازم است",
+            "Guest booking & charges": "رزرو و شارژ مهمان",
             "Search": "جستجو",
             "Filter": "فیلتر",
             "Save": "ذخیره",
@@ -462,6 +494,17 @@
         return Object.assign({}, pack, hotels);
     }
 
+    function resolvePhrase(phrases, trimmed) {
+        if (!trimmed) return null;
+        if (phrases[trimmed]) return phrases[trimmed];
+        var stripped = String(trimmed)
+            .replace(/^[·•]\s*/, "")
+            .replace(/\s*[·•]\s*$/, "")
+            .trim();
+        if (stripped && phrases[stripped]) return phrases[stripped];
+        return null;
+    }
+
     function apply(root) {
         if (applying) {
             return;
@@ -503,7 +546,7 @@
                 var raw = node.nodeValue;
                 var trimmed = raw.trim();
                 if (!trimmed) continue;
-                var translated = phrases[trimmed];
+                var translated = resolvePhrase(phrases, trimmed);
 
                 if (translated) {
                     node.nodeValue = raw.replace(trimmed, translated);
@@ -511,7 +554,7 @@
             }
 
             scope.querySelectorAll("[aria-label]").forEach(function (element) {
-                var label = phrases[element.getAttribute("aria-label")];
+                var label = resolvePhrase(phrases, element.getAttribute("aria-label"));
 
                 if (label) {
                     element.setAttribute("aria-label", label);
@@ -519,7 +562,7 @@
             });
 
             scope.querySelectorAll("[title]").forEach(function (element) {
-                var title = phrases[element.getAttribute("title")];
+                var title = resolvePhrase(phrases, element.getAttribute("title"));
                 if (title) {
                     element.setAttribute("title", title);
                 }
@@ -537,7 +580,7 @@
         apply: apply,
         phrase: function (text) {
             var phrases = phraseMap();
-            return phrases[text] || text;
+            return resolvePhrase(phrases, String(text || "").trim()) || text;
         }
     };
 

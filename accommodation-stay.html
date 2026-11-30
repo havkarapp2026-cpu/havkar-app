@@ -31,10 +31,10 @@
 <main>
   <aside class="legal-banner" aria-label="Booking gate">
     <strong>Guest booking &amp; charges</strong>
-    Live book: <span class="gate-pill off">OFF</span>
-    · Payable currencies now: <strong>0</strong>
-    · Display currencies: 133 Stripe presentment + XLM (quote/display)
-    · Host KYC + legal gates required before publish/charge
+    <span>Live book:</span> <span class="gate-pill off">OFF</span>
+    · <span>Payable currencies now:</span> <strong>0</strong>
+    · <span>Display currencies: 133 Stripe presentment + XLM (quote/display)</span>
+    · <span>Host KYC + legal gates required before publish/charge</span>
   </aside>
 
   <p id="message" class="error" role="status"></p>
@@ -252,10 +252,17 @@
     setFavUi();
   }
 
+  function phrase(text) {
+    if (window.HAVKAR_ACCOMMODATION_I18N && typeof window.HAVKAR_ACCOMMODATION_I18N.phrase === "function") {
+      return window.HAVKAR_ACCOMMODATION_I18N.phrase(text);
+    }
+    return text;
+  }
+
   async function load() {
     if (!listingId) {
       document.body.classList.add("is-stay-missing");
-      message.textContent = "Missing listing id.";
+      message.textContent = phrase("Missing listing id.");
       if (window.HAVKAR_ACCOMMODATION_I18N) window.HAVKAR_ACCOMMODATION_I18N.apply(document.body);
       return;
     }
@@ -268,7 +275,7 @@
       var body = await res.json();
       if (!body || body.ok !== true) {
         document.body.classList.add("is-stay-missing");
-        message.textContent = (body && body.error) || "Listing not found or not published.";
+        message.textContent = phrase((body && body.error) || "Listing not found or not published.");
         if (window.HAVKAR_ACCOMMODATION_I18N) window.HAVKAR_ACCOMMODATION_I18N.apply(document.body);
         return;
       }
@@ -277,7 +284,7 @@
       if (window.HAVKAR_ACCOMMODATION_I18N) window.HAVKAR_ACCOMMODATION_I18N.apply(document.body);
     } catch (_e) {
       document.body.classList.add("is-stay-missing");
-      message.textContent = "Failed to load listing.";
+      message.textContent = phrase("Failed to load listing.");
       if (window.HAVKAR_ACCOMMODATION_I18N) window.HAVKAR_ACCOMMODATION_I18N.apply(document.body);
     }
   }
