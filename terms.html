@@ -118,6 +118,46 @@ h2{font-size:1.15rem;margin:0 0 8px}
 <li>Privacy DPIA specifics for host evidence storage beyond current private bucket/RLS draft</li>
 </ul>
 </section>
+<section class="card" id="events-ticketing">
+<h2>Events &amp; Ticketing (draft for counsel)</h2>
+<p><strong>Draft for the HAVKAR owner and legal counsel.</strong> Not a final contract and not a certification. Paid ticket live charges stay OFF until Owner enables them after technical Price-probe evidence, real organizer Stripe Connect KYC, counsel sign-off, and separate Owner money authorization.</p>
+<p class="fa" lang="fa" dir="rtl"><strong>پیش‌نویس برای مالک HAVKAR و مشاور حقوقی.</strong> قرارداد نهایی نیست. شارژ زندهٔ بلیت پولی تا تأیید فنی Price-probe، KYC واقعی Connect برگزارکننده، امضای وکیل، و اجازهٔ جداگانهٔ پول Owner خاموش می‌ماند.</p>
+<p>HAVKAR acts as an intermediary platform for event discovery, organizer tools, and gated ticket checkout. Organizers remain responsible for the event, venue permissions, attendee safety, local event licensing, taxes, and the consumer-facing ticket contract unless a separate written agreement says otherwise. HAVKAR is not the event producer unless a separate written agreement says otherwise.</p>
+<h3>Fees (Owner-confirmed — settlement not armed)</h3>
+<p>Owner officially confirmed: <strong>5% organizer commission / 0% separate buyer fee</strong>. Rates are registered server-side for <strong>eligible future paid tickets only</strong> (not retroactive; double commission blocked). Platform fee is intended via Stripe Connect destination <code>application_fee</code> when later armed. Do not confuse with Buy&amp;Sell 2%+3% or Hotels 10%/0%. Displayable presentment currencies (133 fiat + XLM selector) are <strong>not</strong> automatically payable.</p>
+<h3>Consumer / cancellation / refund (draft — not armed)</h3>
+<ul>
+<li>Free tickets: issued without a card charge when the user is authenticated; organizer/event rules still apply.</li>
+<li>Paid tickets before payment: soft holds may expire; no Stripe charge means no Stripe refund.</li>
+<li>Paid tickets after successful charge: refunds are request-based (<code>event_refund_requests</code>) in current software — <strong>no automatic Stripe refund execution</strong> is armed.</li>
+<li>Chargebacks/disputes follow Stripe’s process when card rails are later armed; allocation of liability remains for counsel.</li>
+<li>Cooling-off / withdrawal windows for leisure event tickets under Italian Consumer Code / Directive 2011/83/EU remain for counsel (many leisure-dated services have exceptions — not asserted here).</li>
+</ul>
+<h3>Tax &amp; invoicing (draft)</h3>
+<ul>
+<li>Operator identity elsewhere in HAVKAR drafts: HAVKAR DI JALILNIA AMIR, Italy (Crotone). This draft does <strong>not</strong> invent a VAT ruling, OSS election, or invoice template.</li>
+<li>Organizer may be consumer or business; B2C vs B2B and Partita IVA obligations for organizers remain for counsel.</li>
+<li>VAT on the 5% platform commission; who invoices the ticket buyer; e-ticket digital-service classification — blank for counsel.</li>
+<li>Stripe Tax is not asserted as enabled for Events Checkout in current code.</li>
+</ul>
+<h3>Identity &amp; KYC (existing infra — no bypass)</h3>
+<p>Organizers reuse Supabase Auth + Stripe Connect Express KYC started from the Events organizer dashboard (same Connect account row as Buy&amp;Sell/Hotels). HAVKAR badges are display signals only and are <strong>not</strong> legal organizer KYC. Only Stripe provider-verified Connect status (<code>details_submitted</code> + <code>charges_enabled</code> for destination settlement) counts as the technical KYC signal. Code must never complete KYC on behalf of an organizer or invent fake organizers.</p>
+<h3>XLM (separate rail)</h3>
+<p>XLM is not a Stripe currency. Events XLM payable remains 0 in current honesty APIs. Mainnet transfers require separate Owner authorization and counsel treatment (MiCA / CASP questions) — not asserted here.</p>
+<p><strong>Still blank for counsel (must stay OFF for live paid ticketing until signed):</strong></p>
+<ul>
+<li>Merchant-of-record vs disclosed-agent classification for paid event tickets</li>
+<li>Consumer cooling-off mapping for dated leisure / entertainment tickets (IT Consumer Code / Directive 2011/83/EU)</li>
+<li>Refund / no-show / postponement / force-majeure matrix and who funds chargebacks</li>
+<li>VAT / e-invoicing on tickets and on the 5% platform commission; who invoices whom</li>
+<li>Local entertainment / public-event licensing duties of organizers vs platform</li>
+<li>DSA / illegal content reporting for event listings; minors / age-restricted events</li>
+<li>Privacy DPIA specifics for ticket QR, check-in logs, and attendee data beyond current RLS draft</li>
+<li>Crypto-payment (XLM) treatment for ticketing / MiCA</li>
+<li>Governing law, venue, and final limitation of liability after live arming</li>
+</ul>
+<p class="fa" lang="fa" dir="rtl">HAVKAR واسطهٔ کشف رویداد و ابزار برگزارکننده است؛ برگزارکننده مسئول رویداد، مجوز محل، ایمنی و مالیات است. کمیسیون تأییدشدهٔ مالک ۵٪ برگزارکننده / ۰٪ کارمزد جداگانه خریدار فقط برای بلیت‌های واجد شرایط آینده ثبت شده و امروز شارژ زنده نمی‌شود. موارد حقوقی باز (انصراف مصرف‌کننده، VAT، مسئولیت، MiCA، قانون حاکم) عمداً اینجا حکم‌سازی نشده‌اند.</p>
+</section>
 <section class="card">
 <h2>Contact</h2>
 <p>support@havkar.online</p>

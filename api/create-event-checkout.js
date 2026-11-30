@@ -420,6 +420,7 @@ function isGlobalPaymentsRequest(req) {
       action === "events_commission_quote" ||
       action === "events_connect_onboard" ||
       action === "events_connect_status" ||
+      action === "events_stripe_price_probe" ||
       action === "currency_payment_completion" ||
       action === "tile_final_close" ||
       action === "currency_capability_audit" ||
@@ -2331,8 +2332,9 @@ export default async function handler(req, res) {
           return sendError(res, 401, auth.error || "Authentication required");
         }
         const {
-          summarizeOrganizerConnectRow
-        } = require("../lib/events-organizer-connect.cjs");
+          refreshEventsConnectAccount,
+          eventsConnectSnapshot
+        } = require("../lib/events-connect-sync.cjs");
         const admin = getSupabaseAdmin();
         const existing = await admin
           .from("marketplace_seller_connect_accounts")
@@ -2341,15 +2343,110 @@ export default async function handler(req, res) {
           )
           .eq("user_id", auth.user.id)
           .maybeSingle();
+        const syncRequested =
+          (req.body &&
+            (req.body.sync === true ||
+              req.body.force_sync === true ||
+              String(req.body.connect_return || "").toLowerCase() ===
+                "return" ||
+              String(req.body.connect_return || "").toLowerCase() ===
+                "refresh")) === true;
+        let connect = eventsConnectSnapshot(existing.data);
+        let synced = false;
+        if (
+          existing.data &&
+          existing.data.stripe_account_id &&
+          String(process.env.STRIPE_SECRET_KEY || "").trim()
+        ) {
+          try {
+            const refreshed = await refreshEventsConnectAccount({
+              admin,
+              stripe: getStripe(),
+              userId: auth.user.id,
+              connectRow: existing.data,
+              syncRequested,
+              retrieveMarketplaceConnectAccount,
+              connectAccountFlagsFromV2,
+              connectOnboardingStatusFromAccount,
+              sanitizeConnectRequirements
+            });
+            connect = refreshed.connect;
+            synced = refreshed.synced === true;
+          } catch (_syncErr) {
+            connect = eventsConnectSnapshot(existing.data, {
+              stripe_synced: false,
+              stripe_sync_error: true
+            });
+          }
+        }
         return res.status(200).json({
           ok: true,
           action: "events_connect_status",
           charged: false,
           live_charges: false,
-          connect: summarizeOrganizerConnectRow(existing.data),
+          connect,
+          stripe_synced: synced,
+          kyc_bypass_forbidden: true,
           note:
-            "Same Stripe Connect Express account as Buy&Sell/Hotels. Badges alone ≠ KYC. Paid Events settlement requires charges_enabled."
+            "Same Stripe Connect Express account as Buy&Sell/Hotels. Badges alone ≠ KYC. Status can live-refresh from Stripe after connect return. Paid Events settlement requires charges_enabled. Live charges stay OFF until Owner conditions."
         });
+      }
+      if (action === "events_stripe_price_probe") {
+        const {
+          parseConfirm,
+          runEventsStripePriceProbe,
+          CONFIRM_PHRASE,
+          assertTestSecret
+        } = require("../lib/events-stripe-price-probe.cjs");
+        const { isPreviewRuntime } = require("../lib/stripe-runtime.cjs");
+        if (!parseConfirm(req.body)) {
+          return res.status(403).json({
+            ok: false,
+            code: "CONFIRM_REQUIRED",
+            error:
+              "Pass confirm='" +
+              CONFIRM_PHRASE +
+              "' to run sk_test Price-probe. No live money.",
+            charged: false,
+            livemode: false
+          });
+        }
+        const testGate = assertTestSecret(process.env);
+        if (!testGate.ok) {
+          return res.status(403).json({
+            ok: false,
+            charged: false,
+            livemode: false,
+            ...testGate
+          });
+        }
+        // Preview sk_test may run with confirm phrase alone (no live money).
+        // Production requires Primary Owner auth even if a test key were mis-bound.
+        const preview = isPreviewRuntime(process.env);
+        if (!preview) {
+          const auth = await authenticateUser(req);
+          if (!auth.user) {
+            return sendError(res, 401, auth.error || "Authentication required");
+          }
+          if (!(await isPrimaryHavkarOwner(auth.user.id))) {
+            return sendError(
+              res,
+              403,
+              "Primary Owner required for Price-probe outside Preview"
+            );
+          }
+        }
+        const onlyCodes = Array.isArray(req.body && req.body.only_codes)
+          ? req.body.only_codes
+          : undefined;
+        const result = await runEventsStripePriceProbe({
+          env: process.env,
+          onlyCodes,
+          concurrency: Number((req.body && req.body.concurrency) || 4)
+        });
+        return res
+          .status(result.httpStatus || (result.ok ? 200 : 400))
+          .json(result);
       }
       if (action === "events_connect_onboard") {
         const auth = await authenticateUser(req);
@@ -2477,11 +2574,16 @@ export default async function handler(req, res) {
         const {
           buildHomeTileFinalClose
         } = require("../lib/havkar-tile-final-close.cjs");
+        const {
+          provenPayableFromCommitted
+        } = require("../lib/events-stripe-price-probe.cjs");
+        const proven = provenPayableFromCommitted();
         return res.status(200).json(
           buildHomeTileFinalClose(process.env, {
             stripe_account_ok: true,
             webhook_required_events_match: true,
-            capability_probed_accepted: 0
+            capability_probed_accepted:
+              Number(proven.proven_payable_fiat_count) || 0
           })
         );
       }
@@ -2732,11 +2834,16 @@ export default async function handler(req, res) {
         const {
           buildHomeTileFinalClose
         } = require("../lib/havkar-tile-final-close.cjs");
+        const {
+          provenPayableFromCommitted
+        } = require("../lib/events-stripe-price-probe.cjs");
+        const proven = provenPayableFromCommitted();
         return res.status(200).json(
           buildHomeTileFinalClose(process.env, {
             stripe_account_ok: true,
             webhook_required_events_match: true,
-            capability_probed_accepted: 0
+            capability_probed_accepted:
+              Number(proven.proven_payable_fiat_count) || 0
           })
         );
       }
@@ -8650,12 +8757,16 @@ export default async function handler(req, res) {
       organizerConnectLoad.data
     );
 
-    // Honesty: no Price-probe set yet; commercial legal review still open.
-    // Live Events charges stay unarmed until ALL Owner conditions are met.
+    // Honesty: commercial legal review still open; live arming requires ALL conditions.
+    const {
+      provenPayableFromCommitted
+    } = require("../lib/events-stripe-price-probe.cjs");
+    const provenPay = provenPayableFromCommitted();
+    const provenCount = Number(provenPay.proven_payable_fiat_count) || 0;
     const pathDecision = eventsPaidPathDecision({
       cardGateAllowed: cardGate.allowed,
       organizerConnect,
-      provenPayableCurrencyCount: 0,
+      provenPayableCurrencyCount: provenCount,
       legalReviewOpen: true
     });
 
@@ -8667,13 +8778,33 @@ export default async function handler(req, res) {
           "Paid Events live charges are not armed until organizer Connect (charges_enabled), proven payable currencies, legal review closure, and Owner money OK.",
         blockers: pathDecision.blockers,
         charge_allowed_now: false,
-        payable_currency_count: 0,
+        payable_currency_count: provenCount,
+        proven_payable_currency_codes: provenPay.proven_payable_currency_codes,
         commission: {
           organizer_percent: 5,
           buyer_separate_fee_percent: 0,
           applied: true
         },
         connect: organizerConnect
+      });
+    }
+
+    // Even in stripe_test checkout, only allow currencies proven by sk_test Price-probe
+    // (or eur fallback subset once a probe snapshot exists). Never invent payable codes.
+    if (
+      provenCount > 0 &&
+      provenPay.proven_payable_currency_codes.indexOf(
+        String(fiat.currency || "").toLowerCase()
+      ) === -1
+    ) {
+      return res.status(403).json({
+        ok: false,
+        code: "EVENTS_CURRENCY_NOT_PROVEN",
+        error:
+          "Selected currency is displayable but not in the sk_test Price-probe accepted set.",
+        charge_allowed_now: false,
+        payable_currency_count: provenCount,
+        proven_payable_currency_codes: provenPay.proven_payable_currency_codes
       });
     }
 

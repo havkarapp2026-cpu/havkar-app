@@ -51,5 +51,11 @@ assert.match(terms, /MiCA/);
 assert.match(terms, /id="marketplace-tax"/);
 assert.match(terms, /Directive 2011\/83\/EU|Consumer Code/);
 assert.match(terms, /IVA/);
+assert.match(terms, /id="events-ticketing"/);
+assert.match(terms, /5% organizer commission/);
+assert.match(terms, /0% separate buyer fee/);
+assert.match(terms, /event_refund_requests/);
+assert.match(terms, /Still blank for counsel/);
+assert.match(terms, /Merchant-of-record/);
 
 console.log("LEGAL_DRAFTS_TEST_OK");
