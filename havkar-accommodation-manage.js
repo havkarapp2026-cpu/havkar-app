@@ -15,6 +15,7 @@ function selectedProperty() {
 
 async function start() {
   const config = window.HAVKAR_SUPABASE_CONFIG;
+  const authLinks = document.getElementById("authLinks");
 
   if (!config || !accommodation) {
     show("Property tools are not available.");
@@ -24,6 +25,10 @@ async function start() {
   const db = createClient(config.url, config.publishableKey);
   const session = await db.auth.getSession();
   const user = session.data.session && session.data.session.user;
+
+  if (authLinks && user) {
+    authLinks.hidden = true;
+  }
 
   if (!user) {
     show("Sign in before managing a property.");
@@ -58,8 +63,15 @@ async function start() {
     .select("id,display_name,property_status")
     .eq("operator_id", operator.data.id);
 
-  if (properties.error || !properties.data || !properties.data.length) {
-    show("No property file was found.");
+  if (properties.error) {
+    show(properties.error.message || "Property file lookup failed.");
+    return;
+  }
+
+  if (!properties.data || !properties.data.length) {
+    show(
+      "No property file is linked to this signed-in account. Open Application to create one, or sign in with the host account that owns the property file."
+    );
     return;
   }
 

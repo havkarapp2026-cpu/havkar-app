@@ -293,6 +293,17 @@ test("Blockers clearance: KYC path, commission proposal, overlap migration, publ
   assert.match(terms, /Still blank for counsel/);
   assert.match(manageHtml, /startConnectOnboard/);
   assert.match(manageHtml, /hotels_connect_onboard|Start Stripe Connect Express/);
+  assert.match(manageHtml, /id="authLinks"/);
+  const manageJs = fs.readFileSync("havkar-accommodation-manage.js", "utf8");
+  assert.match(manageJs, /authLinks\.hidden = true/);
+  assert.match(
+    manageJs,
+    /No property file is linked to this signed-in account/
+  );
+  assert.doesNotMatch(
+    manageJs,
+    /if \(properties\.error \|\| !properties\.data \|\| !properties\.data\.length\) \{\s*show\("No property file was found\."\);/
+  );
   assert.equal(acc.identityVerifiedAllowed(), false);
 });
 
