@@ -1,0 +1,193 @@
+/* HAVKAR Global Filter System — light/white professional + green accents */
+:root {
+  --hk-filter-green: #1b5e20;
+  --hk-filter-green-soft: #e8f5e9;
+  --hk-filter-border: #cfd8d0;
+  --hk-filter-text: #1a2e1c;
+  --hk-filter-muted: #5f6f66;
+  --hk-filter-bg: #ffffff;
+  --hk-filter-panel: #f7fbf7;
+}
+
+.hk-filter-chip-bar {
+  display: block;
+  margin: 8px 0 10px;
+  min-height: 0;
+}
+
+.hk-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.hk-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  border: 1px solid var(--hk-filter-green);
+  background: var(--hk-filter-green-soft);
+  color: var(--hk-filter-green);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.hk-filter-chip:hover,
+.hk-filter-chip:focus-visible {
+  background: #dcedc8;
+  outline: 2px solid rgba(27, 94, 32, 0.35);
+  outline-offset: 1px;
+}
+
+.hk-filter-chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 220px;
+}
+
+.hk-filter-chip-x {
+  font-size: 1rem;
+  line-height: 1;
+  opacity: 0.85;
+}
+
+.hk-filter-clear-all {
+  border: 1px solid var(--hk-filter-border);
+  background: var(--hk-filter-bg);
+  color: var(--hk-filter-green);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hk-filter-clear-all:hover,
+.hk-filter-clear-all:focus-visible {
+  border-color: var(--hk-filter-green);
+  background: var(--hk-filter-green-soft);
+}
+
+.hk-filter-panel {
+  background: var(--hk-filter-panel);
+  border: 1px solid var(--hk-filter-border);
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.hk-filter-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+}
+
+.hk-filter-grid .hk-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.hk-filter-grid .hk-filter-field.hk-span-2 {
+  grid-column: 1 / -1;
+}
+
+.hk-filter-field label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--hk-filter-text);
+}
+
+.hk-filter-field input,
+.hk-filter-field select {
+  min-height: 40px;
+  border: 1px solid var(--hk-filter-border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--hk-filter-text);
+  padding: 0 10px;
+  font: inherit;
+  width: 100%;
+}
+
+.hk-filter-multi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hk-filter-multi button {
+  border: 1px solid var(--hk-filter-border);
+  background: #fff;
+  color: var(--hk-filter-text);
+  border-radius: 999px;
+  padding: 6px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hk-filter-multi button.active,
+.hk-filter-multi button[aria-pressed="true"] {
+  border-color: var(--hk-filter-green);
+  background: var(--hk-filter-green-soft);
+  color: var(--hk-filter-green);
+}
+
+.hk-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hk-filter-actions .btn,
+.hk-filter-actions button {
+  min-height: 42px;
+  border-radius: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 14px;
+}
+
+.hk-filter-note {
+  font-size: 0.75rem;
+  color: var(--hk-filter-muted);
+  margin: 6px 0 0;
+  line-height: 1.45;
+}
+
+html[dir="rtl"] .hk-filter-chips,
+html[dir="rtl"] .hk-filter-multi,
+html[dir="rtl"] .hk-filter-actions {
+  direction: rtl;
+}
+
+html[dir="rtl"] .hk-filter-chip-label {
+  text-align: right;
+}
+
+@media (max-width: 720px) {
+  .hk-filter-grid {
+    grid-template-columns: 1fr;
+  }
+  .hk-filter-grid .hk-filter-field.hk-span-2 {
+    grid-column: auto;
+  }
+  .hk-filter-chip-label {
+    max-width: 160px;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1024px) {
+  .hk-filter-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

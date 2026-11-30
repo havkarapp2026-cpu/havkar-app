@@ -12,6 +12,7 @@
 
 <link rel="stylesheet"
 href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+<link rel="stylesheet" href="/havkar-global-filters.css">
 
 <style>
 
@@ -1535,8 +1536,10 @@ textarea.form-control {
             <option value="25" selected data-i18n-services="Within 25 km">Within 25 km</option>
             <option value="100" data-i18n-services="Within 100 km">Within 100 km</option>
         </select>
+        <button type="button" id="clearServicesFilters" class="hk-filter-clear-all" data-i18n-services="Clear all">Clear all</button>
         <span id="geoStatus" style="font-size:.8rem;color:#5f6f66"></span>
     </div>
+    <div id="servicesActiveFilterChips" class="hk-filter-chip-bar" hidden aria-hidden="true"></div>
 
     <div id="servicesMapPanel" class="panel" hidden style="margin:0 0 14px;border:1px solid #d7e0da;border-radius:14px;overflow:hidden;background:#fff">
         <div style="padding:8px 12px;font-weight:700" data-i18n-services="Map">Map</div>
@@ -2372,6 +2375,7 @@ textarea.form-control {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-global-filters.js"></script>
 <script src="/havkar-services.js"></script>
 <script src="/havkar-service-commerce.js"></script>
 <script src="/stellar-wallet-bundle.js"></script>
@@ -2921,6 +2925,49 @@ async function loadServices() {
    RENDER SERVICES
 ========================================================= */
 
+function clearServicesFilters() {
+    selectedCategory = "All";
+    document.querySelectorAll(".category-btn").forEach(function(btn) {
+        btn.classList.toggle("active", btn.getAttribute("data-category") === "All");
+    });
+    if (searchInput) searchInput.value = "";
+    var dist = document.getElementById("distanceFilter");
+    if (dist) dist.value = "25";
+    showingSavedOnly = false;
+    showingMineOnly = false;
+    renderServices();
+}
+
+function syncServicesFilterChips() {
+    var GF = window.HAVKAR_GLOBAL_FILTERS;
+    if (!GF) return;
+    var dist = document.getElementById("distanceFilter");
+    var chips = GF.buildActiveChips({
+        categories: selectedCategory && selectedCategory !== "All" ? [selectedCategory] : [],
+        distanceKm: dist && dist.value ? dist.value : ""
+    }, {
+        category: GF.tFa("Category", "Category"),
+        distance: GF.tFa("Distance", "Distance")
+    });
+    GF.renderChipBar(document.getElementById("servicesActiveFilterChips"), chips, {
+        clearLabel: GF.tFa("Clear all", "Clear all"),
+        onClear: clearServicesFilters,
+        onRemove: function(chip) {
+            if (!chip) return;
+            if (chip.group === "category") {
+                selectedCategory = "All";
+                document.querySelectorAll(".category-btn").forEach(function(btn) {
+                    btn.classList.toggle("active", btn.getAttribute("data-category") === "All");
+                });
+            } else if (chip.group === "distance") {
+                var d = document.getElementById("distanceFilter");
+                if (d) d.value = "";
+            }
+            renderServices();
+        }
+    });
+}
+
 function renderServices() {
 
     updateServicesBottomNav();
@@ -3053,6 +3100,8 @@ function renderServices() {
     } else {
         empty.classList.remove("show");
     }
+
+    syncServicesFilterChips();
 
 }
 
@@ -5283,6 +5332,12 @@ function escapeHtml(text) {
     if(dist){
       dist.addEventListener("change", function(){
         if(typeof renderServices === "function") renderServices();
+      });
+    }
+    var clearSvc = document.getElementById("clearServicesFilters");
+    if(clearSvc){
+      clearSvc.addEventListener("click", function(){
+        if(typeof clearServicesFilters === "function") clearServicesFilters();
       });
     }
   });

@@ -34,6 +34,7 @@
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     >
+    <link rel="stylesheet" href="/havkar-global-filters.css">
 
     <script
         src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
@@ -1183,6 +1184,11 @@
 
     </nav>
 
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 16px 0">
+        <button type="button" id="clearAdsFilters" class="hk-filter-clear-all" onclick="clearAdsFilters()">Clear all</button>
+    </div>
+    <div id="adsActiveFilterChips" class="hk-filter-chip-bar" style="margin:8px 16px" hidden aria-hidden="true"></div>
+
     <main class="content">
 
         <div class="results-header">
@@ -1676,6 +1682,7 @@
     ></div>
 
     <script src="/havkar-supabase-config.js"></script>
+    <script src="/havkar-global-filters.js"></script>
     <script src="/havkar-presentment-currencies.js"></script>
     <script src="/havkar-currency-select.js"></script>
     <script src="/havkar-ad-images.js"></script>
@@ -2427,6 +2434,66 @@
 
         }
 
+        function clearAdsFilters() {
+            activeCategory = "all";
+            showingSavedOnly = false;
+            showingMineOnly = false;
+            document.querySelectorAll(".tab").forEach(function (tab) {
+                tab.classList.toggle(
+                    "active",
+                    tab.getAttribute("data-category") === "all"
+                );
+            });
+            const search = document.getElementById("searchInput");
+            if (search) search.value = "";
+            updateResultsTitle();
+            renderAds();
+        }
+
+        function syncAdsFilterChips() {
+            const GF = window.HAVKAR_GLOBAL_FILTERS;
+            if (!GF) return;
+            const search = document.getElementById("searchInput");
+            const q = search ? String(search.value || "").trim() : "";
+            const chips = GF.buildActiveChips({
+                categories:
+                    activeCategory && activeCategory !== "all"
+                        ? [activeCategory]
+                        : [],
+                query: q
+            }, {
+                category: GF.tFa("Category", "Category")
+            });
+            if (q) {
+                chips.push({
+                    id: "query:" + q,
+                    group: "query",
+                    value: q,
+                    label: "Search: " + q
+                });
+            }
+            GF.renderChipBar(
+                document.getElementById("adsActiveFilterChips"),
+                chips,
+                {
+                    clearLabel: GF.tFa("Clear all", "Clear all"),
+                    onClear: clearAdsFilters,
+                    onRemove: function (chip) {
+                        if (!chip) return;
+                        if (chip.group === "category") {
+                            setCategory("all", document.querySelector('.tab[data-category="all"]'));
+                        } else if (chip.group === "query") {
+                            const s = document.getElementById("searchInput");
+                            if (s) s.value = "";
+                            renderAds();
+                        }
+                    }
+                }
+            );
+        }
+
+        window.clearAdsFilters = clearAdsFilters;
+
         function renderAds() {
 
             if (!adsReady) {
@@ -2444,6 +2511,8 @@
 
             const ads =
                 getFilteredAds();
+
+            syncAdsFilterChips();
 
             const count =
                 document.getElementById(
