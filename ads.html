@@ -5098,21 +5098,28 @@
             );
             parts.push(
                 '<div class="hk-ads-panel">' +
-                    "<h3>" +
-                    adsI18n("checkout_off", "Checkout is OFF until Owner approves tariff prices.") +
+                    "<h3 data-ads-i18n=\"packages_title\">" +
+                    adsI18n("packages_title", "Owner FINAL Ads packages (EUR)") +
                     "</h3>" +
-                    "<p>" +
+                    "<p data-ads-i18n=\"packages_honesty\">" +
                     adsI18n(
-                        "tariff_draft_only",
-                        "Tariff amounts are Owner proposals — not payable yet."
+                        "packages_honesty",
+                        "Exact duration. No automatic renewal without explicit consent. Enterprise is contractual only."
                     ) +
                     "</p>" +
-                    "<p>" +
+                    "<p data-ads-i18n=\"checkout_off\">" +
                     adsI18n(
-                        "payment_not_ready",
-                        "No proven payable Ads route is armed. Displayable currencies are not payable."
+                        "checkout_off",
+                        "Checkout is OFF until Owner arms Ads sales flags after Price bind."
                     ) +
                     "</p>" +
+                    "<p data-ads-i18n=\"unpaid_not_public\">" +
+                    adsI18n(
+                        "unpaid_not_public",
+                        "Unpaid advertisements are not published publicly."
+                    ) +
+                    "</p>" +
+                    '<ul class="hk-ads-package-list" id="adsPackageList"><li>loading…</li></ul>' +
                     '<pre class="hk-ads-pay-matrix" id="adsPayMatrix">loading…</pre></div>'
             );
             if (currentUserId) {
@@ -5132,14 +5139,63 @@
             }
             dash.innerHTML = parts.join("");
             try {
-                const res = await fetch("/api/create-event-checkout", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ action: "ads_payment_capability" })
-                });
-                const body = await res.json().catch(function () {
+                const [capRes, catRes] = await Promise.all([
+                    fetch("/api/create-event-checkout", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "ads_payment_capability" })
+                    }),
+                    fetch("/api/create-event-checkout", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "ads_package_catalog" })
+                    })
+                ]);
+                const body = await capRes.json().catch(function () {
                     return null;
                 });
+                const catalog = await catRes.json().catch(function () {
+                    return null;
+                });
+                const list = document.getElementById("adsPackageList");
+                if (list && catalog && Array.isArray(catalog.packages)) {
+                    list.innerHTML = catalog.packages
+                        .map(function (pkg) {
+                            const key = "pkg_" + String(pkg.id || "").replace(/-/g, "_");
+                            const label =
+                                adsI18n(
+                                    key,
+                                    (pkg.label_en || pkg.sku) +
+                                        (pkg.contractual_only
+                                            ? " — contractual"
+                                            : " — " +
+                                              pkg.duration_days +
+                                              "d — €" +
+                                              pkg.eur)
+                                );
+                            const payState = pkg.contractual_only
+                                ? adsI18n("pkg_enterprise", "Enterprise — contractual only")
+                                : pkg.checkout_available
+                                  ? adsI18n("pay_package", "Pay package")
+                                  : adsI18n("checkout_off", "Checkout OFF");
+                            const features = (pkg.features_en || [])
+                                .slice(0, 3)
+                                .map(function (f) {
+                                    return "<li>" + String(f).replace(/</g, "&lt;") + "</li>";
+                                })
+                                .join("");
+                            return (
+                                "<li><strong>" +
+                                label +
+                                "</strong> · " +
+                                payState +
+                                "<ul>" +
+                                features +
+                                "</ul></li>"
+                            );
+                        })
+                        .join("");
+                }
                 const el = document.getElementById("adsPayMatrix");
                 if (el && body) {
                     el.textContent = JSON.stringify(
@@ -5147,7 +5203,10 @@
                             displayable_fiat: body.displayable_fiat_count,
                             displayable_xlm: body.displayable_xlm,
                             proven_payable: body.proven_payable_currency_count,
+                            price_ids: body.price_ids_configured_count,
                             checkout: body.tariff_checkout,
+                            tax: body.tax_honesty,
+                            auto_renew: body.auto_renew,
                             stripe: body.stripe_mode_honesty,
                             xlm: body.xlm_path
                         },
@@ -5180,7 +5239,15 @@
                             "<li>Own ads loaded: " +
                             mine.length +
                             "</li>" +
-                            "<li>Financial phases: draft→review→tariff→pay→publish</li>" +
+                            "<li>" +
+                            adsI18n(
+                                "lifecycle",
+                                "Lifecycle: advertiser → review → tariff → pay → publish"
+                            ) +
+                            "</li>" +
+                            "<li>" +
+                            adsI18n("no_auto_renew", "No automatic renewal") +
+                            "</li>" +
                             "<li>" +
                             adsI18n(
                                 "honest_metrics",

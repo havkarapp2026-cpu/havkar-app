@@ -32,6 +32,11 @@ import {
   applyVerifiedCheckoutSession as applyDeliverySubCheckout,
   applyVerifiedBillingEvent as applyDeliverySubBilling
 } from "../lib/havkar-delivery-billing.cjs";
+import {
+  isAdsPackageEvent,
+  applyVerifiedAdsPackageCheckout,
+  applyVerifiedAdsPackageBillingEvent
+} from "../lib/havkar-ads-billing.cjs";
 
 export const config = {
   api: {
@@ -865,6 +870,51 @@ export default async function handler(req, res) {
         received: true,
         travel_plus: true,
         ...travelPlusOutcome
+      });
+    }
+
+    /* Ads Owner FINAL package one-time Checkout (exact duration; no auto-renew). */
+    if (isAdsPackageEvent(event)) {
+      if (String(process.env.HAVKAR_ADS_BILLING_ENABLED || "") !== "true") {
+        return res.status(403).json({
+          ok: false,
+          code: "ADS_BILLING_OFF",
+          error: "Ads package billing is not armed.",
+          received_event: event.type,
+          charge_applied: false
+        });
+      }
+      if (
+        !cardPaymentsAllowed() &&
+        event.livemode === true &&
+        event.type === "checkout.session.completed"
+      ) {
+        return res.status(403).json({
+          ok: false,
+          error: REAL_PAYMENTS_PAUSED_MESSAGE,
+          code: REAL_PAYMENTS_PAUSED_CODE,
+          received_event: event.type,
+          charge_applied: false
+        });
+      }
+      let adsOutcome = null;
+      if (event.type === "checkout.session.completed") {
+        adsOutcome = await applyVerifiedAdsPackageCheckout({
+          supabase: supabaseRuntime.client,
+          event,
+          session: event.data.object
+        });
+      } else {
+        adsOutcome = await applyVerifiedAdsPackageBillingEvent({
+          supabase: supabaseRuntime.client,
+          event
+        });
+      }
+      return res.status(200).json({
+        received: true,
+        ads_package: true,
+        auto_renew: false,
+        ...adsOutcome
       });
     }
 
