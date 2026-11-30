@@ -261,7 +261,39 @@ nav.bottom a strong{display:block;color:var(--dark);font-size:12px}
   line-height:1.45;font-size:.92rem;
 }
 .acc-review-how strong{display:block;color:var(--green-rich);margin-bottom:4px}
+.acc-kyc-honesty{
+  border:1px solid var(--border);
+  box-shadow:var(--shadow);
+  background:linear-gradient(180deg,#f7fbf7 0%,#eef6e8 100%);
+}
+.acc-kyc-split{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin:10px 0 12px;
+}
+.acc-kyc-col{
+  background:#fff;
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:10px 12px;
+  min-height:72px;
+}
+.acc-kyc-col-title{
+  display:block;
+  color:var(--green-rich);
+  font-size:.88rem;
+  letter-spacing:.01em;
+  margin-bottom:2px;
+}
+.acc-stay-actions .primary[disabled]{
+  opacity:.72;
+  cursor:not-allowed;
+  filter:saturate(.85);
+}
 @media(max-width:760px){
+  .acc-kyc-split{grid-template-columns:1fr}
+
   .acc-steps{grid-template-columns:repeat(2,minmax(0,1fr))}
   .legal-banner{font-size:12px;padding:10px 12px;margin:6px 0 8px}
   .empty{margin:8px 0;padding:12px}
