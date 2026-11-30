@@ -392,6 +392,8 @@ function isCurrencyMatrixRequest(req) {
       action === "tile_final_close" ||
       action === "events_payment_methods" ||
       action === "events_final_completion" ||
+      action === "events_payment_activation" ||
+      action === "events_commission_quote" ||
       action === "external_integrations_status"
   );
 }
@@ -414,6 +416,10 @@ function isGlobalPaymentsRequest(req) {
       action === "transport_payment_methods" ||
       action === "events_payment_methods" ||
       action === "events_final_completion" ||
+      action === "events_payment_activation" ||
+      action === "events_commission_quote" ||
+      action === "events_connect_onboard" ||
+      action === "events_connect_status" ||
       action === "currency_payment_completion" ||
       action === "tile_final_close" ||
       action === "currency_capability_audit" ||
@@ -2289,6 +2295,176 @@ export default async function handler(req, res) {
         } = require("../lib/havkar-events-final-completion.cjs");
         return res.status(200).json(eventsFinalCompletion(process.env));
       }
+      if (action === "events_payment_activation") {
+        const {
+          eventsPaymentActivation
+        } = require("../lib/havkar-events-final-completion.cjs");
+        return res.status(200).json(eventsPaymentActivation(process.env));
+      }
+      if (action === "events_commission_quote") {
+        const {
+          calculateEventsCommission
+        } = require("../lib/events-commission-calc.cjs");
+        const ticketPrice = Number(
+          (req.body &&
+            (req.body.ticket_price_eur ||
+              req.body.ticketPriceEur ||
+              req.body.list_price_eur)) ||
+            0
+        );
+        const quantity = Number((req.body && req.body.quantity) || 1);
+        const alreadyCommissioned =
+          (req.body && req.body.already_commissioned) === true;
+        const result = calculateEventsCommission({
+          ticketPriceEur: ticketPrice,
+          quantity,
+          alreadyCommissioned,
+          ticketId: (req.body && req.body.ticket_id) || null
+        });
+        return res
+          .status(result.ok ? 200 : 400)
+          .json(Object.assign({ action: "events_commission_quote" }, result));
+      }
+      if (action === "events_connect_status") {
+        const auth = await authenticateUser(req);
+        if (!auth.user) {
+          return sendError(res, 401, auth.error || "Authentication required");
+        }
+        const {
+          summarizeOrganizerConnectRow
+        } = require("../lib/events-organizer-connect.cjs");
+        const admin = getSupabaseAdmin();
+        const existing = await admin
+          .from("marketplace_seller_connect_accounts")
+          .select(
+            "stripe_account_id,charges_enabled,payouts_enabled,onboarding_status,details_submitted"
+          )
+          .eq("user_id", auth.user.id)
+          .maybeSingle();
+        return res.status(200).json({
+          ok: true,
+          action: "events_connect_status",
+          charged: false,
+          live_charges: false,
+          connect: summarizeOrganizerConnectRow(existing.data),
+          note:
+            "Same Stripe Connect Express account as Buy&Sell/Hotels. Badges alone ≠ KYC. Paid Events settlement requires charges_enabled."
+        });
+      }
+      if (action === "events_connect_onboard") {
+        const auth = await authenticateUser(req);
+        if (!auth.user) {
+          return sendError(res, 401, auth.error || "Authentication required");
+        }
+        if (!String(process.env.STRIPE_SECRET_KEY || "").trim()) {
+          return res.status(503).json({
+            ok: false,
+            code: "STRIPE_NOT_CONFIGURED",
+            error: "Stripe is not configured."
+          });
+        }
+        try {
+          const admin = getSupabaseAdmin();
+          const stripe = getStripe();
+          const primaryOwner = await isPrimaryHavkarOwner(auth.user.id);
+          const existing = await admin
+            .from("marketplace_seller_connect_accounts")
+            .select(
+              "stripe_account_id,charges_enabled,payouts_enabled,onboarding_status,details_submitted"
+            )
+            .eq("user_id", auth.user.id)
+            .maybeSingle();
+          const origin = allowedCheckoutOrigin(req);
+          let accountId = existing.data && existing.data.stripe_account_id;
+          let accountApi = accountId ? "existing" : null;
+
+          async function createFreshEventsConnectAccount() {
+            const created = await createMarketplaceConnectAccount(stripe, {
+              email: auth.user.email,
+              displayName: primaryOwner
+                ? "HAVKAR Owner organizer"
+                : (auth.user.user_metadata &&
+                    auth.user.user_metadata.full_name) ||
+                  "HAVKAR event organizer",
+              extraMetadata: {
+                havkar_user_id: String(auth.user.id),
+                havkar_product: "events",
+                havkar_primary_owner: primaryOwner ? "true" : "false"
+              }
+            });
+            accountId = created.id;
+            accountApi = created.api || null;
+            await admin.from("marketplace_seller_connect_accounts").upsert({
+              user_id: auth.user.id,
+              stripe_account_id: accountId,
+              onboarding_status: "pending",
+              charges_enabled: false,
+              payouts_enabled: false,
+              details_submitted: false,
+              updated_at: new Date().toISOString()
+            });
+            return created;
+          }
+
+          if (!accountId) {
+            await createFreshEventsConnectAccount();
+          }
+
+          let accountLink = null;
+          try {
+            accountLink = await createRecipientAccountOnboardingLink(stripe, {
+              accountId,
+              refreshUrl: `${origin}/events.html?connect=refresh&open=organizer`,
+              returnUrl: `${origin}/events.html?connect=return&open=organizer`,
+              preferV1: accountApi === "v1_express"
+            });
+          } catch (linkError) {
+            const linkMsg = String(
+              (linkError && linkError.message) || ""
+            ).toLowerCase();
+            const staleAccount =
+              linkMsg.indexOf("not connected to your platform") !== -1 ||
+              linkMsg.indexOf("does not exist") !== -1;
+            if (!staleAccount) {
+              throw linkError;
+            }
+            await admin
+              .from("marketplace_seller_connect_accounts")
+              .delete()
+              .eq("user_id", auth.user.id);
+            await createFreshEventsConnectAccount();
+            accountLink = await createRecipientAccountOnboardingLink(stripe, {
+              accountId,
+              refreshUrl: `${origin}/events.html?connect=refresh&open=organizer`,
+              returnUrl: `${origin}/events.html?connect=return&open=organizer`,
+              preferV1: accountApi === "v1_express"
+            });
+          }
+
+          const onboardingUrl = accountLink.url || accountLink.link || null;
+          if (!onboardingUrl) {
+            return sendError(res, 500, "Connect onboarding link unavailable");
+          }
+          return res.status(200).json({
+            ok: true,
+            charged: false,
+            action: "events_connect_onboard",
+            onboarding_url: onboardingUrl,
+            stripe_account_id: accountId,
+            connect_setup_url: "events.html?open=organizer",
+            badges_alone_not_legal_kyc: true,
+            events_live_charges: false,
+            note:
+              "KYC stays on Stripe-hosted pages. Same marketplace_seller_connect_accounts row as Buy&Sell/Hotels. Badges alone are insufficient. Events live charges stay OFF until Owner conditions."
+          });
+        } catch (error) {
+          return sendError(
+            res,
+            500,
+            (error && error.message) || "Events Connect onboarding failed"
+          );
+        }
+      }
       if (action === "currency_payment_completion") {
         const {
           buildCurrencyPaymentCompletion
@@ -2513,6 +2689,36 @@ export default async function handler(req, res) {
           eventsFinalCompletion
         } = require("../lib/havkar-events-final-completion.cjs");
         return res.status(200).json(eventsFinalCompletion(process.env));
+      }
+      if (action === "events_payment_activation") {
+        const {
+          eventsPaymentActivation
+        } = require("../lib/havkar-events-final-completion.cjs");
+        return res.status(200).json(eventsPaymentActivation(process.env));
+      }
+      if (action === "events_commission_quote") {
+        const {
+          calculateEventsCommission
+        } = require("../lib/events-commission-calc.cjs");
+        const ticketPrice = Number(
+          (req.body &&
+            (req.body.ticket_price_eur ||
+              req.body.ticketPriceEur ||
+              req.body.list_price_eur)) ||
+            0
+        );
+        const quantity = Number((req.body && req.body.quantity) || 1);
+        const alreadyCommissioned =
+          (req.body && req.body.already_commissioned) === true;
+        const result = calculateEventsCommission({
+          ticketPriceEur: ticketPrice,
+          quantity,
+          alreadyCommissioned,
+          ticketId: (req.body && req.body.ticket_id) || null
+        });
+        return res
+          .status(result.ok ? 200 : 400)
+          .json(Object.assign({ action: "events_commission_quote" }, result));
       }
       if (action === "currency_payment_completion") {
         const {
@@ -8250,7 +8456,7 @@ export default async function handler(req, res) {
     } = await getSupabaseAdmin()
       .from("events")
       .select(
-        "id,title,price,max_attendees,is_public,status,event_date,event_time,location"
+        "id,user_id,title,price,max_attendees,is_public,status,event_date,event_time,location"
       )
       .eq("id", eventId)
       .maybeSingle();
@@ -8427,6 +8633,61 @@ export default async function handler(req, res) {
       });
     }
 
+    const {
+      summarizeOrganizerConnectRow,
+      buildEventsDestinationCheckoutParams,
+      eventsPaidPathDecision
+    } = require("../lib/events-organizer-connect.cjs");
+
+    const organizerConnectLoad = await getSupabaseAdmin()
+      .from("marketplace_seller_connect_accounts")
+      .select(
+        "stripe_account_id,charges_enabled,payouts_enabled,onboarding_status,details_submitted"
+      )
+      .eq("user_id", event.user_id)
+      .maybeSingle();
+    const organizerConnect = summarizeOrganizerConnectRow(
+      organizerConnectLoad.data
+    );
+
+    // Honesty: no Price-probe set yet; commercial legal review still open.
+    // Live Events charges stay unarmed until ALL Owner conditions are met.
+    const pathDecision = eventsPaidPathDecision({
+      cardGateAllowed: cardGate.allowed,
+      organizerConnect,
+      provenPayableCurrencyCount: 0,
+      legalReviewOpen: true
+    });
+
+    if (cardGate.mode !== "stripe_test" && !pathDecision.arm_live_charge) {
+      return res.status(403).json({
+        ok: false,
+        code: "EVENTS_LIVE_CHARGE_NOT_ARMED",
+        error:
+          "Paid Events live charges are not armed until organizer Connect (charges_enabled), proven payable currencies, legal review closure, and Owner money OK.",
+        blockers: pathDecision.blockers,
+        charge_allowed_now: false,
+        payable_currency_count: 0,
+        commission: {
+          organizer_percent: 5,
+          buyer_separate_fee_percent: 0,
+          applied: true
+        },
+        connect: organizerConnect
+      });
+    }
+
+    if (!organizerConnect.destination_ready) {
+      return res.status(403).json({
+        ok: false,
+        code: "ORGANIZER_CONNECT_REQUIRED",
+        error:
+          "Organizer must complete Stripe Connect Express with charges_enabled before paid ticket checkout.",
+        charge_allowed_now: false,
+        connect: organizerConnect
+      });
+    }
+
     const ticketCode = generateTicketCode();
     const {
       data: pendingTicket,
@@ -8459,91 +8720,47 @@ export default async function handler(req, res) {
     let session;
 
     try {
+      const successUrl =
+        `${origin}/events.html?payment=success&ticket_id=${encodeURIComponent(
+          pendingTicket.id
+        )}&open=my-event-tickets&session_id={CHECKOUT_SESSION_ID}`;
+      const cancelUrl =
+        `${origin}/events.html?payment=cancelled&ticket_id=${encodeURIComponent(
+          pendingTicket.id
+        )}`;
+      const metaBase = {
+        event_ticket_id: String(pendingTicket.id),
+        event_id: String(eventId),
+        havkar_user_id: String(user.id),
+        havkar_currency: fiat.currencyUpper,
+        havkar_flow: "events",
+        organizer_commission_bps: "500",
+        buyer_fee_bps: "0",
+        ...(cardGate.mode === "stripe_test"
+          ? { test_mode: "true", havkar_test_mode: "true" }
+          : {})
+      };
+      const built = buildEventsDestinationCheckoutParams({
+        ticketPriceEur: unitPrice,
+        quantity,
+        currency: fiat.currency,
+        connectedAccountId: organizerConnect.stripe_account_id,
+        eventTitle: event.title,
+        eventLocation: event.location,
+        customerEmail: user.email,
+        successUrl,
+        cancelUrl,
+        metadata: metaBase,
+        paymentIntentMetadata: metaBase
+      });
+      if (!built.ok) {
+        throw new Error(built.error || "Events destination checkout build failed");
+      }
       // Omit payment_method_types so Stripe Dashboard dynamic PMs apply.
       // Idempotency protects against double-charge on retries.
       session =
         await getStripe().checkout.sessions.create(
-          {
-            mode: "payment",
-
-            customer_email:
-              user.email || undefined,
-
-            line_items: [
-              {
-                quantity,
-
-                price_data: {
-                  currency: fiat.currency,
-
-                  unit_amount: Math.round(
-                    unitPrice * 100
-                  ),
-
-                  product_data: {
-                    name:
-                      event.title ||
-                      "HAVKAR Event Ticket",
-
-                    description:
-                      event.location
-                        ? `HAVKAR event ticket — ${event.location}`
-                        : "HAVKAR event ticket",
-                  },
-                },
-              },
-            ],
-
-            metadata: {
-              event_ticket_id:
-                String(pendingTicket.id),
-
-              event_id:
-                String(eventId),
-
-              havkar_user_id:
-                String(user.id),
-
-              havkar_currency:
-                fiat.currencyUpper,
-
-              havkar_flow: "events",
-              ...(cardGate.mode === "stripe_test"
-                ? { test_mode: "true", havkar_test_mode: "true" }
-                : {})
-            },
-
-            payment_intent_data: {
-              metadata: {
-                event_ticket_id:
-                  String(pendingTicket.id),
-
-                event_id:
-                  String(eventId),
-
-                havkar_user_id:
-                  String(user.id),
-
-                havkar_currency:
-                  fiat.currencyUpper,
-
-                havkar_flow: "events",
-                ...(cardGate.mode === "stripe_test"
-                  ? { test_mode: "true", havkar_test_mode: "true" }
-                  : {})
-              },
-            },
-
-            success_url:
-              `${origin}/events.html?payment=success&ticket_id=${encodeURIComponent(
-                pendingTicket.id
-              )}&open=my-event-tickets&session_id={CHECKOUT_SESSION_ID}`,
-
-            cancel_url:
-              `${origin}/events.html?payment=cancelled&ticket_id=${encodeURIComponent(
-                pendingTicket.id
-              )}`,
-          },
+          built.sessionParams,
           {
             idempotencyKey:
               "havkar-event-ticket-" +

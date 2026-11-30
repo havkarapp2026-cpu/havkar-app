@@ -44,7 +44,8 @@ assert.match(eventsHtml, /event_seats/);
 assert.match(eventsHtml, /havkar_claim_event_seat|Optional seat labels/);
 assert.match(eventsHtml, /\?event=/);
 assert.match(eventsHtml, /offlineBanner/);
-assert.match(eventsHtml, /No new HAVKAR ticket commission/);
+assert.match(eventsHtml, /organizer 5%/i);
+assert.match(eventsHtml, /buyer separate fee 0%/i);
 
 // Tickets hub still links to events ops
 assert.match(ticketsHtml, /events\.html\?open=create/);
@@ -58,10 +59,13 @@ assert.match(migration, /venue_lat/);
 assert.match(migration, /No automatic Stripe refund|never auto-execute/i);
 assert.doesNotMatch(migration, /DROP TABLE public\.events/i);
 
-// Fee policy not invented
+// Fee policy Owner FINAL HAS-38: organizer 5% / buyer 0% (registered; live off)
 const example = feeExamples.eventTicketExample(20);
-assert.equal(example.application_fee, null);
-assert.equal(example.connect, false);
+assert.equal(example.organizer_commission_percent, 5);
+assert.equal(example.buyer_separate_fee_percent, 0);
+assert.equal(example.application_fee, 1);
+assert.equal(example.connect, true);
+assert.equal(example.live_charges, false);
 assert.match(report, /کارمزد|fee|Owner/i);
 assert.match(report, /🟡|✅|🔴/);
 
