@@ -89,12 +89,12 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
 
   <aside class="legal-banner" aria-label="Legal and payment gates">
     <strong>Production honesty</strong>
-    Live guest charges: <span class="gate-pill off" id="liveChargePill">OFF</span>
-    · Payable hotel currencies now: <strong id="payableCurrencyCount">0</strong>
-    · Stripe presentment catalog: 133 (+ XLM separate rail, quote-only)
-    · Publish eligible country today: Italy (CIN) · other countries geo-blocked until legal/pay ready
-    · Live cams: licensed public streams only · never private/room cameras
-    · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · report illegal/fraud via <a href="support.html?tile=accommodation">Support</a>
+    <span>Live guest charges:</span> <span class="gate-pill off" id="liveChargePill">OFF</span>
+    · <span>Payable hotel currencies now:</span> <strong id="payableCurrencyCount">0</strong>
+    · <span>Stripe presentment catalog: 133 (+ XLM separate rail, quote-only)</span>
+    · <span>Publish eligible country today: Italy (CIN) · other countries geo-blocked until legal/pay ready</span>
+    · <span>Live cams: licensed public streams only · never private/room cameras</span>
+    · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <span>report illegal/fraud via</span> <a href="support.html?tile=accommodation">Support</a>
   </aside>
 
   <nav class="acc-pro-bar" aria-label="Hotels pro tools">
@@ -1042,7 +1042,13 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
       if (!cards.length) {
         var note = document.createElement("p");
         note.className = "provider-note";
-        note.textContent = duffel.note || duffel.requirement || "No published matches for this search.";
+        try {
+          console.info("[havkar-hotels] supplier note", duffel.note || duffel.requirement || "");
+        } catch (_e) {}
+        var i18n = window.HAVKAR_ACCOMMODATION_I18N;
+        note.textContent = (i18n && i18n.phrase)
+          ? i18n.phrase("Supplier search is unavailable. HAVKAR shows only real published stays.")
+          : "Supplier search is unavailable. HAVKAR shows only real published stays.";
         searchResults.appendChild(note);
       }
     } catch (e) {

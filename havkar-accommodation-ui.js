@@ -3,15 +3,18 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const accommodation = window.HAVKAR_ACCOMMODATION;
 const page = document.body.dataset.accommodationPage || "";
 
+function phrase(text) {
+    if (window.HAVKAR_ACCOMMODATION_I18N && typeof window.HAVKAR_ACCOMMODATION_I18N.phrase === "function") {
+        return window.HAVKAR_ACCOMMODATION_I18N.phrase(text);
+    }
+    return text;
+}
+
 function show(id, text) {
     const node = document.getElementById(id);
 
     if (node) {
-        node.textContent = text || "";
-    }
-
-    if (window.HAVKAR_ACCOMMODATION_I18N) {
-        window.HAVKAR_ACCOMMODATION_I18N.apply();
+        node.textContent = phrase(text || "");
     }
 }
 
@@ -306,6 +309,34 @@ async function submitApplication(supabase, user, propertyId) {
     if (fieldError) {
         releaseSubmitButton();
         show("message", fieldError);
+        return;
+    }
+
+    const { data: evidenceRows, error: evidenceError } = await supabase
+        .from("accommodation_evidence")
+        .select("id,evidence_type")
+        .eq("property_id", propertyId)
+        .in("evidence_type", [
+            "ownership_record",
+            "management_mandate",
+            "cin_record",
+            "local_permit",
+            "activity_license",
+            "safety_declaration"
+        ]);
+
+    if (evidenceError) {
+        releaseSubmitButton();
+        show("message", evidenceError.message);
+        return;
+    }
+
+    if (!evidenceRows || !evidenceRows.length) {
+        releaseSubmitButton();
+        show(
+            "message",
+            "Upload at least one ownership, CIN, permit, or license document before submission."
+        );
         return;
     }
 
