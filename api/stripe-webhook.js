@@ -27,6 +27,11 @@ import {
   applyVerifiedCheckoutSession as applyTravelPlusCheckout,
   applyVerifiedBillingEvent as applyTravelPlusBilling
 } from "../lib/havkar-travel-plus.cjs";
+import {
+  isDeliverySubscriptionEvent,
+  applyVerifiedCheckoutSession as applyDeliverySubCheckout,
+  applyVerifiedBillingEvent as applyDeliverySubBilling
+} from "../lib/havkar-delivery-billing.cjs";
 
 export const config = {
   api: {
@@ -860,6 +865,54 @@ export default async function handler(req, res) {
         received: true,
         travel_plus: true,
         ...travelPlusOutcome
+      });
+    }
+
+    /* Delivery subscription billing (Owner FINAL prices; Events Test ≠ Delivery Live). */
+    if (isDeliverySubscriptionEvent(event)) {
+      if (
+        String(process.env.HAVKAR_DELIVERY_SUB_BILLING_ENABLED || "") !== "true"
+      ) {
+        return res.status(403).json({
+          ok: false,
+          code: "DELIVERY_SUB_BILLING_OFF",
+          error: "Delivery subscription billing is not armed.",
+          received_event: event.type,
+          events_test_not_delivery_live: true
+        });
+      }
+      if (
+        !cardPaymentsAllowed() &&
+        event.livemode === true &&
+        event.type === "checkout.session.completed"
+      ) {
+        return res.status(403).json({
+          ok: false,
+          error: REAL_PAYMENTS_PAUSED_MESSAGE,
+          code: REAL_PAYMENTS_PAUSED_CODE,
+          received_event: event.type
+        });
+      }
+      let deliverySubOutcome = null;
+      if (event.type === "checkout.session.completed") {
+        deliverySubOutcome = await applyDeliverySubCheckout({
+          supabase: supabaseRuntime.client,
+          event,
+          session: event.data.object,
+          env: process.env
+        });
+      } else {
+        deliverySubOutcome = await applyDeliverySubBilling({
+          supabase: supabaseRuntime.client,
+          event,
+          env: process.env
+        });
+      }
+      return res.status(200).json({
+        received: true,
+        delivery_subscription: true,
+        events_test_not_delivery_live: true,
+        ...deliverySubOutcome
       });
     }
 
