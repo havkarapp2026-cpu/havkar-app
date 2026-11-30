@@ -75,6 +75,8 @@ describe("HAS-51 Delivery taxi / airport / fleet technical completion", () => {
     assert.equal(completion.gps.fake_pins_forbidden, true);
     assert.equal(completion.fleet.schema, "delivery_fleet_vehicles");
     assert.equal(completion.notifications.dedupe_key_unique, true);
+    assert.equal(completion.notifications.dedupe_scoped_per_user, true);
+    assert.equal(completion.fleet.authenticated_status_locked_to_pending, true);
     assert.equal(completion.maps.new_paid_map_vendor, false);
     assert.equal(completion.maps.multi_stop, true);
     assert.equal(completion.maps.saved_routes, true);
@@ -111,6 +113,11 @@ describe("HAS-51 Delivery taxi / airport / fleet technical completion", () => {
     assert.match(migration, /delivery_taxi_intents/);
     assert.match(migration, /delivery_notification_events/);
     assert.match(migration, /delivery-docs/);
+    const harden = read(
+      "supabase/migrations/20261130161500_delivery_taxi_security_hardening.sql"
+    );
+    assert.match(harden, /delivery_notification_events_user_dedupe_unique/);
+    assert.match(harden, /delivery_fleet_vehicles_insert_pending/);
     const api = read("api/create-event-checkout.js");
     assert.match(api, /isDeliveryTaxiRequest/);
     assert.match(api, /havkar-delivery-taxi-api\.cjs/);
