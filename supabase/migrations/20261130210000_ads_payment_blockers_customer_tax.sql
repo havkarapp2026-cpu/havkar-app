@@ -32,5 +32,5 @@ COMMENT ON COLUMN public.ad_package_payments.vat_id IS
 -- Keep Owner FINAL tariff checkout OFF.
 UPDATE public.ad_tariff_versions
 SET checkout_enabled = false,
-    updated_at = now()
-WHERE code = 'ads-v2-owner-final';
+    updated_at = timezone('utc', now())
+WHERE version_code = 'ads-v2-owner-final';
