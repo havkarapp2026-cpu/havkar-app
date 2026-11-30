@@ -18,8 +18,18 @@ const methods = hotelsPaymentMethods({
   HAVKAR_HOTELS_LIVE_BOOKING_ENABLED: "false"
 });
 assert.equal(methods.public_live_booking, false);
+assert.equal(methods.payable_currency_count, 0);
+assert.equal(methods.hotel_guest_charges, false);
 assert.equal(methods.xlm_is_not_a_stripe_currency, true);
 assert.equal(methods.methods.find((m) => m.id === "xlm_mainnet").charge_allowed_now, false);
+assert.equal(methods.methods.find((m) => m.id === "stripe").charge_allowed_now, false);
+
+const armedEnv = hotelsPaymentMethods({
+  HAVKAR_HOTELS_LIVE_BOOKING_ENABLED: "true"
+});
+assert.equal(armedEnv.payable_currency_count, 0);
+assert.equal(armedEnv.methods.find((m) => m.id === "stripe").charge_allowed_now, false);
+assert.equal(armedEnv.HOTELS_LIVE_BOOKING_OFF, true);
 
 const api = fs.readFileSync("api/create-event-checkout.js", "utf8");
 assert.match(api, /hotels_payment_methods/);
