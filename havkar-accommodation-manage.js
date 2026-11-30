@@ -73,6 +73,62 @@ async function start() {
   form.hidden = false;
   show("Photos stay private. Draft prices are not charged. Stays are not accepted. Live payouts stay OFF.");
 
+  const payoutNote = document.getElementById("ownerPayoutNote");
+  const reuseNote = document.getElementById("identityReuseNote");
+  try {
+    const sessionToken =
+      session.data.session && session.data.session.access_token;
+    if (sessionToken) {
+      const statusRes = await fetch("/api/hotels", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + sessionToken
+        },
+        body: JSON.stringify({ action: "hotels_owner_status" })
+      });
+      const statusJson = await statusRes.json().catch(function () {
+        return null;
+      });
+      if (statusJson && statusJson.ok) {
+        const badges = Array.isArray(statusJson.verification_badges)
+          ? statusJson.verification_badges
+          : [];
+        const badgeTypes = badges
+          .map(function (row) {
+            return row && row.badge_type ? row.badge_type : "";
+          })
+          .filter(Boolean)
+          .join(", ");
+        const connect = statusJson.stripe_connect || {};
+        if (payoutNote) {
+          payoutNote.textContent =
+            "Payouts eligible: " +
+            (statusJson.payouts_eligible === true ? "yes" : "no") +
+            ". Connect charges_enabled=" +
+            String(connect.charges_enabled === true) +
+            ", payouts_enabled=" +
+            String(connect.payouts_enabled === true) +
+            ". Guest hotel charges OFF.";
+        }
+        if (reuseNote) {
+          reuseNote.textContent =
+            "Identity reuse: Auth + HAVKAR badges" +
+            (badgeTypes ? " (" + badgeTypes + ")" : " (none approved yet)") +
+            " + Stripe Connect KYC. Stripe Identity Verification Sessions product OFF. Publish/charges stay gated.";
+        }
+      } else if (payoutNote) {
+        payoutNote.textContent =
+          "Owner status unavailable. Guest hotel charges stay OFF.";
+      }
+    }
+  } catch (_statusErr) {
+    if (payoutNote) {
+      payoutNote.textContent =
+        "Owner status check failed. Guest hotel charges stay OFF.";
+    }
+  }
+
   async function loadSeasons() {
     const box = document.getElementById("seasonList");
     if (!box) return;
@@ -258,6 +314,53 @@ async function start() {
       });
       show(saved.error ? saved.error.message : "Room saved. Inventory is draft-only until live booking is armed.");
       await loadRooms();
+    });
+  }
+
+  const exportIcalBtn = document.getElementById("exportIcal");
+  if (exportIcalBtn) {
+    exportIcalBtn.addEventListener("click", async function () {
+      const propertyId = selectedProperty();
+      if (!propertyId || !accommodation.buildAvailabilityIcal) {
+        show("Choose a property before exporting.");
+        return;
+      }
+      const option = propertySelect.options[propertySelect.selectedIndex];
+      const propertyName = option
+        ? String(option.textContent || "").split(" · ")[0]
+        : "HAVKAR property";
+      const result = await db
+        .from("accommodation_availability")
+        .select("stay_date,state")
+        .eq("property_id", propertyId)
+        .order("stay_date", { ascending: true });
+      if (result.error) {
+        show(result.error.message);
+        return;
+      }
+      const ical = accommodation.buildAvailabilityIcal({
+        propertyId: propertyId,
+        propertyName: propertyName,
+        days: result.data || []
+      });
+      const blob = new Blob([ical], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download =
+        "havkar-availability-" + propertyId.slice(0, 8) + ".ics";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      const blocked = (result.data || []).filter(function (row) {
+        return row.state === "blocked";
+      }).length;
+      show(
+        "Free iCal export ready (" +
+          blocked +
+          " blocked day(s)). Import only — not a live booking sync."
+      );
     });
   }
 

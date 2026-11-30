@@ -61,8 +61,11 @@ assert.match(hotelsPage, /payXlmCard/);
 assert.match(hotelsPage, /payStripeCard/);
 assert.match(hotelsPage, /Not yet available/);
 assert.match(hotelsPage, /Owner authorization/);
-assert.doesNotMatch(hotelsPage, /quoteXlmBtn/);
-assert.doesNotMatch(hotelsPage, /hotels_payment_methods/);
+// Quote-only XLM control is allowed; live guest charges stay gated server-side.
+assert.match(hotelsPage, /quoteXlmBtn/);
+assert.match(hotelsPage, /XLM quote \(no charge\)/);
+assert.match(hotelsPage, /hotels_payment_methods/);
+assert.match(hotelsPage, /payableCurrencyCount/);
 
 const checkout = fs.readFileSync("checkout-currency.html", "utf8");
 assert.match(checkout, /133-currency checkout matrix/);

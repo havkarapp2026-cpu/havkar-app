@@ -69,13 +69,30 @@ test("Host KYC evidence kinds + manage seasonal/rooms/messenger", () => {
   assert.match(docsHtml, /activity_license/);
   assert.match(docsHtml, /tax_id_record/);
   assert.match(docsHtml, /payout_account_proof/);
+  assert.match(docsHtml, /SHA-256 content hash/);
   assert.ok(acc.EVIDENCE_TYPES.includes("activity_license"));
   assert.equal(acc.identityVerifiedAllowed(), false);
+  assert.equal(acc.identityReuseSources().stripe_identity_verification_sessions, false);
+  assert.equal(acc.identityReuseSources().stripe_connect_kyc, true);
+  assert.equal(acc.documentStorageProtection().app_level_kms, false);
   assert.equal(acc.priceDraftChargeable(), false);
   assert.equal(acc.publicationAllowed({ identityStatus: "verified", propertyStatus: "approved", countryPublishEnabled: true }), false);
   assert.match(manageHtml, /saveSeason/);
   assert.match(manageHtml, /Open HAVKAR Messenger/);
-  assert.match(manageHtml, /Calendar sync/);
+  assert.match(manageHtml, /exportIcal/);
+  assert.match(manageHtml, /Free calendar export/);
+  const ical = acc.buildAvailabilityIcal({
+    propertyId: "11111111-1111-1111-1111-111111111111",
+    propertyName: "Test Stay",
+    days: [
+      { stay_date: "2026-12-01", state: "blocked" },
+      { stay_date: "2026-12-02", state: "open" }
+    ]
+  });
+  assert.match(ical, /BEGIN:VCALENDAR/);
+  assert.match(ical, /DTSTART;VALUE=DATE:20261201/);
+  assert.match(ical, /DTEND;VALUE=DATE:20261202/);
+  assert.doesNotMatch(ical, /20261202T/);
 });
 
 test("API keeps live hotel charges OFF and reports payable_currency_count 0", () => {
@@ -87,6 +104,10 @@ test("API keeps live hotel charges OFF and reports payable_currency_count 0", ()
   assert.match(api, /stars_min/);
   assert.match(api, /distance_km/);
   assert.match(api, /free_cancellation/);
+  assert.match(api, /identity_reuse/);
+  assert.match(api, /stripe_identity_verification_sessions: false/);
+  assert.match(api, /havkar_public_verification_badges/);
+  assert.match(api, /marketplace_seller_connect_accounts/);
   assert.equal(PRESENTMENT_COUNT, 133);
 });
 
@@ -109,8 +130,11 @@ test("Legal drafts mention accommodation intermediary + gates", () => {
 });
 
 test("Core gate helpers remain closed", () => {
-  assert.match(core, /identityVerifiedAllowed\(\) \{\s*return false;/);
-  assert.match(core, /priceDraftChargeable\(\) \{\s*return false;/);
+  assert.equal(acc.identityVerifiedAllowed(), false);
+  assert.equal(acc.priceDraftChargeable(), false);
+  assert.match(core, /function identityVerifiedAllowed\(\)/);
+  assert.match(core, /function priceDraftChargeable\(\)/);
+  assert.match(core, /return false;/);
 });
 
 console.log("HOTELS_ACCOMMODATION_PRODUCTION_TEST_OK");

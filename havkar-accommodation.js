@@ -77,7 +77,103 @@
     }
 
     function identityVerifiedAllowed() {
+        // Stay closed until Owner unlocks after legal/finance/security.
+        // Host identity reuses existing HAVKAR rails (see identityReuseSources).
         return false;
+    }
+
+    function identityReuseSources() {
+        return {
+            supabase_auth: true,
+            havkar_verification_badges: true,
+            stripe_connect_kyc: true,
+            stripe_identity_verification_sessions: false,
+            note:
+                "Reuse Supabase Auth + havkar_verification_cases badges + existing Stripe Connect Express KYC from Buy & Sell. Do not open a separate Stripe Identity Verification Sessions product (paid) without Owner OK. Accommodation identityVerifiedAllowed stays false."
+        };
+    }
+
+    function documentStorageProtection() {
+        return {
+            platform_at_rest_encryption: true,
+            private_bucket: "accommodation-owner",
+            rls: true,
+            content_sha256_integrity: true,
+            app_level_kms: false,
+            blocked_uploads: ["passport", "national_id", "selfie"],
+            note:
+                "Current infra only: Supabase storage encryption at rest + private bucket + RLS + SHA-256 content hash. App-level KMS stays Owner-gated (new cost)."
+        };
+    }
+
+    function icalDateStamp(yyyyMmDd) {
+        var raw = String(yyyyMmDd || "").trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+            return "";
+        }
+        return raw.replace(/-/g, "");
+    }
+
+    function icalNextDate(yyyyMmDd) {
+        var raw = String(yyyyMmDd || "").trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+            return "";
+        }
+        var parts = raw.split("-");
+        var dt = new Date(
+            Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))
+        );
+        dt.setUTCDate(dt.getUTCDate() + 1);
+        var y = dt.getUTCFullYear();
+        var m = String(dt.getUTCMonth() + 1).padStart(2, "0");
+        var d = String(dt.getUTCDate()).padStart(2, "0");
+        return String(y) + m + d;
+    }
+
+    function buildAvailabilityIcal(options) {
+        var opts = options || {};
+        var propertyName = String(opts.propertyName || "HAVKAR property")
+            .replace(/[\r\n;,]/g, " ")
+            .slice(0, 80);
+        var propertyId = String(opts.propertyId || "draft")
+            .replace(/[^A-Za-z0-9-]/g, "")
+            .slice(0, 64) || "draft";
+        var days = Array.isArray(opts.days) ? opts.days : [];
+        var lines = [
+            "BEGIN:VCALENDAR",
+            "VERSION:2.0",
+            "PRODID:-//HAVKAR//Accommodation Availability//EN",
+            "CALSCALE:GREGORIAN",
+            "METHOD:PUBLISH",
+            "X-WR-CALNAME:HAVKAR " + propertyName + " (blocked)",
+            "X-HAVKAR-NOTE:Free one-way export. Not a live booking feed. Guest charges stay OFF."
+        ];
+        var i;
+        for (i = 0; i < days.length; i += 1) {
+            var day = days[i] || {};
+            if (String(day.state || "") !== "blocked") {
+                continue;
+            }
+            var start = icalDateStamp(day.stay_date);
+            var end = icalNextDate(day.stay_date);
+            if (!start || !end) {
+                continue;
+            }
+            lines.push(
+                "BEGIN:VEVENT",
+                "UID:" + propertyId + "-" + start + "@havkar.online",
+                "DTSTAMP:" + start + "T000000Z",
+                "DTSTART;VALUE=DATE:" + start,
+                "DTEND;VALUE=DATE:" + end,
+                "SUMMARY:Blocked — " + propertyName,
+                "DESCRIPTION:HAVKAR availability block export. Not a confirmed guest booking.",
+                "TRANSP:OPAQUE",
+                "STATUS:CONFIRMED",
+                "END:VEVENT"
+            );
+        }
+        lines.push("END:VCALENDAR");
+        return lines.join("\r\n");
     }
 
     function availabilityState(value) {
@@ -276,6 +372,9 @@
         identityEvidenceBlocked: identityEvidenceBlocked,
         evidencePathAllowed: evidencePathAllowed,
         identityVerifiedAllowed: identityVerifiedAllowed,
+        identityReuseSources: identityReuseSources,
+        documentStorageProtection: documentStorageProtection,
+        buildAvailabilityIcal: buildAvailabilityIcal,
         availabilityState: availabilityState,
         priceDraftChargeable: priceDraftChargeable,
         ownerPhotoAllowed: ownerPhotoAllowed,
