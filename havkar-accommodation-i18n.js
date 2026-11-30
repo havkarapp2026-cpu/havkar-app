@@ -491,7 +491,12 @@
             while ((node = walker.nextNode())) {
                 var parent = node.parentElement;
 
-                if (!parent || parent.closest("script, style, [data-user-text]")) {
+                if (
+                    !parent ||
+                    parent.closest(
+                        "script, style, [data-user-text], #stayTitle, #staySummary, #stayMeta, #reviewsBox, #hostBox, #amenityList, #amenityNote, #galleryNote, #mapNote, #videoSlot, #stayPrice, #stayCurrencyNote, #message, #searchStatus, #payQuoteDl, #payQuoteNote, #historyOut, #listings, #searchResults"
+                    )
+                ) {
                     continue;
                 }
 
