@@ -29,12 +29,15 @@
   </p>
   <p id="ownerPayoutNote" class="provider-note" role="status">Checking owner payout eligibility…</p>
   <p id="identityReuseNote" class="provider-note" role="status"></p>
+  <p id="hostKycNote" class="provider-note" role="status"></p>
+  <p id="commissionProposalNote" class="provider-note" role="status"></p>
   <div class="card" style="margin:12px 0;padding:12px;border-radius:12px;background:#f7fbf7">
     <strong>Owner payout rails (distinct from guest checkout)</strong>
-    <p class="provider-note" style="margin:6px 0">Identity reuse: Supabase Auth + HAVKAR verification badges + existing Stripe Connect Express KYC (Buy &amp; Sell). No separate Stripe Identity Verification Sessions product.</p>
+    <p class="provider-note" style="margin:6px 0">Legal host KYC path (existing infra only): confirm email → complete Stripe Connect Express via <a href="buy-sell.html">Buy&amp;Sell seller payout setup</a> → upload ownership/CIN/permit on Documents. Badges alone are not legal KYC. No separate paid Stripe Identity product.</p>
     <p class="provider-note" style="margin:6px 0">Stripe Connect — eligible after KYB + approved property + Connect country support.</p>
     <p class="provider-note" style="margin:6px 0">Stellar XLM — separate from guest XLM payments; never automatic; only if Owner later authorizes provider XLM settlement.</p>
-    <p class="provider-note" style="margin:6px 0">Guest live hotel charges remain OFF.</p>
+    <p class="provider-note" style="margin:6px 0">Guest live hotel charges remain OFF. Finance proposal 10% host / 0% guest is not applied until Owner OK.</p>
+    <p class="provider-note" style="margin:6px 0"><a href="accommodation-documents.html">Upload legal property documents</a> · <a href="accommodation-status.html">Case status</a> · <a href="terms.html#accommodation">Hotels terms draft</a></p>
   </div>
   <p id="message" class="error" role="status"></p>
   <form id="tools" hidden>

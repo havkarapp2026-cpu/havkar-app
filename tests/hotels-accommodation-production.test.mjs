@@ -205,4 +205,58 @@ test("FINAL activation matrix keeps publish/pay OFF; reviewer ACTIVE", () => {
   assert.match(reviewApi, /guest_booking_armed: false/);
 });
 
+test("Blockers clearance: KYC path, commission proposal, overlap migration, publish readiness", () => {
+  const commission = require("../lib/hotels-commission-proposal.cjs");
+  assert.equal(commission.hotelsCommissionAppliedNow(), false);
+  assert.equal(commission.hotelsCommissionProposal().applied, false);
+  assert.equal(commission.hotelsCommissionProposal().host_commission_bps, 1000);
+  assert.equal(commission.hotelsCommissionProposal().guest_commission_bps, 0);
+
+  const kyc = require("../lib/hotels-host-kyc-readiness.cjs").evaluateHostKycReadiness({
+    emailConfirmed: true,
+    identityStatus: "not_started",
+    connect: {
+      has_account: true,
+      details_submitted: true,
+      charges_enabled: true,
+      payouts_enabled: false
+    }
+  });
+  assert.equal(kyc.badges_alone_not_legal_kyc, true);
+  assert.equal(kyc.technical_kyc_ready, true);
+  assert.equal(kyc.legal_identity_verified_unlocked, false);
+  assert.equal(kyc.stripe_identity_verification_sessions, false);
+
+  const readiness = require("../lib/hotels-publish-readiness.cjs").hotelsPublishReadiness({
+    property: { id: "7cd33fda-8621-4125-95cf-bc05e7adae60", property_status: "approved" },
+    address: { country_code: "IT", city: "Crotone", street: "Via Lucifero", street_number: "40" },
+    cin: { credential_type: "cin", cin_len: 15 },
+    evidence_types: [],
+    kyc: kyc,
+    listing: { publication_status: "draft" },
+    italy_publish_enabled: true
+  });
+  assert.equal(readiness.can_publish_now, false);
+  assert.ok(readiness.missing_for_italy_publish.length >= 3);
+
+  const overlap = fs.readFileSync(
+    "supabase/migrations/20261130080000_accommodation_booking_overlap_guard.sql",
+    "utf8"
+  );
+  assert.match(overlap, /accommodation_guest_bookings_no_overlap/);
+  assert.match(overlap, /btree_gist/);
+  assert.doesNotMatch(overlap, /accommodation_booking_enabled[\s\S]*true/);
+  assert.match(api, /hotels_publish_readiness/);
+  assert.match(
+    api,
+    /action === "hotels_publish_readiness"[\s\S]*authenticateUser\(req\)[\s\S]*Owner or active reviewer access required/
+  );
+  assert.match(api, /hotels_finance_proposal/);
+  assert.match(api, /hotels_commission_applied/);
+  assert.match(terms, /10% host commission/);
+  assert.match(terms, /Still blank for counsel/);
+  assert.match(manageHtml, /buy-sell\.html/);
+  assert.equal(acc.identityVerifiedAllowed(), false);
+});
+
 console.log("HOTELS_ACCOMMODATION_PRODUCTION_TEST_OK");
