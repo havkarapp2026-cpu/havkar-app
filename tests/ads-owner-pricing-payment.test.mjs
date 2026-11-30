@@ -66,6 +66,22 @@ test("checkout stays OFF without Owner arm flags; auto-renew blocked", () => {
   assert.equal(built.error, "ADS_CHECKOUT_OFF");
   assert.equal(built.charge_created, false);
 
+  const billingMissing = billing.buildCheckoutSessionParams({
+    env: {
+      ...PRICE_ENV,
+      HAVKAR_ADS_SALES_ENABLED: "true",
+      HAVKAR_ADS_CHECKOUT_ENABLED: "true",
+      HAVKAR_ADS_BILLING_ENABLED: "false"
+    },
+    origin: "https://havkar.online",
+    userId: "u1",
+    packageId: "basic",
+    adId: 1,
+    paymentIntentId: 9
+  });
+  assert.equal(billingMissing.ok, false);
+  assert.equal(billingMissing.error, "ADS_CHECKOUT_OFF");
+
   const renewBlocked = billing.buildCheckoutSessionParams({
     env: {
       ...PRICE_ENV,

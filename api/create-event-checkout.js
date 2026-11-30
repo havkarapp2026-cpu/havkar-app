@@ -2332,7 +2332,8 @@ export default async function handler(req, res) {
           authenticateUser,
           getStripe,
           getSupabaseAdmin,
-          publicOrigin: allowedCheckoutOrigin(req)
+          publicOrigin: allowedCheckoutOrigin(req),
+          isPrimaryHavkarOwner
         });
         if (handled === null) {
           return sendError(res, 400, "Unknown Ads billing action");
@@ -2806,7 +2807,8 @@ export default async function handler(req, res) {
         authenticateUser,
         getStripe,
         getSupabaseAdmin,
-        publicOrigin: allowedCheckoutOrigin(req)
+        publicOrigin: allowedCheckoutOrigin(req),
+        isPrimaryHavkarOwner
       });
       if (handled === null) {
         return sendError(res, 400, "Unknown Ads billing action");
