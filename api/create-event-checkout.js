@@ -427,7 +427,9 @@ function isHotelsRequest(req) {
       action === "hotels_owner_rooms" ||
       action === "hotels_listing_detail" ||
       action === "hotels_payment_probe" ||
-      action === "hotels_activation_status"
+      action === "hotels_activation_status" ||
+      action === "hotels_publish_readiness" ||
+      action === "hotels_finance_proposal"
   );
 }
 
@@ -2590,6 +2592,140 @@ export default async function handler(req, res) {
         return res.status(200).json(hotelsActivationMatrix(process.env, counts));
       }
 
+      if (action === "hotels_finance_proposal") {
+        const {
+          hotelsCommissionProposal,
+          hotelsCommissionAppliedNow
+        } = require("../lib/hotels-commission-proposal.cjs");
+        return res.status(200).json({
+          ok: true,
+          action: "hotels_finance_proposal",
+          hotels_commission: hotelsCommissionProposal(),
+          hotels_commission_applied: hotelsCommissionAppliedNow(),
+          live_charges: false,
+          payable_currency_count: 0
+        });
+      }
+
+      if (action === "hotels_publish_readiness") {
+        const propertyId = String(
+          (req.body && (req.body.property_id || req.body.id)) ||
+            (req.query && (req.query.property_id || req.query.id)) ||
+            ""
+        ).trim();
+        if (!/^[0-9a-f-]{36}$/i.test(propertyId)) {
+          return sendError(res, 400, "property_id required");
+        }
+        try {
+          const admin = getSupabaseAdmin();
+          const { evaluateHostKycReadiness } = require("../lib/hotels-host-kyc-readiness.cjs");
+          const { hotelsPublishReadiness } = require("../lib/hotels-publish-readiness.cjs");
+          const [propertyLoad, addressLoad, cinLoad, evidenceLoad, listingLoad] =
+            await Promise.all([
+              admin
+                .from("accommodation_properties")
+                .select(
+                  "id,display_name,marketing_type,legal_category,property_status,operator_id"
+                )
+                .eq("id", propertyId)
+                .maybeSingle(),
+              admin
+                .from("accommodation_addresses")
+                .select("country_code,city,street,street_number")
+                .eq("property_id", propertyId)
+                .maybeSingle(),
+              admin
+                .from("accommodation_credentials")
+                .select("credential_type,credential_value")
+                .eq("property_id", propertyId)
+                .eq("credential_type", "cin")
+                .maybeSingle(),
+              admin
+                .from("accommodation_evidence")
+                .select("evidence_type")
+                .eq("property_id", propertyId),
+              admin
+                .from("accommodation_listings")
+                .select("id,publication_status,title")
+                .eq("property_id", propertyId)
+                .maybeSingle()
+            ]);
+          if (!propertyLoad.data) {
+            return sendError(res, 404, "Property not found");
+          }
+          let operator = null;
+          let connect = null;
+          let emailConfirmed = false;
+          const opId = propertyLoad.data.operator_id;
+          if (opId) {
+            const opLoad = await admin
+              .from("accommodation_operators")
+              .select("id,user_id,identity_status,legal_name")
+              .eq("id", opId)
+              .maybeSingle();
+            operator = opLoad.data;
+            if (operator && operator.user_id) {
+              try {
+                const userLoad = await admin.auth.admin.getUserById(
+                  operator.user_id
+                );
+                emailConfirmed = Boolean(
+                  userLoad &&
+                    userLoad.data &&
+                    userLoad.data.user &&
+                    userLoad.data.user.email_confirmed_at
+                );
+              } catch (_u) {
+                emailConfirmed = false;
+              }
+              const connectLoad = await admin
+                .from("marketplace_seller_connect_accounts")
+                .select(
+                  "stripe_account_id,charges_enabled,payouts_enabled,details_submitted,onboarding_status"
+                )
+                .eq("user_id", operator.user_id)
+                .maybeSingle();
+              if (connectLoad.data) {
+                connect = {
+                  has_account: Boolean(connectLoad.data.stripe_account_id),
+                  charges_enabled: connectLoad.data.charges_enabled === true,
+                  payouts_enabled: connectLoad.data.payouts_enabled === true,
+                  details_submitted: connectLoad.data.details_submitted === true,
+                  onboarding_status: connectLoad.data.onboarding_status || null
+                };
+              }
+            }
+          }
+          const kyc = evaluateHostKycReadiness({
+            emailConfirmed: emailConfirmed,
+            identityStatus: operator && operator.identity_status,
+            connect: connect
+          });
+          const cin = cinLoad.data
+            ? {
+                credential_type: cinLoad.data.credential_type,
+                cin_len: String(cinLoad.data.credential_value || "").length
+              }
+            : {};
+          const evidenceTypes = (evidenceLoad.data || []).map(function (row) {
+            return row.evidence_type;
+          });
+          return res.status(200).json(
+            hotelsPublishReadiness({
+              property: propertyLoad.data,
+              address: addressLoad.data || {},
+              cin: cin,
+              evidence_types: evidenceTypes,
+              kyc: kyc,
+              listing: listingLoad.data || {},
+              italy_publish_enabled: true
+            })
+          );
+        } catch (_e) {
+          return sendError(res, 500, "Publish readiness check failed");
+        }
+      }
+
       if (action === "hotels_duffel_probe" || action === "hotels_status") {
         const stays = await probeDuffelStaysAccess(process.env);
         return res.status(200).json({
@@ -3481,6 +3617,10 @@ export default async function handler(req, res) {
             ? xlmQuote
             : xlmDisplay;
 
+        const {
+          hotelsCommissionProposal,
+          hotelsCommissionAppliedNow
+        } = require("../lib/hotels-commission-proposal.cjs");
         return res.status(quote.status || (quote.ok ? 200 : 400)).json({
           ...quote,
           action: "hotels_quote",
@@ -3503,9 +3643,11 @@ export default async function handler(req, res) {
           taxes_note:
             "Taxes and service fees must be disclosed from supplier/property before charge.",
           cancellation_note:
-            "Cancellation/refund terms come from the property policy or Duffel rate conditions.",
+            "Cancellation/refund terms come from the property policy or Duffel rate conditions. Hotels draft cancel/refund text is in terms.html#accommodation — counsel blanks remain.",
           duplicate_protection:
-            "Live XLM settlement uses memo uniqueness + Horizon tx verification; Stripe uses PaymentIntent/Checkout idempotency keys when armed."
+            "DB EXCLUDE overlap guard scaffolds anti-double-book; live booking RPC stays false. Stripe/XLM charge idempotency only when armed.",
+          hotels_commission: hotelsCommissionProposal(),
+          hotels_commission_applied: hotelsCommissionAppliedNow()
         });
       }
 
@@ -3556,23 +3698,54 @@ export default async function handler(req, res) {
             return sendError(res, 404, "Booking not found");
           }
           if (loaded.data.status === "confirmed" || loaded.data.status === "paid_pending_supplier") {
+            try {
+              await admin.from("accommodation_booking_audit").insert({
+                booking_id: loaded.data.id,
+                actor_id: auth.user.id,
+                action: "cancel_blocked_refund_workflow",
+                detail: {
+                  status: loaded.data.status,
+                  refund_status: "blocked_until_owner_terms"
+                }
+              });
+            } catch (_audit) {
+              /* audit best-effort */
+            }
             return res.status(403).json({
               ok: false,
               code: "CANCEL_REQUIRES_REFUND_WORKFLOW",
               error:
-                "Confirmed bookings cancel only through verified refund workflow. Public auto-cancel is OFF."
+                "Confirmed bookings cancel only through verified refund workflow. Public auto-cancel is OFF. Hotels commission/refund terms not Owner-confirmed.",
+              refund_status: "blocked_until_owner_terms",
+              settlement_status: "blocked_until_owner_terms"
             });
           }
           const updated = await admin
             .from("accommodation_guest_bookings")
-            .update({ status: "cancelled", updated_at: new Date().toISOString() })
+            .update({
+              status: "cancelled",
+              refund_status: "not_required",
+              settlement_status: "not_started",
+              updated_at: new Date().toISOString()
+            })
             .eq("id", loaded.data.id)
-            .select("id,booking_reference,status")
+            .select("id,booking_reference,status,refund_status,settlement_status")
             .single();
+          try {
+            await admin.from("accommodation_booking_audit").insert({
+              booking_id: loaded.data.id,
+              actor_id: auth.user.id,
+              action: "cancel_soft_pre_payment",
+              detail: { status: "cancelled" }
+            });
+          } catch (_audit2) {
+            /* audit best-effort */
+          }
           return res.status(200).json({
             ok: true,
             action: "hotels_cancel",
-            booking: updated.data
+            booking: updated.data,
+            live_charges: false
           });
         } catch (error) {
           return sendError(res, 500, "Cancel failed");
@@ -3689,7 +3862,18 @@ export default async function handler(req, res) {
               "Hotels hosts reuse Supabase Auth + havkar_verification badges + existing Stripe Connect Express KYC (Buy & Sell). Separate Stripe Identity Verification Sessions product stays OFF (paid; needs Owner OK)."
           };
 
+          const { evaluateHostKycReadiness } = require("../lib/hotels-host-kyc-readiness.cjs");
+          const {
+            hotelsCommissionProposal,
+            hotelsCommissionAppliedNow
+          } = require("../lib/hotels-commission-proposal.cjs");
           if (!operator.data) {
+            const kycEmpty = evaluateHostKycReadiness({
+              emailConfirmed: Boolean(auth.user.email_confirmed_at),
+              identityStatus: "not_started",
+              badges: verificationBadges,
+              connect: connectAccount
+            });
             return res.status(200).json({
               ok: true,
               action: "hotels_owner_status",
@@ -3699,9 +3883,13 @@ export default async function handler(req, res) {
               verification_badges: verificationBadges,
               stripe_connect: connectAccount,
               identity_reuse: identityReuse,
+              host_kyc_readiness: kycEmpty,
+              hotels_commission: hotelsCommissionProposal(),
+              hotels_commission_applied: hotelsCommissionAppliedNow(),
+              connect_setup_url: "buy-sell.html",
               public_live_booking: false,
               hotel_guest_charges: false,
-              note: "Register via accommodation-apply before owner tools unlock."
+              note: "Register via accommodation-apply before owner tools unlock. Complete Connect Express KYC via Buy&Sell (existing infra)."
             });
           }
           const properties = await admin
@@ -3722,6 +3910,12 @@ export default async function handler(req, res) {
             (properties.data || []).some(
               (row) => row.property_status === "approved"
             );
+          const hostKyc = evaluateHostKycReadiness({
+            emailConfirmed: Boolean(auth.user.email_confirmed_at),
+            identityStatus: operator.data.identity_status,
+            badges: verificationBadges,
+            connect: connectAccount
+          });
           return res.status(200).json({
             ok: true,
             action: "hotels_owner_status",
@@ -3735,10 +3929,15 @@ export default async function handler(req, res) {
             verification_badges: verificationBadges,
             stripe_connect: connectAccount,
             identity_reuse: identityReuse,
+            host_kyc_readiness: hostKyc,
+            hotels_commission: hotelsCommissionProposal(),
+            hotels_commission_applied: hotelsCommissionAppliedNow(),
+            connect_setup_url: "buy-sell.html",
             public_live_booking: false,
             hotel_guest_charges: false,
+            payable_currency_count: 0,
             payouts_note:
-              "Property registration does not authorize unverified owners to receive payouts. Stripe Connect country/currency capability checks still apply. Guest hotel charges stay OFF regardless of Connect status.",
+              "Property registration does not authorize unverified owners to receive payouts. Complete Stripe Connect Express via Buy&Sell (existing infra). Badges alone ≠ legal KYC. Guest hotel charges stay OFF regardless of Connect status.",
             staff_permissions: "Owner tools only; staff roles require admin assignment."
           });
         } catch (error) {

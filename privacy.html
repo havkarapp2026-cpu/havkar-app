@@ -87,7 +87,8 @@ ul{padding-left:1.2rem}
 <p>Host applications may store property records, CIN/permit evidence, activity-license and tax-ID proofs, payout-account proofs, draft prices, calendars, and private photos in RLS-protected tables/storage. Passport, national ID card, and selfie uploads stay blocked until a contracted identity provider exists.</p>
 <p>Guest booking ledgers exist in schema but public live booking remains gated. Live-camera layers use only licensed public streams and never private/room cameras. Map tiles and attractions come from licensed/public map providers already wired in HAVKAR.</p>
 <p class="fa" lang="fa" dir="rtl">مدارک میزبان در فضای خصوصی با RLS نگه داشته می‌شود. آپلود گذرنامه/کارت ملی/سلفی تا قرارداد ارائه‌دهندهٔ هویت بسته می‌ماند. رزرو زندهٔ مهمان خاموش است. دوربین‌های خصوصی هرگز استفاده نمی‌شوند.</p>
-<p><strong>Still blank for counsel:</strong> app-level KMS encryption beyond platform storage encryption; staff access runbooks; DAC7 host reporting exports; retention for KYC evidence after rejection/suspension.</p>
+<p>Current protection (no new paid KMS): Supabase platform encryption at rest + private evidence bucket + RLS + SHA-256 content hash. App-level KMS stays Owner-gated (new cost).</p>
+<p><strong>Still blank for counsel:</strong> app-level KMS encryption beyond platform storage encryption; staff access runbooks; DAC7 host reporting exports; retention schedules for KYC/evidence after rejection/suspension; DPIA sign-off for Hotels host evidence.</p>
 </section>
 <section class="card">
 <h2>Your requests</h2>

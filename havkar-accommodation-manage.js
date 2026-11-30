@@ -117,6 +117,30 @@ async function start() {
             (badgeTypes ? " (" + badgeTypes + ")" : " (none approved yet)") +
             " + Stripe Connect KYC. Stripe Identity Verification Sessions product OFF. Publish/charges stay gated.";
         }
+        const kycNote = document.getElementById("hostKycNote");
+        const kyc = statusJson.host_kyc_readiness || {};
+        if (kycNote) {
+          kycNote.textContent =
+            "Host KYC readiness (existing infra): technical_ready=" +
+            String(kyc.technical_kyc_ready === true) +
+            " · Connect completed signal=" +
+            String(kyc.connect_kyc_completed_signal === true) +
+            " · legal_identity_unlocked=" +
+            String(kyc.legal_identity_verified_unlocked === true) +
+            " · badges≠legal KYC. Open Buy&Sell for Connect if needed.";
+        }
+        const commissionNote = document.getElementById("commissionProposalNote");
+        const commission = statusJson.hotels_commission || {};
+        if (commissionNote) {
+          commissionNote.textContent =
+            "Hotels commission proposal: host " +
+            String(commission.host_commission_percent != null ? commission.host_commission_percent : 10) +
+            "% / guest " +
+            String(commission.guest_commission_percent != null ? commission.guest_commission_percent : 0) +
+            "% · applied=" +
+            String(statusJson.hotels_commission_applied === true) +
+            " (Owner OK required).";
+        }
       } else if (payoutNote) {
         payoutNote.textContent =
           "Owner status unavailable. Guest hotel charges stay OFF.";
