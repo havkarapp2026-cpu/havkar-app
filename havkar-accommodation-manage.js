@@ -113,9 +113,9 @@ async function start() {
         }
         if (reuseNote) {
           reuseNote.textContent =
-            "Identity reuse: Auth + HAVKAR badges" +
-            (badgeTypes ? " (" + badgeTypes + ")" : " (none approved yet)") +
-            " + Stripe Connect KYC. Stripe Identity Verification Sessions product OFF. Publish/charges stay gated.";
+            "Identity: Auth + display badges" +
+            (badgeTypes ? " (" + badgeTypes + ")" : " (none)") +
+            " + Stripe Connect provider KYC only. Badges alone insufficient. Stripe Identity Sessions OFF. Publish/charges gated.";
         }
         const kycNote = document.getElementById("hostKycNote");
         const kyc = statusJson.host_kyc_readiness || {};
@@ -127,19 +127,75 @@ async function start() {
             String(kyc.connect_kyc_completed_signal === true) +
             " · legal_identity_unlocked=" +
             String(kyc.legal_identity_verified_unlocked === true) +
-            " · badges≠legal KYC. Open Buy&Sell for Connect if needed.";
+            " · badges≠legal KYC. Use Connect button below.";
         }
         const commissionNote = document.getElementById("commissionProposalNote");
         const commission = statusJson.hotels_commission || {};
         if (commissionNote) {
           commissionNote.textContent =
-            "Hotels commission proposal: host " +
+            "Hotels commission (Owner-confirmed): host " +
             String(commission.host_commission_percent != null ? commission.host_commission_percent : 10) +
             "% / guest " +
             String(commission.guest_commission_percent != null ? commission.guest_commission_percent : 0) +
             "% · applied=" +
             String(statusJson.hotels_commission_applied === true) +
-            " (Owner OK required).";
+            " · future eligible bookings only · live charges OFF.";
+        }
+        const connectBtn = document.getElementById("startConnectOnboard");
+        const connectNote = document.getElementById("connectOnboardNote");
+        if (connectBtn && !connectBtn._havkarBound) {
+          connectBtn._havkarBound = true;
+          if (connect.charges_enabled === true && connect.payouts_enabled === true) {
+            connectBtn.disabled = true;
+            if (connectNote) {
+              connectNote.textContent =
+                "Connect already charges_enabled + payouts_enabled. Guest hotel charges still OFF.";
+            }
+          }
+          connectBtn.addEventListener("click", async function () {
+            if (connectNote) {
+              connectNote.textContent = "Starting Stripe Connect Express…";
+            }
+            try {
+              const onboardRes = await fetch("/api/hotels", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: "Bearer " + sessionToken
+                },
+                body: JSON.stringify({ action: "hotels_connect_onboard" })
+              });
+              const onboardJson = await onboardRes.json().catch(function () {
+                return null;
+              });
+              if (
+                onboardJson &&
+                onboardJson.ok &&
+                onboardJson.onboarding_url
+              ) {
+                window.location.href = onboardJson.onboarding_url;
+                return;
+              }
+              if (connectNote) {
+                connectNote.textContent =
+                  (onboardJson && (onboardJson.error || onboardJson.code)) ||
+                  "Connect onboarding failed. Guest charges stay OFF.";
+              }
+            } catch (_onboardErr) {
+              if (connectNote) {
+                connectNote.textContent =
+                  "Connect onboarding request failed. Guest charges stay OFF.";
+              }
+            }
+          });
+        }
+        const params = new URLSearchParams(window.location.search || "");
+        const connectReturn = params.get("connect");
+        if (connectNote && (connectReturn === "return" || connectReturn === "refresh")) {
+          connectNote.textContent =
+            connectReturn === "return"
+              ? "Returned from Stripe Connect. Status refreshes from webhook — guest hotel charges stay OFF."
+              : "Connect refresh — restart onboarding if Stripe asks. Guest hotel charges stay OFF.";
         }
       } else if (payoutNote) {
         payoutNote.textContent =

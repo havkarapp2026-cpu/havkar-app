@@ -89,7 +89,7 @@
             stripe_connect_kyc: true,
             stripe_identity_verification_sessions: false,
             note:
-                "Reuse Supabase Auth + havkar_verification_cases badges + existing Stripe Connect Express KYC from Buy & Sell. Do not open a separate Stripe Identity Verification Sessions product (paid) without Owner OK. Accommodation identityVerifiedAllowed stays false."
+                "Reuse Supabase Auth + display badges + existing Stripe Connect Express KYC from accommodation-manage (same account as Buy & Sell). Badges alone are insufficient — only provider-verified Connect counts. Do not open a separate Stripe Identity Verification Sessions product (paid) without Owner OK. Accommodation identityVerifiedAllowed stays false."
         };
     }
 
