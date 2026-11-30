@@ -5139,7 +5139,7 @@
             }
             dash.innerHTML = parts.join("");
             try {
-                const [capRes, catRes] = await Promise.all([
+                const [capRes, catRes, launchRes] = await Promise.all([
                     fetch("/api/create-event-checkout", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
@@ -5149,12 +5149,20 @@
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ action: "ads_package_catalog" })
+                    }),
+                    fetch("/api/create-event-checkout", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "ads_global_completion" })
                     })
                 ]);
                 const body = await capRes.json().catch(function () {
                     return null;
                 });
                 const catalog = await catRes.json().catch(function () {
+                    return null;
+                });
+                const launch = await launchRes.json().catch(function () {
                     return null;
                 });
                 const list = document.getElementById("adsPackageList");
@@ -5198,6 +5206,7 @@
                 }
                 const el = document.getElementById("adsPayMatrix");
                 if (el && body) {
+                    /* Public-safe launch snapshot only — no accountant / Partita IVA PII. */
                     el.textContent = JSON.stringify(
                         {
                             displayable_fiat: body.displayable_fiat_count,
@@ -5208,7 +5217,25 @@
                             tax: body.tax_honesty,
                             auto_renew: body.auto_renew,
                             stripe: body.stripe_mode_honesty,
-                            xlm: body.xlm_path
+                            xlm: body.xlm_path,
+                            launch: launch
+                                ? {
+                                      verdict: launch.verdict,
+                                      checkout_arm_decision:
+                                          launch.checkout_arm_decision,
+                                      safe_commercial_launch:
+                                          launch.safe_commercial_launch,
+                                      hard_blocker_count: Array.isArray(
+                                          launch.hard_blocker_ids
+                                      )
+                                          ? launch.hard_blocker_ids.length
+                                          : null,
+                                      price_ids_ok: launch.price_revalidation
+                                          ? launch.price_revalidation
+                                                .all_present
+                                          : null
+                                  }
+                                : null
                         },
                         null,
                         2
