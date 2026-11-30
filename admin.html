@@ -16,38 +16,72 @@
   --brand:#1b4332;--brand2:#2d6a4f;--warn:#8a3b00;--err:#8a1010;--ok:#0b6b2f;
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:Georgia,"Times New Roman",serif;background:radial-gradient(circle at top left,#d8e7dc,transparent 40%),linear-gradient(180deg,#eef3ef,#e7eee9);color:var(--ink);padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+html{overflow-x:clip}
+body{margin:0;font-family:Georgia,"Times New Roman",serif;background:radial-gradient(circle at top left,#d8e7dc,transparent 40%),linear-gradient(180deg,#eef3ef,#e7eee9);color:var(--ink);padding-bottom:calc(96px + env(safe-area-inset-bottom,0px));overflow-x:clip}
 header{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#f5fff8;padding:calc(18px + env(safe-area-inset-top,0px)) 16px 18px}
-header h1{margin:0 0 6px;font-size:1.55rem;letter-spacing:.02em}
-header p{margin:0;opacity:.92;font-size:.95rem}
-main{padding:16px;max-width:1100px;margin:0 auto}
-.banner{background:#fff8e8;border:1px solid #efd7a8;color:var(--warn);border-radius:14px;padding:12px 14px;margin:0 0 14px}
-.status{margin:0 0 14px;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 16px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+header h1{margin:0 0 6px;font-size:clamp(1.25rem,4vw,1.55rem);letter-spacing:.02em}
+header p{margin:0;opacity:.92;font-size:clamp(.85rem,2.8vw,.95rem)}
+main{padding:16px;max-width:1100px;margin:0 auto;width:100%}
+.banner{background:#fff8e8;border:1px solid #efd7a8;color:var(--warn);border-radius:14px;padding:12px 14px;margin:0 0 14px;overflow-wrap:anywhere}
+.status{margin:0 0 14px;font-weight:700;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:0 0 16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}
 .stat .label{color:var(--muted);font-size:.82rem;margin-bottom:6px}
-.stat .value{font-size:1.45rem;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px}
-.panel h2{margin:0 0 8px;font-size:1.12rem}
-.panel p.note{margin:0 0 12px;color:var(--muted);font-size:.92rem}
+.stat .value{font-size:clamp(1.15rem,4vw,1.45rem);font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:0 0 14px;min-width:0;overflow-x:clip}
+.panel h2{margin:0 0 8px;font-size:clamp(1rem,3.2vw,1.12rem)}
+.panel h3{margin:14px 0 8px;font-size:1rem}
+.panel p.note{margin:0 0 12px;color:var(--muted);font-size:.92rem;overflow-wrap:anywhere}
+.panel a{overflow-wrap:anywhere}
 .nav-chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
-.nav-chips a{text-decoration:none;color:var(--brand);background:#e7f1eb;border-radius:999px;padding:8px 12px;font-size:.85rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-table{width:100%;border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:.9rem}
-th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;word-break:break-all}
+.nav-chips a{text-decoration:none;color:var(--brand);background:#e7f1eb;border-radius:999px;padding:8px 12px;font-size:.85rem;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:40px;display:inline-flex;align-items:center}
+.table-scroll{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;margin:0 0 12px;border:1px solid var(--line);border-radius:12px;background:#fff;scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#6f8a7a #e7f1eb}
+.table-scroll::-webkit-scrollbar{height:10px}
+.table-scroll::-webkit-scrollbar-track{background:#e7f1eb;border-radius:0 0 12px 12px}
+.table-scroll::-webkit-scrollbar-thumb{background:#6f8a7a;border-radius:999px}
+.table-scroll:focus-visible{outline:2px solid var(--brand2);outline-offset:2px}
+.grid > .table-scroll,.grid > p.note{grid-column:1 / -1;min-width:0}
+table{width:max-content;min-width:100%;border-collapse:collapse;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:.9rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap;min-width:7.5rem}
+th{position:sticky;top:0;background:#f4f8f5;font-weight:700;color:var(--brand);z-index:1}
+td.wrap,th.wrap{white-space:normal;min-width:10rem;max-width:18rem}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:nowrap}
+.cell-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cell-actions button{margin:0;min-height:40px;padding:8px 12px;font-size:.85rem}
 .form-row{display:grid;gap:8px;margin:0 0 10px}
 input,select,button{font:inherit}
-input,select{width:100%;min-height:44px;border:1px solid #b7c6bc;border-radius:12px;padding:10px 12px;background:#fff}
-button{min-height:44px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;padding:10px 14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+input,select{width:100%;min-height:44px;border:1px solid #b7c6bc;border-radius:12px;padding:10px 12px;background:#fff;max-width:100%}
+button{min-height:44px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:700;padding:10px 14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;width:auto;max-width:100%}
 button.secondary{background:#415a4b}
 button:disabled{opacity:.55}
 .hidden{display:none !important}
 .ok{color:var(--ok)} .err{color:var(--err)} .warn{color:var(--warn)}
-.list{margin:0;padding-left:18px}
+.list{margin:0;padding-left:18px;overflow-wrap:anywhere}
 .list li{margin:4px 0}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#fff;height:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -3px 14px rgba(0,0,0,.08);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:#fff;height:calc(64px + env(safe-area-inset-bottom,0px));padding-bottom:env(safe-area-inset-bottom,0px);box-shadow:0 -3px 14px rgba(0,0,0,.08);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;z-index:20}
 nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px;font-weight:700}
-@media (max-width:640px){th:nth-child(3),td:nth-child(3){display:none}}
+@media (max-width:900px){
+  main{padding:14px 12px}
+  .panel{padding:14px}
+  table{font-size:.88rem}
+  th,td{padding:9px 11px;min-width:8rem}
+}
+@media (max-width:640px){
+  main{padding:12px 10px}
+  .panel{padding:12px;border-radius:14px}
+  .grid{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:8px}
+  .nav-chips{gap:6px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:#6f8a7a #e7f1eb}
+  .nav-chips a{flex:0 0 auto;white-space:nowrap}
+  table{font-size:.86rem}
+  th,td{padding:8px 10px;min-width:8.5rem}
+  .form-row button{width:100%}
+  .cell-actions{flex-wrap:nowrap}
+  .table-scroll{padding-bottom:2px}
+}
+@media (max-width:420px){
+  .grid{grid-template-columns:1fr 1fr}
+  header{padding-left:12px;padding-right:12px}
+}
 </style>
 </head>
 <body>
@@ -205,6 +239,17 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     return node;
   }
 
+  function mountTable(parent, table) {
+    if (!parent || !table) return null;
+    var wrap = el("div", "table-scroll");
+    wrap.setAttribute("role", "region");
+    wrap.setAttribute("tabindex", "0");
+    wrap.setAttribute("aria-label", "Scrollable table");
+    wrap.appendChild(table);
+    parent.appendChild(wrap);
+    return wrap;
+  }
+
   function fillGrid(targetId, entries) {
     var root = document.getElementById(targetId);
     root.innerHTML = "";
@@ -285,7 +330,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
       body.appendChild(tr);
     });
     table.appendChild(body);
-    root.appendChild(table);
+    mountTable(root, table);
   }
 
   function render(data) {
@@ -397,7 +442,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
         body.appendChild(tr);
       });
       table.appendChild(body);
-      supportRoot.appendChild(table);
+      mountTable(supportRoot, table);
     } else {
       supportRoot.appendChild(el("p", "note", "Support count: " + ((data.overview && data.overview.support_requests) || 0) + ". Detailed queue is shown for Support/Staff roles when available."));
     }
@@ -423,7 +468,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
           sb.appendChild(tr);
         });
         st.appendChild(sb);
-        sec.appendChild(st);
+        mountTable(sec, st);
       }
     }
   }
@@ -468,7 +513,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
       body.appendChild(tr);
     });
     table.appendChild(body);
-    wrap.appendChild(table);
+    mountTable(wrap, table);
   }
 
   async function start() {
@@ -536,11 +581,11 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
         tr.appendChild(el("td", "mono", row.verification_status || ""));
         tr.appendChild(el("td", null, row.created_at || ""));
         var actions = el("td");
+        var actionRow = el("div", "cell-actions");
         ["verified", "rejected", "pending", "unverified"].forEach(function (status) {
           var btn = el("button");
           btn.type = "button";
           btn.textContent = status;
-          btn.style.marginRight = "4px";
           btn.addEventListener("click", async function () {
             note.textContent = "Updating " + (row.legal_name || row.id) + " → " + status + "…";
             try {
@@ -554,13 +599,14 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
               note.textContent = (error && error.message) || "Update failed.";
             }
           });
-          actions.appendChild(btn);
+          actionRow.appendChild(btn);
         });
+        actions.appendChild(actionRow);
         tr.appendChild(actions);
         body.appendChild(tr);
       });
       table.appendChild(body);
-      list.appendChild(table);
+      mountTable(list, table);
     } catch (error) {
       note.className = "err";
       note.textContent = (error && error.message) || "Could not load Jobs companies.";
@@ -652,7 +698,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
         body.appendChild(tr);
       });
       table.appendChild(body);
-      list.appendChild(table);
+      mountTable(list, table);
     } catch (err) {
       note.textContent = (err && err.message) || "Hotels oversight unavailable.";
     }
@@ -694,7 +740,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
           cb.appendChild(tr);
         });
         ct.appendChild(cb);
-        grid.appendChild(ct);
+        mountTable(grid, ct);
       }
       var providers = data.providers || [];
       grid.appendChild(el("p", "note", "Providers: " + providers.length));
@@ -712,7 +758,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
           pb.appendChild(tr);
         });
         pt.appendChild(pb);
-        grid.appendChild(pt);
+        mountTable(grid, pt);
       }
       var complaints = data.complaints || [];
       if (!complaints.length) {
@@ -729,6 +775,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
           tr.appendChild(el("td", null, c.category || ""));
           tr.appendChild(el("td", "mono", c.status || ""));
           var act = el("td");
+          var actRow = el("div", "cell-actions");
           var btn = el("button", "secondary", "Resolve");
           btn.type = "button";
           btn.addEventListener("click", async function () {
@@ -742,12 +789,13 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
               alert((err && err.message) || "Resolve failed");
             }
           });
-          act.appendChild(btn);
+          actRow.appendChild(btn);
+          act.appendChild(actRow);
           tr.appendChild(act);
           cmb.appendChild(tr);
         });
         cmt.appendChild(cmb);
-        complaintsWrap.appendChild(cmt);
+        mountTable(complaintsWrap, cmt);
       }
       var bookings = data.bookings || [];
       if (!bookings.length) {
@@ -770,6 +818,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
             )
           );
           var act = el("td");
+          var actRow = el("div", "cell-actions");
           var prep = el("button", "secondary", "Prepare refund");
           prep.type = "button";
           prep.addEventListener("click", async function () {
@@ -792,12 +841,13 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
               alert((err && err.message) || "Prepare failed");
             }
           });
-          act.appendChild(prep);
+          actRow.appendChild(prep);
+          act.appendChild(actRow);
           tr.appendChild(act);
           bb.appendChild(tr);
         });
         bt.appendChild(bb);
-        bookingsWrap.appendChild(bt);
+        mountTable(bookingsWrap, bt);
       }
     } catch (error) {
       grid.appendChild(
