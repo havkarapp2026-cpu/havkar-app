@@ -19,6 +19,7 @@ window.HAVKAR_BUYSELL_UI = "20261121-owner-connect-v7";
 
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="/havkar-global-filters.css">
 
 <style>
 :root{
@@ -1280,6 +1281,7 @@ Buy &amp; Sell stays distinct from paid Ads. Public live charges stay Owner-gate
     <button
         id="clearListingFilters"
         type="button"
+        class="hk-filter-clear-all"
         style="border:1px solid #c5d6c8;border-radius:999px;padding:6px 12px;background:#fff;color:#1b5e20;font-weight:700;font-size:.8rem;cursor:pointer"
     >
         Clear filters
@@ -1289,6 +1291,7 @@ Buy &amp; Sell stays distinct from paid Ads. Public live charges stay Owner-gate
         style="font-size:.72rem;color:#6a7a6e"
     ></span>
 </div>
+<div id="buysellActiveFilterChips" class="hk-filter-chip-bar" hidden aria-hidden="true"></div>
 
 <div
     id="skeletonGrid"
@@ -1446,6 +1449,7 @@ aria-label="Post a new ad"
 <script src="/havkar-canonical-origin.js"></script>
 <script src="/havkar-supabase-config.js"></script>
 <script src="/havkar-countries.js"></script>
+<script src="/havkar-global-filters.js"></script>
 <script src="/havkar-ad-publish.js"></script>
 <script src="/havkar-presentment-currencies.js"></script>
 <script src="/havkar-ad-images.js"></script>
@@ -4392,6 +4396,61 @@ function populateCurrencyFilters(){
     }
 }
 
+function syncBuysellFilterChips(){
+    const GF = window.HAVKAR_GLOBAL_FILTERS;
+    if(!GF){
+        return;
+    }
+    const labels = {
+        country: GF.tFa("Country", "Country"),
+        city: GF.tFa("City", "City"),
+        category: GF.tFa("Category", "Category"),
+        currency: GF.tFa("Currency", "Currency"),
+        minPrice: GF.tFa("Min price", "Min"),
+        maxPrice: GF.tFa("Max price", "Max")
+    };
+    const chips = GF.buildActiveChips({
+        country: state.country || "",
+        city: state.city || "",
+        categories: state.category && state.category !== "All" ? [state.category] : [],
+        currency: state.currencyFilter || "",
+        priceMin: state.minPrice || "",
+        priceMax: state.maxPrice || ""
+    }, labels);
+    if(state.conditionFilter){
+        chips.push({
+            id: "condition:" + state.conditionFilter,
+            group: "condition",
+            value: state.conditionFilter,
+            label: "Condition: " + state.conditionFilter
+        });
+    }
+    if(state.shippingFilter){
+        chips.push({
+            id: "shipping:" + state.shippingFilter,
+            group: "shipping",
+            value: state.shippingFilter,
+            label: "Shipping: " + state.shippingFilter
+        });
+    }
+    GF.renderChipBar(document.getElementById("buysellActiveFilterChips"), chips, {
+        clearLabel: GF.tFa("Clear all", "Clear all"),
+        onClear: clearListingFilters,
+        onRemove: function(chip){
+            if(!chip) return;
+            if(chip.group === "country"){ state.country = ""; if($("countryFilter")) $("countryFilter").value = ""; }
+            else if(chip.group === "city"){ state.city = ""; if($("cityFilter")) $("cityFilter").value = ""; }
+            else if(chip.group === "category"){ state.category = "All"; document.querySelectorAll(".filter-button").forEach(function(btn){ btn.classList.toggle("active", btn.dataset.category === "All" || btn.textContent.trim() === "All"); }); }
+            else if(chip.group === "currency"){ state.currencyFilter = ""; if($("currencyFilter")) $("currencyFilter").value = ""; }
+            else if(chip.group === "priceMin"){ state.minPrice = ""; if($("minPrice")) $("minPrice").value = ""; }
+            else if(chip.group === "priceMax"){ state.maxPrice = ""; if($("maxPrice")) $("maxPrice").value = ""; }
+            else if(chip.group === "condition"){ state.conditionFilter = ""; if($("conditionFilter")) $("conditionFilter").value = ""; }
+            else if(chip.group === "shipping"){ state.shippingFilter = ""; if($("shippingFilter")) $("shippingFilter").value = ""; }
+            applyFilters();
+        }
+    });
+}
+
 function applyFilters(){
 
     const search =
@@ -4558,6 +4617,8 @@ function applyFilters(){
     renderAds(
         state.filteredAds
     );
+
+    syncBuysellFilterChips();
 
     refreshTranslatedLabels();
 

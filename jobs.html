@@ -14,6 +14,7 @@
   rel="stylesheet"
   href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
 >
+<link rel="stylesheet" href="/havkar-global-filters.css">
 
 <style>
 
@@ -1446,6 +1447,10 @@ body.jobs-rtl .section-header{direction:rtl;text-align:right}
       <input id="filterCity" type="search" autocomplete="address-level2" placeholder="City" aria-label="Filter by city">
       <input id="filterCategory" type="search" autocomplete="off" placeholder="Category" aria-label="Filter by category">
     </div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 0">
+      <button type="button" id="clearJobsFilters" class="hk-filter-clear-all">Clear all</button>
+    </div>
+    <div id="jobsActiveFilterChips" class="hk-filter-chip-bar" hidden aria-hidden="true"></div>
 
   </div>
 
@@ -2035,6 +2040,7 @@ body.jobs-rtl .section-header{direction:rtl;text-align:right}
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-global-filters.js"></script>
 <script src="/havkar-jobs.js"></script>
 <script src="/havkar-job-applications.js"></script>
 <script src="/havkar-xlm-checkout.js"></script>
@@ -2312,6 +2318,64 @@ function renderJobImage(job){
    RENDER JOBS
    ========================================================= */
 
+function clearJobsFilters(){
+  selectedFilter = "All";
+  document.querySelectorAll(".filter").forEach(function(btn){
+    btn.classList.toggle("active", btn.getAttribute("data-filter") === "All");
+  });
+  ["filterCountry","filterCity","filterCategory","searchInput","locationInput"].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el) el.value = "";
+  });
+  var clearSearch = document.getElementById("clearSearch");
+  if(clearSearch) clearSearch.classList.remove("show");
+  var clearLocation = document.getElementById("clearLocation");
+  if(clearLocation) clearLocation.classList.remove("show");
+  renderJobs();
+}
+
+function syncJobsFilterChips(){
+  var GF = window.HAVKAR_GLOBAL_FILTERS;
+  if(!GF) return;
+  var country = ((document.getElementById("filterCountry") || {}).value || "").trim();
+  var city = ((document.getElementById("filterCity") || {}).value || "").trim();
+  var category = ((document.getElementById("filterCategory") || {}).value || "").trim();
+  var chips = GF.buildActiveChips({
+    country: country,
+    city: city,
+    categories: category ? [category] : [],
+  }, {
+    country: GF.tFa("Country", "Country"),
+    city: GF.tFa("City", "City"),
+    category: GF.tFa("Category", "Category")
+  });
+  if(selectedFilter && selectedFilter !== "All"){
+    chips.push({
+      id: "type:" + selectedFilter,
+      group: "type",
+      value: selectedFilter,
+      label: "Type: " + selectedFilter
+    });
+  }
+  GF.renderChipBar(document.getElementById("jobsActiveFilterChips"), chips, {
+    clearLabel: GF.tFa("Clear all", "Clear all"),
+    onClear: clearJobsFilters,
+    onRemove: function(chip){
+      if(!chip) return;
+      if(chip.group === "country"){ var el = document.getElementById("filterCountry"); if(el) el.value = ""; }
+      else if(chip.group === "city"){ var c = document.getElementById("filterCity"); if(c) c.value = ""; }
+      else if(chip.group === "category"){ var k = document.getElementById("filterCategory"); if(k) k.value = ""; }
+      else if(chip.group === "type"){
+        selectedFilter = "All";
+        document.querySelectorAll(".filter").forEach(function(btn){
+          btn.classList.toggle("active", btn.getAttribute("data-filter") === "All");
+        });
+      }
+      renderJobs();
+    }
+  });
+}
+
 function renderJobs(){
 
   const list =
@@ -2382,6 +2446,8 @@ function renderJobs(){
     resultCount.textContent =
       filtered.length + " " + jobsT("jobsCount", "jobs");
   }
+
+  syncJobsFilterChips();
 
   if(!filtered.length){
 
@@ -4896,6 +4962,10 @@ if(locationInput){
   if(!el) return;
   el.addEventListener("input", function(){ renderJobs(); });
 });
+var clearJobsBtn = document.getElementById("clearJobsFilters");
+if(clearJobsBtn){
+  clearJobsBtn.addEventListener("click", clearJobsFilters);
+}
 
 function clearLocationFilter(){
 
