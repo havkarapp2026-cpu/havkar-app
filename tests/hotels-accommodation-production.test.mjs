@@ -65,6 +65,29 @@ test("Search filters, save-outside-image, live charge honesty", () => {
   assert.match(css, /\.listing \.acc-actions/);
 });
 
+test("Explore-style luxury grid + stay page + booking still OFF", () => {
+  const stay = fs.readFileSync("accommodation-stay.html", "utf8");
+  assert.match(html, /acc-pro-bar/);
+  assert.match(html, /id="grid3Btn"/);
+  assert.match(html, /id="grid2Btn"/);
+  assert.match(html, /class="acc-explore"/);
+  assert.match(html, /proBookBtn/);
+  assert.match(html, /accommodation-stay\.html\?id=/);
+  assert.match(css, /\.acc-explore/);
+  assert.match(css, /is-cols-2/);
+  assert.match(css, /--green-rich:#1b5e20/);
+  assert.match(stay, /Guest reviews/);
+  assert.match(stay, /Book \(OFF\)/);
+  assert.match(stay, /hotels_listing_detail/);
+  assert.match(stay, /No guest reviews yet/);
+  assert.doesNotMatch(stay, /sample hotel/i);
+  assert.doesNotMatch(stay, /fake review/i);
+  assert.match(api, /hotels_listing_detail/);
+  assert.match(api, /bookable: false/);
+  assert.match(api, /payable_currency_count: 0/);
+  assert.equal(acc.identityVerifiedAllowed(), false);
+});
+
 test("Host KYC evidence kinds + manage seasonal/rooms/messenger", () => {
   assert.match(docsHtml, /activity_license/);
   assert.match(docsHtml, /tax_id_record/);

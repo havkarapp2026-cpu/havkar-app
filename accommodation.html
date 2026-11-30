@@ -83,14 +83,8 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
 </header>
 <main>
   <style>
-    .acc-feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0}
-    @media(max-width:900px){.acc-feed{grid-template-columns:repeat(2,minmax(0,1fr))}}
-    @media(max-width:560px){.acc-feed{grid-template-columns:1fr}}
-    .acc-feed .card.listing{margin:0}
     .search-panel{background:linear-gradient(180deg,#f7fbf4,#eef6e8);border:1px solid #c9dbc0;border-radius:16px;padding:12px;margin:8px 0;box-shadow:0 10px 28px rgba(47,90,28,.08)}
     #map{height:min(48vh,420px);min-height:280px;border-radius:14px;margin-top:8px;border:1px solid #c9dbc0}
-    #searchResults{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin:8px 0}
-    #searchResults .card.listing{margin:0}
   </style>
 
   <aside class="legal-banner" aria-label="Legal and payment gates">
@@ -103,7 +97,52 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · report illegal/fraud via <a href="support.html?tile=accommodation">Support</a>
   </aside>
 
-  <section class="search-panel" aria-label="Hotel search">
+  <nav class="acc-pro-bar" aria-label="Hotels pro tools">
+    <button type="button" id="proSearchBtn" aria-pressed="false"><i class="fas fa-magnifying-glass"></i> Search</button>
+    <button type="button" id="proFilterBtn" aria-pressed="false"><i class="fas fa-sliders"></i> Filter</button>
+    <button type="button" id="proMapBtn" aria-pressed="false"><i class="fas fa-map"></i> Map</button>
+    <button type="button" id="favoritesOnlyBtn" aria-pressed="false"><i class="fas fa-heart"></i> Save</button>
+    <a class="pro-link" href="chat.html"><i class="fas fa-comments"></i> Message</a>
+    <button type="button" id="proBookBtn" disabled title="Booking gated until Owner authorization"><i class="fas fa-key"></i> Book</button>
+    <span class="pro-spacer"></span>
+    <span class="grid-toggle" role="group" aria-label="Grid density">
+      <button type="button" id="grid3Btn" class="active" aria-pressed="true">3</button>
+      <button type="button" id="grid2Btn" aria-pressed="false">2</button>
+    </span>
+  </nav>
+
+  <div id="empty" class="empty" hidden>
+    <strong>No verified accommodation is published yet</strong>
+    Explore stays empty on purpose — HAVKAR never invents hotel inventory, prices, photos, or reviews. Use Search/Filter when listings exist. Property owners can apply via “List a property”.
+  </div>
+  <div id="listings" class="acc-explore" aria-live="polite"></div>
+  <div id="searchResults" class="acc-explore" aria-live="polite"></div>
+
+  <div id="mapPanelWrap" data-collapsed="true">
+    <div id="accProToolbarHost"></div>
+    <div id="accLayerMenuHost" style="margin:8px 0"></div>
+    <div id="accMapShell" class="havkar-map-shell">
+      <div id="map" role="application" aria-label="Destination map"></div>
+    </div>
+    <div id="havkarTripPlanner" class="havkar-trip-planner" aria-label="Trip planner"></div>
+    <div id="havkarSurroundingsPanel" class="havkar-surroundings" hidden aria-live="polite"></div>
+    <div class="map-toolbar" role="group" aria-label="Location share" style="margin:8px 0 6px" hidden>
+      <button type="button" id="accShareLocationBtn">Share location</button>
+      <button type="button" id="accCopyLocationBtn">Copy location link</button>
+    </div>
+    <div class="map-toolbar" role="group" aria-label="Map controls">
+      <button type="button" id="useGpsBtn" aria-label="Use my location" hidden>Use my location</button>
+      <button type="button" id="hotelsBoundsBtn">Search this area</button>
+      <button type="button" id="viewBothBtn" class="active" aria-pressed="true">Map + list</button>
+      <button type="button" id="viewMapBtn" aria-pressed="false">Map</button>
+      <button type="button" id="viewListBtn" aria-pressed="false">List</button>
+      <button type="button" id="openCompareBtn" aria-pressed="false">Compare</button>
+    </div>
+    <p id="geoLabel" class="provider-note">Professional HAVKAR map for Accommodation: street / satellite / hybrid, live traffic, place search, GPS, routing. Satellite is static imagery, not a live camera. Cameras/rain only from licensed public sources. All active map tools are free.</p>
+  </div>
+
+  <section class="search-panel" id="searchPanelWrap" data-collapsed="true" aria-label="Hotel search">
+    <div class="search-panel-body">
     <div class="filter-row">
       <div style="flex:1.4">
         <label for="cityInput">City / destination / address</label>
@@ -128,27 +167,6 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
         </select>
       </div>
     </div>
-    <div id="accProToolbarHost"></div>
-    <div id="accLayerMenuHost" style="margin:8px 0"></div>
-    <div id="accMapShell" class="havkar-map-shell">
-      <div id="map" role="application" aria-label="Destination map"></div>
-    </div>
-    <div id="havkarTripPlanner" class="havkar-trip-planner" aria-label="Trip planner"></div>
-    <div id="havkarSurroundingsPanel" class="havkar-surroundings" hidden aria-live="polite"></div>
-    <div class="map-toolbar" role="group" aria-label="Location share" style="margin:8px 0 6px" hidden>
-      <button type="button" id="accShareLocationBtn">Share location</button>
-      <button type="button" id="accCopyLocationBtn">Copy location link</button>
-    </div>
-    <div class="map-toolbar" role="group" aria-label="Map controls">
-      <button type="button" id="useGpsBtn" aria-label="Use my location" hidden>Use my location</button>
-      <button type="button" id="hotelsBoundsBtn">Search this area</button>
-      <button type="button" id="viewBothBtn" class="active" aria-pressed="true">Map + list</button>
-      <button type="button" id="viewMapBtn" aria-pressed="false">Map</button>
-      <button type="button" id="viewListBtn" aria-pressed="false">List</button>
-      <button type="button" id="favoritesOnlyBtn" aria-pressed="false">Favorites</button>
-      <button type="button" id="openCompareBtn" aria-pressed="false">Compare</button>
-    </div>
-    <p id="geoLabel" class="provider-note">Professional HAVKAR map for Accommodation: street / satellite / hybrid, live traffic, place search, GPS, routing. Satellite is static imagery, not a live camera. Cameras/rain only from licensed public sources. All active map tools are free.</p>
     <div class="search-grid">
       <div>
         <label for="checkInInput">Check-in</label>
@@ -268,6 +286,7 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     <button class="secondary" type="button" id="historyBtn">My booking history</button>
     <p id="searchStatus" class="provider-note" role="status"></p>
     <pre id="historyOut" hidden></pre>
+    </div>
   </section>
 
   <p class="links" id="authLinks">
@@ -275,12 +294,6 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     <a href="signup.html">Create New Account</a>
   </p>
   <p id="message" class="error" role="status"></p>
-  <div id="empty" class="empty" hidden>
-    <strong>No verified accommodation is published yet</strong>
-    The interactive map above still works for destination search and GPS. HAVKAR never invents hotel inventory, prices, or availability. Property owners can apply via “List a property”.
-  </div>
-  <div id="listings" class="acc-feed" aria-live="polite"></div>
-  <div id="searchResults"></div>
   <div class="links">
     <a href="accommodation-apply.html">List a property</a>
     <a href="accommodation-status.html">Case status</a>
@@ -291,7 +304,7 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
 </main>
 <nav class="bottom" aria-label="Accommodation">
   <a href="index.html"><strong>Home</strong></a>
-  <a href="accommodation.html"><strong>Listings</strong></a>
+  <a href="accommodation.html"><strong>Explore</strong></a>
   <a href="accommodation-status.html"><strong>Status</strong></a>
 </nav>
 <script src="/havkar-supabase-config.js"></script>
@@ -930,9 +943,9 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
       }
       searchResults.innerHTML = cards.map(function () {
         return (
-          '<article class="card listing">' +
+          '<article class="card listing" tabindex="0" role="link">' +
           '<div class="acc-photo acc-photo-fallback" aria-hidden="true"><i class="fas fa-hotel"></i></div>' +
-          '<div class="acc-body"><h2></h2><p></p><p class="provider-note"></p></div>' +
+          '<div class="acc-body"><h2></h2><p></p><p class="acc-price"></p><p class="provider-note"></p></div>' +
           '<div class="acc-actions card-actions"></div>' +
           "</article>"
         );
@@ -957,30 +970,39 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
         card.querySelector("h2").textContent = row.title || "";
         var metaBits = [];
         if (row.category || row.property_type) metaBits.push(row.category || row.property_type);
-        if (row.price_label) metaBits.push(row.price_label);
-        else if (row.price_nightly_cents != null) {
-          metaBits.push(
-            (Number(row.price_nightly_cents) / 100).toFixed(2) +
-              " " +
-              String(row.currency || "EUR").toUpperCase() +
-              "/night"
-          );
-        }
         if (row.distance_km != null) metaBits.push(Number(row.distance_km).toFixed(1) + " km");
         if (row.star_rating) metaBits.push(String(row.star_rating) + "★");
         card.querySelector(".acc-body p").textContent =
           (row.summary || "") + (metaBits.length ? " · " + metaBits.join(" · ") : "");
+        var priceEl = card.querySelector(".acc-price");
+        if (row.price_label) priceEl.textContent = row.price_label;
+        else if (row.price_nightly_cents != null) {
+          priceEl.textContent =
+            (Number(row.price_nightly_cents) / 100).toFixed(2) +
+            " " +
+            String(row.currency || "EUR").toUpperCase() +
+            "/night";
+        } else {
+          priceEl.textContent = "Price on request";
+        }
         card.querySelector(".provider-note").textContent =
           "provider=" + (row.provider || "") +
           " · bookable=" + String(row.bookable) +
           " · " + (row.reason || row.requirement || "");
+        card.addEventListener("click", function (ev) {
+          if (ev.target && ev.target.closest && ev.target.closest("button,a")) return;
+          if (row.provider === "havkar_direct" || !row.provider) {
+            window.location.href = "accommodation-stay.html?id=" + encodeURIComponent(rid);
+          }
+        });
         var actions = card.querySelector(".card-actions");
         var fav = document.createElement("button");
         fav.type = "button";
         fav.className = "fav-btn" + (favIds().indexOf(rid) >= 0 ? " active" : "");
         fav.textContent = favIds().indexOf(rid) >= 0 ? "Saved" : "Save";
         fav.setAttribute("aria-label", "Save stay");
-        fav.addEventListener("click", function () {
+        fav.addEventListener("click", function (ev) {
+          ev.stopPropagation();
           toggleFavorite(rid, row.title || rid);
           fav.classList.toggle("active");
           fav.textContent = fav.classList.contains("active") ? "Saved" : "Save";
@@ -989,7 +1011,10 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
         cmp.type = "button";
         cmp.className = "cmp-btn";
         cmp.textContent = "Compare";
-        cmp.addEventListener("click", function () { toggleCompare(Object.assign({}, row, { id: rid })); });
+        cmp.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          toggleCompare(Object.assign({}, row, { id: rid }));
+        });
         actions.appendChild(fav);
         actions.appendChild(cmp);
         if (window.HAVKAR_HOTEL_SURROUNDINGS && window.HAVKAR_HOTEL_SURROUNDINGS.attachListingButton) {
@@ -1247,6 +1272,74 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     setStatus(favoritesOnly ? "Showing favorites only (local device)." : "");
     runSearch();
   });
+  function setExploreCols(cols) {
+    var mode = cols === 2 ? "2" : "3";
+    ["listings", "searchResults"].forEach(function (id) {
+      var node = document.getElementById(id);
+      if (!node) return;
+      node.classList.toggle("is-cols-2", mode === "2");
+    });
+    var g2 = document.getElementById("grid2Btn");
+    var g3 = document.getElementById("grid3Btn");
+    if (g2) {
+      g2.classList.toggle("active", mode === "2");
+      g2.setAttribute("aria-pressed", mode === "2" ? "true" : "false");
+    }
+    if (g3) {
+      g3.classList.toggle("active", mode === "3");
+      g3.setAttribute("aria-pressed", mode === "3" ? "true" : "false");
+    }
+  }
+  var grid2Btn = document.getElementById("grid2Btn");
+  var grid3Btn = document.getElementById("grid3Btn");
+  if (grid2Btn) grid2Btn.addEventListener("click", function () { setExploreCols(2); });
+  if (grid3Btn) grid3Btn.addEventListener("click", function () { setExploreCols(3); });
+  var searchPanel = document.getElementById("searchPanelWrap");
+  var mapPanel = document.getElementById("mapPanelWrap");
+  function togglePanel(panel, btn, open) {
+    if (!panel) return;
+    var next = open === true ? "false" : open === false ? "true" : (panel.getAttribute("data-collapsed") === "true" ? "false" : "true");
+    panel.setAttribute("data-collapsed", next);
+    if (btn) btn.setAttribute("aria-pressed", next === "false" ? "true" : "false");
+    if (btn) btn.classList.toggle("active", next === "false");
+  }
+  var proSearchBtn = document.getElementById("proSearchBtn");
+  var proFilterBtn = document.getElementById("proFilterBtn");
+  var proMapBtn = document.getElementById("proMapBtn");
+  var proBookBtn = document.getElementById("proBookBtn");
+  if (proSearchBtn) {
+    proSearchBtn.addEventListener("click", function () {
+      togglePanel(searchPanel, proSearchBtn, true);
+      togglePanel(searchPanel, proFilterBtn, true);
+      var city = document.getElementById("cityInput");
+      if (city) city.focus();
+    });
+  }
+  if (proFilterBtn) {
+    proFilterBtn.addEventListener("click", function () {
+      togglePanel(searchPanel, proFilterBtn);
+      if (proSearchBtn) {
+        proSearchBtn.setAttribute("aria-pressed", searchPanel.getAttribute("data-collapsed") === "false" ? "true" : "false");
+        proSearchBtn.classList.toggle("active", searchPanel.getAttribute("data-collapsed") === "false");
+      }
+    });
+  }
+  if (proMapBtn) {
+    proMapBtn.addEventListener("click", function () {
+      togglePanel(mapPanel, proMapBtn);
+      if (mapPanel && mapPanel.getAttribute("data-collapsed") === "false") {
+        setViewMode("both");
+        setTimeout(function () {
+          if (map && map.invalidateSize) map.invalidateSize();
+        }, 120);
+      }
+    });
+  }
+  if (proBookBtn) {
+    proBookBtn.addEventListener("click", function () {
+      setStatus("Book stays OFF until Owner legal/security authorization.");
+    });
+  }
   var openCmp = document.getElementById("openCompareBtn");
   if (openCmp) openCmp.addEventListener("click", renderCompareTray);
   var clearCmp = document.getElementById("clearCompareBtn");
@@ -1256,7 +1349,8 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
   });
   renderCompareTray();
   initMap();
-  setViewMode("both");
+  setExploreCols(3);
+  setViewMode("list");
   setGeo(selectedGeo);
   loadCurrencies().then(function () {
     loadPaymentMethods();

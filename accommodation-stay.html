@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/havkar-icon-16-20261022-v3.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#609b38">
+<title>HAVKAR | Stay</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="/havkar-accommodation.css">
+<style>
+#stayMap{height:280px;border-radius:14px;border:1px solid var(--border);margin:8px 0}
+.stay-price-row{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin:8px 0}
+.stay-price-row strong{font-size:1.35rem;color:var(--green-rich)}
+</style>
+</head>
+<body data-i18n-ignore>
+<header>
+  <div class="header-inner top">
+    <button class="back" type="button" id="backButton" aria-label="Back"><i class="fas fa-arrow-left"></i></button>
+    <div>
+      <h1 id="stayTitle">Stay</h1>
+      <p class="subtitle">Real published listing only · Live booking OFF</p>
+    </div>
+  </div>
+</header>
+<main>
+  <aside class="legal-banner" aria-label="Booking gate">
+    <strong>Guest booking &amp; charges</strong>
+    Live book: <span class="gate-pill off">OFF</span>
+    · Payable currencies now: <strong>0</strong>
+    · Display currencies: 133 Stripe presentment + XLM (quote/display)
+    · Host KYC + legal gates required before publish/charge
+  </aside>
+
+  <p id="message" class="error" role="status"></p>
+
+  <div class="acc-stay-gallery" id="gallery" aria-label="Property gallery">
+    <div class="hero" id="galleryHero"><i class="fas fa-hotel" style="font-size:2.4rem;color:#3f6f24"></i></div>
+    <div class="side" id="gallerySide"></div>
+  </div>
+  <p id="galleryNote" class="provider-note">Gallery shows real published media only. No stock/fake photos.</p>
+
+  <section class="card" aria-label="Stay summary">
+    <p id="stayMeta" class="provider-note"></p>
+    <p id="staySummary"></p>
+    <div class="stay-price-row">
+      <strong id="stayPrice">Price on request</strong>
+      <span id="stayCurrencyNote" class="provider-note"></span>
+    </div>
+    <label>Display currency (133 + XLM)</label>
+    <div id="stayCurrencyMount" aria-label="Display currency"></div>
+    <p id="currencyCount" class="provider-note"></p>
+  </section>
+
+  <section class="card" aria-label="Amenities">
+    <h2 style="margin:0 0 6px;font-size:1.05rem;color:var(--dark)">Amenities</h2>
+    <div class="acc-amenity-list" id="amenityList"></div>
+    <p id="amenityNote" class="provider-note"></p>
+  </section>
+
+  <section class="card" aria-label="Video">
+    <h2 style="margin:0 0 6px;font-size:1.05rem;color:var(--dark)">Video</h2>
+    <div id="videoSlot" class="acc-review-empty">No licensed host video published yet.</div>
+  </section>
+
+  <section class="card" aria-label="Map">
+    <h2 style="margin:0 0 6px;font-size:1.05rem;color:var(--dark)">Map</h2>
+    <div id="stayMap" role="application" aria-label="Property map"></div>
+    <p id="mapNote" class="provider-note"></p>
+  </section>
+
+  <section class="card" aria-label="Guest reviews">
+    <h2 style="margin:0 0 6px;font-size:1.05rem;color:var(--dark)">Guest reviews</h2>
+    <div id="reviewsBox" class="acc-review-empty">No guest reviews yet. Reviews appear only after real completed stays.</div>
+  </section>
+
+  <section class="card" aria-label="Host">
+    <h2 style="margin:0 0 6px;font-size:1.05rem;color:var(--dark)">Host</h2>
+    <div id="hostBox" class="acc-host-card">Host details load for published listings only.</div>
+  </section>
+
+  <div class="acc-stay-actions" role="group" aria-label="Stay actions">
+    <button type="button" class="secondary" id="saveBtn">Save</button>
+    <a class="secondary" id="messageBtn" href="chat.html" style="text-align:center;text-decoration:none;line-height:46px">Message</a>
+    <button type="button" class="primary" id="bookBtn" disabled title="Booking gated">Book (OFF)</button>
+    <a class="secondary" href="accommodation.html" style="text-align:center;text-decoration:none;line-height:46px">Explore</a>
+  </div>
+  <p class="provider-note">Book stays disabled until legal/security clearance and Owner authorization. Quotes for 133 currencies + XLM remain display-only.</p>
+</main>
+<nav class="bottom" aria-label="Accommodation">
+  <a href="index.html"><strong>Home</strong></a>
+  <a href="accommodation.html"><strong>Explore</strong></a>
+  <a href="accommodation-status.html"><strong>Status</strong></a>
+</nav>
+<script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-presentment-currencies.js"></script>
+<script src="/havkar-currency-select.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var listingId = String(params.get("id") || params.get("listing_id") || "").trim();
+  var message = document.getElementById("message");
+  var displayCurrency = "EUR";
+  var listingCache = null;
+
+  function favIds() {
+    try {
+      var ids = JSON.parse(localStorage.getItem("havkar_hotel_favorites_v1") || "[]");
+      return Array.isArray(ids) ? ids : [];
+    } catch (_e) {
+      return [];
+    }
+  }
+
+  function setFavUi() {
+    var btn = document.getElementById("saveBtn");
+    if (!btn || !listingId) return;
+    var on = favIds().indexOf(listingId) >= 0;
+    btn.classList.toggle("active", on);
+    btn.textContent = on ? "Saved" : "Save";
+  }
+
+  function formatPrice(cents, currency, displayCurrency) {
+    if (cents == null || !Number.isFinite(Number(cents))) return "Price on request";
+    var base = String(currency || "EUR").toUpperCase();
+    var amount = (Number(cents) / 100).toFixed(2) + " " + base + "/night";
+    var disp = String(displayCurrency || base).toUpperCase();
+    if (disp && disp !== base) {
+      return amount + " · display " + disp + " (quote only)";
+    }
+    return amount;
+  }
+
+  function renderDetail(body) {
+    listingCache = body;
+    var listing = body.listing || {};
+    document.getElementById("stayTitle").textContent = listing.title || "Stay";
+    document.title = "HAVKAR | " + (listing.title || "Stay");
+    var meta = [];
+    if (listing.category) meta.push(listing.category);
+    if (listing.star_rating) meta.push(String(listing.star_rating) + "★");
+    if (body.address && body.address.line) meta.push(body.address.line);
+    else if (body.address && body.address.city) meta.push(body.address.city);
+    if (listing.free_cancellation) meta.push("Free cancellation");
+    document.getElementById("stayMeta").textContent = meta.join(" · ");
+    document.getElementById("staySummary").textContent = listing.summary || "";
+    document.getElementById("stayPrice").textContent = formatPrice(
+      listing.price_nightly_cents,
+      listing.currency,
+      displayCurrency
+    );
+    document.getElementById("stayCurrencyNote").textContent =
+      "133 Stripe presentment + XLM for display/quote. Live charge currencies: 0.";
+
+    var amenities = Array.isArray(listing.amenities) ? listing.amenities.slice() : [];
+    (body.rooms || []).forEach(function (room) {
+      (room.amenities || []).forEach(function (a) {
+        if (amenities.indexOf(a) === -1) amenities.push(a);
+      });
+    });
+    var amenityList = document.getElementById("amenityList");
+    amenityList.innerHTML = "";
+    if (!amenities.length) {
+      document.getElementById("amenityNote").textContent = "No amenities published for this listing yet.";
+    } else {
+      document.getElementById("amenityNote").textContent = "";
+      amenities.forEach(function (a) {
+        var span = document.createElement("span");
+        span.textContent = String(a);
+        amenityList.appendChild(span);
+      });
+    }
+
+    var gallery = Array.isArray(body.gallery) ? body.gallery : [];
+    var hero = document.getElementById("galleryHero");
+    var side = document.getElementById("gallerySide");
+    side.innerHTML = "";
+    var shown = 0;
+    gallery.forEach(function (item) {
+      if (!item || !item.public_url || !/^https:\/\//i.test(String(item.public_url))) return;
+      var img = document.createElement("img");
+      img.src = String(item.public_url);
+      img.alt = "";
+      img.loading = "lazy";
+      if (shown === 0) {
+        hero.innerHTML = "";
+        hero.appendChild(img);
+      } else if (shown < 3) {
+        side.appendChild(img);
+      }
+      shown += 1;
+    });
+    document.getElementById("galleryNote").textContent = shown
+      ? shown + " real photo(s)."
+      : "No public listing photos yet — private owner uploads stay unpublished until a public media path is approved.";
+
+    document.getElementById("videoSlot").textContent =
+      (body.video && body.video.url) || body.video_note ||
+      "No licensed host video published yet.";
+
+    var reviews = Array.isArray(body.reviews) ? body.reviews : [];
+    var reviewsBox = document.getElementById("reviewsBox");
+    if (!reviews.length) {
+      reviewsBox.textContent =
+        body.reviews_note ||
+        "No guest reviews yet. Reviews appear only after real completed stays.";
+    } else {
+      reviewsBox.textContent = "";
+      reviews.forEach(function (rev) {
+        var p = document.createElement("p");
+        p.textContent =
+          String(rev.rating || "") + " · " + String(rev.body || rev.text || "");
+        reviewsBox.appendChild(p);
+      });
+    }
+
+    var hostBox = document.getElementById("hostBox");
+    if (body.host && body.host.display_name) {
+      hostBox.textContent =
+        body.host.display_name +
+        " · identity " +
+        String(body.host.identity_status || "unknown") +
+        (body.host.verified ? " (verified)" : " (not publish-verified for live book)") +
+        ". KYC / CIN / licenses still required for publish & payouts.";
+    } else {
+      hostBox.textContent = "Host profile unavailable for this listing.";
+    }
+
+    var mapNote = document.getElementById("mapNote");
+    var lat = body.address && body.address.latitude;
+    var lng = body.address && body.address.longitude;
+    if (window.L && Number.isFinite(lat) && Number.isFinite(lng)) {
+      var map = L.map("stayMap").setView([lat, lng], 13);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap"
+      }).addTo(map);
+      L.marker([lat, lng]).addTo(map);
+      mapNote.textContent = "Map uses free OSM tiles. Exact pin from published address.";
+      setTimeout(function () { map.invalidateSize(); }, 200);
+    } else {
+      mapNote.textContent = "No published coordinates for this listing.";
+    }
+
+    setFavUi();
+  }
+
+  async function load() {
+    if (!listingId) {
+      message.textContent = "Missing listing id.";
+      return;
+    }
+    try {
+      var res = await fetch("/api/hotels", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "hotels_listing_detail", listing_id: listingId })
+      });
+      var body = await res.json();
+      if (!body || body.ok !== true) {
+        message.textContent = (body && body.error) || "Listing not found or not published.";
+        return;
+      }
+      renderDetail(body);
+    } catch (_e) {
+      message.textContent = "Failed to load listing.";
+    }
+  }
+
+  document.getElementById("saveBtn").addEventListener("click", function () {
+    if (!listingId) return;
+    var ids = favIds();
+    var i = ids.indexOf(listingId);
+    if (i >= 0) ids.splice(i, 1);
+    else ids.push(listingId);
+    try {
+      localStorage.setItem("havkar_hotel_favorites_v1", JSON.stringify(ids));
+    } catch (_e) {}
+    setFavUi();
+  });
+
+  document.getElementById("bookBtn").addEventListener("click", function (e) {
+    e.preventDefault();
+    message.textContent = "Booking is OFF until Owner legal/security authorization.";
+  });
+
+  document.getElementById("backButton").addEventListener("click", function () {
+    if (window.havkarNavigateBack) {
+      window.havkarNavigateBack();
+      return;
+    }
+    window.location.href = "accommodation.html";
+  });
+
+  if (window.HAVKAR_CURRENCY_SELECT) {
+    window.HAVKAR_CURRENCY_SELECT.mount(document.getElementById("stayCurrencyMount"), {
+      idPrefix: "stayCur",
+      initialCurrency: "eur",
+      onChange: function (sel) {
+        if (sel && sel.method === "xlm_mainnet") {
+          displayCurrency = "XLM";
+        } else if (sel && sel.currency) {
+          displayCurrency = String(sel.currency).toUpperCase();
+        }
+        if (!listingCache || !listingCache.listing) return;
+        document.getElementById("stayPrice").textContent = formatPrice(
+          listingCache.listing.price_nightly_cents,
+          listingCache.listing.currency,
+          displayCurrency
+        );
+      }
+    });
+  }
+
+  load();
+})();
+</script>
+<script src="/havkar-page-back.js"></script>
+<script src="/havkar-i18n-key-map.js"></script>
+<script src="/havkar-ui-i18n21.js"></script>
+<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-i18n.js"></script>
+<script src="/havkar-smart-translate.js"></script>
+</body>
+</html>

@@ -41,24 +41,35 @@ async function loadPublic(supabase) {
     }
 
     document.getElementById("empty").hidden = true;
-    // Visual discovery cards. Evidence/owner buckets stay private — never invent photos.
+    // Explore image-first cards. Evidence/owner buckets stay private — never invent photos.
     // Save control lives outside the image plane (Owner mandate).
     list.innerHTML = data.map(function (listing) {
         const title = String(listing.title || "").replace(/</g, "&lt;");
         const summary = String(listing.summary || "").replace(/</g, "&lt;");
         const id = String(listing.id || "").replace(/"/g, "");
         return (
-            '<article class="card listing" data-listing-id="' + id + '">' +
+            '<article class="card listing" data-listing-id="' + id + '" tabindex="0" role="link">' +
             '<div class="acc-photo acc-photo-fallback" aria-hidden="true"><i class="fas fa-hotel"></i></div>' +
-            '<div class="acc-body"><h2>' + title + "</h2><p>" + summary + "</p></div>" +
+            '<div class="acc-body"><h2>' + title + "</h2><p>" + summary + "</p>" +
+            '<p class="acc-price">Open stay</p></div>' +
             '<div class="acc-actions">' +
             '<button type="button" class="fav-btn" data-save-listing="' + id + '">Save</button>' +
             "</div>" +
             "</article>"
         );
     }).join("");
+    Array.prototype.forEach.call(list.querySelectorAll("article.listing"), function (card) {
+        card.addEventListener("click", function (ev) {
+            if (ev.target && ev.target.closest && ev.target.closest("button,a")) return;
+            const id = String(card.getAttribute("data-listing-id") || "");
+            if (id) {
+                window.location.href = "accommodation-stay.html?id=" + encodeURIComponent(id);
+            }
+        });
+    });
     Array.prototype.forEach.call(list.querySelectorAll("[data-save-listing]"), function (btn) {
-        btn.addEventListener("click", function () {
+        btn.addEventListener("click", function (ev) {
+            if (ev && ev.stopPropagation) ev.stopPropagation();
             const key = "havkar_hotel_favorites_v1";
             let ids = [];
             try {

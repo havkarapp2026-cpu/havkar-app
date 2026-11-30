@@ -425,6 +425,7 @@ function isHotelsRequest(req) {
       action === "hotels_geocode" ||
       action === "hotels_stripe_currency_audit" ||
       action === "hotels_owner_rooms" ||
+      action === "hotels_listing_detail" ||
       action === "hotels_payment_probe"
   );
 }
@@ -3079,6 +3080,188 @@ export default async function handler(req, res) {
           },
           stripe_presentment_count: PRESENTMENT_COUNT
         });
+      }
+
+      if (action === "hotels_listing_detail") {
+        const listingId = String(
+          (req.body && (req.body.listing_id || req.body.id)) ||
+            (req.query && (req.query.listing_id || req.query.id)) ||
+            ""
+        ).trim();
+        if (!listingId || listingId.length > 80) {
+          return sendError(res, 400, "listing_id required");
+        }
+        try {
+          const admin = getSupabaseAdmin();
+          let listingRes = await admin
+            .from("accommodation_listings")
+            .select(
+              "id,title,summary,publication_status,property_id,category,star_rating,amenities,price_nightly_cents,currency,free_cancellation,accessibility_features,popularity_score,published_at"
+            )
+            .eq("id", listingId)
+            .eq("publication_status", "published")
+            .maybeSingle();
+          if (listingRes.error) {
+            listingRes = await admin
+              .from("accommodation_listings")
+              .select(
+                "id,title,summary,publication_status,property_id,published_at"
+              )
+              .eq("id", listingId)
+              .eq("publication_status", "published")
+              .maybeSingle();
+          }
+          if (listingRes.error || !listingRes.data) {
+            return res.status(404).json({
+              ok: false,
+              action: "hotels_listing_detail",
+              code: "LISTING_NOT_FOUND",
+              error: "No published listing found for this id.",
+              public_live_booking: false,
+              bookable: false
+            });
+          }
+          const listing = listingRes.data;
+          const propertyId = listing.property_id;
+          const [propRes, addrRes, roomRes, photoRes] = await Promise.all([
+            admin
+              .from("accommodation_properties")
+              .select("id,display_name,marketing_type,legal_category,property_status,operator_id")
+              .eq("id", propertyId)
+              .maybeSingle(),
+            admin
+              .from("accommodation_addresses")
+              .select(
+                "property_id,latitude,longitude,city,country_code,street,street_number"
+              )
+              .eq("property_id", propertyId)
+              .maybeSingle(),
+            admin
+              .from("accommodation_rooms")
+              .select("id,name,category,max_adults,max_children,quantity,amenities,description")
+              .eq("property_id", propertyId),
+            admin
+              .from("accommodation_listing_photos")
+              .select("id,storage_path,created_at")
+              .eq("listing_id", listingId)
+              .order("created_at", { ascending: true })
+              .limit(24)
+          ]);
+
+          let host = null;
+          const operatorId =
+            propRes && propRes.data && propRes.data.operator_id
+              ? propRes.data.operator_id
+              : null;
+          if (operatorId) {
+            const hostLoad = await admin
+              .from("accommodation_operators")
+              .select("id,legal_name,identity_status,acting_as")
+              .eq("id", operatorId)
+              .maybeSingle();
+            if (hostLoad && hostLoad.data) {
+              host = {
+                display_name: String(hostLoad.data.legal_name || "Host")
+                  .trim()
+                  .slice(0, 80),
+                identity_status: hostLoad.data.identity_status || "not_started",
+                acting_as: hostLoad.data.acting_as || null,
+                verified: hostLoad.data.identity_status === "verified"
+              };
+            }
+          }
+
+          const addr = (addrRes && addrRes.data) || null;
+          const photos = ((photoRes && photoRes.data) || []).map(function (p) {
+            return {
+              id: p.id,
+              storage_path: p.storage_path,
+              // Private bucket — no public URL invented. Client shows placeholders until public media pipeline exists.
+              public_url: null
+            };
+          });
+
+          return res.status(200).json({
+            ok: true,
+            action: "hotels_listing_detail",
+            public_live_booking: false,
+            bookable: false,
+            payable_currency_count: 0,
+            hotel_guest_charges: false,
+            stripe_presentment_count: PRESENTMENT_COUNT,
+            xlm_display_supported: true,
+            listing: {
+              id: listing.id,
+              property_id: propertyId,
+              title: listing.title,
+              summary: listing.summary || "",
+              category:
+                listing.category ||
+                (propRes && propRes.data && propRes.data.marketing_type) ||
+                null,
+              star_rating:
+                listing.star_rating != null ? Number(listing.star_rating) : null,
+              amenities: Array.isArray(listing.amenities)
+                ? listing.amenities
+                : [],
+              accessibility_features: Array.isArray(
+                listing.accessibility_features
+              )
+                ? listing.accessibility_features
+                : [],
+              price_nightly_cents:
+                listing.price_nightly_cents != null
+                  ? Number(listing.price_nightly_cents)
+                  : null,
+              currency: listing.currency || "EUR",
+              free_cancellation: listing.free_cancellation === true,
+              published_at: listing.published_at || null
+            },
+            property: propRes && propRes.data
+              ? {
+                  id: propRes.data.id,
+                  display_name: propRes.data.display_name,
+                  marketing_type: propRes.data.marketing_type,
+                  legal_category: propRes.data.legal_category,
+                  property_status: propRes.data.property_status
+                }
+              : null,
+            address: addr
+              ? {
+                  city: addr.city || null,
+                  country_code: addr.country_code || null,
+                  line: [addr.street_number, addr.street, addr.city]
+                    .filter(Boolean)
+                    .join(" "),
+                  latitude:
+                    addr.latitude != null && Number.isFinite(Number(addr.latitude))
+                      ? Number(addr.latitude)
+                      : null,
+                  longitude:
+                    addr.longitude != null &&
+                    Number.isFinite(Number(addr.longitude))
+                      ? Number(addr.longitude)
+                      : null
+                }
+              : null,
+            rooms: (roomRes && roomRes.data) || [],
+            gallery: photos,
+            video: null,
+            video_note:
+              "No licensed host video is published for this listing yet.",
+            reviews: [],
+            reviews_note:
+              "Guest reviews appear only after real completed stays. None invent inventory or ratings.",
+            host: host,
+            book_gate: {
+              code: "HOTELS_LIVE_BOOKING_OFF",
+              message:
+                "Book stays OFF until legal/finance/security + Owner authorization."
+            }
+          });
+        } catch (error) {
+          return sendError(res, 500, "Listing detail failed");
+        }
       }
 
       if (action === "hotels_quote") {
