@@ -410,7 +410,10 @@ function isAdsBillingRequest(req) {
       action === "ads_sellability_matrix" ||
       action === "ads_payment_blockers_resolution" ||
       action === "ads_checkout_test_proof" ||
-      action === "ads_evaluate_sellability"
+      action === "ads_evaluate_sellability" ||
+      action === "ads_live_payment_verify_status" ||
+      action === "ads_live_payment_verify_prepare" ||
+      action === "ads_live_payment_verify_refund"
   );
 }
 
@@ -471,6 +474,9 @@ function isGlobalPaymentsRequest(req) {
       action === "ads_payment_blockers_resolution" ||
       action === "ads_checkout_test_proof" ||
       action === "ads_evaluate_sellability" ||
+      action === "ads_live_payment_verify_status" ||
+      action === "ads_live_payment_verify_prepare" ||
+      action === "ads_live_payment_verify_refund" ||
       action === "business_payment_methods" ||
       action === "hotels_payment_methods" ||
       action === "ai_payment_methods" ||
@@ -2334,7 +2340,10 @@ export default async function handler(req, res) {
         action === "ads_sellability_matrix" ||
         action === "ads_payment_blockers_resolution" ||
         action === "ads_checkout_test_proof" ||
-        action === "ads_evaluate_sellability"
+        action === "ads_evaluate_sellability" ||
+        action === "ads_live_payment_verify_status" ||
+        action === "ads_live_payment_verify_prepare" ||
+        action === "ads_live_payment_verify_refund"
       ) {
         const { handleAdsBillingAction } = require("../lib/ads-billing-api.cjs");
         const body = req.body && typeof req.body === "object" ? req.body : {};
