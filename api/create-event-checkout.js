@@ -431,7 +431,8 @@ function isHotelsRequest(req) {
       action === "hotels_publish_readiness" ||
       action === "hotels_finance_proposal" ||
       action === "hotels_commission_quote" ||
-      action === "hotels_connect_onboard"
+      action === "hotels_connect_onboard" ||
+      action === "hotels_admin_files"
   );
 }
 
@@ -2762,6 +2763,134 @@ export default async function handler(req, res) {
         }
       }
 
+      if (action === "hotels_admin_files") {
+        const auth = await authenticateUser(req);
+        if (!auth.user) {
+          return sendError(res, 401, auth.error || "Authentication required");
+        }
+        const { isOwnerIdentity } = require("../lib/owner-eur1-checkout.cjs");
+        const platformOwner =
+          (await isPrimaryHavkarOwner(auth.user.id)) === true ||
+          isOwnerIdentity(auth.user) === true;
+        if (!platformOwner) {
+          return sendError(res, 403, "Primary Owner admin access required");
+        }
+        try {
+          const admin = getSupabaseAdmin();
+          const {
+            hotelsAdminOversightPayload
+          } = require("../lib/hotels-admin-oversight.cjs");
+          const propertyLoad = await admin
+            .from("accommodation_properties")
+            .select(
+              "id,display_name,property_status,marketing_type,operator_id,created_at"
+            )
+            .order("created_at", { ascending: false })
+            .limit(200);
+          if (propertyLoad.error) {
+            return sendError(
+              res,
+              500,
+              propertyLoad.error.message || "Property oversight lookup failed"
+            );
+          }
+          const properties = propertyLoad.data || [];
+          const operatorIds = Array.from(
+            new Set(
+              properties
+                .map(function (row) {
+                  return row.operator_id;
+                })
+                .filter(Boolean)
+            )
+          );
+          const propertyIds = properties
+            .map(function (row) {
+              return row.id;
+            })
+            .filter(Boolean);
+          const [operatorsLoad, listingsLoad, addressesLoad] = await Promise.all([
+            operatorIds.length
+              ? admin
+                  .from("accommodation_operators")
+                  .select("id,user_id,identity_status")
+                  .in("id", operatorIds)
+              : Promise.resolve({ data: [], error: null }),
+            propertyIds.length
+              ? admin
+                  .from("accommodation_listings")
+                  .select("property_id,publication_status")
+                  .in("property_id", propertyIds)
+              : Promise.resolve({ data: [], error: null }),
+            propertyIds.length
+              ? admin
+                  .from("accommodation_addresses")
+                  .select("property_id,city,country_code")
+                  .in("property_id", propertyIds)
+              : Promise.resolve({ data: [], error: null })
+          ]);
+          const operatorsById = {};
+          (operatorsLoad.data || []).forEach(function (row) {
+            operatorsById[row.id] = row;
+          });
+          const listingByProperty = {};
+          (listingsLoad.data || []).forEach(function (row) {
+            listingByProperty[row.property_id] = row;
+          });
+          const addressByProperty = {};
+          (addressesLoad.data || []).forEach(function (row) {
+            addressByProperty[row.property_id] = row;
+          });
+          const emailByUserId = {};
+          const userIds = Array.from(
+            new Set(
+              (operatorsLoad.data || [])
+                .map(function (row) {
+                  return row.user_id;
+                })
+                .filter(Boolean)
+            )
+          );
+          await Promise.all(
+            userIds.map(async function (userId) {
+              try {
+                const userLoad = await admin.auth.admin.getUserById(userId);
+                if (userLoad && userLoad.data && userLoad.data.user) {
+                  emailByUserId[userId] = userLoad.data.user.email || "";
+                }
+              } catch (_userErr) {
+                emailByUserId[userId] = "";
+              }
+            })
+          );
+          const files = properties.map(function (property) {
+            const operator = operatorsById[property.operator_id] || {};
+            const listing = listingByProperty[property.id] || {};
+            const address = addressByProperty[property.id] || {};
+            return {
+              property_id: property.id,
+              display_name: property.display_name,
+              property_status: property.property_status,
+              marketing_type: property.marketing_type,
+              operator_id: property.operator_id,
+              operator_email: emailByUserId[operator.user_id] || "",
+              operator_identity_status: operator.identity_status || "",
+              listing_publication_status: listing.publication_status || "none",
+              city: address.city || null,
+              country_code: address.country_code || null
+            };
+          });
+          return res.status(200).json(hotelsAdminOversightPayload(files));
+        } catch (adminFilesErr) {
+          return sendError(
+            res,
+            500,
+            (adminFilesErr && adminFilesErr.message) ||
+              "Hotels admin oversight failed"
+          );
+        }
+      }
+
       if (action === "hotels_publish_readiness") {
         const propertyId = String(
           (req.body && (req.body.property_id || req.body.id)) ||
@@ -2779,6 +2908,7 @@ export default async function handler(req, res) {
           const admin = getSupabaseAdmin();
           const { evaluateHostKycReadiness } = require("../lib/hotels-host-kyc-readiness.cjs");
           const { hotelsPublishReadiness } = require("../lib/hotels-publish-readiness.cjs");
+          const { isHotelsTestFixture } = require("../lib/hotels-test-fixture.cjs");
           const propertyLoad = await admin
             .from("accommodation_properties")
             .select(
@@ -2801,13 +2931,53 @@ export default async function handler(req, res) {
             .eq("user_id", auth.user.id)
             .eq("active", true)
             .maybeSingle();
+          const platformOwner =
+            (await isPrimaryHavkarOwner(auth.user.id)) === true;
           const isOwner =
             operator &&
             operator.user_id &&
             String(operator.user_id) === String(auth.user.id);
           const isReviewer = Boolean(reviewerLoad.data);
-          if (!isOwner && !isReviewer) {
+          if (!isOwner && !isReviewer && !platformOwner) {
             return sendError(res, 403, "Owner or active reviewer access required");
+          }
+          let operatorEmail = "";
+          if (operator && operator.user_id) {
+            try {
+              const hostUser = await admin.auth.admin.getUserById(
+                operator.user_id
+              );
+              operatorEmail =
+                (hostUser &&
+                  hostUser.data &&
+                  hostUser.data.user &&
+                  hostUser.data.user.email) ||
+                "";
+            } catch (_hostEmailErr) {
+              operatorEmail = "";
+            }
+          }
+          if (
+            isHotelsTestFixture({
+              display_name: propertyLoad.data.display_name,
+              operator_email: operatorEmail
+            })
+          ) {
+            return res.status(200).json({
+              ok: true,
+              action: "hotels_publish_readiness",
+              property_id: propertyId,
+              can_publish_now: false,
+              is_test_fixture: true,
+              checks: { test_fixture_block: true },
+              missing_for_italy_publish: [
+                "TEST FIXTURE — never publicly publish; not a real host file"
+              ],
+              public_live_booking: false,
+              hotel_guest_charges: false,
+              note:
+                "Test fixture property. Ownership/docs/identity must never be presented as real. Public publish stays OFF."
+            });
           }
           const [addressLoad, cinLoad, evidenceLoad, listingLoad] =
             await Promise.all([

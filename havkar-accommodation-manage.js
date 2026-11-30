@@ -4,9 +4,23 @@ const accommodation = window.HAVKAR_ACCOMMODATION;
 const message = document.getElementById("message");
 const form = document.getElementById("tools");
 const propertySelect = document.getElementById("propertyId");
+const emptyHostState = document.getElementById("emptyHostState");
 
 function show(text) {
   message.textContent = text || "";
+}
+
+function showEmptyHostState(text) {
+  if (emptyHostState) {
+    emptyHostState.hidden = false;
+  }
+  if (form) {
+    form.hidden = true;
+  }
+  show(
+    text ||
+      "No property file is linked to this signed-in account. Register a real stay to continue."
+  );
 }
 
 function selectedProperty() {
@@ -54,7 +68,9 @@ async function start() {
     .maybeSingle();
 
   if (operator.error || !operator.data) {
-    show("Create a property application before using these tools.");
+    showEmptyHostState(
+      "Create a property application before using these tools. Use Register a real stay below."
+    );
     return;
   }
 
@@ -69,10 +85,14 @@ async function start() {
   }
 
   if (!properties.data || !properties.data.length) {
-    show(
-      "No property file is linked to this signed-in account. Open Application to create one, or sign in with the host account that owns the property file."
+    showEmptyHostState(
+      "No property file is linked to this signed-in account. Register a real stay — this panel never shows another host’s file."
     );
     return;
+  }
+
+  if (emptyHostState) {
+    emptyHostState.hidden = true;
   }
 
   properties.data.forEach(function(property) {
@@ -83,7 +103,7 @@ async function start() {
   });
 
   form.hidden = false;
-  show("Photos stay private. Draft prices are not charged. Stays are not accepted. Live payouts stay OFF.");
+  show("Photos stay private. Draft prices are not charged. Stays are not accepted. Live payouts stay OFF. Only your own properties appear here.");
 
   const payoutNote = document.getElementById("ownerPayoutNote");
   const reuseNote = document.getElementById("identityReuseNote");

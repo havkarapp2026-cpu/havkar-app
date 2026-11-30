@@ -42,6 +42,12 @@
     <p class="provider-note" style="margin:6px 0"><a href="accommodation-documents.html">Upload legal property documents</a> · <a href="accommodation-status.html">Case status</a> · <a href="terms.html#accommodation">Hotels terms draft</a> · <a href="buy-sell.html">Buy&amp;Sell Connect (same account)</a></p>
   </div>
   <p id="message" class="error" role="status"></p>
+  <div id="emptyHostState" hidden class="card" style="margin:12px 0;padding:12px;border-radius:12px;background:#f7fbf7">
+    <strong>No stay file on this account</strong>
+    <p class="provider-note" style="margin:8px 0">This signed-in host account has no linked property file. Property tools show only stays you own — never another host’s file and never a test fixture as a real stay.</p>
+    <a id="registerStayCta" class="primary" href="accommodation-apply.html" style="display:inline-block;text-align:center;text-decoration:none;line-height:46px;padding:0 18px">Register a real stay</a>
+    <p class="provider-note" style="margin:8px 0 0">Public publish and live booking/pay stay OFF until Owner+counsel gates. Owner platform oversight is in Admin — separate from this host panel.</p>
+  </div>
   <form id="tools" hidden>
     <label for="propertyId">Property (multi-property)</label>
     <select id="propertyId" required></select>
