@@ -245,14 +245,221 @@
         "Professional HAVKAR map for Accommodation: street / satellite / hybrid, live traffic, place search, GPS, routing. Satellite is static imagery, not a live camera. Cameras/rain only from licensed public sources. All active map tools are free.": "نقشه حرفه‌ای هاوکار برای اقامت: خیابان / ماهواره / ترکیبی، ترافیک زنده، جستجوی مکان، GPS و مسیریابی. ماهواره تصویر ثابت است نه دوربین زنده. دوربین/باران فقط از منابع عمومی مجاز. همه ابزارهای فعال نقشه رایگان‌اند."
     };
 
+    /* Explore / stay UI — fill gaps so languages never mix with leftover English. */
+    var HOTELS_UI = {
+        sv: {
+            "HAVKAR Accommodation": "HAVKAR Boende",
+            "Real published stays only. Live booking & charges require Owner authorization.": "Endast riktiga publicerade boenden. Livebokning och debitering kräver ägarens godkännande.",
+            "Production honesty": "Produktionsärlighet",
+            "Live guest charges:": "Live-gästdebitering:",
+            "Payable hotel currencies now:": "Betalbara hotellvalutor nu:",
+            "Stripe presentment catalog: 133 (+ XLM separate rail, quote-only)": "Stripe-presentationskatalog: 133 (+ XLM separat, endast offert)",
+            "Publish eligible country today: Italy (CIN) · other countries geo-blocked until legal/pay ready": "Publiceringsland idag: Italien (CIN) · andra länder geo-blockerade tills juridik/betalning är klar",
+            "Live cams: licensed public streams only · never private/room cameras": "Livekameror: endast licensierade publika strömmar · aldrig privata/rumskameror",
+            "report illegal/fraud via": "rapportera olagligt/bedrägeri via",
+            "Support": "Support",
+            "Search": "Sök",
+            "Filter": "Filter",
+            "Map": "Karta",
+            "Save": "Spara",
+            "Message": "Meddelande",
+            "Book": "Boka",
+            "Book (OFF)": "Boka (AV)",
+            "Explore": "Utforska",
+            "Status": "Status",
+            "Home": "Hem",
+            "3 columns": "3 kolumner",
+            "2 columns": "2 kolumner",
+            "Grid columns": "Rutnätskolumner",
+            "Hotels pro tools": "Hotellverktyg",
+            "No verified accommodation is published yet": "Inget verifierat boende har publicerats ännu",
+            "Explore stays empty on purpose — HAVKAR never invents hotel inventory, prices, photos, or reviews. Use Search/Filter when listings exist. Property owners can apply via “List a property”.": "Utforska är tomt med flit — HAVKAR hittar inte på hotellager, priser, foton eller recensioner. Använd Sök/Filter när annonser finns. Fastighetsägare kan ansöka via ”Lista en fastighet”.",
+            "Stay": "Boende",
+            "Real published listing only · Live booking OFF": "Endast publicerad annons · Livebokning AV",
+            "Guest booking & charges": "Gästbokning och debitering",
+            "Live book:": "Livebokning:",
+            "Payable currencies now:": "Betalbara valutor nu:",
+            "Display currencies: 133 Stripe presentment + XLM (quote/display)": "Visningsvalutor: 133 Stripe + XLM (offert/visning)",
+            "Host KYC + legal gates required before publish/charge": "Värd-KYC och juridiska grindar krävs före publicering/debitering",
+            "Amenities": "Bekvämligheter",
+            "Video": "Video",
+            "Guest reviews": "Gästrecensioner",
+            "Host": "Värd",
+            "Price on request": "Pris på förfrågan",
+            "Display currency (133 + XLM)": "Visningsvaluta (133 + XLM)",
+            "Display currency": "Visningsvaluta",
+            "Gallery shows real published media only. No stock/fake photos.": "Galleriet visar endast publicerad media. Inga stock-/låtsasfoton.",
+            "No licensed host video published yet.": "Ingen licensierad värdvideo publicerad ännu.",
+            "No guest reviews yet. Reviews appear only after real completed stays.": "Inga gästrecensioner ännu. Recensioner visas först efter riktiga avslutade vistelser.",
+            "Host details load for published listings only.": "Värdinfo laddas endast för publicerade annonser.",
+            "Book stays disabled until legal/security clearance and Owner authorization. Quotes for 133 currencies + XLM remain display-only.": "Bokning är avstängd tills juridik/säkerhet och ägarens godkännande. Offerter för 133 valutor + XLM är endast visning.",
+            "Missing listing id.": "Saknar annons-id.",
+            "Listing not found or not published.": "Annonsen hittades inte eller är inte publicerad.",
+            "Booking is OFF until Owner legal/security authorization.": "Bokning är AV tills ägarens juridiska/säkerhetsgodkännande.",
+            "Privacy": "Integritet",
+            "Terms": "Villkor",
+            "Help for this section": "Hjälp för det här avsnittet",
+            "OFF": "AV"
+        },
+        fa: Object.assign({}, FA_PHRASES, {
+            "HAVKAR Accommodation": "اقامتگاه هاوکار",
+            "Real published stays only. Live booking & charges require Owner authorization.": "فقط اقامتگاه‌های منتشرشدهٔ واقعی. رزرو و شارژ زنده نیاز به تأیید مالک دارد.",
+            "Production honesty": "صداقت تولید",
+            "Live guest charges:": "شارژ زنده مهمان:",
+            "Payable hotel currencies now:": "ارزهای قابل‌پرداخت هتل اکنون:",
+            "Search": "جستجو",
+            "Filter": "فیلتر",
+            "Save": "ذخیره",
+            "Message": "پیام",
+            "Book": "رزرو",
+            "Book (OFF)": "رزرو (خاموش)",
+            "Explore": "کاوش",
+            "Status": "وضعیت",
+            "3 columns": "۳ ستون",
+            "2 columns": "۲ ستون",
+            "Grid columns": "ستون‌های شبکه",
+            "Hotels pro tools": "ابزارهای حرفه‌ای هتل",
+            "Explore stays empty on purpose — HAVKAR never invents hotel inventory, prices, photos, or reviews. Use Search/Filter when listings exist. Property owners can apply via “List a property”.": "کاوش عمداً خالی است — هاوکار موجودی، قیمت، عکس یا نظر جعلی نمی‌سازد. وقتی آگهی باشد از جستجو/فیلتر استفاده کنید. مالکان از «ثبت ملک» اقدام کنند.",
+            "Stay": "اقامت",
+            "Real published listing only · Live booking OFF": "فقط آگهی منتشرشدهٔ واقعی · رزرو زنده خاموش",
+            "Guest booking & charges": "رزرو و شارژ مهمان",
+            "Amenities": "امکانات",
+            "Video": "ویدیو",
+            "Guest reviews": "نظرات مهمان",
+            "Host": "میزبان",
+            "Price on request": "قیمت با درخواست",
+            "Display currency (133 + XLM)": "ارز نمایش (۱۳۳ + XLM)",
+            "Book (OFF)": "رزرو (خاموش)",
+            "OFF": "خاموش",
+            "Privacy": "حریم خصوصی",
+            "Terms": "شرایط"
+        }),
+        it: Object.assign({}, PHRASES, {
+            "HAVKAR Accommodation": "HAVKAR Alloggi",
+            "Real published stays only. Live booking & charges require Owner authorization.": "Solo soggiorni pubblicati reali. Prenotazione e addebiti live richiedono autorizzazione del Proprietario.",
+            "Production honesty": "Onestà di produzione",
+            "Live guest charges:": "Addebiti live ospiti:",
+            "Payable hotel currencies now:": "Valute hotel pagabili ora:",
+            "Search": "Cerca",
+            "Filter": "Filtra",
+            "Save": "Salva",
+            "Message": "Messaggio",
+            "Book": "Prenota",
+            "Book (OFF)": "Prenota (OFF)",
+            "Explore": "Esplora",
+            "3 columns": "3 colonne",
+            "2 columns": "2 colonne",
+            "Explore stays empty on purpose — HAVKAR never invents hotel inventory, prices, photos, or reviews. Use Search/Filter when listings exist. Property owners can apply via “List a property”.": "Esplora è vuoto di proposito — HAVKAR non inventa inventario, prezzi, foto o recensioni. Usa Cerca/Filtra quando ci sono annunci. I proprietari possono candidarsi da “Registra un immobile”.",
+            "Stay": "Soggiorno",
+            "Amenities": "Servizi",
+            "Guest reviews": "Recensioni ospiti",
+            "Host": "Host",
+            "Price on request": "Prezzo su richiesta",
+            "OFF": "OFF"
+        }),
+        de: {
+            "HAVKAR Accommodation": "HAVKAR Unterkunft",
+            "Real published stays only. Live booking & charges require Owner authorization.": "Nur echte veröffentlichte Unterkünfte. Live-Buchung und Gebühren brauchen Owner-Freigabe.",
+            "Production honesty": "Produktions-Ehrlichkeit",
+            "Live guest charges:": "Live-Gastgebühren:",
+            "Payable hotel currencies now:": "Zahlbare Hotelwährungen jetzt:",
+            "Search": "Suche",
+            "Filter": "Filter",
+            "Map": "Karte",
+            "Save": "Speichern",
+            "Message": "Nachricht",
+            "Book": "Buchen",
+            "Book (OFF)": "Buchen (AUS)",
+            "Explore": "Entdecken",
+            "Status": "Status",
+            "Home": "Start",
+            "3 columns": "3 Spalten",
+            "2 columns": "2 Spalten",
+            "No verified accommodation is published yet": "Noch keine verifizierte Unterkunft veröffentlicht",
+            "Explore stays empty on purpose — HAVKAR never invents hotel inventory, prices, photos, or reviews. Use Search/Filter when listings exist. Property owners can apply via “List a property”.": "Entdecken ist absichtlich leer — HAVKAR erfindet kein Inventar, Preise, Fotos oder Bewertungen. Suche/Filter nutzen, wenn Anzeigen existieren. Eigentümer bewerben sich über „Unterkunft eintragen“.",
+            "Stay": "Aufenthalt",
+            "Amenities": "Ausstattung",
+            "Guest reviews": "Gästebewertungen",
+            "Host": "Gastgeber",
+            "Price on request": "Preis auf Anfrage",
+            "OFF": "AUS",
+            "Privacy": "Datenschutz",
+            "Terms": "Bedingungen",
+            "Help for this section": "Hilfe zu diesem Bereich"
+        },
+        fr: {
+            "HAVKAR Accommodation": "HAVKAR Hébergement",
+            "Real published stays only. Live booking & charges require Owner authorization.": "Uniquement des séjours publiés réels. Réservation et frais en direct nécessitent l’autorisation du propriétaire.",
+            "Production honesty": "Honnêteté production",
+            "Live guest charges:": "Frais invités en direct :",
+            "Payable hotel currencies now:": "Devises hôtel payables maintenant :",
+            "Search": "Rechercher",
+            "Filter": "Filtrer",
+            "Map": "Carte",
+            "Save": "Enregistrer",
+            "Message": "Message",
+            "Book": "Réserver",
+            "Book (OFF)": "Réserver (OFF)",
+            "Explore": "Explorer",
+            "Home": "Accueil",
+            "3 columns": "3 colonnes",
+            "2 columns": "2 colonnes",
+            "No verified accommodation is published yet": "Aucun hébergement vérifié n’est encore publié",
+            "Explore stays empty on purpose — HAVKAR never invents hotel inventory, prices, photos, or reviews. Use Search/Filter when listings exist. Property owners can apply via “List a property”.": "Explorer est vide volontairement — HAVKAR n’invente ni inventaire, ni prix, ni photos, ni avis. Utilisez Recherche/Filtre quand des annonces existent. Les propriétaires peuvent postuler via « Proposer un bien ».",
+            "Stay": "Séjour",
+            "Amenities": "Équipements",
+            "Guest reviews": "Avis des voyageurs",
+            "Host": "Hôte",
+            "Price on request": "Prix sur demande",
+            "OFF": "OFF",
+            "Privacy": "Confidentialité",
+            "Terms": "Conditions",
+            "Help for this section": "Aide pour cette section"
+        },
+        es: {
+            "HAVKAR Accommodation": "HAVKAR Alojamiento",
+            "Real published stays only. Live booking & charges require Owner authorization.": "Solo estancias publicadas reales. La reserva y los cargos en vivo requieren autorización del propietario.",
+            "Production honesty": "Honestidad de producción",
+            "Live guest charges:": "Cargos de huésped en vivo:",
+            "Payable hotel currencies now:": "Monedas de hotel pagaderas ahora:",
+            "Search": "Buscar",
+            "Filter": "Filtrar",
+            "Map": "Mapa",
+            "Save": "Guardar",
+            "Message": "Mensaje",
+            "Book": "Reservar",
+            "Book (OFF)": "Reservar (OFF)",
+            "Explore": "Explorar",
+            "Home": "Inicio",
+            "3 columns": "3 columnas",
+            "2 columns": "2 columnas",
+            "No verified accommodation is published yet": "Aún no hay alojamiento verificado publicado",
+            "Explore stays empty on purpose — HAVKAR never invents hotel inventory, prices, photos, or reviews. Use Search/Filter when listings exist. Property owners can apply via “List a property”.": "Explorar está vacío a propósito — HAVKAR no inventa inventario, precios, fotos ni reseñas. Use Buscar/Filtrar cuando haya anuncios. Los propietarios pueden solicitar vía «Listar una propiedad».",
+            "Stay": "Estancia",
+            "Amenities": "Comodidades",
+            "Guest reviews": "Reseñas de huéspedes",
+            "Host": "Anfitrión",
+            "Price on request": "Precio a consultar",
+            "OFF": "OFF",
+            "Privacy": "Privacidad",
+            "Terms": "Términos",
+            "Help for this section": "Ayuda para esta sección"
+        }
+    };
+
     var applying = false;
 
     function phraseMap() {
         var lang = language();
-        if (lang === "it") return PHRASES;
-        if (lang === "fa") return Object.assign({}, packFor(lang), FA_PHRASES);
-        if (lang === "ar" || lang === "ckb") return Object.assign({}, packFor(lang), FA_PHRASES);
-        return Object.assign({}, packFor(lang));
+        var pack = packFor(lang) || {};
+        var hotels = HOTELS_UI[lang] || {};
+        if (lang === "it") {
+            return Object.assign({}, pack, PHRASES, hotels);
+        }
+        if (lang === "fa" || lang === "ar" || lang === "ckb") {
+            return Object.assign({}, pack, FA_PHRASES, HOTELS_UI.fa || {}, hotels);
+        }
+        return Object.assign({}, pack, hotels);
     }
 
     function apply(root) {
@@ -284,14 +491,22 @@
             while ((node = walker.nextNode())) {
                 var parent = node.parentElement;
 
-                if (!parent || parent.closest("script, style, [data-user-text]")) {
+                if (
+                    !parent ||
+                    parent.closest(
+                        "script, style, [data-user-text], #stayTitle, #staySummary, #stayMeta, #reviewsBox, #hostBox, #amenityList, #amenityNote, #galleryNote, #mapNote, #videoSlot, #stayPrice, #stayCurrencyNote, #message, #searchStatus, #payQuoteDl, #payQuoteNote, #historyOut, #listings, #searchResults"
+                    )
+                ) {
                     continue;
                 }
 
-                var translated = phrases[node.nodeValue.trim()];
+                var raw = node.nodeValue;
+                var trimmed = raw.trim();
+                if (!trimmed) continue;
+                var translated = phrases[trimmed];
 
                 if (translated) {
-                    node.nodeValue = translated;
+                    node.nodeValue = raw.replace(trimmed, translated);
                 }
             }
 
@@ -300,6 +515,13 @@
 
                 if (label) {
                     element.setAttribute("aria-label", label);
+                }
+            });
+
+            scope.querySelectorAll("[title]").forEach(function (element) {
+                var title = phrases[element.getAttribute("title")];
+                if (title) {
+                    element.setAttribute("title", title);
                 }
             });
 
@@ -319,10 +541,15 @@
         }
     };
 
-    if (document.body && document.body.dataset.accommodationPage) {
+    function bootApply() {
+        if (!document.body) return;
         apply(document.body);
-        document.addEventListener("havkar:i18n-ready", function () {
-            apply(document.body);
-        });
+    }
+
+    if (document.body && (document.body.dataset.accommodationPage || document.body.dataset.hotelsI18n === "1")) {
+        bootApply();
+        document.addEventListener("havkar:i18n-ready", bootApply);
+        setTimeout(bootApply, 0);
+        setTimeout(bootApply, 400);
     }
 })();

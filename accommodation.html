@@ -105,15 +105,15 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     <a class="pro-link" href="chat.html"><i class="fas fa-comments"></i> Message</a>
     <button type="button" id="proBookBtn" disabled title="Booking gated until Owner authorization"><i class="fas fa-key"></i> Book</button>
     <span class="pro-spacer"></span>
-    <span class="grid-toggle" role="group" aria-label="Grid density">
-      <button type="button" id="grid3Btn" class="active" aria-pressed="true">3</button>
-      <button type="button" id="grid2Btn" aria-pressed="false">2</button>
+    <span class="grid-toggle" role="group" aria-label="Grid columns">
+      <button type="button" id="grid3Btn" class="active" aria-pressed="true" aria-label="3 columns" title="3 columns">3</button>
+      <button type="button" id="grid2Btn" aria-pressed="false" aria-label="2 columns" title="2 columns">2</button>
     </span>
   </nav>
 
   <div id="empty" class="empty" hidden>
     <strong>No verified accommodation is published yet</strong>
-    Explore stays empty on purpose — HAVKAR never invents hotel inventory, prices, photos, or reviews. Use Search/Filter when listings exist. Property owners can apply via “List a property”.
+    <span>Explore stays empty on purpose — HAVKAR never invents hotel inventory, prices, photos, or reviews. Use Search/Filter when listings exist. Property owners can apply via “List a property”.</span>
   </div>
   <div id="listings" class="acc-explore" aria-live="polite"></div>
   <div id="searchResults" class="acc-explore" aria-live="polite"></div>
@@ -1394,7 +1394,7 @@ document.getElementById("backButton").addEventListener("click", function () {
 <script src="/havkar-accommodation-i18n.js"></script>
 
 <!-- HAVKAR contextual help -->
-<p class="havkar-contextual-help" style="margin:10px 0;font-size:.85rem">
+<p class="havkar-contextual-help" style="font-size:.85rem">
   <a href="support.html?tile=accommodation#tile-accommodation">Help for this section</a>
 </p>
 </body>

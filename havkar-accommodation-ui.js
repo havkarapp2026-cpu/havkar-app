@@ -37,10 +37,12 @@ async function loadPublic(supabase) {
     if (!data || !data.length) {
         list.innerHTML = "";
         document.getElementById("empty").hidden = false;
+        document.body.classList.add("is-acc-empty");
         return;
     }
 
     document.getElementById("empty").hidden = true;
+    document.body.classList.remove("is-acc-empty");
     // Explore image-first cards. Evidence/owner buckets stay private — never invent photos.
     // Save control lives outside the image plane (Owner mandate).
     list.innerHTML = data.map(function (listing) {
