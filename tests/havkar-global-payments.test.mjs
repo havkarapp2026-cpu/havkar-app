@@ -33,9 +33,16 @@ assert.ok(["implemented_gated", "live_armed"].includes(byId.ads.xlm));
 assert.ok(["implemented_gated", "live_armed"].includes(byId.business.xlm));
 assert.equal(byId.flights.xlm, "blocked_pending_duffel_live");
 assert.equal(byId.flights.stripe, "blocked_pending_duffel_live");
+assert.ok(byId.health);
+assert.equal(byId.health.charge_allowed_now, false);
+assert.equal(byId.health.payable_currency_count, 0);
+assert.ok(byId.transport);
+assert.equal(byId.transport.payable_currency_count, 0);
 assert.equal(byId.omio_rail.checkout_controller, "external_partner");
 assert.equal(byId.omio_rail.xlm, "not_applicable");
 assert.equal(byId.trade.xlm, "refused");
+assert.equal(catalog.honesty.displayable_fiat >= 130, true);
+assert.equal(catalog.honesty.payable_total, 0);
 
 assert.ok(ALLOWED_XLM_FLOWS.includes("jobs_listing"));
 assert.ok(ALLOWED_XLM_FLOWS.includes("ai_credits"));
