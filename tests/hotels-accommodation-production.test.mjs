@@ -67,6 +67,7 @@ test("Search filters, save-outside-image, live charge honesty", () => {
 
 test("Explore-style luxury grid + stay page + booking still OFF", () => {
   const stay = fs.readFileSync("accommodation-stay.html", "utf8");
+  const i18n = fs.readFileSync("havkar-accommodation-i18n.js", "utf8");
   assert.match(html, /acc-pro-bar/);
   assert.match(html, /id="grid3Btn"/);
   assert.match(html, /id="grid2Btn"/);
@@ -76,16 +77,24 @@ test("Explore-style luxury grid + stay page + booking still OFF", () => {
   assert.match(css, /\.acc-explore/);
   assert.match(css, /is-cols-2/);
   assert.match(css, /--green-rich:#1b5e20/);
+  assert.match(css, /#searchResults\.acc-explore:empty/);
   assert.match(stay, /Guest reviews/);
   assert.match(stay, /Book \(OFF\)/);
   assert.match(stay, /hotels_listing_detail/);
   assert.match(stay, /No guest reviews yet/);
+  assert.match(stay, /data-hotels-i18n="1"/);
+  assert.match(stay, /havkar-accommodation-i18n\.js/);
+  assert.match(stay, /is-stay-missing/);
   assert.doesNotMatch(stay, /sample hotel/i);
   assert.doesNotMatch(stay, /fake review/i);
+  assert.match(i18n, /HOTELS_UI/);
+  assert.match(i18n, /"HAVKAR Accommodation": "HAVKAR Boende"/);
+  assert.match(i18n, /"Book \(OFF\)": "Boka \(AV\)"/);
   assert.match(api, /hotels_listing_detail/);
   assert.match(api, /bookable: false/);
   assert.match(api, /payable_currency_count: 0/);
   assert.equal(acc.identityVerifiedAllowed(), false);
+  assert.doesNotMatch(fs.readFileSync("index.html", "utf8"), /acc-pro-bar/);
 });
 
 test("Host KYC evidence kinds + manage seasonal/rooms/messenger", () => {

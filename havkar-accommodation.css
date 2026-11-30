@@ -21,7 +21,10 @@ body{
   background:var(--bg-glow);
   color:var(--text);
   font-family:"Segoe UI",ui-sans-serif,system-ui,-apple-system,sans-serif;
-  padding-bottom:calc(112px + env(safe-area-inset-bottom, 0px));
+  padding-bottom:calc(72px + env(safe-area-inset-bottom, 0px));
+}
+body.is-acc-empty{
+  min-height:100dvh;
 }
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
@@ -41,17 +44,34 @@ header{
 }
 h1{margin:0;font-size:clamp(1.15rem,2.6vw,1.55rem);letter-spacing:.01em}
 .subtitle{margin:4px 0 0;font-size:13px;opacity:.94;line-height:1.35}
-main{padding:10px 12px 24px}
-main::after{content:"";display:block;height:20px}
+main{padding:10px 12px 12px}
+main::after{content:none}
+#listings.acc-explore:empty,
+#searchResults.acc-explore:empty{display:none;margin:0;min-height:0}
+.havkar-contextual-help{
+  margin:8px 0 4px !important;
+  text-align:center;
+  max-width:980px;
+  margin-left:auto !important;
+  margin-right:auto !important;
+}
+body.is-stay-missing .acc-stay-gallery,
+body.is-stay-missing #galleryNote,
+body.is-stay-missing .card,
+body.is-stay-missing .acc-stay-actions,
+body.is-stay-missing .provider-note.book-note{display:none !important}
+body.is-stay-missing #message{margin:16px 0;font-size:1rem}
 .card{
   background:var(--card);border:1px solid var(--border);
   border-radius:16px;padding:12px 14px;margin-bottom:10px;
   box-shadow:var(--shadow);
 }
 .notice,.empty{
-  background:var(--green-soft);border:1px solid var(--border);border-radius:14px;padding:12px;
-  line-height:1.55;margin:8px 0;
+  background:var(--green-soft);border:1px dashed var(--border);border-radius:14px;padding:14px 16px;
+  line-height:1.55;margin:10px 0 12px;
 }
+.empty strong{display:block;color:var(--green-rich);margin-bottom:6px;font-size:1rem}
+.empty span{display:block;color:var(--muted);font-size:.92rem}
 .warning{background:#fff6f4;border-color:#f0d2cc}
 .legal-banner{
   background:linear-gradient(180deg,#f4faf0,#e8f3df);
