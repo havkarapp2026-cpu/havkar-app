@@ -35,6 +35,8 @@ test("Luxury dark-green explore + multi-step create + organizer dashboard", () =
   assert.match(eventsHtml, /openstreetmap\.org\/export\/embed/);
   assert.match(eventsHtml, /will not invent map pins/i);
   assert.match(eventsHtml, /never invents fake events/i);
+  assert.match(eventsHtml, /Number\(null\)===0 would invent Null Island/);
+  assert.match(eventsHtml, /venue_lat == null/);
   assert.match(eventsHtml, /No new HAVKAR ticket commission/);
   assert.match(eventsHtml, /filterCategory[\s\S]*concert[\s\S]*festival/);
 });

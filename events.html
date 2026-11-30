@@ -2563,10 +2563,21 @@
         window.setEventsViewMode = setEventsViewMode;
 
         function hasValidCoords(event) {
+            // Reject null/undefined/"" — Number(null)===0 would invent Null Island pins.
+            if (
+                event == null ||
+                event.venue_lat == null ||
+                event.venue_lng == null ||
+                String(event.venue_lat).trim() === "" ||
+                String(event.venue_lng).trim() === ""
+            ) {
+                return false;
+            }
             const lat = Number(event.venue_lat);
             const lng = Number(event.venue_lng);
             return Number.isFinite(lat) && Number.isFinite(lng)
-                && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+                && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180
+                && !(lat === 0 && lng === 0);
         }
 
         function renderEventsMap(events) {
