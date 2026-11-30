@@ -136,12 +136,24 @@ test("API + HTML + webhook wire HAS-59 live verify", () => {
     path.join(root, "owner-ads-live-verify.html"),
     "utf8"
   );
+  const migration = fs.readFileSync(
+    path.join(
+      root,
+      "supabase/migrations/20261130220000_ads_live_verify_oneshot.sql"
+    ),
+    "utf8"
+  );
   assert.match(api, /ads_live_payment_verify_prepare/);
   assert.match(api, /ads_live_payment_verify_refund/);
   assert.match(api, /interactive_card_entry_required/);
+  assert.match(api, /purpose:\s*liveVerify\.PURPOSE/);
+  assert.match(api, /cardPaymentsAllowed/);
+  assert.match(api, /\.eq\("purpose",\s*liveVerify\.PURPOSE\)/);
   assert.match(webhook, /adsBillingAllowedForEvent/);
   assert.match(route, /ads_live_payment_verify_status/);
   assert.match(html, /ADS_LIVE_VERIFY_ITALY_BASIC_ONCE/);
   assert.match(html, /ADS_LIVE_VERIFY_FULL_REFUND_ONCE/);
   assert.doesNotMatch(html, /sk_live_|sk_test_|whsec_/);
+  assert.match(migration, /ad_package_payments_live_verify_oneshot_uidx/);
+  assert.match(migration, /has59_italy_basic_live_verify/);
 });
