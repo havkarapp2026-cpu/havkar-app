@@ -133,6 +133,20 @@ test("ads tile files keep Home/Buy&Sell isolation and platform assets", () => {
   assert.match(migration, /ad_advertiser_profiles/);
   assert.doesNotMatch(migration, /DELETE FROM public\.ads/i);
 
+  const harden = fs.readFileSync(
+    path.join(root, "supabase/migrations/20261130173000_global_ads_security_hardening.sql"),
+    "utf8"
+  );
+  assert.match(harden, /financial_phase is not owner-writable/);
+  assert.match(harden, /extend_advertisement_schedule/);
+  assert.match(harden, /archive_advertisement/);
+  assert.match(harden, /lower\(financial_phase\) = 'publish'/);
+
+  const adView = fs.readFileSync(path.join(root, "ad-view.html"), "utf8");
+  assert.match(adView, /extend_advertisement_schedule/);
+  assert.match(adView, /archive_advertisement/);
+  assert.doesNotMatch(adView, /\.update\(\{\s*expires_at:\s*nextIso/);
+
   assert.match(checkout, /ads_payment_capability/);
   assert.match(checkout, /ads_tariff_checkout_status/);
   assert.match(checkout, /havkar-ads-platform\.cjs/);

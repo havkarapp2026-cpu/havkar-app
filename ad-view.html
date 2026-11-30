@@ -389,52 +389,28 @@ textarea{min-height:90px;resize:vertical}
   });
   document.getElementById("btnExtend").addEventListener("click", async function () {
     if (!currentUser || !ad) return;
-    const nextIso = window.HAVKAR_ADS.extendExpiresAt(ad.expires_at, 7);
-    const updated = await supabase
-      .from("ads")
-      .update({ expires_at: nextIso })
-      .eq("id", ad.id)
-      .eq("user_id", currentUser.id)
-      .select("*")
-      .maybeSingle();
-    if (updated.error) {
-      setStatus(updated.error.message, true);
+    const extended = await supabase.rpc("extend_advertisement_schedule", {
+      p_ad_id: Number(ad.id),
+      p_days: 7
+    });
+    if (extended.error) {
+      setStatus(extended.error.message, true);
       return;
     }
-    ad = updated.data || ad;
-    try {
-      await supabase.rpc("record_ad_audit_event", {
-        p_ad_id: Number(ad.id),
-        p_action: "extend_7d",
-        p_meta: { expires_at: nextIso }
-      });
-    } catch (_e) {}
+    await loadAd();
     render();
-    setStatus("Schedule extended by 7 days.", false);
+    setStatus("Schedule extended by up to 7 days (server-bounded).", false);
   });
   document.getElementById("btnArchive").addEventListener("click", async function () {
     if (!currentUser || !ad) return;
-    const updated = await supabase
-      .from("ads")
-      .update({ status: "ended", financial_phase: "archived" })
-      .eq("id", ad.id)
-      .eq("user_id", currentUser.id)
-      .select("*")
-      .maybeSingle();
-    if (updated.error) {
-      setStatus(updated.error.message, true);
+    const archived = await supabase.rpc("archive_advertisement", {
+      p_ad_id: Number(ad.id)
+    });
+    if (archived.error) {
+      setStatus(archived.error.message, true);
       return;
     }
-    ad = updated.data || ad;
-    if (ad.campaign_id && window.HAVKAR_ADS.allowedCampaignTransition) {
-      try {
-        await supabase
-          .from("ad_campaigns")
-          .update({ status: "archived" })
-          .eq("id", ad.campaign_id)
-          .eq("user_id", currentUser.id);
-      } catch (_e) {}
-    }
+    await loadAd();
     render();
     setStatus("Advertisement archived.", false);
   });
