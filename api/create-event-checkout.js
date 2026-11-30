@@ -429,7 +429,9 @@ function isHotelsRequest(req) {
       action === "hotels_payment_probe" ||
       action === "hotels_activation_status" ||
       action === "hotels_publish_readiness" ||
-      action === "hotels_finance_proposal"
+      action === "hotels_finance_proposal" ||
+      action === "hotels_commission_quote" ||
+      action === "hotels_connect_onboard"
   );
 }
 
@@ -2597,14 +2599,167 @@ export default async function handler(req, res) {
           hotelsCommissionProposal,
           hotelsCommissionAppliedNow
         } = require("../lib/hotels-commission-proposal.cjs");
+        const { calculateHotelsCommission } = require("../lib/hotels-commission-calc.cjs");
+        const example = calculateHotelsCommission({ listPriceEur: 100, taxEur: 0 });
         return res.status(200).json({
           ok: true,
           action: "hotels_finance_proposal",
           hotels_commission: hotelsCommissionProposal(),
           hotels_commission_applied: hotelsCommissionAppliedNow(),
+          commission_example_eur100: example,
           live_charges: false,
-          payable_currency_count: 0
+          payable_currency_count: 0,
+          note:
+            "Rates applied server-side for eligible future bookings. Live guest charges stay OFF."
         });
+      }
+
+      if (action === "hotels_commission_quote") {
+        const { calculateHotelsCommission } = require("../lib/hotels-commission-calc.cjs");
+        const listPrice = Number(
+          (req.body && (req.body.list_price_eur || req.body.listPriceEur)) || 0
+        );
+        const taxEur = Number(
+          (req.body && (req.body.tax_eur || req.body.taxEur)) || 0
+        );
+        const alreadyCommissioned =
+          (req.body && req.body.already_commissioned) === true;
+        const result = calculateHotelsCommission({
+          listPriceEur: listPrice,
+          taxEur: taxEur,
+          alreadyCommissioned: alreadyCommissioned,
+          bookingId: (req.body && req.body.booking_id) || null
+        });
+        return res
+          .status(result.ok ? 200 : 400)
+          .json(Object.assign({ action: "hotels_commission_quote" }, result));
+      }
+
+      if (action === "hotels_connect_onboard") {
+        const auth = await authenticateUser(req);
+        if (!auth.user) {
+          return sendError(res, 401, auth.error || "Authentication required");
+        }
+        if (!String(process.env.STRIPE_SECRET_KEY || "").trim()) {
+          return res.status(503).json({
+            ok: false,
+            code: "STRIPE_NOT_CONFIGURED",
+            error: "Stripe is not configured."
+          });
+        }
+        try {
+          const admin = getSupabaseAdmin();
+          const operator = await admin
+            .from("accommodation_operators")
+            .select("id")
+            .eq("user_id", auth.user.id)
+            .maybeSingle();
+          if (!operator.data) {
+            return sendError(
+              res,
+              403,
+              "Register as accommodation host before Connect onboarding"
+            );
+          }
+          const stripe = getStripe();
+          const primaryOwner = await isPrimaryHavkarOwner(auth.user.id);
+          const existing = await admin
+            .from("marketplace_seller_connect_accounts")
+            .select(
+              "stripe_account_id,charges_enabled,payouts_enabled,onboarding_status,details_submitted"
+            )
+            .eq("user_id", auth.user.id)
+            .maybeSingle();
+          const origin = allowedCheckoutOrigin(req);
+          let accountId = existing.data && existing.data.stripe_account_id;
+          let accountApi = accountId ? "existing" : null;
+
+          async function createFreshHotelsConnectAccount() {
+            const created = await createMarketplaceConnectAccount(stripe, {
+              email: auth.user.email,
+              displayName: primaryOwner
+                ? "HAVKAR Owner host"
+                : (auth.user.user_metadata &&
+                    auth.user.user_metadata.full_name) ||
+                  "HAVKAR hotels host",
+              extraMetadata: {
+                havkar_user_id: String(auth.user.id),
+                havkar_product: "hotels",
+                havkar_primary_owner: primaryOwner ? "true" : "false"
+              }
+            });
+            accountId = created.id;
+            accountApi = created.api || null;
+            await admin.from("marketplace_seller_connect_accounts").upsert({
+              user_id: auth.user.id,
+              stripe_account_id: accountId,
+              onboarding_status: "pending",
+              charges_enabled: false,
+              payouts_enabled: false,
+              details_submitted: false,
+              updated_at: new Date().toISOString()
+            });
+            return created;
+          }
+
+          if (!accountId) {
+            await createFreshHotelsConnectAccount();
+          }
+
+          let accountLink = null;
+          try {
+            accountLink = await createRecipientAccountOnboardingLink(stripe, {
+              accountId,
+              refreshUrl: `${origin}/accommodation-manage.html?connect=refresh`,
+              returnUrl: `${origin}/accommodation-manage.html?connect=return`,
+              preferV1: accountApi === "v1_express"
+            });
+          } catch (linkError) {
+            const linkMsg = String(
+              (linkError && linkError.message) || ""
+            ).toLowerCase();
+            const staleAccount =
+              linkMsg.indexOf("not connected to your platform") !== -1 ||
+              linkMsg.indexOf("does not exist") !== -1;
+            if (!staleAccount) {
+              throw linkError;
+            }
+            await admin
+              .from("marketplace_seller_connect_accounts")
+              .delete()
+              .eq("user_id", auth.user.id);
+            await createFreshHotelsConnectAccount();
+            accountLink = await createRecipientAccountOnboardingLink(stripe, {
+              accountId,
+              refreshUrl: `${origin}/accommodation-manage.html?connect=refresh`,
+              returnUrl: `${origin}/accommodation-manage.html?connect=return`,
+              preferV1: accountApi === "v1_express"
+            });
+          }
+
+          const onboardingUrl = accountLink.url || accountLink.link || null;
+          if (!onboardingUrl) {
+            return sendError(res, 500, "Connect onboarding link unavailable");
+          }
+          return res.status(200).json({
+            ok: true,
+            charged: false,
+            action: "hotels_connect_onboard",
+            onboarding_url: onboardingUrl,
+            stripe_account_id: accountId,
+            connect_setup_url: "accommodation-manage.html",
+            badges_alone_not_legal_kyc: true,
+            hotel_guest_charges: false,
+            note:
+              "KYC stays on Stripe-hosted pages. Same marketplace_seller_connect_accounts row as Buy&Sell. Badges alone are insufficient. Guest hotel charges stay OFF."
+          });
+        } catch (error) {
+          return sendError(
+            res,
+            500,
+            (error && error.message) || "Hotels Connect onboarding failed"
+          );
+        }
       }
 
       if (action === "hotels_publish_readiness") {
@@ -3638,6 +3793,16 @@ export default async function handler(req, res) {
           hotelsCommissionProposal,
           hotelsCommissionAppliedNow
         } = require("../lib/hotels-commission-proposal.cjs");
+        const { calculateHotelsCommission } = require("../lib/hotels-commission-calc.cjs");
+        const hotelsCommissionBreakdown =
+          listPrice > 0
+            ? calculateHotelsCommission({
+                listPriceEur: listPrice,
+                taxEur: Number((req.body && req.body.tax_eur) || 0),
+                alreadyCommissioned:
+                  (req.body && req.body.already_commissioned) === true
+              })
+            : null;
         return res.status(quote.status || (quote.ok ? 200 : 400)).json({
           ...quote,
           action: "hotels_quote",
@@ -3664,7 +3829,8 @@ export default async function handler(req, res) {
           duplicate_protection:
             "DB EXCLUDE overlap guard scaffolds anti-double-book; live booking RPC stays false. Stripe/XLM charge idempotency only when armed.",
           hotels_commission: hotelsCommissionProposal(),
-          hotels_commission_applied: hotelsCommissionAppliedNow()
+          hotels_commission_applied: hotelsCommissionAppliedNow(),
+          hotels_commission_breakdown: hotelsCommissionBreakdown
         });
       }
 
@@ -3875,8 +4041,11 @@ export default async function handler(req, res) {
             havkar_verification_badges: true,
             stripe_connect_kyc: true,
             stripe_identity_verification_sessions: false,
+            badges_alone_not_legal_kyc: true,
+            provider_verified_identity_required: true,
+            connect_onboard_action: "hotels_connect_onboard",
             note:
-              "Hotels hosts reuse Supabase Auth + havkar_verification badges + existing Stripe Connect Express KYC (Buy & Sell). Separate Stripe Identity Verification Sessions product stays OFF (paid; needs Owner OK)."
+              "Hotels hosts reuse Supabase Auth + display badges + Stripe Connect Express KYC (onboard from accommodation-manage; same account as Buy&Sell). Only provider-verified Connect status counts — badges alone are insufficient. Separate Stripe Identity Verification Sessions product stays OFF (paid)."
           };
 
           const { evaluateHostKycReadiness } = require("../lib/hotels-host-kyc-readiness.cjs");
@@ -3903,10 +4072,11 @@ export default async function handler(req, res) {
               host_kyc_readiness: kycEmpty,
               hotels_commission: hotelsCommissionProposal(),
               hotels_commission_applied: hotelsCommissionAppliedNow(),
-              connect_setup_url: "buy-sell.html",
+              connect_setup_url: "accommodation-manage.html",
+              connect_onboard_action: "hotels_connect_onboard",
               public_live_booking: false,
               hotel_guest_charges: false,
-              note: "Register via accommodation-apply before owner tools unlock. Complete Connect Express KYC via Buy&Sell (existing infra)."
+              note: "Register via accommodation-apply before owner tools unlock. Complete Connect Express KYC from accommodation-manage (existing infra)."
             });
           }
           const properties = await admin
@@ -3949,12 +4119,13 @@ export default async function handler(req, res) {
             host_kyc_readiness: hostKyc,
             hotels_commission: hotelsCommissionProposal(),
             hotels_commission_applied: hotelsCommissionAppliedNow(),
-            connect_setup_url: "buy-sell.html",
+            connect_setup_url: "accommodation-manage.html",
+            connect_onboard_action: "hotels_connect_onboard",
             public_live_booking: false,
             hotel_guest_charges: false,
             payable_currency_count: 0,
             payouts_note:
-              "Property registration does not authorize unverified owners to receive payouts. Complete Stripe Connect Express via Buy&Sell (existing infra). Badges alone ≠ legal KYC. Guest hotel charges stay OFF regardless of Connect status.",
+              "Property registration does not authorize unverified owners to receive payouts. Complete Stripe Connect Express from accommodation Property tools (same Connect account as Buy&Sell). Badges alone ≠ legal KYC — provider-verified Connect required. Guest hotel charges stay OFF regardless of Connect status.",
             staff_permissions: "Owner tools only; staff roles require admin assignment."
           });
         } catch (error) {

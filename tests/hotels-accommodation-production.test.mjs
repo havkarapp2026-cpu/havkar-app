@@ -207,10 +207,35 @@ test("FINAL activation matrix keeps publish/pay OFF; reviewer ACTIVE", () => {
 
 test("Blockers clearance: KYC path, commission proposal, overlap migration, publish readiness", () => {
   const commission = require("../lib/hotels-commission-proposal.cjs");
-  assert.equal(commission.hotelsCommissionAppliedNow(), false);
-  assert.equal(commission.hotelsCommissionProposal().applied, false);
+  assert.equal(commission.hotelsCommissionAppliedNow(), true);
+  assert.equal(commission.hotelsCommissionProposal().applied, true);
   assert.equal(commission.hotelsCommissionProposal().host_commission_bps, 1000);
   assert.equal(commission.hotelsCommissionProposal().guest_commission_bps, 0);
+  assert.equal(
+    commission.hotelsCommissionProposal().owner_confirmation.confirmed,
+    true
+  );
+  assert.equal(
+    commission.hotelsCommissionProposal().owner_confirmation.live_charges_still_off,
+    true
+  );
+
+  const calc = require("../lib/hotels-commission-calc.cjs").calculateHotelsCommission({
+    listPriceEur: 100,
+    taxEur: 5
+  });
+  assert.equal(calc.ok, true);
+  assert.equal(calc.live_charges, false);
+  assert.equal(calc.breakdown.host_commission_eur, 10);
+  assert.equal(calc.breakdown.guest_commission_eur, 0);
+  assert.equal(calc.breakdown.guest_pays_eur, 105);
+  assert.equal(calc.breakdown.host_receives_eur, 90);
+  const doubleBlocked = require("../lib/hotels-commission-calc.cjs").calculateHotelsCommission({
+    listPriceEur: 100,
+    alreadyCommissioned: true
+  });
+  assert.equal(doubleBlocked.ok, false);
+  assert.equal(doubleBlocked.code, "DOUBLE_COMMISSION_BLOCKED");
 
   const kyc = require("../lib/hotels-host-kyc-readiness.cjs").evaluateHostKycReadiness({
     emailConfirmed: true,
@@ -223,6 +248,7 @@ test("Blockers clearance: KYC path, commission proposal, overlap migration, publ
     }
   });
   assert.equal(kyc.badges_alone_not_legal_kyc, true);
+  assert.equal(kyc.provider_verified_identity_required, true);
   assert.equal(kyc.technical_kyc_ready, true);
   assert.equal(kyc.legal_identity_verified_unlocked, false);
   assert.equal(kyc.stripe_identity_verification_sessions, false);
@@ -237,7 +263,13 @@ test("Blockers clearance: KYC path, commission proposal, overlap migration, publ
     italy_publish_enabled: true
   });
   assert.equal(readiness.can_publish_now, false);
+  assert.equal(readiness.checks.hotels_commission_owner_ok, true);
   assert.ok(readiness.missing_for_italy_publish.length >= 3);
+  assert.ok(
+    !readiness.missing_for_italy_publish.some(function (m) {
+      return /commission proposal/i.test(m);
+    })
+  );
 
   const overlap = fs.readFileSync(
     "supabase/migrations/20261130080000_accommodation_booking_overlap_guard.sql",
@@ -253,10 +285,32 @@ test("Blockers clearance: KYC path, commission proposal, overlap migration, publ
   );
   assert.match(api, /hotels_finance_proposal/);
   assert.match(api, /hotels_commission_applied/);
+  assert.match(api, /hotels_connect_onboard/);
+  assert.match(api, /hotels_commission_quote/);
+  assert.match(api, /accommodation-manage\.html\?connect=return/);
   assert.match(terms, /10% host commission/);
+  assert.match(terms, /Owner-confirmed rates/);
   assert.match(terms, /Still blank for counsel/);
-  assert.match(manageHtml, /buy-sell\.html/);
+  assert.match(manageHtml, /startConnectOnboard/);
+  assert.match(manageHtml, /hotels_connect_onboard|Start Stripe Connect Express/);
   assert.equal(acc.identityVerifiedAllowed(), false);
+});
+
+test("Activation matrix reflects applied commission but keeps publish/pay OFF", () => {
+  const matrix = require("../lib/hotels-activation-matrix.cjs").hotelsActivationMatrix(
+    {},
+    { published_listings: 0, approved_properties: 1, active_reviewers: 1 }
+  );
+  assert.equal(matrix.public_live_booking, false);
+  assert.equal(matrix.hotel_guest_charges, false);
+  assert.equal(matrix.payable_currency_count, 0);
+  assert.equal(matrix.identityVerifiedAllowed, false);
+  assert.equal(matrix.capabilities.hotels_commission.applied, true);
+  assert.equal(matrix.capabilities.hotels_commission.host_commission_percent, 10);
+  assert.equal(matrix.capabilities.hotels_commission.guest_commission_percent, 0);
+  assert.equal(matrix.capabilities.italy_public_publish.status, "OFF");
+  assert.equal(matrix.capabilities.live_guest_booking.status, "OFF");
+  assert.doesNotMatch(fs.readFileSync("index.html", "utf8"), /hotels_connect_onboard/);
 });
 
 console.log("HOTELS_ACCOMMODATION_PRODUCTION_TEST_OK");
