@@ -22,7 +22,7 @@ function read(rel) {
   return fs.readFileSync(path.join(root, rel), "utf8");
 }
 
-describe("HAS-44 Delivery global expansion", () => {
+describe("HAS-44 Delivery global expansion (preserved after HAS-46)", () => {
   it("preserves core Delivery flows and adds hub assets", () => {
     const page = read("delivery.html");
     assert.match(page, /id="deliveryForm"/);
@@ -38,11 +38,10 @@ describe("HAS-44 Delivery global expansion", () => {
     assert.match(page, /id="hkCompanyForm"/);
     assert.match(page, /id="hkSubscriptionTiers"/);
     assert.match(page, /--primary:\s*#1b5e20/);
-    assert.match(page, /Truck height\/weight routing is DISABLED/);
     assert.doesNotMatch(page, /history\.html/);
   });
 
-  it("does not invent payable currencies or arm paid subscriptions", () => {
+  it("does not invent payable currencies; subscriptions default unarmed", () => {
     const completion = deliveryGlobalCompletion({
       HAVKAR_REAL_PAYMENTS_ENABLED: "true",
       HAVKAR_STRIPE_LIVE_ENABLED: "true",
@@ -57,11 +56,11 @@ describe("HAS-44 Delivery global expansion", () => {
     assert.equal(completion.payments.displayable.fiat, 133);
     assert.equal(completion.payments.displayable.xlm, 1);
     assert.equal(completion.paid_subscriptions_armed, false);
+    assert.equal(completion.owner_subscription_prices_approved, true);
     assert.equal(completion.live_charges, false);
     assert.equal(completion.real_xlm_transfers_this_release, false);
-    assert.equal(completion.truck_routing_disabled, true);
-    assert.equal(completion.map.truck_routing.available, false);
-    assert.equal(completion.tracking.live_armed, false);
+    assert.equal(completion.map.truck_routing.available, true);
+    assert.equal(completion.tracking.consent_required, true);
 
     const methods = deliveryPaymentMethods({});
     assert.equal(methods.charge_allowed_now, false);
@@ -69,15 +68,19 @@ describe("HAS-44 Delivery global expansion", () => {
     assert.equal(methods.subscriptions_armed, false);
   });
 
-  it("keeps subscription tiers as design proposals only", () => {
+  it("keeps subscription tiers as Owner FINAL prices (checkout still gated)", () => {
     const honesty = deliverySubscriptionHonesty();
     assert.equal(honesty.paid_subscriptions_armed, false);
-    assert.equal(honesty.owner_price_approved, false);
+    assert.equal(honesty.owner_price_approved, true);
     assert.equal(honesty.customer_requires_subscription_for_search_or_request, false);
     assert.equal(SUBSCRIPTION_TIER_PROPOSALS.length, 8);
     honesty.tiers.forEach((t) => {
       assert.equal(t.payable, false);
-      assert.equal(t.status, "design_proposal_only");
+      if (t.contractual_only) {
+        assert.equal(t.status, "contractual_only");
+      } else {
+        assert.equal(t.status, "owner_final_price");
+      }
     });
   });
 
@@ -91,11 +94,11 @@ describe("HAS-44 Delivery global expansion", () => {
     assert.ok(passenger.every((v) => v.operational === false));
   });
 
-  it("TomTom car key does not enable truck routing claims", () => {
+  it("TomTom key enables truck routing provider honesty", () => {
     const map = mapCapabilities({ HAVKAR_TOMTOM_API_KEY: "abc" });
     assert.equal(map.car_routing.available, true);
-    assert.equal(map.truck_routing.available, false);
-    assert.match(String(map.truck_routing.reason), /DISABLED|not wired|≠/i);
+    assert.equal(map.truck_routing.available, true);
+    assert.match(String(map.truck_routing.reason), /no new paid buy|TomTom/i);
   });
 
   it("API wiring and legal draft exist", () => {

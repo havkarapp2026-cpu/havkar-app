@@ -1089,7 +1089,7 @@
                     <div id="deliveryMapHost" role="application" aria-label="Delivery route map" style="height:min(42vh,320px);min-height:220px;border-radius:14px;border:1px solid #d7e6db"></div>
                 </div>
                 <p id="deliveryMapNote" class="provider-note" role="status" style="font-size:13px;color:#456;margin:0 0 12px">Enter pickup and drop-off to show the route. Live driver position appears only with real authorized telemetry — never simulated.</p>
-                <p id="hkMapCapabilityNote" class="hk-map-capability" role="note">OSM basemap. Car routing via TomTom when configured. Truck height/weight routing is DISABLED — OSM/car profile ≠ licensed truck routing.</p>
+                <p id="hkMapCapabilityNote" class="hk-map-capability" role="note">OSM basemap. Car/truck routing via TomTom when the existing key is configured (no new paid buy). Live courier GPS requires driver consent.</p>
 
                 <form id="deliveryForm">
 
@@ -1333,12 +1333,52 @@
         <div id="panel-tracking" class="hk-delivery-panel">
             <div class="hk-delivery-gate">
                 <h3>Live tracking</h3>
-                <p>Live driver position appears only with real authorized telemetry and explicit driver consent. Stale points are never shown as live. Sharing uses a revocable limited link when armed. No simulated courier GPS.</p>
+                <p>Live driver position uses real device GPS only after explicit driver consent. Stale points are never shown as live. No simulated courier GPS.</p>
             </div>
             <section class="section">
                 <div class="card request-card">
-                    <div class="request-title">Tracking status</div>
-                    <p class="form-note">Telemetry provider: DISABLED. Last-known position UI will activate only after consent rows exist for your delivery.</p>
+                    <div class="request-title">Consent-based tracking</div>
+                    <p class="form-note" id="hkTrackingStatusNote">Grant consent as the assigned driver, then share real device GPS for that delivery only. Revoke anytime.</p>
+                    <div class="input-group">
+                        <label class="input-label" for="hkTrackingDeliveryId">Delivery ID *</label>
+                        <input id="hkTrackingDeliveryId" class="input-field" type="number" min="1" step="1">
+                    </div>
+                    <div class="form-row" style="gap:8px;margin-top:8px">
+                        <button type="button" class="request-btn" id="hkTrackingGrantBtn">Grant consent &amp; share GPS</button>
+                        <button type="button" class="cancel-delivery-btn" id="hkTrackingRevokeBtn">Revoke consent</button>
+                    </div>
+                    <p class="form-note" id="hkTrackingLiveStatus" style="margin-top:10px">Not sharing.</p>
+                </div>
+            </section>
+            <section class="section">
+                <div class="card request-card">
+                    <div class="request-title">Proof of delivery</div>
+                    <p class="form-note">Upload a real photo/PDF proof. Invented proof URLs are forbidden.</p>
+                    <form id="hkProofForm">
+                        <div class="input-group">
+                            <label class="input-label" for="hkProofDeliveryId">Delivery ID *</label>
+                            <input id="hkProofDeliveryId" class="input-field" type="number" min="1" step="1" required>
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="hkProofKind">Proof kind</label>
+                            <select id="hkProofKind" class="input-field select-field">
+                                <option value="delivery_photo">Delivery photo</option>
+                                <option value="pickup_photo">Pickup photo</option>
+                                <option value="signature">Signature</option>
+                                <option value="receipt">Receipt</option>
+                                <option value="damage">Damage</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="hkProofFile">File *</label>
+                            <input id="hkProofFile" class="input-field" type="file" accept="image/*,application/pdf" required>
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="hkProofNote">Note</label>
+                            <input id="hkProofNote" class="input-field" maxlength="200">
+                        </div>
+                        <button class="request-btn" type="submit">Upload proof</button>
+                    </form>
                 </div>
             </section>
         </div>
@@ -1346,7 +1386,7 @@
             <section class="section">
                 <div class="card request-card">
                     <div class="request-title">Subscriptions &amp; tariffs</div>
-                    <p class="form-note">EUR figures below are design proposals only. Paid checkout is OFF until Owner price approval. Customers never need a subscription to search or request.</p>
+                    <p class="form-note">Owner FINAL monthly EUR prices. Paid Stripe Checkout stays OFF until Price IDs and Owner flags are armed. Customers never need a subscription to search or request. Tax exclusive / transparent when Stripe Tax is armed. Enterprise is contractual only.</p>
                     <div id="hkSubscriptionTiers"></div>
                 </div>
             </section>
@@ -3410,9 +3450,9 @@
                                 var providerNote = (route.provider === "tomtom_routing")
                                     ? " TomTom car routing (traffic when available)."
                                     : (route.provider === "osrm" ? " OSRM car preview — not truck routing." : "");
-                                setMapNote("Route preview: ~" + km + " km · ~" + mins + " min." + providerNote + " Truck height/weight routing DISABLED. Live courier tracking stays off until real telemetry exists.");
+                                setMapNote("Route preview: ~" + km + " km · ~" + mins + " min." + providerNote + " Truck mode uses TomTom when configured. Live courier tracking needs driver consent + real device GPS.");
                             } else {
-                                setMapNote("Markers placed. Live route unavailable from the map provider. Truck routing remains DISABLED.");
+                                setMapNote("Markers placed. Live route unavailable from the map provider. Truck routing needs TomTom key.");
                             }
                         });
                     });

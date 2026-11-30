@@ -21,15 +21,17 @@
   ];
 
   var TIERS = [
-    { id: "driver_light", label: "Light driver", eur: "€9.99", note: "1 vehicle · local light" },
-    { id: "driver_pro", label: "Professional driver", eur: "€19.99", note: "2 vehicles · light/medium" },
-    { id: "carrier_medium", label: "Medium haul", eur: "€39.99", note: "Regional medium" },
-    { id: "carrier_heavy", label: "Heavy freight", eur: "€69.99", note: "Licensed heavy (gated)" },
-    { id: "company_small", label: "Small company", eur: "€99.99", note: "Up to 10 vehicles" },
-    { id: "company_medium", label: "Medium company", eur: "€199.99", note: "Up to 40 vehicles" },
-    { id: "company_large", label: "Large company", eur: "€399.99", note: "Up to 200 vehicles" },
-    { id: "enterprise", label: "Enterprise", eur: "Contract", note: "Custom fleet" }
+    { id: "driver_light", label: "Light driver", eur: "€9.99", note: "1 vehicle · local light", contractual: false },
+    { id: "driver_pro", label: "Professional driver", eur: "€19.99", note: "2 vehicles · light/medium", contractual: false },
+    { id: "carrier_medium", label: "Medium haul", eur: "€39.99", note: "Regional medium", contractual: false },
+    { id: "carrier_heavy", label: "Heavy freight", eur: "€69.99", note: "Licensed heavy (gated)", contractual: false },
+    { id: "company_small", label: "Small company", eur: "€99.99", note: "Up to 10 vehicles", contractual: false },
+    { id: "company_medium", label: "Medium company", eur: "€199.99", note: "Up to 40 vehicles", contractual: false },
+    { id: "company_large", label: "Large company", eur: "€399.99", note: "Up to 200 vehicles", contractual: false },
+    { id: "enterprise", label: "Enterprise", eur: "Contract", note: "Custom fleet · contractual only", contractual: true }
   ];
+
+  var billingSnapshot = null;
 
   var OPERATIONAL_VEHICLES = [
     { value: "bicycle", label: "Bicycle" },
@@ -109,19 +111,122 @@
     });
   }
 
+  function authHeaders() {
+    var headers = { "Content-Type": "application/json", Accept: "application/json" };
+    try {
+      var session =
+        root.havkarSupabase &&
+        root.havkarSupabase.auth &&
+        root.havkarSupabase.auth.session &&
+        root.havkarSupabase.auth.session();
+      var token =
+        (session && session.access_token) ||
+        (root.havkarSession && root.havkarSession.access_token) ||
+        null;
+      if (!token && root.havkarSupabase && root.havkarSupabase.auth && root.havkarSupabase.auth.getSession) {
+        /* async path handled by callers that already have token */
+      }
+      if (token) headers.Authorization = "Bearer " + token;
+    } catch (_e) {}
+    return headers;
+  }
+
+  async function bearerHeaders() {
+    var headers = { "Content-Type": "application/json", Accept: "application/json" };
+    try {
+      var sb = root.havkarSupabase;
+      if (sb && sb.auth && typeof sb.auth.getSession === "function") {
+        var res = await sb.auth.getSession();
+        var token = res && res.data && res.data.session && res.data.session.access_token;
+        if (token) headers.Authorization = "Bearer " + token;
+      }
+    } catch (_e) {}
+    return headers;
+  }
+
+  async function startTierSubscribe(tierId) {
+    if (!root.currentUser) {
+      if (typeof root.showToast === "function") {
+        root.showToast(t("Please sign in to use HAVKAR Delivery."), "error");
+      }
+      return;
+    }
+    var headers = await bearerHeaders();
+    if (!headers.Authorization) {
+      if (typeof root.showToast === "function") {
+        root.showToast(t("Please sign in to use HAVKAR Delivery."), "error");
+      }
+      return;
+    }
+    try {
+      var res = await fetch("/api/create-event-checkout", {
+        method: "POST",
+        headers: headers,
+        body: JSON.stringify({
+          action: "delivery_subscription_checkout",
+          tier_id: tierId
+        })
+      });
+      var body = await res.json();
+      if (!body || !body.ok || !body.checkout_url) {
+        if (typeof root.showToast === "function") {
+          root.showToast(
+            (body && body.error) ||
+              t("Subscription checkout is OFF until Owner arms Stripe Price IDs and flags."),
+            "error"
+          );
+        }
+        return;
+      }
+      window.location.href = body.checkout_url;
+    } catch (_err) {
+      if (typeof root.showToast === "function") {
+        root.showToast(t("Unable to start subscription checkout."), "error");
+      }
+    }
+  }
+
   function renderTiers(host) {
     host.innerHTML = "";
+    var armed = Boolean(billingSnapshot && billingSnapshot.armed);
     var grid = el("div", { className: "hk-tier-grid" });
     TIERS.forEach(function (tier) {
+      var badge = tier.contractual
+        ? t("Contractual only — contact Owner")
+        : armed
+          ? t("Owner FINAL price · Stripe Checkout (consent required)")
+          : t("Owner FINAL price · checkout OFF until Price IDs + flags");
+      var actions = [];
+      if (tier.contractual) {
+        actions.push(
+          el("button", {
+            type: "button",
+            className: "request-btn",
+            disabled: "disabled",
+            text: t("Enterprise — contractual only")
+          })
+        );
+      } else {
+        actions.push(
+          el("button", {
+            type: "button",
+            className: "request-btn",
+            disabled: armed ? null : "disabled",
+            text: armed ? t("Subscribe (Stripe Checkout)") : t("Checkout OFF"),
+            onclick: function () {
+              if (!armed) return;
+              startTierSubscribe(tier.id);
+            }
+          })
+        );
+      }
       grid.appendChild(
         el("article", { className: "hk-tier-card" }, [
           el("div", { className: "price", text: tier.eur + (tier.eur.indexOf("€") === 0 ? " / mo" : "") }),
           el("h3", { text: t(tier.label), style: "margin:6px 0;font-size:1rem" }),
           el("p", { text: t(tier.note), style: "margin:0;color:#5a6b5c;font-size:.85rem" }),
-          el("span", {
-            className: "hk-tier-badge",
-            text: t("Design proposal only — not Owner-approved · checkout OFF")
-          })
+          el("span", { className: "hk-tier-badge", text: badge }),
+          el("div", { style: "margin-top:10px" }, actions)
         ])
       );
     });
@@ -131,7 +236,7 @@
         className: "form-note",
         style: "margin-top:12px",
         text: t(
-          "Customers do not need a subscription to search or place an initial delivery request. Paid plans stay gated until Owner price approval."
+          "Customers do not need a subscription to search or place an initial delivery request. Tax is transparent (exclusive) when Stripe Tax is armed. No invented fees. No silent charges."
         )
       })
     );
@@ -357,6 +462,7 @@
       if (!body || !body.ok) throw new Error("completion_unavailable");
       var pay = body.payments || {};
       var map = body.map || {};
+      var subArmed = Boolean(body.paid_subscriptions_armed);
       host.innerHTML =
         "<strong>HAVKAR Delivery honesty</strong> · Displayable " +
         (pay.displayable && pay.displayable.total) +
@@ -366,20 +472,210 @@
         (pay.refundable && pay.refundable.total) +
         " · Settleable " +
         (pay.settleable && pay.settleable.total) +
-        " · Live charges OFF · Paid subscriptions OFF · Truck routing " +
-        (map.truck_routing && map.truck_routing.available ? "ON" : "DISABLED") +
+        " · Mission live charges OFF · Subscriptions " +
+        (subArmed ? "armed (Checkout consent)" : "OFF (Owner FINAL prices registered)") +
+        " · Truck routing " +
+        (map.truck_routing && map.truck_routing.available ? "ON (TomTom)" : "DISABLED") +
         " · Live driver GPS " +
-        (map.live_driver_telemetry && map.live_driver_telemetry.available ? "ON" : "DISABLED");
+        (map.live_driver_telemetry && map.live_driver_telemetry.available
+          ? "consent-based device GPS"
+          : "DISABLED");
       var cap = document.getElementById("hkMapCapabilityNote");
       if (cap) {
         cap.textContent =
           (map.truck_routing && map.truck_routing.reason) ||
-          "OSM basemap + TomTom car routing when configured. Truck height/weight routing is not claimed.";
+          "OSM basemap + TomTom car/truck routing when configured.";
+      }
+      var trackNote = document.getElementById("hkTrackingStatusNote");
+      if (trackNote) {
+        trackNote.textContent =
+          (map.live_driver_telemetry && map.live_driver_telemetry.reason) ||
+          trackNote.textContent;
       }
     } catch (_e) {
       host.textContent =
-        "Delivery payments stay unproven (payable=0). Truck routing and live GPS stay disabled until licensed providers are armed.";
+        "Delivery mission payments stay unproven (payable=0). Owner FINAL subscription prices are registered; Checkout stays OFF until armed.";
     }
+  }
+
+  async function loadBillingSnapshot() {
+    try {
+      var res = await fetch("/api/create-event-checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ action: "delivery_subscription_status" })
+      });
+      var body = await res.json();
+      if (body && body.ok) {
+        billingSnapshot = body;
+        var tiers = document.getElementById("hkSubscriptionTiers");
+        if (tiers) renderTiers(tiers);
+      }
+    } catch (_e) {}
+  }
+
+  function wireTrackingConsent() {
+    var grantBtn = document.getElementById("hkTrackingGrantBtn");
+    var revokeBtn = document.getElementById("hkTrackingRevokeBtn");
+    var deliveryInput = document.getElementById("hkTrackingDeliveryId");
+    var statusEl = document.getElementById("hkTrackingLiveStatus");
+    if (!grantBtn || !deliveryInput) return;
+
+    async function upsertConsent(given) {
+      var sb = root.havkarSupabase;
+      var user = root.currentUser;
+      if (!sb || !user) {
+        if (typeof root.showToast === "function") {
+          root.showToast(t("Please sign in to use HAVKAR Delivery."), "error");
+        }
+        return null;
+      }
+      var deliveryId = Number(deliveryInput.value);
+      if (!Number.isFinite(deliveryId) || deliveryId <= 0) {
+        if (typeof root.showToast === "function") {
+          root.showToast(t("Enter a valid delivery id for consent."), "error");
+        }
+        return null;
+      }
+      var payload = {
+        delivery_id: deliveryId,
+        driver_id: user.id,
+        consent_given: given === true,
+        consented_at: given ? new Date().toISOString() : null,
+        revoked_at: given ? null : new Date().toISOString()
+      };
+      var { error } = await sb.from("delivery_tracking_consent").upsert(payload, {
+        onConflict: "delivery_id"
+      });
+      if (error) {
+        if (typeof root.showToast === "function") {
+          root.showToast(error.message || t("Unable to update tracking consent."), "error");
+        }
+        return null;
+      }
+      return deliveryId;
+    }
+
+    var watchId = null;
+    function stopWatch() {
+      if (watchId != null && navigator.geolocation) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      if (statusEl) statusEl.textContent = t("Live sharing stopped / consent revoked.");
+    }
+
+    grantBtn.addEventListener("click", async function () {
+      var deliveryId = await upsertConsent(true);
+      if (!deliveryId) return;
+      if (!navigator.geolocation) {
+        if (typeof root.showToast === "function") {
+          root.showToast(t("Device geolocation unavailable."), "error");
+        }
+        return;
+      }
+      if (statusEl) statusEl.textContent = t("Consent granted. Sharing real device GPS…");
+      watchId = navigator.geolocation.watchPosition(
+        async function (pos) {
+          var sb = root.havkarSupabase;
+          var user = root.currentUser;
+          if (!sb || !user || !pos || !pos.coords) return;
+          var ageMs = Date.now() - Number(pos.timestamp || Date.now());
+          if (ageMs > 120000) {
+            if (statusEl) {
+              statusEl.textContent = t("Stale GPS ignored (never shown as live).");
+            }
+            return;
+          }
+          await sb.from("delivery_tracking_points").insert({
+            delivery_id: deliveryId,
+            driver_id: user.id,
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            recorded_at: new Date(pos.timestamp || Date.now()).toISOString(),
+            accuracy_m: pos.coords.accuracy || null,
+            source: "device_gps"
+          });
+          if (statusEl) {
+            statusEl.textContent =
+              t("Live point recorded") +
+              " · ±" +
+              Math.round(pos.coords.accuracy || 0) +
+              "m · " +
+              new Date().toLocaleTimeString();
+          }
+        },
+        function (err) {
+          if (statusEl) {
+            statusEl.textContent = t("GPS error") + ": " + (err && err.message ? err.message : "denied");
+          }
+        },
+        { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 }
+      );
+    });
+
+    if (revokeBtn) {
+      revokeBtn.addEventListener("click", async function () {
+        await upsertConsent(false);
+        stopWatch();
+      });
+    }
+  }
+
+  function wireProofUpload() {
+    var form = document.getElementById("hkProofForm");
+    if (!form) return;
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      var sb = root.havkarSupabase;
+      var user = root.currentUser;
+      if (!sb || !user) {
+        if (typeof root.showToast === "function") {
+          root.showToast(t("Please sign in to use HAVKAR Delivery."), "error");
+        }
+        return;
+      }
+      var deliveryId = Number((document.getElementById("hkProofDeliveryId") || {}).value);
+      var kind = String((document.getElementById("hkProofKind") || {}).value || "delivery_photo");
+      var fileInput = document.getElementById("hkProofFile");
+      var file = fileInput && fileInput.files && fileInput.files[0];
+      if (!Number.isFinite(deliveryId) || deliveryId <= 0 || !file) {
+        if (typeof root.showToast === "function") {
+          root.showToast(t("Delivery id and proof file are required."), "error");
+        }
+        return;
+      }
+      var ext = (file.name.split(".").pop() || "jpg").toLowerCase();
+      var path = user.id + "/" + deliveryId + "/" + Date.now() + "." + ext;
+      var up = await sb.storage.from("delivery-proofs").upload(path, file, {
+        contentType: file.type || "application/octet-stream",
+        upsert: false
+      });
+      if (up.error) {
+        if (typeof root.showToast === "function") {
+          root.showToast(up.error.message || t("Proof upload failed."), "error");
+        }
+        return;
+      }
+      var { error } = await sb.from("delivery_proofs").insert({
+        delivery_id: deliveryId,
+        user_id: user.id,
+        kind: kind,
+        storage_path: path,
+        mime_type: file.type || null,
+        note: String((document.getElementById("hkProofNote") || {}).value || "").trim() || null
+      });
+      if (error) {
+        if (typeof root.showToast === "function") {
+          root.showToast(error.message || t("Unable to save proof record."), "error");
+        }
+        return;
+      }
+      if (typeof root.showToast === "function") {
+        root.showToast(t("Proof of delivery uploaded."));
+      }
+      form.reset();
+    });
   }
 
   function wireCompanyForm() {
@@ -475,8 +771,11 @@
     wireWaypoints();
     wireFilters();
     wireCompanyForm();
+    wireTrackingConsent();
+    wireProofUpload();
     enhanceRequestFields();
     loadHonestyBanner();
+    loadBillingSnapshot();
     showPanel("panel-request");
   }
 

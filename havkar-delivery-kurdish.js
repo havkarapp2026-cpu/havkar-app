@@ -113,7 +113,14 @@
             "License Plate (optional; owner only)": "ژمارەی تابلۆ (ئارەزوومەندانە؛ تەنها خاوەن)",
             "Van (package delivery)": "ڤان (گەیاندنی پاکێج)",
             "Truck (cargo delivery)": "بارهەڵگر (گواستنەوەی بار)",
-            "Vehicle details below are optional at this stage. Only the vehicle owner or authorized driver should provide them. HAVKAR must verify documents before approving deliveries.": "زانیاری ئۆتۆمبێل لەم قۆناغەدا ئارەزوومەندانەیە. تەنها خاوەن یان شۆفێری ڕێگەپێدراو دەی نووسێت. HAVKAR پێش پەسەندکردن بەڵگەنامەکان دەپشکنێت."
+            "Vehicle details below are optional at this stage. Only the vehicle owner or authorized driver should provide them. HAVKAR must verify documents before approving deliveries.": "زانیاری ئۆتۆمبێل لەم قۆناغەدا ئارەزوومەندانەیە. تەنها خاوەن یان شۆفێری ڕێگەپێدراو دەی نووسێت. HAVKAR پێش پەسەندکردن بەڵگەنامەکان دەپشکنێت.",
+            "Subscribe (Stripe Checkout)": "بەشداری (Stripe Checkout)",
+            "Checkout OFF": "Checkout کوژاوەتەوە",
+            "Enterprise — contractual only": "Enterprise — تەنها گرێبەستی",
+            "Grant consent & share GPS": "ڕەزامەندی بدە و GPS هاوبەش بکە",
+            "Revoke consent": "ڕەزامەندی هەڵبوەشێنەوە",
+            "Proof of delivery uploaded.": "بەڵگەی گەیاندن بارکرا.",
+            "Owner FINAL price · checkout OFF until Price IDs + flags": "نرخی کۆتایی Owner · Checkout تا Price ID و ئاڵا کوژاوەتەوە"
         },
         kmr: {
             "Delivery": "Şandinî",
@@ -222,7 +229,14 @@
             "License Plate (optional; owner only)": "Plaka (ne mecbûrî; tenê xwedî)",
             "Van (package delivery)": "Van (şandina pakêtan)",
             "Truck (cargo delivery)": "Kamyon (veguhestina bar)",
-            "Vehicle details below are optional at this stage. Only the vehicle owner or authorized driver should provide them. HAVKAR must verify documents before approving deliveries.": "Agahiyên wesayîtê di vê qonaxê de ne mecbûrî ne. Tenê xwedî an ajokarê destûrdar wan dinivîse. HAVKAR berî pejirandinê belgeyan kontrol dike."
+            "Vehicle details below are optional at this stage. Only the vehicle owner or authorized driver should provide them. HAVKAR must verify documents before approving deliveries.": "Agahiyên wesayîtê di vê qonaxê de ne mecbûrî ne. Tenê xwedî an ajokarê destûrdar wan dinivîse. HAVKAR berî pejirandinê belgeyan kontrol dike.",
+            "Subscribe (Stripe Checkout)": "Abonetî (Stripe Checkout)",
+            "Checkout OFF": "Checkout girtî ye",
+            "Enterprise — contractual only": "Enterprise — tenê peymanî",
+            "Grant consent & share GPS": "Destûr bide û GPS parve bike",
+            "Revoke consent": "Destûrê betal bike",
+            "Proof of delivery uploaded.": "Belgeya şandinê hate barkirin.",
+            "Owner FINAL price · checkout OFF until Price IDs + flags": "Biha FINAL ya Owner · Checkout heta Price ID û alayan girtî ye"
         }
     };
 })(typeof globalThis !== "undefined" ? globalThis : this);

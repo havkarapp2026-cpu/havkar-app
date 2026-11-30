@@ -379,6 +379,22 @@ function isTravelPlusRequest(req) {
   );
 }
 
+function isDeliveryBillingRequest(req) {
+  const action = String((req && req.body && req.body.action) || "");
+  const url = String((req && req.url) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "deliveryBilling") ||
+      url.indexOf("havkarAction=deliveryBilling") !== -1 ||
+      action === "delivery_subscription_checkout" ||
+      action === "delivery_subscription_portal" ||
+      action === "delivery_subscription_entitlement" ||
+      action === "delivery_subscription_owner_prerequisites" ||
+      action === "delivery_subscription_status" ||
+      action === "delivery_billing_status" ||
+      action === "delivery_subscription_register_catalog"
+  );
+}
+
 function isCurrencyMatrixRequest(req) {
   const action = String((req && req.body && req.body.action) || "");
   const url = String((req && req.url) || "");
@@ -2673,6 +2689,42 @@ export default async function handler(req, res) {
     } catch (error) {
       console.error("HAVKAR Travel Plus error:", error && error.message);
       return sendError(res, 500, "Travel Plus request failed");
+    }
+  }
+
+  if (isDeliveryBillingRequest(req)) {
+    if (req.method !== "POST" && req.method !== "GET") {
+      res.setHeader("Allow", "GET, POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const {
+        handleDeliveryBillingAction
+      } = require("../lib/delivery-billing-api.cjs");
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      const action = String(
+        body.action ||
+          (req.query && req.query.action) ||
+          "delivery_subscription_status"
+      );
+      const handled = await handleDeliveryBillingAction({
+        action,
+        req,
+        res,
+        body,
+        env: process.env,
+        authenticateUser,
+        getStripe,
+        getSupabaseAdmin,
+        publicOrigin: allowedCheckoutOrigin(req)
+      });
+      if (handled === null) {
+        return sendError(res, 400, "Unknown Delivery billing action");
+      }
+      return;
+    } catch (error) {
+      console.error("HAVKAR Delivery billing error:", error && error.message);
+      return sendError(res, 500, "Delivery billing request failed");
     }
   }
 
