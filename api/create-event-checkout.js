@@ -2836,7 +2836,7 @@ export default async function handler(req, res) {
               .in("property_id", propertyIds);
             const propRes = await admin
               .from("accommodation_properties")
-              .select("id,marketing_type,display_name")
+              .select("id,marketing_type,display_name,property_status,operator_id")
               .in("id", propertyIds);
             const byProp = Object.create(null);
             ((addrRes && addrRes.data) || []).forEach(function (a) {
@@ -2846,9 +2846,57 @@ export default async function handler(req, res) {
             ((propRes && propRes.data) || []).forEach(function (p) {
               typeByProp[String(p.id)] = p;
             });
-            direct = direct.map(function (row) {
+            const operatorIds = (propRes.data || [])
+              .map(function (p) {
+                return p.operator_id;
+              })
+              .filter(Boolean);
+            const opById = Object.create(null);
+            if (operatorIds.length) {
+              const opRes = await admin
+                .from("accommodation_operators")
+                .select("id,identity_status")
+                .in("id", operatorIds);
+              ((opRes && opRes.data) || []).forEach(function (op) {
+                opById[String(op.id)] = op;
+              });
+            }
+            const countryCodes = ((addrRes && addrRes.data) || [])
+              .map(function (a) {
+                return a.country_code;
+              })
+              .filter(Boolean);
+            const ruleByCountry = Object.create(null);
+            if (countryCodes.length) {
+              const ruleRes = await admin
+                .from("accommodation_country_rules")
+                .select("country_code,publish_enabled")
+                .in("country_code", countryCodes);
+              ((ruleRes && ruleRes.data) || []).forEach(function (r) {
+                ruleByCountry[String(r.country_code)] = r;
+              });
+            }
+            direct = direct
+              .map(function (row) {
               const a = byProp[String(row.property_id)] || null;
               const p = typeByProp[String(row.property_id)] || null;
+              const op =
+                p && p.operator_id ? opById[String(p.operator_id)] : null;
+              const rule =
+                a && a.country_code
+                  ? ruleByCountry[String(a.country_code)]
+                  : null;
+              // Align with listing_is_public (admin bypasses RLS).
+              if (
+                !p ||
+                p.property_status !== "approved" ||
+                !op ||
+                op.identity_status !== "verified" ||
+                !rule ||
+                rule.publish_enabled !== true
+              ) {
+                return null;
+              }
               const lat =
                 a && a.latitude != null ? Number(a.latitude) : null;
               const lng =
@@ -2878,7 +2926,8 @@ export default async function handler(req, res) {
                 distance_km:
                   distance != null ? Math.round(distance * 10) / 10 : null
               });
-            });
+            })
+              .filter(Boolean);
           }
 
           direct = direct.filter(function (row) {
@@ -3148,11 +3197,21 @@ export default async function handler(req, res) {
               .limit(24)
           ]);
 
+          // Match havkar_private.listing_is_public — admin bypasses RLS so we re-check.
+          const property = propRes && propRes.data ? propRes.data : null;
+          if (!property || property.property_status !== "approved") {
+            return res.status(404).json({
+              ok: false,
+              action: "hotels_listing_detail",
+              code: "LISTING_NOT_PUBLIC",
+              error: "No public listing found for this id.",
+              public_live_booking: false,
+              bookable: false
+            });
+          }
+
           let host = null;
-          const operatorId =
-            propRes && propRes.data && propRes.data.operator_id
-              ? propRes.data.operator_id
-              : null;
+          const operatorId = property.operator_id || null;
           if (operatorId) {
             const hostLoad = await admin
               .from("accommodation_operators")
@@ -3170,16 +3229,47 @@ export default async function handler(req, res) {
               };
             }
           }
+          if (!host || host.identity_status !== "verified") {
+            return res.status(404).json({
+              ok: false,
+              action: "hotels_listing_detail",
+              code: "LISTING_NOT_PUBLIC",
+              error: "No public listing found for this id.",
+              public_live_booking: false,
+              bookable: false
+            });
+          }
 
           const addr = (addrRes && addrRes.data) || null;
-          const photos = ((photoRes && photoRes.data) || []).map(function (p) {
-            return {
-              id: p.id,
-              storage_path: p.storage_path,
-              // Private bucket — no public URL invented. Client shows placeholders until public media pipeline exists.
-              public_url: null
-            };
-          });
+          if (!addr || !addr.country_code) {
+            return res.status(404).json({
+              ok: false,
+              action: "hotels_listing_detail",
+              code: "LISTING_NOT_PUBLIC",
+              error: "No public listing found for this id.",
+              public_live_booking: false,
+              bookable: false
+            });
+          }
+          const ruleRes = await admin
+            .from("accommodation_country_rules")
+            .select("publish_enabled")
+            .eq("country_code", addr.country_code)
+            .maybeSingle();
+          if (!ruleRes.data || ruleRes.data.publish_enabled !== true) {
+            return res.status(404).json({
+              ok: false,
+              action: "hotels_listing_detail",
+              code: "LISTING_NOT_PUBLIC",
+              error: "No public listing found for this id.",
+              public_live_booking: false,
+              bookable: false
+            });
+          }
+
+          // Do not expose private storage_path to guests. Public URLs only when pipeline exists.
+          const photoCount = ((photoRes && photoRes.data) || []).length;
+          const gallery = [];
 
           return res.status(200).json({
             ok: true,
@@ -3196,9 +3286,7 @@ export default async function handler(req, res) {
               title: listing.title,
               summary: listing.summary || "",
               category:
-                listing.category ||
-                (propRes && propRes.data && propRes.data.marketing_type) ||
-                null,
+                listing.category || property.marketing_type || null,
               star_rating:
                 listing.star_rating != null ? Number(listing.star_rating) : null,
               amenities: Array.isArray(listing.amenities)
@@ -3217,42 +3305,44 @@ export default async function handler(req, res) {
               free_cancellation: listing.free_cancellation === true,
               published_at: listing.published_at || null
             },
-            property: propRes && propRes.data
-              ? {
-                  id: propRes.data.id,
-                  display_name: propRes.data.display_name,
-                  marketing_type: propRes.data.marketing_type,
-                  legal_category: propRes.data.legal_category,
-                  property_status: propRes.data.property_status
-                }
-              : null,
-            address: addr
-              ? {
-                  city: addr.city || null,
-                  country_code: addr.country_code || null,
-                  line: [addr.street_number, addr.street, addr.city]
-                    .filter(Boolean)
-                    .join(" "),
-                  latitude:
-                    addr.latitude != null && Number.isFinite(Number(addr.latitude))
-                      ? Number(addr.latitude)
-                      : null,
-                  longitude:
-                    addr.longitude != null &&
-                    Number.isFinite(Number(addr.longitude))
-                      ? Number(addr.longitude)
-                      : null
-                }
-              : null,
+            property: {
+              id: property.id,
+              display_name: property.display_name,
+              marketing_type: property.marketing_type,
+              legal_category: property.legal_category,
+              property_status: property.property_status
+            },
+            address: {
+              city: addr.city || null,
+              country_code: addr.country_code || null,
+              line: [addr.street_number, addr.street, addr.city]
+                .filter(Boolean)
+                .join(" "),
+              latitude:
+                addr.latitude != null && Number.isFinite(Number(addr.latitude))
+                  ? Number(addr.latitude)
+                  : null,
+              longitude:
+                addr.longitude != null &&
+                Number.isFinite(Number(addr.longitude))
+                  ? Number(addr.longitude)
+                  : null
+            },
             rooms: (roomRes && roomRes.data) || [],
-            gallery: photos,
+            gallery: gallery,
+            gallery_photo_count: photoCount,
             video: null,
             video_note:
               "No licensed host video is published for this listing yet.",
             reviews: [],
             reviews_note:
               "Guest reviews appear only after real completed stays. None invent inventory or ratings.",
-            host: host,
+            host: {
+              display_name: host.display_name,
+              identity_status: host.identity_status,
+              acting_as: host.acting_as,
+              verified: true
+            },
             book_gate: {
               code: "HOTELS_LIVE_BOOKING_OFF",
               message:
