@@ -7,7 +7,9 @@ const {
   adsPaymentMethods,
   businessPaymentMethods,
   hotelsPaymentMethods,
-  aiPaymentMethods
+  aiPaymentMethods,
+  healthPaymentMethods,
+  transportPaymentMethods
 } = require("../lib/havkar-module-payments.cjs");
 const {
   describePresentmentCapabilityMatrix
@@ -39,6 +41,18 @@ const ai = aiPaymentMethods({ HAVKAR_REAL_PAYMENTS_ENABLED: "false" });
 assert.equal(ai.ok, true);
 assert.ok(ai.prepaid_packs.some((p) => p.id === "ai_credits_plus"));
 
+const health = healthPaymentMethods({
+  HAVKAR_HEALTH_LIVE_BILLING_ENABLED: "true"
+});
+assert.equal(health.ok, true);
+assert.equal(health.charge_allowed_now, false);
+assert.equal(health.payable_currency_count, 0);
+
+const transport = transportPaymentMethods({});
+assert.equal(transport.ok, true);
+assert.equal(transport.module, "transport");
+assert.ok(transport.methods.every((m) => m.charge_allowed_now === false));
+
 const matrix = describePresentmentCapabilityMatrix(null);
 assert.equal(matrix.ok, true);
 assert.equal(matrix.registry_count, 133);
@@ -53,6 +67,9 @@ assert.match(api, /hotels_payment_methods/);
 assert.match(api, /ads_payment_methods/);
 assert.match(api, /business_payment_methods/);
 assert.match(api, /currency_capability_audit/);
+assert.match(api, /currency_payment_completion/);
+assert.match(api, /health_payment_methods/);
+assert.match(api, /transport_payment_methods/);
 assert.match(api, /ai_entitlement_check/);
 assert.match(api, /xlm_is_not_a_stripe_currency/);
 

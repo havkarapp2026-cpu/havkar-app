@@ -332,6 +332,10 @@ function isChatNotifyRequest(req) {
 function isHealthRequest(req) {
   const action = String((req && req.body && req.body.action) || "");
   const url = String((req && req.url) || "");
+  // Payment-method catalogs for Doctors/Pharmacies belong to global-payments.
+  if (action === "health_payment_methods") {
+    return false;
+  }
   return Boolean(
     (req && req.query && req.query.havkarAction === "health") ||
       url.indexOf("/api/health") !== -1 ||
@@ -384,6 +388,7 @@ function isCurrencyMatrixRequest(req) {
       action === "currency_matrix" ||
       action === "currency_quote" ||
       action === "currency_rails_status" ||
+      action === "currency_payment_completion" ||
       action === "external_integrations_status"
   );
 }
@@ -402,6 +407,9 @@ function isGlobalPaymentsRequest(req) {
       action === "business_payment_methods" ||
       action === "hotels_payment_methods" ||
       action === "ai_payment_methods" ||
+      action === "health_payment_methods" ||
+      action === "transport_payment_methods" ||
+      action === "currency_payment_completion" ||
       action === "currency_capability_audit" ||
       action === "ai_entitlement_check"
   );
@@ -2244,6 +2252,24 @@ export default async function handler(req, res) {
       if (action === "ai_payment_methods") {
         return res.status(200).json(modulePayments.aiPaymentMethods(process.env));
       }
+      if (action === "health_payment_methods") {
+        return res
+          .status(200)
+          .json(modulePayments.healthPaymentMethods(process.env));
+      }
+      if (action === "transport_payment_methods") {
+        return res
+          .status(200)
+          .json(modulePayments.transportPaymentMethods(process.env));
+      }
+      if (action === "currency_payment_completion") {
+        const {
+          buildCurrencyPaymentCompletion
+        } = require("../lib/havkar-currency-payment-completion.cjs");
+        return res
+          .status(200)
+          .json(buildCurrencyPaymentCompletion(process.env));
+      }
       if (action === "currency_capability_audit") {
         const {
           describePresentmentCapabilityMatrix
@@ -2436,6 +2462,14 @@ export default async function handler(req, res) {
           buildCurrencyRailsStatus
         } = require("../lib/payment-currency-rails.cjs");
         return res.status(200).json(buildCurrencyRailsStatus(process.env));
+      }
+      if (action === "currency_payment_completion") {
+        const {
+          buildCurrencyPaymentCompletion
+        } = require("../lib/havkar-currency-payment-completion.cjs");
+        return res
+          .status(200)
+          .json(buildCurrencyPaymentCompletion(process.env));
       }
       if (action === "external_integrations_status") {
         const {
