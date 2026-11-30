@@ -332,6 +332,10 @@ function isChatNotifyRequest(req) {
 function isHealthRequest(req) {
   const action = String((req && req.body && req.body.action) || "");
   const url = String((req && req.url) || "");
+  // Payment-method catalogs for Doctors/Pharmacies belong to global-payments.
+  if (action === "health_payment_methods") {
+    return false;
+  }
   return Boolean(
     (req && req.query && req.query.havkarAction === "health") ||
       url.indexOf("/api/health") !== -1 ||

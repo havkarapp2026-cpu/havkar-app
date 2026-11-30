@@ -112,6 +112,10 @@ const api = fs.readFileSync("api/create-event-checkout.js", "utf8");
 assert.match(api, /currency_payment_completion/);
 assert.match(api, /health_payment_methods/);
 assert.match(api, /transport_payment_methods/);
+assert.match(
+  api,
+  /if \(action === "health_payment_methods"\) \{\s*return false;/
+);
 
 const index = fs.readFileSync("index.html", "utf8");
 assert.ok(index.length > 100);
