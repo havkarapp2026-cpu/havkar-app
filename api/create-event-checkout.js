@@ -390,6 +390,8 @@ function isCurrencyMatrixRequest(req) {
       action === "currency_rails_status" ||
       action === "currency_payment_completion" ||
       action === "tile_final_close" ||
+      action === "events_payment_methods" ||
+      action === "events_final_completion" ||
       action === "external_integrations_status"
   );
 }
@@ -410,6 +412,8 @@ function isGlobalPaymentsRequest(req) {
       action === "ai_payment_methods" ||
       action === "health_payment_methods" ||
       action === "transport_payment_methods" ||
+      action === "events_payment_methods" ||
+      action === "events_final_completion" ||
       action === "currency_payment_completion" ||
       action === "tile_final_close" ||
       action === "currency_capability_audit" ||
@@ -2273,6 +2277,18 @@ export default async function handler(req, res) {
           .status(200)
           .json(modulePayments.transportPaymentMethods(process.env));
       }
+      if (action === "events_payment_methods") {
+        const {
+          eventsPaymentMethods
+        } = require("../lib/havkar-events-final-completion.cjs");
+        return res.status(200).json(eventsPaymentMethods(process.env));
+      }
+      if (action === "events_final_completion") {
+        const {
+          eventsFinalCompletion
+        } = require("../lib/havkar-events-final-completion.cjs");
+        return res.status(200).json(eventsFinalCompletion(process.env));
+      }
       if (action === "currency_payment_completion") {
         const {
           buildCurrencyPaymentCompletion
@@ -2485,6 +2501,18 @@ export default async function handler(req, res) {
           buildCurrencyRailsStatus
         } = require("../lib/payment-currency-rails.cjs");
         return res.status(200).json(buildCurrencyRailsStatus(process.env));
+      }
+      if (action === "events_payment_methods") {
+        const {
+          eventsPaymentMethods
+        } = require("../lib/havkar-events-final-completion.cjs");
+        return res.status(200).json(eventsPaymentMethods(process.env));
+      }
+      if (action === "events_final_completion") {
+        const {
+          eventsFinalCompletion
+        } = require("../lib/havkar-events-final-completion.cjs");
+        return res.status(200).json(eventsFinalCompletion(process.env));
       }
       if (action === "currency_payment_completion") {
         const {

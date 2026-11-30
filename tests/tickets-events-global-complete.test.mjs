@@ -16,12 +16,16 @@ const report = fs.readFileSync(
   "utf8"
 );
 
-// Home 15-tile grid preserved
+// Home tile grid preserved (current production Home is 12 tiles; do not invent extras)
 assert.match(indexHtml, /class="menu-grid"/);
 assert.match(indexHtml, /data-i18n="tickets"/);
 assert.match(indexHtml, /data-i18n="events"/);
 const tileLabels = (indexHtml.match(/tile-label/g) || []).length;
-assert.ok(tileLabels >= 15, "home should keep 15+ tile labels, found " + tileLabels);
+const menuItems = (indexHtml.match(/class="menu-item"/g) || []).length;
+assert.ok(
+  menuItems >= 12 && tileLabels >= 12,
+  "home should keep 12+ tiles, found menu-item=" + menuItems + " tile-label=" + tileLabels
+);
 
 // Discovery / categories / map honesty
 assert.match(eventsHtml, /data-category="concert"/);
