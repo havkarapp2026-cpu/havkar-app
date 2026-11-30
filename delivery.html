@@ -16,7 +16,7 @@
         content="HAVKAR Delivery - Request deliveries and become a delivery driver."
     >
 
-    <meta name="theme-color" content="#689f38">
+    <meta name="theme-color" content="#1b5e20">
 
     <title>HAVKAR - Delivery</title>
 
@@ -24,23 +24,24 @@
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     >
+    <link rel="stylesheet" href="/havkar-delivery-global.css">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
     <style>
         :root {
-            --primary: #689f38;
-            --primary-light: #7cb342;
-            --primary-dark: #558b2f;
+            --primary: #1b5e20;
+            --primary-light: #2e7d32;
+            --primary-dark: #145218;
             --primary-soft: #e8f5e9;
 
-            --text: #303030;
-            --text-light: #6f6f6f;
-            --muted: #999;
+            --text: #1a2e1c;
+            --text-light: #5a6b5c;
+            --muted: #7a8a7c;
 
-            --background: #f5f5f5;
+            --background: #ffffff;
             --white: #ffffff;
-            --border: #e3e3e3;
+            --border: #d7e6db;
 
             --danger: #d32f2f;
             --danger-soft: #ffebee;
@@ -1062,12 +1063,18 @@
     </header>
 
 
+    <div id="hkDeliveryHonesty" class="hk-delivery-honesty" role="status">
+        Loading Delivery honesty status…
+    </div>
+    <nav id="hkDeliveryHub" class="hk-delivery-hub" aria-label="Delivery services"></nav>
+
     <main class="page">
 
         <!-- =========================
-             REQUEST DELIVERY
+             REQUEST DELIVERY (+ hub panel)
         ========================== -->
 
+        <div id="panel-request" class="hk-delivery-panel show">
         <section class="section">
 
             <div class="card request-card">
@@ -1082,8 +1089,33 @@
                     <div id="deliveryMapHost" role="application" aria-label="Delivery route map" style="height:min(42vh,320px);min-height:220px;border-radius:14px;border:1px solid #d7e6db"></div>
                 </div>
                 <p id="deliveryMapNote" class="provider-note" role="status" style="font-size:13px;color:#456;margin:0 0 12px">Enter pickup and drop-off to show the route. Live driver position appears only with real authorized telemetry — never simulated.</p>
+                <p id="hkMapCapabilityNote" class="hk-map-capability" role="note">OSM basemap. Car routing via TomTom when configured. Truck height/weight routing is DISABLED — OSM/car profile ≠ licensed truck routing.</p>
 
                 <form id="deliveryForm">
+
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label class="input-label" for="hkServiceType">Service type</label>
+                            <select id="hkServiceType" class="input-field select-field">
+                                <option value="package">Send a package</option>
+                                <option value="city_courier">City courier</option>
+                                <option value="goods">Goods transport</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="hkVehiclePreference">Vehicle preference</label>
+                            <select id="hkVehiclePreference" class="input-field select-field">
+                                <option value="">Any operational light vehicle</option>
+                                <option value="bicycle">Bicycle</option>
+                                <option value="ebike">E-bike</option>
+                                <option value="motorcycle">Motorcycle</option>
+                                <option value="scooter">Licensed scooter</option>
+                                <option value="car">Passenger car</option>
+                                <option value="van_small">Small van</option>
+                                <option value="van">Large van</option>
+                            </select>
+                        </div>
+                    </div>
 
                     <div class="input-group">
 
@@ -1126,6 +1158,43 @@
 
                     </div>
 
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label class="input-label" for="hkCountryCode">Country (ISO-2)</label>
+                            <input id="hkCountryCode" class="input-field" type="text" maxlength="2" placeholder="IT" autocomplete="country">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="hkCity">City</label>
+                            <input id="hkCity" class="input-field" type="text" maxlength="80" placeholder="City" autocomplete="address-level2">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label class="input-label" for="hkCargoType">Cargo type</label>
+                            <input id="hkCargoType" class="input-field" type="text" maxlength="80" placeholder="e.g. documents, parcels">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="hkUrgency">Urgency</label>
+                            <select id="hkUrgency" class="input-field select-field">
+                                <option value="standard">Standard</option>
+                                <option value="express">Express</option>
+                                <option value="scheduled">Scheduled</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label class="input-label" for="hkWeightKg">Weight (kg)</label>
+                            <input id="hkWeightKg" class="input-field" type="number" min="0" step="0.1" inputmode="decimal">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="hkPackageCount">Package count</label>
+                            <input id="hkPackageCount" class="input-field" type="number" min="1" step="1" inputmode="numeric">
+                        </div>
+                    </div>
+
                     <div class="input-group">
 
                         <label
@@ -1144,6 +1213,15 @@
 
                     </div>
 
+                    <div class="input-group">
+                        <label class="input-label">Extra waypoints</label>
+                        <div id="hkWaypointList" class="hk-waypoint-list"></div>
+                        <button type="button" id="hkAddWaypointBtn" class="driver-action-secondary driver-action-btn" style="width:100%">
+                            <i class="fas fa-map-pin"></i>&nbsp; Add stop / warehouse / border
+                        </button>
+                        <p class="form-note">Coordinates are geocoded only when available — never invented. Price stays pending until a real provider tariff or offer exists.</p>
+                    </div>
+
 
                     <button
                         id="requestDeliveryBtn"
@@ -1160,8 +1238,10 @@
             </div>
 
         </section>
+        </div>
 
 
+        <div id="panel-my-requests" class="hk-delivery-panel">
         <!-- =========================
              ACTIVE DELIVERIES
         ========================== -->
@@ -1172,6 +1252,30 @@
                 Active Deliveries
             </h2>
 
+            <div class="hk-filter-bar" aria-label="Delivery filters">
+                <select id="hkFilterStatus" class="input-field select-field" aria-label="Status">
+                    <option value="">All statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="accepted">Accepted</option>
+                    <option value="picked_up">Picked up</option>
+                    <option value="in_transit">In transit</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+                <select id="hkFilterVehicle" class="input-field select-field" aria-label="Vehicle">
+                    <option value="">Any vehicle</option>
+                    <option value="bicycle">Bicycle</option>
+                    <option value="ebike">E-bike</option>
+                    <option value="motorcycle">Motorcycle</option>
+                    <option value="scooter">Scooter</option>
+                    <option value="car">Car</option>
+                    <option value="van_small">Small van</option>
+                    <option value="van">Van</option>
+                </select>
+                <input id="hkFilterCity" class="input-field" type="search" placeholder="City / address contains" aria-label="City filter">
+                <button type="button" id="hkFilterClearAll" class="driver-action-secondary driver-action-btn" style="flex:0 0 auto;min-width:auto">Clear all</button>
+            </div>
+            <div id="hkActiveFilterChips" class="hk-chip-row" aria-live="polite"></div>
 
             <div id="activeDeliveries">
 
@@ -1206,6 +1310,116 @@
             </div>
 
         </section>
+        </div>
+
+        <div id="panel-heavy-gated" class="hk-delivery-panel">
+            <div class="hk-delivery-gate">
+                <h3>Heavy freight — not operational yet</h3>
+                <p>Heavy trucks, trailers, tankers and oversized haul require licensed carrier permits plus truck routing that respects height, weight, bridges and tunnels. OSM/TomTom car routing is not truck routing. This service stays disabled until a licensed truck routing provider and permits are proven.</p>
+            </div>
+        </div>
+        <div id="panel-transit-gated" class="hk-delivery-panel">
+            <div class="hk-delivery-gate">
+                <h3>International transit — gated</h3>
+                <p>Cross-border transit needs customs/border data, corridor permits and licensed partners. No fake border ETAs. Apply as a company with transport license references for Owner review.</p>
+            </div>
+        </div>
+        <div id="panel-passenger-gated" class="hk-delivery-panel">
+            <div class="hk-delivery-gate">
+                <h3>Passenger / group transfer — gated</h3>
+                <p>Commercial passenger transport requires local passenger-transport licensing. Not activated as an operational HAVKAR service without proven permits.</p>
+            </div>
+        </div>
+        <div id="panel-tracking" class="hk-delivery-panel">
+            <div class="hk-delivery-gate">
+                <h3>Live tracking</h3>
+                <p>Live driver position appears only with real authorized telemetry and explicit driver consent. Stale points are never shown as live. Sharing uses a revocable limited link when armed. No simulated courier GPS.</p>
+            </div>
+            <section class="section">
+                <div class="card request-card">
+                    <div class="request-title">Tracking status</div>
+                    <p class="form-note">Telemetry provider: DISABLED. Last-known position UI will activate only after consent rows exist for your delivery.</p>
+                </div>
+            </section>
+        </div>
+        <div id="panel-subscriptions" class="hk-delivery-panel">
+            <section class="section">
+                <div class="card request-card">
+                    <div class="request-title">Subscriptions &amp; tariffs</div>
+                    <p class="form-note">EUR figures below are design proposals only. Paid checkout is OFF until Owner price approval. Customers never need a subscription to search or request.</p>
+                    <div id="hkSubscriptionTiers"></div>
+                </div>
+            </section>
+        </div>
+        <div id="panel-support" class="hk-delivery-panel">
+            <section class="section">
+                <div class="card request-card">
+                    <div class="request-title">Support</div>
+                    <p class="form-note">Help for Delivery, legal draft, and notifications.</p>
+                    <p><a href="support.html?tile=delivery#tile-delivery">Help for this section</a></p>
+                    <p><a href="terms.html#delivery-logistics">Delivery &amp; logistics legal draft</a></p>
+                    <p><a href="notifications.html">Notifications</a></p>
+                    <p><a href="chat.html">HAVKAR Messenger</a></p>
+                </div>
+            </section>
+        </div>
+        <div id="panel-drivers-companies" class="hk-delivery-panel">
+            <section class="section">
+                <div class="card request-card">
+                    <div class="request-title">Company transport application</div>
+                    <p class="form-note">Companies are not operational until Owner reviews registration, tax ID and transport license. Sensitive docs stay out of the public UI.</p>
+                    <form id="hkCompanyForm">
+                        <div class="input-group">
+                            <label class="input-label" for="hkCompanyName">Company name *</label>
+                            <input id="hkCompanyName" class="input-field" required maxlength="120">
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkCompanyReg">Registration number</label>
+                                <input id="hkCompanyReg" class="input-field" maxlength="80">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkCompanyTax">Tax ID</label>
+                                <input id="hkCompanyTax" class="input-field" maxlength="80">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="hkCompanyLicense">Transport license reference</label>
+                            <input id="hkCompanyLicense" class="input-field" maxlength="120">
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkCompanyContact">Legal contact *</label>
+                                <input id="hkCompanyContact" class="input-field" required maxlength="120">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkCompanyPhone">Phone *</label>
+                                <input id="hkCompanyPhone" class="input-field" required maxlength="40">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="input-group">
+                                <label class="input-label" for="hkCompanyEmail">Email</label>
+                                <input id="hkCompanyEmail" class="input-field" type="email" maxlength="120">
+                            </div>
+                            <div class="input-group">
+                                <label class="input-label" for="hkCompanyFleet">Fleet size</label>
+                                <input id="hkCompanyFleet" class="input-field" type="number" min="0" step="1">
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="hkCompanyCountries">Countries of activity</label>
+                            <input id="hkCompanyCountries" class="input-field" maxlength="200" placeholder="e.g. IT, SE">
+                        </div>
+                        <div class="input-group">
+                            <label class="input-label" for="hkCompanyNotes">Notes</label>
+                            <textarea id="hkCompanyNotes" class="input-field" maxlength="1000"></textarea>
+                        </div>
+                        <button id="hkCompanySubmit" class="request-btn" type="submit">Submit company application</button>
+                    </form>
+                </div>
+            </section>
+        </div>
 
 
 
@@ -1236,7 +1450,9 @@
         <section
             id="driverSection"
             class="driver-card"
+            data-hk-panel-anchor="panel-drivers-companies"
         >
+            <p id="vehicleCatalogNote" class="form-note" style="margin:0 0 12px"></p>
 
             <div class="driver-card-top">
 
@@ -1678,6 +1894,7 @@
     <script src="/havkar-xlm-checkout.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
     <script src="/havkar-map.js"></script>
+    <script src="/havkar-delivery-global.js"></script>
 <script>
 /* =========================
    APPROVED DRIVER JOBS
@@ -1717,7 +1934,7 @@
                 <article class="card delivery-card">
                     <div class="delivery-header">
                         <div class="driver-info">
-                            <div class="driver-avatar">${mine ? "🚚" : "📦"}</div>
+                            <div class="driver-avatar"><i class="fas ${mine ? "fa-truck" : "fa-box"}" aria-hidden="true"></i></div>
                             <div>
                                 <div class="driver-name">${mine ? "My Delivery" : "Available Delivery"}</div>
                                 <div class="driver-rating">Request #${escapeHtml(item.id)}</div>
@@ -1754,11 +1971,22 @@
 
             workspace.classList.add("show");
 
-            const { data, error } = await havkarSupabase
+            let { data, error } = await havkarSupabase
                 .from("delivery_requests")
-                .select("id,created_at,updated_at,user_id,pickup_address,delivery_address,package_details,status,driver_id,price,currency,accepted_at,picked_up_at,delivered_at,cancelled_at")
+                .select("id,created_at,updated_at,user_id,pickup_address,delivery_address,package_details,status,driver_id,price,currency,accepted_at,picked_up_at,delivered_at,cancelled_at,vehicle_preference,city,country_code,service_type")
                 .in("status", ["pending", "accepted", "picked_up", "in_transit"])
                 .order("created_at", { ascending: false });
+
+            if (
+                error &&
+                /vehicle_preference|country_code|service_type/i.test(String(error.message || ""))
+            ) {
+                ({ data, error } = await havkarSupabase
+                    .from("delivery_requests")
+                    .select("id,created_at,updated_at,user_id,pickup_address,delivery_address,package_details,status,driver_id,price,currency,accepted_at,picked_up_at,delivered_at,cancelled_at")
+                    .in("status", ["pending", "accepted", "picked_up", "in_transit"])
+                    .order("created_at", { ascending: false }));
+            }
 
             if (error) {
                 console.error("HAVKAR driver jobs load error:", error);
@@ -1766,10 +1994,13 @@
                 return [];
             }
 
-            const jobs = (data || []).filter(item =>
+            let jobs = (data || []).filter(item =>
                 item.user_id !== currentUser.id &&
                 ((item.status === "pending" && !item.driver_id) || item.driver_id === currentUser.id)
             );
+            if (window.HAVKAR_DELIVERY_GLOBAL && typeof window.HAVKAR_DELIVERY_GLOBAL.filterItems === "function") {
+                jobs = window.HAVKAR_DELIVERY_GLOBAL.filterItems(jobs);
+            }
 
             container.innerHTML = jobs.length
                 ? jobs.map(driverJobCardHtml).join("")
@@ -1842,8 +2073,10 @@
                 SUPABASE_URL,
                 SUPABASE_PUBLISHABLE_KEY
             );
+        window.havkarSupabase = havkarSupabase;
 
         let currentUser = null;
+        window.currentUser = null;
         let currentDriverApplication = null;
         let deliveryRealtimeChannel = null;
         let driverRealtimeChannel = null;
@@ -2041,6 +2274,7 @@
             }
 
             currentUser = user || null;
+            window.currentUser = currentUser;
 
             return currentUser;
         }
@@ -2233,13 +2467,18 @@
                     "in_transit"
                 ]);
 
+            let filtered = items || [];
+            if (window.HAVKAR_DELIVERY_GLOBAL && typeof window.HAVKAR_DELIVERY_GLOBAL.filterItems === "function") {
+                filtered = window.HAVKAR_DELIVERY_GLOBAL.filterItems(filtered);
+            }
+
             const active =
-                items.filter(
+                filtered.filter(
                     item => activeStatuses.has(item.status)
                 );
 
             const recent =
-                items.filter(
+                filtered.filter(
                     item =>
                         item.status === "delivered" ||
                         item.status === "cancelled"
@@ -2278,14 +2517,29 @@
                 return [];
             }
 
-            const { data, error } =
+            let { data, error } =
                 await havkarSupabase
+                    .from("delivery_requests")
+                    .select(
+                        "id,created_at,updated_at,user_id,pickup_address,delivery_address,package_details,status,driver_id,price,currency,accepted_at,picked_up_at,delivered_at,cancelled_at,vehicle_preference,city,country_code,service_type,weight_kg,package_count,urgency,cargo_type"
+                    )
+                    .eq("user_id", currentUser.id)
+                    .order("created_at", { ascending: false });
+
+            if (
+                error &&
+                /vehicle_preference|country_code|service_type|weight_kg|package_count|urgency|cargo_type/i.test(
+                    String(error.message || "")
+                )
+            ) {
+                ({ data, error } = await havkarSupabase
                     .from("delivery_requests")
                     .select(
                         "id,created_at,updated_at,user_id,pickup_address,delivery_address,package_details,status,driver_id,price,currency,accepted_at,picked_up_at,delivered_at,cancelled_at"
                     )
                     .eq("user_id", currentUser.id)
-                    .order("created_at", { ascending: false });
+                    .order("created_at", { ascending: false }));
+            }
 
             if (error) {
                 console.error("HAVKAR delivery load error:", error);
@@ -2450,12 +2704,21 @@
                     button.innerHTML =
                         '<i class="fas fa-spinner fa-spin"></i>&nbsp; Sending...';
 
-                    const deliveryPayload = {
-                        user_id: currentUser.id,
-                        pickup_address: pickup,
-                        delivery_address: delivery,
-                        package_details: packageDetails
-                    };
+                    const extraFields =
+                        (window.HAVKAR_DELIVERY_GLOBAL &&
+                            typeof window.HAVKAR_DELIVERY_GLOBAL.getExtraRequestFields === "function" &&
+                            window.HAVKAR_DELIVERY_GLOBAL.getExtraRequestFields()) ||
+                        {};
+
+                    const deliveryPayload = Object.assign(
+                        {
+                            user_id: currentUser.id,
+                            pickup_address: pickup,
+                            delivery_address: delivery,
+                            package_details: packageDetails
+                        },
+                        extraFields
+                    );
                     try {
                         async function lightGeocode(query) {
                             const res = await fetch("/api/hotels", {
@@ -2478,14 +2741,18 @@
                         }
                     } catch (_deliveryGeoErr) {}
 
-                    let { error } =
+                    let insertedRow = null;
+                    let { data: insertedRows, error } =
                         await havkarSupabase
                             .from("delivery_requests")
-                            .insert(deliveryPayload);
+                            .insert(deliveryPayload)
+                            .select("id")
+                            .maybeSingle();
+                    insertedRow = insertedRows;
 
                     if (
                         error &&
-                        /pickup_latitude|delivery_latitude|pickup_longitude|delivery_longitude/i.test(
+                        /pickup_latitude|delivery_latitude|pickup_longitude|delivery_longitude|service_type|vehicle_preference|cargo_type|weight_kg|package_count|urgency|country_code|city/i.test(
                             String(error.message || "")
                         )
                     ) {
@@ -2495,9 +2762,12 @@
                             delivery_address: delivery,
                             package_details: packageDetails
                         };
-                        ({ error } = await havkarSupabase
+                        ({ data: insertedRows, error } = await havkarSupabase
                             .from("delivery_requests")
-                            .insert(compat));
+                            .insert(compat)
+                            .select("id")
+                            .maybeSingle());
+                        insertedRow = insertedRows;
                     }
 
                     button.disabled = false;
@@ -2510,6 +2780,23 @@
                             "error"
                         );
                         return;
+                    }
+
+                    if (
+                        insertedRow &&
+                        insertedRow.id &&
+                        window.HAVKAR_DELIVERY_GLOBAL &&
+                        typeof window.HAVKAR_DELIVERY_GLOBAL.afterDeliveryCreated === "function"
+                    ) {
+                        try {
+                            await window.HAVKAR_DELIVERY_GLOBAL.afterDeliveryCreated(
+                                insertedRow.id,
+                                currentUser.id,
+                                havkarSupabase
+                            );
+                        } catch (wpErr) {
+                            console.warn("HAVKAR delivery waypoints:", wpErr);
+                        }
                     }
 
                     document
@@ -3120,9 +3407,12 @@
                             if (route && route.ok) {
                                 var km = (route.distance_m / 1000).toFixed(1);
                                 var mins = Math.round(route.duration_s / 60);
-                                setMapNote("Route preview: ~" + km + " km · ~" + mins + " min. Live courier tracking stays off until real telemetry exists.");
+                                var providerNote = (route.provider === "tomtom_routing")
+                                    ? " TomTom car routing (traffic when available)."
+                                    : (route.provider === "osrm" ? " OSRM car preview — not truck routing." : "");
+                                setMapNote("Route preview: ~" + km + " km · ~" + mins + " min." + providerNote + " Truck height/weight routing DISABLED. Live courier tracking stays off until real telemetry exists.");
                             } else {
-                                setMapNote("Markers placed. Live route unavailable from the map provider.");
+                                setMapNote("Markers placed. Live route unavailable from the map provider. Truck routing remains DISABLED.");
                             }
                         });
                     });

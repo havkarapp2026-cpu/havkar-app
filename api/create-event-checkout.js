@@ -394,6 +394,8 @@ function isCurrencyMatrixRequest(req) {
       action === "events_final_completion" ||
       action === "events_payment_activation" ||
       action === "events_commission_quote" ||
+      action === "delivery_global_completion" ||
+      action === "delivery_payment_methods" ||
       action === "external_integrations_status"
   );
 }
@@ -421,6 +423,8 @@ function isGlobalPaymentsRequest(req) {
       action === "events_connect_onboard" ||
       action === "events_connect_status" ||
       action === "events_stripe_price_probe" ||
+      action === "delivery_global_completion" ||
+      action === "delivery_payment_methods" ||
       action === "currency_payment_completion" ||
       action === "tile_final_close" ||
       action === "currency_capability_audit" ||
@@ -2296,6 +2300,18 @@ export default async function handler(req, res) {
         } = require("../lib/havkar-events-final-completion.cjs");
         return res.status(200).json(eventsFinalCompletion(process.env));
       }
+      if (action === "delivery_global_completion") {
+        const {
+          deliveryGlobalCompletion
+        } = require("../lib/havkar-delivery-global-completion.cjs");
+        return res.status(200).json(deliveryGlobalCompletion(process.env));
+      }
+      if (action === "delivery_payment_methods") {
+        const {
+          deliveryPaymentMethods
+        } = require("../lib/havkar-delivery-global-completion.cjs");
+        return res.status(200).json(deliveryPaymentMethods(process.env));
+      }
       if (action === "events_payment_activation") {
         const {
           eventsPaymentActivation
@@ -2791,6 +2807,18 @@ export default async function handler(req, res) {
           eventsFinalCompletion
         } = require("../lib/havkar-events-final-completion.cjs");
         return res.status(200).json(eventsFinalCompletion(process.env));
+      }
+      if (action === "delivery_global_completion") {
+        const {
+          deliveryGlobalCompletion
+        } = require("../lib/havkar-delivery-global-completion.cjs");
+        return res.status(200).json(deliveryGlobalCompletion(process.env));
+      }
+      if (action === "delivery_payment_methods") {
+        const {
+          deliveryPaymentMethods
+        } = require("../lib/havkar-delivery-global-completion.cjs");
+        return res.status(200).json(deliveryPaymentMethods(process.env));
       }
       if (action === "events_payment_activation") {
         const {
