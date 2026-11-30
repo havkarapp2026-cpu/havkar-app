@@ -1947,10 +1947,10 @@
     </div>
 
     <div id="eventsHonestyBanner" class="events-honesty-banner" role="status">
-        <strong>HAVKAR Events</strong> — explore real organizer listings only (no fake public events).
+        <strong>HAVKAR Events</strong> — explore real organizer listings only (no fake public events / organizers).
         Display: 133 fiat presentment + separate XLM rail.
         Payable / refundable / settleable currencies now: <strong id="eventsPayableCount">0</strong> until Price-probe evidence.
-        No invented ticket commission %.
+        Owner commission FINAL: organizer <strong>5%</strong> · buyer separate fee <strong>0%</strong> (registered; live pay not armed).
     </div>
 
     <div class="tabs" id="categoryTabs" role="tablist" aria-label="Event categories">
@@ -2176,7 +2176,7 @@
                             <textarea id="eventSeatLabels" class="form-control" maxlength="4000" placeholder="A1&#10;A2&#10;B1&#10;Leave empty for general admission capacity only."></textarea>
                             <p class="policy-note">Labeled seats only — not a fake venue floor plan. Atomic holds use server RPC after migration is applied.</p>
                         </div>
-                        <div class="fee-honesty">No new HAVKAR ticket commission % is invented here. Paid settlement uses HAVKAR Stripe when Owner-enabled. Payable currencies stay 0 until proven.</div>
+                        <div class="fee-honesty">Owner FINAL commission: organizer 5% (Connect application_fee) · buyer separate fee 0%. Paid settlement requires organizer Stripe Connect with charges_enabled. Payable currencies stay 0 until Price-probe. Not marketplace 2%+3% / not Hotels 10%/0%.</div>
                     </div>
 
                     <div class="create-step" data-step="4">
@@ -2319,7 +2319,15 @@
                 </button>
             </div>
             <div class="modal-body">
-                <p class="policy-note">Manage your events, pause sales, and check in tickets by code or camera QR when the browser supports it.</p>
+                <p class="policy-note">Manage your events, pause sales, and check in tickets by code or camera QR when the browser supports it. Paid tickets need Stripe Connect (organizer 5% / buyer fee 0%) — badges alone are not KYC.</p>
+                <div id="organizerConnectPanel" class="fee-honesty" style="margin-bottom:12px" role="status">
+                    <div id="organizerConnectStatus">Connect status: sign in to load.</div>
+                    <div class="form-actions" style="margin-top:8px">
+                        <button class="btn btn-secondary" type="button" id="organizerConnectBtn" onclick="startOrganizerStripeConnect()">
+                            <i class="fas fa-link"></i> Stripe Connect (organizer)
+                        </button>
+                    </div>
+                </div>
                 <div id="organizerDashboardList" class="discovery-rail">
                     <div class="section-empty">Sign in to load your organizer events.</div>
                 </div>
@@ -2391,7 +2399,7 @@
             "No verified coordinates for this venue — map hidden to avoid fake pins.":"Inga verifierade koordinater — kartan döljs för att undvika falska nålar.",
             "Organizer has not published a cancellation policy yet. Ask before purchasing.":"Arrangören har inte publicerat avbokningspolicy ännu. Fråga före köp.",
             "Access link is shown only after a valid ticket is issued.":"Åtkomstlänk visas först efter giltig biljett.",
-            "Paid tickets settle in EUR on HAVKAR Stripe when live payments are Owner-enabled. No new HAVKAR ticket commission % is invented here — Owner must confirm fee policy. Stripe processing fees apply to the platform.":"Betalda biljetter regleras i EUR via HAVKAR Stripe när livebetalningar är aktiverade av ägaren. Ingen ny biljettprovision hittas på här — ägaren måste bekräfta avgiftspolicyn.",
+            "Paid tickets: organizer 5% platform fee via Stripe Connect · buyer separate fee 0%. Live charges stay OFF until Connect charges_enabled + proven payable currencies + legal closure + Owner money OK. Payable now: 0.":"Betalda biljetter: arrangör 5% plattformsavgift via Stripe Connect · köparens separata avgift 0%. Livebetalning avstängd tills Connect charges_enabled + bevisade valutor + juridisk stängning + ägarens penga-OK. Betalbara nu: 0.",
             "Sales paused":"Försäljning pausad","Sales resumed":"Försäljning återupptagen","Pause sales":"Pausa försäljning","Resume sales":"Återuppta försäljning",
             "Refund request recorded. No automatic payout was executed.":"Återbetalningsbegäran registrerad. Ingen automatisk utbetalning utfördes.",
             "Describe why you request a refund (no money moves until Owner-approved payment ops).":"Beskriv varför du begär återbetalning (inga pengar flyttas förrän ägargodkänd betalningsdrift).",
@@ -3629,7 +3637,7 @@
                     }
 
                     <div class="fee-honesty">
-                        ${et("Paid tickets settle in EUR on HAVKAR Stripe when live payments are Owner-enabled. No new HAVKAR ticket commission % is invented here — Owner must confirm fee policy. Stripe processing fees apply to the platform.")}
+                        ${et("Paid tickets: organizer 5% platform fee via Stripe Connect · buyer separate fee 0%. Live charges stay OFF until Connect charges_enabled + proven payable currencies + legal closure + Owner money OK. Payable now: 0.")}
                     </div>
 
                     <div class="detail-row">
@@ -5133,12 +5141,99 @@
             closeModal("organizerDashboardModal");
         };
 
+        async function eventsApiPost(action, body) {
+            const {
+                data: sessionData
+            } = await supabase.auth.getSession();
+            const accessToken =
+                sessionData &&
+                sessionData.session &&
+                sessionData.session.access_token;
+            if (!accessToken) {
+                throw new Error("Authentication required");
+            }
+            const response = await fetch("/api/create-event-checkout", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${accessToken}`
+                },
+                body: JSON.stringify(Object.assign({ action: action }, body || {}))
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) {
+                const err = new Error(
+                    (payload && payload.error) || "Request failed"
+                );
+                err.code = payload && payload.code;
+                err.payload = payload;
+                throw err;
+            }
+            return payload;
+        }
+
+        async function refreshOrganizerConnectStatus() {
+            const statusEl = document.getElementById("organizerConnectStatus");
+            if (!statusEl) return;
+            if (!currentUser) {
+                statusEl.textContent = "Connect status: sign in to load.";
+                return;
+            }
+            try {
+                const body = await eventsApiPost("events_connect_status");
+                const c = (body && body.connect) || {};
+                if (!c.has_account) {
+                    statusEl.textContent =
+                        "Connect: not started · paid tickets need charges_enabled (organizer 5% / buyer 0%). Live pay still OFF.";
+                } else {
+                    statusEl.textContent =
+                        "Connect: " +
+                        (c.stripe_account_id || "account") +
+                        " · charges_enabled=" +
+                        String(c.charges_enabled === true) +
+                        " · payouts_enabled=" +
+                        String(c.payouts_enabled === true) +
+                        " · destination_ready=" +
+                        String(c.destination_ready === true) +
+                        " · live Events charges OFF until Owner conditions.";
+                }
+            } catch (err) {
+                statusEl.textContent =
+                    "Connect status unavailable: " +
+                    ((err && err.message) || "error");
+            }
+        }
+
+        window.startOrganizerStripeConnect = async function() {
+            if (!currentUser) {
+                showToast("Please sign in to start organizer Stripe Connect.", "error");
+                return;
+            }
+            const statusEl = document.getElementById("organizerConnectStatus");
+            if (statusEl) statusEl.textContent = "Starting Stripe Connect onboarding…";
+            try {
+                const body = await eventsApiPost("events_connect_onboard");
+                if (body && body.onboarding_url) {
+                    window.location.href = body.onboarding_url;
+                    return;
+                }
+                showToast("Connect onboarding URL unavailable.", "error");
+            } catch (err) {
+                showToast(
+                    (err && err.message) || "Connect onboarding failed.",
+                    "error"
+                );
+                await refreshOrganizerConnectStatus();
+            }
+        };
+
         window.openOrganizerDashboard = async function() {
             if (!currentUser) {
                 showToast("Please sign in to open the organizer dashboard.", "error");
                 return;
             }
             openModal("organizerDashboardModal");
+            await refreshOrganizerConnectStatus();
             await loadOrganizerDashboard();
         };
 
@@ -5479,6 +5574,20 @@
 
             if (open === "create") {
                 openCreateEventModal();
+            } else if (open === "organizer") {
+                const connectFlag = String(params.get("connect") || "").trim().toLowerCase();
+                if (connectFlag === "return") {
+                    showToast(
+                        "Stripe Connect return received. Status refreshes from Stripe — badges alone are not KYC.",
+                        "success"
+                    );
+                } else if (connectFlag === "refresh") {
+                    showToast(
+                        "Stripe Connect onboarding needs a refresh. Tap Connect again to continue.",
+                        "info"
+                    );
+                }
+                await openOrganizerDashboard();
             } else if (
                 open === "my-event-tickets" ||
                 open === "tickets"
@@ -5618,7 +5727,7 @@
             var region=(sel.meta&&sel.meta.region)||"";
             honesty.textContent=
               "Display "+code+(region?" ("+region+")":"")+
-              ". Card settlement remains EUR. Live multi-currency Stripe charge requires Owner activation — display alone is not payment. Event fees stay independent of marketplace 5% / travel commissions.";
+              ". Card settlement remains EUR when armed. Live multi-currency Stripe charge requires Price-probe + Owner activation — display alone is not payment. Events commission: organizer 5% / buyer 0% (not marketplace 2+3, not Hotels 10/0).";
           }
         }
         if(sel.method==="xlm_mainnet" && window.showToast){

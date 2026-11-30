@@ -45,10 +45,14 @@ test("tiny standalone commissions vs fee estimate", () => {
   assert.equal(rows[4].if_collected_as_standalone_charge_of_same_amount.economically_viable_estimate, true);
 });
 
-test("event ticket path is direct platform Checkout without Connect", () => {
+test("event ticket path uses Connect destination with organizer 5% / buyer 0%", () => {
   const ex = eventTicketExample(20);
-  assert.equal(ex.connect, false);
-  assert.equal(ex.application_fee, null);
+  assert.equal(ex.connect, true);
+  assert.equal(ex.organizer_commission_percent, 5);
+  assert.equal(ex.buyer_separate_fee_percent, 0);
+  assert.equal(ex.application_fee, 1);
   assert.equal(ex.buyer_pays_eur, 20);
+  assert.equal(ex.organizer_receives_eur, 19);
+  assert.equal(ex.live_charges, false);
   assert.match(ex.code_path, /create-event-checkout/);
 });

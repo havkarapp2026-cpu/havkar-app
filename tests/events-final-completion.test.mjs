@@ -28,7 +28,7 @@ test("Luxury dark-green explore + multi-step create + organizer dashboard", () =
   assert.match(eventsHtml, /createEventStep/);
   assert.match(eventsHtml, /data-step="4"/);
   assert.match(eventsHtml, /organizerDashboardModal/);
-  openOrganizerDashboardPresence();
+  assert.match(eventsHtml, /openOrganizerDashboard/);
   assert.match(eventsHtml, /scanOrganizerTicketQr/);
   assert.match(eventsHtml, /eventsHonestyBanner/);
   assert.match(eventsHtml, /setEventsViewMode/);
@@ -37,15 +37,11 @@ test("Luxury dark-green explore + multi-step create + organizer dashboard", () =
   assert.match(eventsHtml, /never invents fake events/i);
   assert.match(eventsHtml, /Number\(null\)===0 would invent Null Island/);
   assert.match(eventsHtml, /venue_lat == null/);
-  assert.match(eventsHtml, /No new HAVKAR ticket commission/);
+  assert.match(eventsHtml, /organizer 5%/i);
   assert.match(eventsHtml, /filterCategory[\s\S]*concert[\s\S]*festival/);
 });
 
-function openOrganizerDashboardPresence() {
-  assert.match(eventsHtml, /openOrganizerDashboard/);
-}
-
-test("Events final completion honesty scaffold", () => {
+test("Events final completion honesty scaffold after HAS-38 commission", () => {
   const env = {
     HAVKAR_REAL_PAYMENTS_ENABLED: "true",
     HAVKAR_STRIPE_LIVE_ENABLED: "true",
@@ -60,29 +56,34 @@ test("Events final completion honesty scaffold", () => {
   assert.equal(done.live_charges, false);
   assert.equal(done.live_charge_arming_this_release, false);
   assert.equal(done.real_xlm_transfers_this_release, false);
-  assert.equal(done.havkar_ticket_commission_percent, null);
-  assert.equal(done.application_fee, null);
+  assert.equal(done.havkar_ticket_commission_percent, 5);
+  assert.equal(done.buyer_separate_fee_percent, 0);
+  assert.equal(done.commission.applied, true);
   assert.equal(done.home_tiles_untouched, true);
   assert.equal(done.platform_features.multi_step_create, true);
   assert.equal(done.platform_features.organizer_dashboard_qr, true);
+  assert.equal(done.platform_features.organizer_connect_onboard, true);
   assert.ok(done.presentment.displayable_fiat >= 133);
 
   const methods = eventsPaymentMethods(env);
   assert.equal(methods.ok, true);
   assert.equal(methods.payable_currency_count, 0);
   assert.equal(methods.charge_allowed_now, false);
-  assert.equal(methods.application_fee, null);
+  assert.equal(methods.havkar_ticket_commission_percent, 5);
 
   const example = feeExamples.eventTicketExample(20);
-  assert.equal(example.application_fee, null);
-  assert.equal(example.connect, false);
+  assert.equal(example.organizer_commission_percent, 5);
+  assert.equal(example.buyer_separate_fee_percent, 0);
+  assert.equal(example.connect, true);
+  assert.equal(example.live_charges, false);
 });
 
-test("API wires events_final_completion + events_payment_methods", () => {
+test("API wires events completion + payment activation actions", () => {
   assert.match(api, /events_final_completion/);
   assert.match(api, /events_payment_methods/);
+  assert.match(api, /events_payment_activation/);
   assert.match(api, /havkar-events-final-completion\.cjs/);
-  assert.doesNotMatch(api, /havkar_ticket_commission_percent:\s*[1-9]/);
+  assert.match(api, /EVENTS_LIVE_CHARGE_NOT_ARMED/);
 });
 
 test("Security: no secrets in events.html", () => {
