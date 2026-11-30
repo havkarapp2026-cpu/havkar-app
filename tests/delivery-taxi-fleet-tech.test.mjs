@@ -101,9 +101,13 @@ describe("HAS-51 Delivery taxi / airport / fleet technical completion", () => {
     assert.match(page, /id="hkFleetForm"/);
     assert.match(page, /id="hkSaveRouteBtn"/);
     assert.match(page, /id="hkTaxiDriverRegForm"/);
+    assert.match(page, /havkar-delivery-taxi-i18n21\.js/);
+    assert.match(page, /mergeTaxiPack/);
     assert.doesNotMatch(page, /id="panel-passenger-gated"/);
     const admin = read("admin.html");
     assert.match(admin, /delivery_taxi_owner_list/);
+    assert.match(admin, /delivery_taxi_owner_review_fleet/);
+    assert.match(admin, /delivery_taxi_owner_doc_url/);
     assert.match(admin, /deliveryTaxiReviewWrap/);
     const migration = read(
       "supabase/migrations/20261130160000_delivery_taxi_fleet_tech.sql"
@@ -118,11 +122,43 @@ describe("HAS-51 Delivery taxi / airport / fleet technical completion", () => {
     );
     assert.match(harden, /delivery_notification_events_user_dedupe_unique/);
     assert.match(harden, /delivery_fleet_vehicles_insert_pending/);
+    const fleetAudit = read(
+      "supabase/migrations/20261130170000_delivery_fleet_owner_review_audit.sql"
+    );
+    assert.match(fleetAudit, /delivery_owner_review_audit/);
     const api = read("api/create-event-checkout.js");
     assert.match(api, /isDeliveryTaxiRequest/);
     assert.match(api, /havkar-delivery-taxi-api\.cjs/);
+    assert.match(api, /delivery_taxi_owner_review_fleet/);
+    assert.match(api, /delivery_taxi_owner_doc_url/);
     const home = read("index.html");
     const tiles = home.match(/class="[^"]*menu-item[^"]*"/g) || [];
     assert.equal(tiles.length, 12);
+  });
+
+  it("Owner fleet approve requires docs gate and audit; i18n pack covers 20 langs", () => {
+    const completion = deliveryTaxiCompletion({});
+    assert.equal(completion.fleet.owner_approve_reject, true);
+    assert.equal(completion.fleet.docs_required_for_activate, true);
+    assert.equal(completion.fleet.no_self_approve, true);
+    assert.equal(completion.fleet.audit_log, "delivery_owner_review_audit");
+    const apiSrc = read("lib/havkar-delivery-taxi-api.cjs");
+    assert.match(apiSrc, /delivery_taxi_owner_review_fleet/);
+    assert.match(apiSrc, /DOCS_REQUIRED/);
+    assert.match(apiSrc, /delivery_owner_review_audit/);
+    assert.match(apiSrc, /createSignedUrl/);
+    const i18n = read("havkar-delivery-taxi-i18n21.js");
+    assert.match(i18n, /HAVKAR_DELIVERY_TAXI_I18N21/);
+    for (const lang of [
+      "it","de","fr","es","pt","nl","sv","pl","id","zh","ja","ko","hi","ru","ckb","kmr","tr","ar","fa","ur"
+    ]) {
+      assert.match(i18n, new RegExp(`"${lang}"\\s*:`));
+    }
+    assert.match(i18n, /پیش‌نویس تاکسی \/ فرودگاه/);
+    assert.match(i18n, /ڕەشنووسی تاکسی \/ فڕۆکەخانە/);
+    assert.match(i18n, /Reşnivîsa taksî \/ balafirgehê/);
+    assert.equal(completion.taxi.ui.booking_armed, false);
+    assert.equal(completion.vicant.live_http_calls, false);
+    assert.equal(completion.checkout_off, true);
   });
 });

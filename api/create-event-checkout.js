@@ -407,7 +407,9 @@ function isDeliveryTaxiRequest(req) {
       action === "delivery_taxi_notify" ||
       action === "delivery_taxi_owner_list" ||
       action === "delivery_taxi_owner_review_doc" ||
-      action === "delivery_taxi_owner_review_application"
+      action === "delivery_taxi_owner_review_application" ||
+      action === "delivery_taxi_owner_review_fleet" ||
+      action === "delivery_taxi_owner_doc_url"
   );
 }
 
