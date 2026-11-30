@@ -107,17 +107,26 @@ async function start() {
 
   const payoutNote = document.getElementById("ownerPayoutNote");
   const reuseNote = document.getElementById("identityReuseNote");
+  const connectTechEl = document.getElementById("connectTechSignal");
+  const legalUnlockEl = document.getElementById("legalUnlockSignal");
   try {
     const sessionToken =
       session.data.session && session.data.session.access_token;
     if (sessionToken) {
+      const params = new URLSearchParams(window.location.search || "");
+      const connectReturn = params.get("connect");
+      const statusBody = { action: "hotels_owner_status" };
+      if (connectReturn === "return" || connectReturn === "refresh") {
+        statusBody.sync = true;
+        statusBody.connect_return = connectReturn;
+      }
       const statusRes = await fetch("/api/hotels", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: "Bearer " + sessionToken
         },
-        body: JSON.stringify({ action: "hotels_owner_status" })
+        body: JSON.stringify(statusBody)
       });
       const statusJson = await statusRes.json().catch(function () {
         return null;
@@ -141,6 +150,7 @@ async function start() {
             String(connect.charges_enabled === true) +
             ", payouts_enabled=" +
             String(connect.payouts_enabled === true) +
+            (connect.stripe_synced === true ? " · live-synced from Stripe" : "") +
             ". Guest hotel charges OFF.";
         }
         if (reuseNote) {
@@ -160,6 +170,23 @@ async function start() {
             " · legal_identity_unlocked=" +
             String(kyc.legal_identity_verified_unlocked === true) +
             " · badges≠legal KYC. Use Connect button below.";
+        }
+        if (connectTechEl) {
+          connectTechEl.textContent =
+            "details_submitted=" +
+            String(connect.details_submitted === true) +
+            " · charges_enabled=" +
+            String(connect.charges_enabled === true) +
+            " · payouts_enabled=" +
+            String(connect.payouts_enabled === true) +
+            (connect.stripe_synced === true ? " · Stripe live refresh OK" : " · DB snapshot") +
+            ". This is a technical provider signal only.";
+        }
+        if (legalUnlockEl) {
+          legalUnlockEl.textContent =
+            "legal_identity_unlocked=" +
+            String(kyc.legal_identity_verified_unlocked === true) +
+            " · publish/pay stay OFF until counsel + Owner written OK. Badges ≠ KYC.";
         }
         const commissionNote = document.getElementById("commissionProposalNote");
         const commission = statusJson.hotels_commission || {};
@@ -221,13 +248,11 @@ async function start() {
             }
           });
         }
-        const params = new URLSearchParams(window.location.search || "");
-        const connectReturn = params.get("connect");
         if (connectNote && (connectReturn === "return" || connectReturn === "refresh")) {
           connectNote.textContent =
             connectReturn === "return"
-              ? "Returned from Stripe Connect. Status refreshes from webhook — guest hotel charges stay OFF."
-              : "Connect refresh — restart onboarding if Stripe asks. Guest hotel charges stay OFF.";
+              ? "Returned from Stripe Connect. Status live-refreshed from Stripe (not webhook-only) — guest hotel charges stay OFF."
+              : "Connect refresh — restart onboarding if Stripe asks. Status sync requested. Guest hotel charges stay OFF.";
         }
       } else if (payoutNote) {
         payoutNote.textContent =

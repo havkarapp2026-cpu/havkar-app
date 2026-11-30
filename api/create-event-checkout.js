@@ -442,7 +442,8 @@ function isHotelsRequest(req) {
       action === "hotels_finance_proposal" ||
       action === "hotels_commission_quote" ||
       action === "hotels_connect_onboard" ||
-      action === "hotels_admin_files"
+      action === "hotels_admin_files" ||
+      action === "hotels_settlement_scaffold"
   );
 }
 
@@ -2704,6 +2705,13 @@ export default async function handler(req, res) {
           .json(Object.assign({ action: "hotels_commission_quote" }, result));
       }
 
+      if (action === "hotels_settlement_scaffold") {
+        const {
+          hotelsSettlementScaffold
+        } = require("../lib/hotels-settlement-scaffold.cjs");
+        return res.status(200).json(hotelsSettlementScaffold());
+      }
+
       if (action === "hotels_connect_onboard") {
         const auth = await authenticateUser(req);
         if (!auth.user) {
@@ -4079,7 +4087,11 @@ export default async function handler(req, res) {
             code: "HOTELS_LIVE_BOOKING_OFF",
             error:
               "Public live hotel booking is OFF. Owner must set HAVKAR_HOTELS_LIVE_BOOKING_ENABLED=true after verification.",
-            public_live_booking: false
+            public_live_booking: false,
+            payable_currency_count: 0,
+            hotel_guest_charges: false,
+            anti_double_book_schema: "SCAFFOLDED_ON_PROD",
+            idempotency_supported_when_armed: true
           });
         }
 
@@ -4088,11 +4100,45 @@ export default async function handler(req, res) {
           return sendError(res, 401, auth.error || "Authentication required");
         }
 
+        /* Dual gate honesty: env alone is not enough — RPC must also be true. */
+        try {
+          const admin = getSupabaseAdmin();
+          const rpc = await admin.rpc("havkar_accommodation_booking_enabled");
+          const bookingRpcOn = rpc && rpc.error == null && rpc.data === true;
+          if (!bookingRpcOn) {
+            return res.status(403).json({
+              ok: false,
+              code: "HOTELS_BOOKING_RPC_OFF",
+              error:
+                "Booking RPC havkar_accommodation_booking_enabled() is false. Live booking stays OFF until Owner+legal+PSP arming.",
+              public_live_booking: false,
+              payable_currency_count: 0,
+              hotel_guest_charges: false,
+              anti_double_book_schema: "SCAFFOLDED_ON_PROD"
+            });
+          }
+        } catch (_rpcErr) {
+          return res.status(403).json({
+            ok: false,
+            code: "HOTELS_BOOKING_RPC_OFF",
+            error:
+              "Booking RPC could not be verified. Live booking stays OFF.",
+            public_live_booking: false,
+            payable_currency_count: 0,
+            hotel_guest_charges: false
+          });
+        }
+
         return res.status(403).json({
           ok: false,
           code: "HOTELS_BOOKING_NOT_ARMED",
           error:
-            "Booking pipeline requires verified inventory acceptance + payment settlement before confirmation. Not armed for public traffic."
+            "Booking pipeline requires verified inventory acceptance + payment settlement before confirmation. Not armed for public traffic.",
+          public_live_booking: false,
+          payable_currency_count: 0,
+          hotel_guest_charges: false,
+          anti_double_book_schema: "SCAFFOLDED_ON_PROD",
+          idempotency_supported_when_armed: true
         });
       }
 
@@ -4136,9 +4182,11 @@ export default async function handler(req, res) {
               ok: false,
               code: "CANCEL_REQUIRES_REFUND_WORKFLOW",
               error:
-                "Confirmed bookings cancel only through verified refund workflow. Public auto-cancel is OFF. Hotels commission/refund terms not Owner-confirmed.",
+                "Confirmed bookings cancel only through verified refund workflow. Public auto-cancel is OFF. Hotels commission rates are Owner-confirmed (10% host / 0% guest) but refund/settlement runbook stays blocked until counsel + Owner + PSP clearance.",
               refund_status: "blocked_until_owner_terms",
-              settlement_status: "blocked_until_owner_terms"
+              settlement_status: "blocked_until_owner_terms",
+              hotels_commission_applied: true,
+              live_charges: false
             });
           }
           const updated = await admin
@@ -4235,6 +4283,10 @@ export default async function handler(req, res) {
 
           let connectAccount = null;
           try {
+            const {
+              refreshHotelsConnectAccount,
+              connectSnapshotFromRow
+            } = require("../lib/hotels-connect-sync.cjs");
             const connectLoad = await admin
               .from("marketplace_seller_connect_accounts")
               .select(
@@ -4242,36 +4294,42 @@ export default async function handler(req, res) {
               )
               .eq("user_id", auth.user.id)
               .maybeSingle();
+            const syncRequested =
+              String((req.body && req.body.sync) || "").toLowerCase() ===
+                "true" ||
+              String((req.body && req.body.sync) || "") === "1" ||
+              String((req.query && req.query.sync) || "").toLowerCase() ===
+                "true" ||
+              String((req.body && req.body.connect_return) || "")
+                .toLowerCase()
+                .indexOf("return") !== -1 ||
+              String((req.body && req.body.connect_return) || "")
+                .toLowerCase()
+                .indexOf("refresh") !== -1;
             if (!connectLoad.error && connectLoad.data) {
-              connectAccount = {
-                has_account: true,
-                charges_enabled: connectLoad.data.charges_enabled === true,
-                payouts_enabled: connectLoad.data.payouts_enabled === true,
-                details_submitted: connectLoad.data.details_submitted === true,
-                onboarding_status: connectLoad.data.onboarding_status || null,
-                stripe_account_present: Boolean(
-                  connectLoad.data.stripe_account_id
-                )
-              };
+              const stripeReady = Boolean(
+                String(process.env.STRIPE_SECRET_KEY || "").trim()
+              );
+              const refreshed = await refreshHotelsConnectAccount({
+                admin,
+                stripe: stripeReady ? getStripe() : null,
+                userId: auth.user.id,
+                connectRow: connectLoad.data,
+                syncRequested,
+                retrieveMarketplaceConnectAccount,
+                connectAccountFlagsFromV2,
+                connectOnboardingStatusFromAccount,
+                sanitizeConnectRequirements
+              });
+              connectAccount = refreshed.connectAccount;
             } else {
-              connectAccount = {
-                has_account: false,
-                charges_enabled: false,
-                payouts_enabled: false,
-                details_submitted: false,
-                onboarding_status: null,
-                stripe_account_present: false
-              };
+              connectAccount = connectSnapshotFromRow(null);
             }
           } catch (_connectErr) {
-            connectAccount = {
-              has_account: false,
-              charges_enabled: false,
-              payouts_enabled: false,
-              details_submitted: false,
-              onboarding_status: null,
-              stripe_account_present: false
-            };
+            const {
+              connectSnapshotFromRow: emptyConnect
+            } = require("../lib/hotels-connect-sync.cjs");
+            connectAccount = emptyConnect(null);
           }
 
           const identityReuse = {
