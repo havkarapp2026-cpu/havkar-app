@@ -247,6 +247,10 @@ test("Blockers clearance: KYC path, commission proposal, overlap migration, publ
   assert.match(overlap, /btree_gist/);
   assert.doesNotMatch(overlap, /accommodation_booking_enabled[\s\S]*true/);
   assert.match(api, /hotels_publish_readiness/);
+  assert.match(
+    api,
+    /action === "hotels_publish_readiness"[\s\S]*authenticateUser\(req\)[\s\S]*Owner or active reviewer access required/
+  );
   assert.match(api, /hotels_finance_proposal/);
   assert.match(api, /hotels_commission_applied/);
   assert.match(terms, /10% host commission/);
