@@ -44,7 +44,7 @@
       <option value="exterior_photo">Exterior photo</option>
       <option value="safety_declaration">Safety declaration</option>
     </select>
-    <p class="provider-note">Private storage with RLS. Passport / national ID / selfie uploads stay blocked until an identity-provider contract exists. App-level document encryption beyond platform storage encryption stays Owner-gated (KMS).</p>
+    <p class="provider-note">Current protection (no new paid KMS): Supabase platform encryption at rest + private bucket <code>accommodation-owner</code> + RLS + SHA-256 content hash on each evidence row. Passport / national ID / selfie uploads stay blocked. App-level KMS encryption stays Owner-gated (new cost).</p>
     <label for="evidenceFile">File</label>
     <input id="evidenceFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
     <button class="primary" id="uploadEvidence" type="button">Store privately</button>

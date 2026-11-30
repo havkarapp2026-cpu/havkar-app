@@ -396,7 +396,37 @@ async function loadStatus(supabase, user) {
         : { data: null };
 
     show("identityStatus", accommodation.identityStatusText(operator ? operator.identity_status : "not_started"));
-    show("identityCheck", "No identity provider is connected.");
+    let badgeLabel = "none approved yet";
+    try {
+      const badgeRpc = await supabase.rpc("havkar_public_verification_badges", {
+        p_user_id: user.id
+      });
+      if (!badgeRpc.error && badgeRpc.data) {
+        const rows = Array.isArray(badgeRpc.data) ? badgeRpc.data : [];
+        const types = rows
+          .map(function (row) {
+            return row && row.badge_type ? String(row.badge_type) : "";
+          })
+          .filter(Boolean);
+        if (types.length) {
+          badgeLabel = types.join(", ");
+        }
+      }
+    } catch (_badgeErr) {
+      badgeLabel = "unavailable";
+    }
+    const providerName =
+      identity && identity.provider && identity.provider !== "none"
+        ? identity.provider
+        : "none (reuse Auth + badges + Connect KYC)";
+    show(
+      "identityCheck",
+      "Accommodation identityVerifiedAllowed stays OFF. Reuse: Supabase Auth + HAVKAR badges (" +
+        badgeLabel +
+        ") + Stripe Connect KYC. Separate Stripe Identity Verification Sessions product OFF. Provider record: " +
+        providerName +
+        "."
+    );
 
     const target = document.getElementById("properties");
 

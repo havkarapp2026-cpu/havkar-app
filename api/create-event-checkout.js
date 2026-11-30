@@ -3313,6 +3313,74 @@ export default async function handler(req, res) {
             .select("id,identity_status,phone_confirmed_at")
             .eq("user_id", auth.user.id)
             .maybeSingle();
+
+          // Reuse existing HAVKAR verification badges + Stripe Connect KYC.
+          // Do not create a separate Stripe Identity Verification Sessions flow.
+          let verificationBadges = [];
+          try {
+            const badgeLoad = await admin.rpc(
+              "havkar_public_verification_badges",
+              { p_user_id: auth.user.id }
+            );
+            if (!badgeLoad.error && Array.isArray(badgeLoad.data)) {
+              verificationBadges = badgeLoad.data;
+            } else if (!badgeLoad.error && badgeLoad.data) {
+              verificationBadges = badgeLoad.data;
+            }
+          } catch (_badgeErr) {
+            verificationBadges = [];
+          }
+
+          let connectAccount = null;
+          try {
+            const connectLoad = await admin
+              .from("marketplace_seller_connect_accounts")
+              .select(
+                "stripe_account_id,charges_enabled,payouts_enabled,details_submitted,onboarding_status"
+              )
+              .eq("user_id", auth.user.id)
+              .maybeSingle();
+            if (!connectLoad.error && connectLoad.data) {
+              connectAccount = {
+                has_account: true,
+                charges_enabled: connectLoad.data.charges_enabled === true,
+                payouts_enabled: connectLoad.data.payouts_enabled === true,
+                details_submitted: connectLoad.data.details_submitted === true,
+                onboarding_status: connectLoad.data.onboarding_status || null,
+                stripe_account_present: Boolean(
+                  connectLoad.data.stripe_account_id
+                )
+              };
+            } else {
+              connectAccount = {
+                has_account: false,
+                charges_enabled: false,
+                payouts_enabled: false,
+                details_submitted: false,
+                onboarding_status: null,
+                stripe_account_present: false
+              };
+            }
+          } catch (_connectErr) {
+            connectAccount = {
+              has_account: false,
+              charges_enabled: false,
+              payouts_enabled: false,
+              details_submitted: false,
+              onboarding_status: null,
+              stripe_account_present: false
+            };
+          }
+
+          const identityReuse = {
+            supabase_auth: true,
+            havkar_verification_badges: true,
+            stripe_connect_kyc: true,
+            stripe_identity_verification_sessions: false,
+            note:
+              "Hotels hosts reuse Supabase Auth + havkar_verification badges + existing Stripe Connect Express KYC (Buy & Sell). Separate Stripe Identity Verification Sessions product stays OFF (paid; needs Owner OK)."
+          };
+
           if (!operator.data) {
             return res.status(200).json({
               ok: true,
@@ -3320,6 +3388,11 @@ export default async function handler(req, res) {
               operator: null,
               properties: [],
               payouts_eligible: false,
+              verification_badges: verificationBadges,
+              stripe_connect: connectAccount,
+              identity_reuse: identityReuse,
+              public_live_booking: false,
+              hotel_guest_charges: false,
               note: "Register via accommodation-apply before owner tools unlock."
             });
           }
@@ -3351,8 +3424,13 @@ export default async function handler(req, res) {
             properties: properties.data || [],
             rooms,
             payouts_eligible: payoutsEligible === true,
+            verification_badges: verificationBadges,
+            stripe_connect: connectAccount,
+            identity_reuse: identityReuse,
+            public_live_booking: false,
+            hotel_guest_charges: false,
             payouts_note:
-              "Property registration does not authorize unverified owners to receive payouts. Stripe Connect country/currency capability checks still apply.",
+              "Property registration does not authorize unverified owners to receive payouts. Stripe Connect country/currency capability checks still apply. Guest hotel charges stay OFF regardless of Connect status.",
             staff_permissions: "Owner tools only; staff roles require admin assignment."
           });
         } catch (error) {

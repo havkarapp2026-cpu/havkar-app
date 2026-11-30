@@ -28,8 +28,10 @@
     <a href="signup.html">Create New Account</a>
   </p>
   <p id="ownerPayoutNote" class="provider-note" role="status">Checking owner payout eligibility…</p>
+  <p id="identityReuseNote" class="provider-note" role="status"></p>
   <div class="card" style="margin:12px 0;padding:12px;border-radius:12px;background:#f7fbf7">
     <strong>Owner payout rails (distinct from guest checkout)</strong>
+    <p class="provider-note" style="margin:6px 0">Identity reuse: Supabase Auth + HAVKAR verification badges + existing Stripe Connect Express KYC (Buy &amp; Sell). No separate Stripe Identity Verification Sessions product.</p>
     <p class="provider-note" style="margin:6px 0">Stripe Connect — eligible after KYB + approved property + Connect country support.</p>
     <p class="provider-note" style="margin:6px 0">Stellar XLM — separate from guest XLM payments; never automatic; only if Owner later authorizes provider XLM settlement.</p>
     <p class="provider-note" style="margin:6px 0">Guest live hotel charges remain OFF.</p>
@@ -88,9 +90,14 @@
     <p id="roomList" class="provider-note"></p>
     <p id="days"></p>
     <hr>
+    <strong>Free calendar export (iCal)</strong>
+    <p class="provider-note">One-way free export of blocked dates as iCal. Import into Google/Apple/Outlook calendars at no cost. Not a two-way sync. Not a live booking feed. Guest booking stays OFF.</p>
+    <button type="button" id="exportIcal" class="secondary">Export blocked dates (free iCal)</button>
+    <p class="provider-note">Paid Google Calendar API / two-way sync connectors stay OFF without Owner cost approval.</p>
+    <hr>
     <p class="provider-note">Host ↔ guest messaging uses HAVKAR Messenger only (no external chat vendor).</p>
     <a class="secondary" href="chat.html" style="display:block;text-align:center;text-decoration:none;line-height:46px">Open HAVKAR Messenger</a>
-    <p class="provider-note">Finance reports / receipts appear after real paid bookings exist. Calendar sync (iCal/Google) stays DISABLED until a licensed connector is approved.</p>
+    <p class="provider-note">Finance reports / receipts appear after real paid bookings exist.</p>
   </form>
 </main>
 <nav class="bottom" aria-label="Accommodation">
