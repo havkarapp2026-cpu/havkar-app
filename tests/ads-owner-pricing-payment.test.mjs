@@ -138,7 +138,9 @@ test("armed EUR path builds one-time Checkout params with idempotency and tax OF
     customerEmail: "a@example.com",
     packageId: "premium",
     adId: 42,
-    paymentIntentId: 77
+    paymentIntentId: 77,
+    customerCountry: "IT",
+    customerType: "b2c"
   });
   assert.equal(built.ok, true);
   assert.equal(built.params.mode, "payment");
@@ -146,6 +148,9 @@ test("armed EUR path builds one-time Checkout params with idempotency and tax OF
   assert.equal(built.params.metadata.havkar_flow, "ads_package");
   assert.equal(built.params.metadata.auto_renew, "false");
   assert.equal(built.params.metadata.duration_days, "30");
+  assert.equal(built.params.metadata.customer_country, "IT");
+  assert.equal(built.params.metadata.customer_type, "b2c");
+  assert.equal(built.params.billing_address_collection, "required");
   assert.equal(built.params.automatic_tax, undefined);
   assert.ok(built.idempotencyKey.includes("ads_pkg_77_premium_42"));
 
@@ -155,6 +160,7 @@ test("armed EUR path builds one-time Checkout params with idempotency and tax OF
   assert.equal(matrix.payable_xlm, false);
   assert.equal(matrix.tariff_checkout.checkout_allowed_now, true);
   assert.equal(matrix.tax_honesty.automatic_tax_enabled, false);
+  assert.equal(matrix.tax_honesty.b2b_vat_id_collection, true);
 
   const methods = modulePayments.adsPaymentMethods(env);
   assert.equal(methods.proven_payable_currency_count, 1);
