@@ -189,6 +189,28 @@ body.hk-ads-platform .hk-ads-pay-matrix {
   white-space: pre-wrap;
 }
 
+body.hk-ads-platform .hk-ads-package-list {
+  list-style: none;
+  margin: 0.75rem 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+body.hk-ads-platform .hk-ads-package-list > li {
+  border: 1px solid rgba(20, 90, 50, 0.18);
+  border-radius: 12px;
+  padding: 0.75rem 0.9rem;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+body.hk-ads-platform .hk-ads-package-list ul {
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1.1rem;
+  color: #355;
+  font-size: 0.92rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   body.hk-ads-platform * {
     transition: none !important;

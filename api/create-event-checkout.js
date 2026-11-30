@@ -395,6 +395,20 @@ function isDeliveryBillingRequest(req) {
   );
 }
 
+function isAdsBillingRequest(req) {
+  const action = String((req && req.body && req.body.action) || "");
+  const url = String((req && req.url) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "adsBilling") ||
+      url.indexOf("havkarAction=adsBilling") !== -1 ||
+      action === "ads_billing_status" ||
+      action === "ads_package_catalog" ||
+      action === "ads_package_owner_prerequisites" ||
+      action === "ads_package_checkout" ||
+      action === "ads_package_register_catalog"
+  );
+}
+
 function isDeliveryTaxiRequest(req) {
   const action = String((req && req.body && req.body.action) || "");
   const url = String((req && req.url) || "");
@@ -2303,22 +2317,27 @@ export default async function handler(req, res) {
       }
       if (
         action === "ads_payment_capability" ||
-        action === "ads_tariff_checkout_status"
+        action === "ads_tariff_checkout_status" ||
+        action === "ads_billing_status" ||
+        action === "ads_package_catalog"
       ) {
-        const adsPlatform = require("../lib/havkar-ads-platform.cjs");
-        if (action === "ads_payment_capability") {
-          return res
-            .status(200)
-            .json(adsPlatform.buildPaymentCapabilityMatrix(process.env));
+        const { handleAdsBillingAction } = require("../lib/ads-billing-api.cjs");
+        const body = req.body && typeof req.body === "object" ? req.body : {};
+        const handled = await handleAdsBillingAction({
+          action,
+          req,
+          res,
+          body,
+          env: process.env,
+          authenticateUser,
+          getStripe,
+          getSupabaseAdmin,
+          publicOrigin: allowedCheckoutOrigin(req)
+        });
+        if (handled === null) {
+          return sendError(res, 400, "Unknown Ads billing action");
         }
-        const gate = adsPlatform.evaluateTariffCheckoutGate(
-          (req.body && req.body.tariff_version) || {
-            status: "draft",
-            checkout_enabled: false
-          },
-          process.env
-        );
-        return res.status(200).json(gate);
+        return;
       }
       if (action === "business_payment_methods") {
         return res
@@ -2764,6 +2783,38 @@ export default async function handler(req, res) {
     } catch (error) {
       console.error("HAVKAR Delivery billing error:", error && error.message);
       return sendError(res, 500, "Delivery billing request failed");
+    }
+  }
+
+  if (isAdsBillingRequest(req)) {
+    if (req.method !== "POST" && req.method !== "GET") {
+      res.setHeader("Allow", "GET, POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const { handleAdsBillingAction } = require("../lib/ads-billing-api.cjs");
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      const action = String(
+        body.action || (req.query && req.query.action) || "ads_billing_status"
+      );
+      const handled = await handleAdsBillingAction({
+        action,
+        req,
+        res,
+        body,
+        env: process.env,
+        authenticateUser,
+        getStripe,
+        getSupabaseAdmin,
+        publicOrigin: allowedCheckoutOrigin(req)
+      });
+      if (handled === null) {
+        return sendError(res, 400, "Unknown Ads billing action");
+      }
+      return;
+    } catch (error) {
+      console.error("HAVKAR Ads billing error:", error && error.message);
+      return sendError(res, 500, "Ads billing request failed");
     }
   }
 

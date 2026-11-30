@@ -149,5 +149,6 @@ test("ads tile files keep Home/Buy&Sell isolation and platform assets", () => {
 
   assert.match(checkout, /ads_payment_capability/);
   assert.match(checkout, /ads_tariff_checkout_status/);
-  assert.match(checkout, /havkar-ads-platform\.cjs/);
+  assert.match(checkout, /ads-billing-api\.cjs|havkar-ads-platform\.cjs|havkar-ads-billing\.cjs/);
+  assert.match(checkout, /isAdsBillingRequest|ads_package_checkout/);
 });

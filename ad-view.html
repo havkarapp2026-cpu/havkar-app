@@ -74,7 +74,27 @@ textarea{min-height:90px;resize:vertical}
           <div class="stat"><strong id="statSaves">0</strong><span>Saves</span></div>
         </div>
         <p class="meta" id="financialPhaseLabel"></p>
-        <p class="meta">Checkout OFF until Owner-approved tariff prices. Metrics are recorded events only — no fake stats. No sensitive targeting.</p>
+        <p class="meta" data-ads-i18n="packages_honesty">Exact duration. No automatic renewal without explicit consent. Enterprise is contractual only.</p>
+        <p class="meta" data-ads-i18n="unpaid_not_public">Unpaid advertisements are not published publicly.</p>
+        <p class="meta" data-ads-i18n="honest_metrics">Metrics shown only from recorded events — no fake stats.</p>
+        <div class="panel" id="packagePayPanel" style="margin-top:10px">
+          <h2 data-ads-i18n="packages_title">Owner FINAL Ads packages (EUR)</h2>
+          <label for="packageSelect" data-ads-i18n="select_package">Select package</label>
+          <select id="packageSelect">
+            <option value="basic">Basic — 7d — €4.99</option>
+            <option value="standard">Standard — 30d — €14.99</option>
+            <option value="professional">Professional — 30d — €29.99</option>
+            <option value="premium">Premium — 30d — €49.99</option>
+            <option value="multi_country">Multi-country — 30d — €99.99</option>
+            <option value="global">Global — 30d — €199.99</option>
+            <option value="enterprise" disabled>Enterprise — contractual only</option>
+          </select>
+          <div class="actions" style="margin-top:10px">
+            <button class="btn" type="button" id="btnSelectPackage" data-ads-i18n="select_package">Select package</button>
+            <button class="btn primary" type="button" id="btnPayPackage" data-ads-i18n="pay_package">Pay package</button>
+          </div>
+          <p class="meta" id="packagePayNote" data-ads-i18n="checkout_off">Checkout is OFF until Owner arms Ads sales flags after Price bind.</p>
+        </div>
         <div class="actions" style="margin-top:12px">
           <button class="btn" type="button" id="btnPause">Pause</button>
           <button class="btn primary" type="button" id="btnActivate">Set active / resubmit</button>
@@ -170,6 +190,7 @@ textarea{min-height:90px;resize:vertical}
 <script src="/havkar-supabase-config.js"></script>
 <script src="/havkar-marketplace.js"></script>
 <script src="/havkar-ads.js"></script>
+<script src="/havkar-ads-i18n.js"></script>
 <script src="/havkar-page-back.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
@@ -531,6 +552,83 @@ textarea{min-height:90px;resize:vertical}
     });
   });
 
+  document.getElementById("btnSelectPackage").addEventListener("click", async function () {
+    if (!currentUser || !ad) return;
+    const sku = document.getElementById("packageSelect").value;
+    if (sku === "enterprise") {
+      setStatus(
+        (window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("pkg_enterprise")) ||
+          "Enterprise — contractual only",
+        true
+      );
+      return;
+    }
+    const selected = await supabase.rpc("select_advertisement_package", {
+      p_ad_id: Number(ad.id),
+      p_package_sku: sku
+    });
+    if (selected.error) {
+      setStatus(selected.error.message, true);
+      return;
+    }
+    await loadAd();
+    render();
+    setStatus(
+      (window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("select_package")) ||
+        "Package selected",
+      false
+    );
+  });
+
+  document.getElementById("btnPayPackage").addEventListener("click", async function () {
+    if (!currentUser || !ad) {
+      location.href = "login.html";
+      return;
+    }
+    const sku = document.getElementById("packageSelect").value;
+    if (sku === "enterprise") {
+      setStatus(
+        (window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("pkg_enterprise")) ||
+          "Enterprise — contractual only",
+        true
+      );
+      return;
+    }
+    const session = await supabase.auth.getSession();
+    const token =
+      session && session.data && session.data.session
+        ? session.data.session.access_token
+        : "";
+    const response = await fetch("/api/create-event-checkout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify({
+        action: "ads_package_checkout",
+        package_id: sku,
+        ad_id: Number(ad.id),
+        auto_renew: false
+      })
+    });
+    const body = await response.json().catch(function () {
+      return null;
+    });
+    const note = document.getElementById("packagePayNote");
+    if (!response.ok || !body || body.ok === false) {
+      const err =
+        (body && (body.error || body.note)) ||
+        ((window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("checkout_off")) ||
+          "Checkout OFF");
+      if (note) note.textContent = err;
+      setStatus(err, true);
+      return;
+    }
+    if (body.checkout_url) location.href = body.checkout_url;
+    else setStatus("Checkout session created without redirect URL.", false);
+  });
+
   document.getElementById("btnBoost").addEventListener("click", async function () {
     if (!currentUser) {
       location.href = "login.html";
@@ -576,6 +674,10 @@ textarea{min-height:90px;resize:vertical}
       await initClient();
       await loadAd();
       render();
+      if (window.HAVKAR_ADS_I18N) {
+        window.HAVKAR_ADS_I18N.applyRtl();
+        window.HAVKAR_ADS_I18N.applyStaticLabels(document);
+      }
     } catch (error) {
       setStatus((error && error.message) || "Could not load advertisement.", true);
     }
