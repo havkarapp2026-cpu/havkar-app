@@ -159,6 +159,19 @@ test("sk_test checkout proofs pass without live arming", async () => {
   assert.ok(outcome.proven_ids.includes("payment_failed"));
   assert.ok(outcome.proven_ids.includes("webhook_signature_hmac"));
   assert.ok(outcome.proven_ids.includes("eu_b2c_stays_off"));
+  assert.ok(outcome.proven_ids.includes("webhook_country_mismatch_refused"));
+  assert.ok(outcome.proven_ids.includes("webhook_eu_b2c_refused"));
+});
+
+test("ads_checkout_test_proof API requires Owner outside Preview", () => {
+  const api = fs.readFileSync(path.join(root, "lib/ads-billing-api.cjs"), "utf8");
+  assert.match(api, /owner_required/);
+  assert.match(api, /test_secret_override_forbidden_on_production/);
+  assert.match(api, /isPreviewRuntime/);
+  assert.match(
+    fs.readFileSync(path.join(root, "lib/havkar-ads-billing.cjs"), "utf8"),
+    /ADS_PATH_NOT_SELLABLE_AT_WEBHOOK|customer_country_mismatch/
+  );
 });
 
 test("payment blockers resolution keeps Checkout OFF and Home 12", () => {
