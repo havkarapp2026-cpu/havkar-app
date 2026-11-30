@@ -2616,19 +2616,46 @@ export default async function handler(req, res) {
         if (!/^[0-9a-f-]{36}$/i.test(propertyId)) {
           return sendError(res, 400, "property_id required");
         }
+        const auth = await authenticateUser(req);
+        if (!auth.user) {
+          return sendError(res, 401, auth.error || "Authentication required");
+        }
         try {
           const admin = getSupabaseAdmin();
           const { evaluateHostKycReadiness } = require("../lib/hotels-host-kyc-readiness.cjs");
           const { hotelsPublishReadiness } = require("../lib/hotels-publish-readiness.cjs");
-          const [propertyLoad, addressLoad, cinLoad, evidenceLoad, listingLoad] =
+          const propertyLoad = await admin
+            .from("accommodation_properties")
+            .select(
+              "id,display_name,marketing_type,legal_category,property_status,operator_id"
+            )
+            .eq("id", propertyId)
+            .maybeSingle();
+          if (!propertyLoad.data) {
+            return sendError(res, 404, "Property not found");
+          }
+          const opLoad = await admin
+            .from("accommodation_operators")
+            .select("id,user_id,identity_status,legal_name")
+            .eq("id", propertyLoad.data.operator_id)
+            .maybeSingle();
+          const operator = opLoad.data;
+          const reviewerLoad = await admin
+            .from("accommodation_reviewers")
+            .select("user_id")
+            .eq("user_id", auth.user.id)
+            .eq("active", true)
+            .maybeSingle();
+          const isOwner =
+            operator &&
+            operator.user_id &&
+            String(operator.user_id) === String(auth.user.id);
+          const isReviewer = Boolean(reviewerLoad.data);
+          if (!isOwner && !isReviewer) {
+            return sendError(res, 403, "Owner or active reviewer access required");
+          }
+          const [addressLoad, cinLoad, evidenceLoad, listingLoad] =
             await Promise.all([
-              admin
-                .from("accommodation_properties")
-                .select(
-                  "id,display_name,marketing_type,legal_category,property_status,operator_id"
-                )
-                .eq("id", propertyId)
-                .maybeSingle(),
               admin
                 .from("accommodation_addresses")
                 .select("country_code,city,street,street_number")
@@ -2650,50 +2677,37 @@ export default async function handler(req, res) {
                 .eq("property_id", propertyId)
                 .maybeSingle()
             ]);
-          if (!propertyLoad.data) {
-            return sendError(res, 404, "Property not found");
-          }
-          let operator = null;
           let connect = null;
           let emailConfirmed = false;
-          const opId = propertyLoad.data.operator_id;
-          if (opId) {
-            const opLoad = await admin
-              .from("accommodation_operators")
-              .select("id,user_id,identity_status,legal_name")
-              .eq("id", opId)
+          if (operator && operator.user_id) {
+            try {
+              const userLoad = await admin.auth.admin.getUserById(
+                operator.user_id
+              );
+              emailConfirmed = Boolean(
+                userLoad &&
+                  userLoad.data &&
+                  userLoad.data.user &&
+                  userLoad.data.user.email_confirmed_at
+              );
+            } catch (_u) {
+              emailConfirmed = false;
+            }
+            const connectLoad = await admin
+              .from("marketplace_seller_connect_accounts")
+              .select(
+                "stripe_account_id,charges_enabled,payouts_enabled,details_submitted,onboarding_status"
+              )
+              .eq("user_id", operator.user_id)
               .maybeSingle();
-            operator = opLoad.data;
-            if (operator && operator.user_id) {
-              try {
-                const userLoad = await admin.auth.admin.getUserById(
-                  operator.user_id
-                );
-                emailConfirmed = Boolean(
-                  userLoad &&
-                    userLoad.data &&
-                    userLoad.data.user &&
-                    userLoad.data.user.email_confirmed_at
-                );
-              } catch (_u) {
-                emailConfirmed = false;
-              }
-              const connectLoad = await admin
-                .from("marketplace_seller_connect_accounts")
-                .select(
-                  "stripe_account_id,charges_enabled,payouts_enabled,details_submitted,onboarding_status"
-                )
-                .eq("user_id", operator.user_id)
-                .maybeSingle();
-              if (connectLoad.data) {
-                connect = {
-                  has_account: Boolean(connectLoad.data.stripe_account_id),
-                  charges_enabled: connectLoad.data.charges_enabled === true,
-                  payouts_enabled: connectLoad.data.payouts_enabled === true,
-                  details_submitted: connectLoad.data.details_submitted === true,
-                  onboarding_status: connectLoad.data.onboarding_status || null
-                };
-              }
+            if (connectLoad.data) {
+              connect = {
+                has_account: Boolean(connectLoad.data.stripe_account_id),
+                charges_enabled: connectLoad.data.charges_enabled === true,
+                payouts_enabled: connectLoad.data.payouts_enabled === true,
+                details_submitted: connectLoad.data.details_submitted === true,
+                onboarding_status: connectLoad.data.onboarding_status || null
+              };
             }
           }
           const kyc = evaluateHostKycReadiness({
@@ -2711,15 +2725,18 @@ export default async function handler(req, res) {
             return row.evidence_type;
           });
           return res.status(200).json(
-            hotelsPublishReadiness({
-              property: propertyLoad.data,
-              address: addressLoad.data || {},
-              cin: cin,
-              evidence_types: evidenceTypes,
-              kyc: kyc,
-              listing: listingLoad.data || {},
-              italy_publish_enabled: true
-            })
+            Object.assign(
+              hotelsPublishReadiness({
+                property: propertyLoad.data,
+                address: addressLoad.data || {},
+                cin: cin,
+                evidence_types: evidenceTypes,
+                kyc: kyc,
+                listing: listingLoad.data || {},
+                italy_publish_enabled: true
+              }),
+              { viewer: isOwner ? "owner" : "reviewer" }
+            )
           );
         } catch (_e) {
           return sendError(res, 500, "Publish readiness check failed");
