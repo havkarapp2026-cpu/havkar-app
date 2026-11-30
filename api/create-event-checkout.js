@@ -389,6 +389,7 @@ function isCurrencyMatrixRequest(req) {
       action === "currency_quote" ||
       action === "currency_rails_status" ||
       action === "currency_payment_completion" ||
+      action === "tile_final_close" ||
       action === "external_integrations_status"
   );
 }
@@ -410,6 +411,7 @@ function isGlobalPaymentsRequest(req) {
       action === "health_payment_methods" ||
       action === "transport_payment_methods" ||
       action === "currency_payment_completion" ||
+      action === "tile_final_close" ||
       action === "currency_capability_audit" ||
       action === "ai_entitlement_check"
   );
@@ -772,12 +774,20 @@ async function buildPaymentActivationStatus() {
             String(b.currency || "").toLowerCase() === "eur"
         ) ||
         null;
+      // Restricted keys may omit company.tax_id_provided / vat_id_provided.
+      // Treat omitted as null (unknown), never as false — false is only when
+      // Stripe explicitly returns false.
+      const taxRaw = account?.company?.tax_id_provided;
+      const vatRaw = account?.company?.vat_id_provided;
       payoutBank = {
         probed: true,
         charges_enabled: account?.charges_enabled === true,
         payouts_enabled: account?.payouts_enabled === true,
-        tax_id_provided: account?.company?.tax_id_provided === true,
-        vat_id_provided: account?.company?.vat_id_provided === true,
+        tax_id_provided:
+          taxRaw === true ? true : taxRaw === false ? false : null,
+        vat_id_provided:
+          vatRaw === true ? true : vatRaw === false ? false : null,
+        tax_vat_fields_readable: taxRaw === true || taxRaw === false,
         bank_accounts_visible: banks.length > 0,
         default_eur: eurDefault
           ? {
@@ -2270,6 +2280,18 @@ export default async function handler(req, res) {
           .status(200)
           .json(buildCurrencyPaymentCompletion(process.env));
       }
+      if (action === "tile_final_close") {
+        const {
+          buildHomeTileFinalClose
+        } = require("../lib/havkar-tile-final-close.cjs");
+        return res.status(200).json(
+          buildHomeTileFinalClose(process.env, {
+            stripe_account_ok: true,
+            webhook_required_events_match: true,
+            capability_probed_accepted: 0
+          })
+        );
+      }
       if (action === "currency_capability_audit") {
         const {
           describePresentmentCapabilityMatrix
@@ -2470,6 +2492,18 @@ export default async function handler(req, res) {
         return res
           .status(200)
           .json(buildCurrencyPaymentCompletion(process.env));
+      }
+      if (action === "tile_final_close") {
+        const {
+          buildHomeTileFinalClose
+        } = require("../lib/havkar-tile-final-close.cjs");
+        return res.status(200).json(
+          buildHomeTileFinalClose(process.env, {
+            stripe_account_ok: true,
+            webhook_required_events_match: true,
+            capability_probed_accepted: 0
+          })
+        );
       }
       if (action === "external_integrations_status") {
         const {
