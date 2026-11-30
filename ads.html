@@ -35,6 +35,7 @@
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     >
     <link rel="stylesheet" href="/havkar-global-filters.css">
+    <link rel="stylesheet" href="/havkar-ads-platform.css">
 
     <script
         src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"
@@ -1065,7 +1066,7 @@
     </style>
 </head>
 
-<body>
+<body class="hk-ads-platform">
 
     <header class="header">
 
@@ -1128,7 +1129,7 @@
             <input
                 id="searchInput"
                 type="search"
-                placeholder="Search ads, categories or cities..."
+                placeholder="Search ads, categories or cities..." data-ads-i18n="search_placeholder"
                 autocomplete="off"
                 oninput="renderAds()"
             >
@@ -1185,9 +1186,10 @@
     </nav>
 
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 16px 0">
-        <button type="button" id="clearAdsFilters" class="hk-filter-clear-all" onclick="clearAdsFilters()">Clear all</button>
+        <button type="button" id="clearAdsFilters" class="hk-filter-clear-all" onclick="clearAdsFilters()" data-ads-i18n="clear_all">Clear all</button>
     </div>
     <div id="adsActiveFilterChips" class="hk-filter-chip-bar" style="margin:8px 16px" hidden aria-hidden="true"></div>
+    <div id="adsPlatformPanels" aria-live="polite"></div>
 
     <main class="content">
 
@@ -1687,6 +1689,7 @@
     <script src="/havkar-currency-select.js"></script>
     <script src="/havkar-ad-images.js"></script>
     <script src="/havkar-ads.js"></script>
+    <script src="/havkar-ads-i18n.js"></script>
     <script src="/havkar-ad-publish.js"></script>
     <script src="/havkar-marketplace.js"></script>
 <script>
@@ -2476,7 +2479,7 @@
                 document.getElementById("adsActiveFilterChips"),
                 chips,
                 {
-                    clearLabel: GF.tFa("Clear all", "Clear all"),
+                    clearLabel: (window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("clear_all")) || GF.tFa("Clear all", "Clear all"),
                     onClear: clearAdsFilters,
                     onRemove: function (chip) {
                         if (!chip) return;
@@ -2531,39 +2534,28 @@
             }
 
             if (!ads.length) {
-
-                container.innerHTML = `
-
-                    <div class="empty-state">
-
-                        <i class="fas fa-bullhorn"></i>
-
-                        <h3>
-                            ${
-                                showingMineOnly
-                                    ? "No campaigns yet"
-                                    : showingSavedOnly
-                                    ? "No saved advertisements"
-                                    : "No advertisements found"
-                            }
-                        </h3>
-
-                        <p>
-                            ${
-                                showingMineOnly
-                                    ? "Create an advertisement with the + button. Pending, active and expired campaigns you own appear here."
-                                    : showingSavedOnly
-                                    ? "Advertisements you save will appear here."
-                                    : "Try another search or category, or create a new advertisement."
-                            }
-                        </p>
-
-                    </div>
-
-                `;
-
+                const I18N = window.HAVKAR_ADS_I18N;
+                const t = function (k, fb) {
+                    return I18N && typeof I18N.t === "function" ? I18N.t(k) : fb;
+                };
+                const title = showingMineOnly
+                    ? t("no_campaigns_yet", "No campaigns yet")
+                    : showingSavedOnly
+                    ? t("no_ads_found", "No saved advertisements")
+                    : t("no_ads_found", "No advertisements found");
+                const hint = showingMineOnly
+                    ? t("empty_campaigns_hint", "Create an advertisement with the + button. Pending, active and expired campaigns you own appear here.")
+                    : showingSavedOnly
+                    ? t("empty_search_hint", "Advertisements you save will appear here.")
+                    : (adsData && adsData.length === 0
+                        ? t("empty_public_hint", "No published business advertisements yet. When advertisers publish and Owner approves, they appear here.")
+                        : t("empty_search_hint", "Try another search or category, or create a new advertisement."));
+                container.innerHTML =
+                    '<div class="empty-state hk-ads-empty">' +
+                    '<i class="fas fa-bullhorn"></i>' +
+                    "<h3><strong>" + title + "</strong></h3>" +
+                    "<p>" + hint + "</p></div>";
                 return;
-
             }
 
             container.innerHTML =
@@ -4990,6 +4982,219 @@
 
         }
 
+        function adsI18n(key, fallback) {
+            const I18N = window.HAVKAR_ADS_I18N;
+            if (I18N && typeof I18N.t === "function") {
+                return I18N.t(key);
+            }
+            return fallback || key;
+        }
+
+        function showAdvertiserGate(status, applicationRow) {
+            const panel = document.getElementById("advertiserGatePanel");
+            const msg = document.getElementById("advertiserGateMessage");
+            const cta = document.getElementById("advertiserGateCta");
+            const st = String(status || "").toLowerCase();
+            let text = adsI18n(
+                "advertiser_required",
+                "Approved advertiser account required. Register as an advertiser to continue."
+            );
+            if (st === "pending") {
+                text = adsI18n(
+                    "advertiser_pending",
+                    "Your advertiser application is pending Owner review."
+                );
+            } else if (st === "rejected") {
+                const reason =
+                    applicationRow &&
+                    (applicationRow.rejection_reason || applicationRow.review_notes);
+                text =
+                    adsI18n("advertiser_rejected", "Advertiser application rejected") +
+                    (reason ? ": " + reason : "");
+            }
+            if (msg) msg.textContent = text;
+            if (cta) {
+                cta.textContent = adsI18n("advertiser_cta", "Register as advertiser");
+                cta.onclick = function () {
+                    window.location.href = "profile.html?open=business#business";
+                };
+            }
+            if (panel) {
+                panel.hidden = false;
+                panel.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+            showToast(text);
+        }
+
+        async function loadOwnerCategories() {
+            const nav = document.querySelector("nav.tabs");
+            if (!nav || !supabaseClient) return;
+            try {
+                const res = await supabaseClient
+                    .from("ad_global_categories")
+                    .select("slug,label_en,label_fa,sort_order,is_active")
+                    .eq("is_active", true)
+                    .order("sort_order", { ascending: true });
+                if (res.error || !Array.isArray(res.data) || !res.data.length) {
+                    return;
+                }
+                const lang =
+                    window.HAVKAR_ADS_I18N && window.HAVKAR_ADS_I18N.currentLang
+                        ? window.HAVKAR_ADS_I18N.currentLang()
+                        : "en";
+                const allLabel = adsI18n("filter_all", "All");
+                let html =
+                    '<button class="tab active" data-category="all" onclick="setCategory(\'all\', this)">' +
+                    allLabel +
+                    "</button>";
+                res.data.forEach(function (row) {
+                    const slug = String(row.slug || "").trim();
+                    if (!slug) return;
+                    const label =
+                        lang === "fa" && row.label_fa
+                            ? row.label_fa
+                            : row.label_en || slug;
+                    html +=
+                        '<button class="tab" data-category="' +
+                        slug.replace(/"/g, "") +
+                        '" onclick="setCategory(\'' +
+                        slug.replace(/'/g, "") +
+                        "', this)\">" +
+                        label +
+                        "</button>";
+                });
+                nav.innerHTML = html;
+                const select = document.getElementById("businessCategory");
+                if (select) {
+                    const prev = select.value;
+                    select.innerHTML =
+                        '<option value="">' +
+                        (lang === "fa" ? "انتخاب دسته" : "Select category") +
+                        "</option>";
+                    res.data.forEach(function (row) {
+                        const opt = document.createElement("option");
+                        opt.value = row.slug;
+                        opt.textContent =
+                            lang === "fa" && row.label_fa
+                                ? row.label_fa
+                                : row.label_en || row.slug;
+                        select.appendChild(opt);
+                    });
+                    if (prev) select.value = prev;
+                }
+            } catch (_e) {}
+        }
+
+        async function loadAdsPlatformPanels() {
+            const dash = document.getElementById("adsPlatformPanels");
+            if (!dash) return;
+            const parts = [];
+            parts.push(
+                '<div class="hk-ads-panel" id="advertiserGatePanel" hidden>' +
+                    '<h3 data-ads-i18n="advertiser_dashboard">Advertiser</h3>' +
+                    '<p id="advertiserGateMessage"></p>' +
+                    '<button type="button" class="hk-ads-cta" id="advertiserGateCta" data-ads-i18n="advertiser_cta">Register as advertiser</button>' +
+                    "</div>"
+            );
+            parts.push(
+                '<div class="hk-ads-panel">' +
+                    "<h3>" +
+                    adsI18n("checkout_off", "Checkout is OFF until Owner approves tariff prices.") +
+                    "</h3>" +
+                    "<p>" +
+                    adsI18n(
+                        "tariff_draft_only",
+                        "Tariff amounts are Owner proposals — not payable yet."
+                    ) +
+                    "</p>" +
+                    "<p>" +
+                    adsI18n(
+                        "payment_not_ready",
+                        "No proven payable Ads route is armed. Displayable currencies are not payable."
+                    ) +
+                    "</p>" +
+                    '<pre class="hk-ads-pay-matrix" id="adsPayMatrix">loading…</pre></div>'
+            );
+            if (currentUserId) {
+                parts.push(
+                    '<div class="hk-ads-panel" id="advertiserDashPanel">' +
+                        "<h3>" +
+                        adsI18n("advertiser_dashboard", "Advertiser dashboard") +
+                        "</h3>" +
+                        "<p>" +
+                        adsI18n(
+                            "honest_metrics",
+                            "Metrics shown only from recorded events — no fake stats."
+                        ) +
+                        "</p>" +
+                        '<div id="advertiserDashStats">—</div></div>'
+                );
+            }
+            dash.innerHTML = parts.join("");
+            try {
+                const res = await fetch("/api/create-event-checkout", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "ads_payment_capability" })
+                });
+                const body = await res.json().catch(function () {
+                    return null;
+                });
+                const el = document.getElementById("adsPayMatrix");
+                if (el && body) {
+                    el.textContent = JSON.stringify(
+                        {
+                            displayable_fiat: body.displayable_fiat_count,
+                            displayable_xlm: body.displayable_xlm,
+                            proven_payable: body.proven_payable_currency_count,
+                            checkout: body.tariff_checkout,
+                            stripe: body.stripe_mode_honesty,
+                            xlm: body.xlm_path
+                        },
+                        null,
+                        2
+                    );
+                }
+            } catch (_e) {
+                const el = document.getElementById("adsPayMatrix");
+                if (el) {
+                    el.textContent = adsI18n(
+                        "payment_not_ready",
+                        "No proven payable Ads route is armed."
+                    );
+                }
+            }
+            if (currentUserId) {
+                try {
+                    const mine = (adsData || []).filter(function (row) {
+                        return (
+                            String(row.user_id) === String(currentUserId) &&
+                            window.HAVKAR_ADS &&
+                            HAVKAR_ADS.isAdvertisingSurface(row)
+                        );
+                    });
+                    const stats = document.getElementById("advertiserDashStats");
+                    if (stats) {
+                        stats.innerHTML =
+                            "<ul>" +
+                            "<li>Own ads loaded: " +
+                            mine.length +
+                            "</li>" +
+                            "<li>Financial phases: draft→review→tariff→pay→publish</li>" +
+                            "<li>" +
+                            adsI18n(
+                                "honest_metrics",
+                                "Metrics shown only from recorded events — no fake stats."
+                            ) +
+                            "</li></ul>";
+                    }
+                } catch (_e2) {}
+            }
+            if (window.HAVKAR_ADS_I18N) {
+                window.HAVKAR_ADS_I18N.applyStaticLabels(dash);
+            }
+        }
+
         async function openCreateAd() {
 
             const modal =
@@ -5056,23 +5261,18 @@
                         : "";
 
                 if (status !== "approved") {
-
-                    showToast(
-                        "Approved business advertiser account required. Apply from Profile before publishing Ads."
-                    );
-
+                    showAdvertiserGate(status, application && application.data);
                     return;
-
                 }
 
             } catch (error) {
-
+                const I18N = window.HAVKAR_ADS_I18N;
                 showToast(
-                    "Could not verify advertiser account. Try again."
+                    I18N && I18N.t
+                        ? I18N.t("advertiser_verify_failed")
+                        : "Could not verify advertiser account. Try again."
                 );
-
                 return;
-
             }
 
             modal.classList.add(
@@ -5402,6 +5602,13 @@
 
                 await resolveCurrentUser();
 
+                if (window.HAVKAR_ADS_I18N) {
+                    window.HAVKAR_ADS_I18N.applyRtl();
+                    window.HAVKAR_ADS_I18N.applyStaticLabels(document);
+                }
+
+                await loadOwnerCategories();
+
                 await loadSavedIds();
 
                 await loadAdsFromSupabase();
@@ -5411,6 +5618,8 @@
                 hidePageStatus();
 
                 updateResultsTitle();
+
+                await loadAdsPlatformPanels();
 
                 try {
                     const params =

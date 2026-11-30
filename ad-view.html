@@ -73,11 +73,15 @@ textarea{min-height:90px;resize:vertical}
           <div class="stat"><strong id="statClicks">0</strong><span>Clicks</span></div>
           <div class="stat"><strong id="statSaves">0</strong><span>Saves</span></div>
         </div>
+        <p class="meta" id="financialPhaseLabel"></p>
+        <p class="meta">Checkout OFF until Owner-approved tariff prices. Metrics are recorded events only — no fake stats. No sensitive targeting.</p>
         <div class="actions" style="margin-top:12px">
           <button class="btn" type="button" id="btnPause">Pause</button>
           <button class="btn primary" type="button" id="btnActivate">Set active / resubmit</button>
+          <button class="btn" type="button" id="btnExtend">Extend +7 days</button>
+          <button class="btn" type="button" id="btnArchive">Archive</button>
           <button class="btn" type="button" id="btnEnd">End</button>
-          <button class="btn" type="button" id="btnBoost">Boost (Stripe test)</button>
+          <button class="btn" type="button" id="btnBoost">Boost (Stripe test only — live OFF)</button>
         </div>
         <div class="panel">
           <h2 data-i18n="ads.edit">Edit advertisement</h2>
@@ -143,13 +147,14 @@ textarea{min-height:90px;resize:vertical}
         </form>
       </section>
       <section class="panel" id="adminPanel" hidden>
-        <h2>Moderation</h2>
+        <h2>Owner Ads console</h2>
+        <p class="meta">Approve / reject with reason. Private advertiser docs stay private. No fake dashboard stats.</p>
         <div class="actions">
           <button class="btn primary" type="button" data-moderate="approve">Approve</button>
           <button class="btn" type="button" data-moderate="pause">Pause</button>
-          <button class="btn danger" type="button" data-moderate="reject">Reject</button>
+          <button class="btn danger" type="button" data-moderate="reject">Reject + reason</button>
         </div>
-        <label for="modNotes" style="margin-top:10px">Notes</label>
+        <label for="modNotes" style="margin-top:10px">Notes / rejection reason (required for reject)</label>
         <textarea id="modNotes" maxlength="1000"></textarea>
       </section>
     </div>
@@ -224,12 +229,12 @@ textarea{min-height:90px;resize:vertical}
     if (!adId) throw new Error("Missing advertisement id.");
     let query = supabase
       .from("ads")
-      .select("id,title,category,price,currency,location,country_code,city,description,user_id,photos,status,listing_surface,starts_at,expires_at,target_audience,campaign_id,created_at,reported_count,moderation_notes")
+      .select("id,title,category,price,currency,location,country_code,city,description,user_id,photos,status,listing_surface,starts_at,expires_at,target_audience,campaign_id,created_at,reported_count,moderation_notes,financial_phase,rejection_reason,tariff_item_id")
       .eq("id", adId)
       .eq("listing_surface", "advertising")
       .maybeSingle();
     let { data, error } = await query;
-    if (error && /target_audience|starts_at|campaign_id|reported_count|moderation_notes/i.test(error.message || "")) {
+    if (error && /target_audience|starts_at|campaign_id|reported_count|moderation_notes|financial_phase|rejection_reason|tariff_item_id/i.test(error.message || "")) {
       ({ data, error } = await supabase
         .from("ads")
         .select("id,title,category,price,currency,location,country_code,city,description,user_id,photos,status,listing_surface,expires_at,created_at")
@@ -252,6 +257,16 @@ textarea{min-height:90px;resize:vertical}
 
     card.hidden = false;
     document.getElementById("adStatus").textContent = window.HAVKAR_ADS.statusLabel(ad.status);
+    const phaseEl = document.getElementById("financialPhaseLabel");
+    if (phaseEl) {
+      const phase = ad.financial_phase
+        ? window.HAVKAR_ADS.financialPhaseLabel(ad.financial_phase)
+        : "—";
+      phaseEl.textContent =
+        "Financial lifecycle: " +
+        phase +
+        (ad.rejection_reason ? " · Reason: " + ad.rejection_reason : "");
+    }
     document.getElementById("adTitle").textContent = ad.title || "Untitled advertisement";
     document.getElementById("adPrice").textContent =
       ad.price === null || ad.price === undefined || ad.price === ""
@@ -372,6 +387,57 @@ textarea{min-height:90px;resize:vertical}
     }
     setStatusValue(String(ad.status).toLowerCase() === "paused" ? "active" : "pending_review");
   });
+  document.getElementById("btnExtend").addEventListener("click", async function () {
+    if (!currentUser || !ad) return;
+    const nextIso = window.HAVKAR_ADS.extendExpiresAt(ad.expires_at, 7);
+    const updated = await supabase
+      .from("ads")
+      .update({ expires_at: nextIso })
+      .eq("id", ad.id)
+      .eq("user_id", currentUser.id)
+      .select("*")
+      .maybeSingle();
+    if (updated.error) {
+      setStatus(updated.error.message, true);
+      return;
+    }
+    ad = updated.data || ad;
+    try {
+      await supabase.rpc("record_ad_audit_event", {
+        p_ad_id: Number(ad.id),
+        p_action: "extend_7d",
+        p_meta: { expires_at: nextIso }
+      });
+    } catch (_e) {}
+    render();
+    setStatus("Schedule extended by 7 days.", false);
+  });
+  document.getElementById("btnArchive").addEventListener("click", async function () {
+    if (!currentUser || !ad) return;
+    const updated = await supabase
+      .from("ads")
+      .update({ status: "ended", financial_phase: "archived" })
+      .eq("id", ad.id)
+      .eq("user_id", currentUser.id)
+      .select("*")
+      .maybeSingle();
+    if (updated.error) {
+      setStatus(updated.error.message, true);
+      return;
+    }
+    ad = updated.data || ad;
+    if (ad.campaign_id && window.HAVKAR_ADS.allowedCampaignTransition) {
+      try {
+        await supabase
+          .from("ad_campaigns")
+          .update({ status: "archived" })
+          .eq("id", ad.campaign_id)
+          .eq("user_id", currentUser.id);
+      } catch (_e) {}
+    }
+    render();
+    setStatus("Advertisement archived.", false);
+  });
 
   document.getElementById("editForm").addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -445,6 +511,35 @@ textarea{min-height:90px;resize:vertical}
     button.addEventListener("click", async function () {
       const decision = button.getAttribute("data-moderate");
       const notes = document.getElementById("modNotes").value.trim();
+      if (decision === "reject" && notes.length < 3) {
+        setStatus("Rejection reason is required (min 3 characters).", true);
+        return;
+      }
+      if (decision === "approve" || decision === "reject") {
+        const reviewed = await supabase.rpc("owner_review_advertisement", {
+          p_ad_id: Number(ad.id),
+          p_decision: decision,
+          p_reason: notes || null
+        });
+        if (reviewed.error) {
+          // Fallback to legacy moderation RPC if new migration not applied yet.
+          const moderated = await supabase.rpc("moderate_advertisement", {
+            p_ad_id: Number(ad.id),
+            p_decision: decision,
+            p_notes: notes || null
+          });
+          if (moderated.error) {
+            setStatus(reviewed.error.message || moderated.error.message, true);
+            return;
+          }
+          ad = moderated.data || ad;
+        } else {
+          await loadAd();
+        }
+        render();
+        setStatus("Owner review applied: " + decision, false);
+        return;
+      }
       const moderated = await supabase.rpc("moderate_advertisement", {
         p_ad_id: Number(ad.id),
         p_decision: decision,

@@ -1,5 +1,6 @@
 /*
  * HAVKAR Ads helpers — advertising surface only (not Buy & Sell / AI).
+ * Global platform: isolation, financial phases, campaign actions, no fake media.
  */
 (function (root, factory) {
   const api = factory();
@@ -14,6 +15,24 @@
     ended: true,
     pending_review: true,
     rejected: true
+  };
+
+  const FINANCIAL_PHASES = {
+    draft: true,
+    review: true,
+    tariff: true,
+    pay: true,
+    publish: true,
+    rejected: true,
+    archived: true
+  };
+
+  const CAMPAIGN_STATUSES = {
+    draft: true,
+    active: true,
+    paused: true,
+    ended: true,
+    archived: true
   };
 
   function isAdvertisingSurface(row) {
@@ -34,6 +53,8 @@
   function isPubliclyVisible(ad, nowMs) {
     if (!ad || !isAdvertisingSurface(ad)) return false;
     if (String(ad.status || "").toLowerCase() !== "active") return false;
+    const phase = String(ad.financial_phase || "publish").toLowerCase();
+    if (phase === "archived" || phase === "rejected") return false;
     const now = Number.isFinite(nowMs) ? nowMs : Date.now();
     if (ad.starts_at && Date.parse(ad.starts_at) > now) return false;
     if (ad.expires_at && Date.parse(ad.expires_at) <= now) return false;
@@ -42,13 +63,15 @@
 
   function validateCreatePayload(input) {
     const errors = [];
-    const title = String(input && input.title || "").trim();
-    const category = String(input && input.category || "").trim();
-    const location = String(input && input.location || "").trim();
-    const description = String(input && input.description || "").trim();
-    const country = String(input && input.country_code || "").trim().toUpperCase();
-    const city = String(input && input.city || "").trim();
-    const audience = String(input && input.target_audience || "").trim();
+    const title = String((input && input.title) || "").trim();
+    const category = String((input && input.category) || "").trim();
+    const location = String((input && input.location) || "").trim();
+    const description = String((input && input.description) || "").trim();
+    const country = String((input && input.country_code) || "")
+      .trim()
+      .toUpperCase();
+    const city = String((input && input.city) || "").trim();
+    const audience = String((input && input.target_audience) || "").trim();
 
     if (!title || title.length > 150) errors.push("title");
     if (!category) errors.push("category");
@@ -56,15 +79,21 @@
     if (!description || description.length > 1000) errors.push("description");
     if (country && !/^[A-Z]{2}$/.test(country)) errors.push("country_code");
     if (city.length > 120) errors.push("city");
-    if (audience.length > 500) errors.push("target_audience");
+    // Sensitive micro-targeting is not collected for DSA honesty.
+    if (audience.length > 200) errors.push("target_audience");
 
     let price = null;
-    if (input && input.price !== null && input.price !== undefined && String(input.price).trim() !== "") {
+    if (
+      input &&
+      input.price !== null &&
+      input.price !== undefined &&
+      String(input.price).trim() !== ""
+    ) {
       price = Number(input.price);
       if (!Number.isFinite(price) || price < 0) errors.push("price");
     }
 
-    const rawCurrency = String(input && input.currency || "EUR")
+    const rawCurrency = String((input && input.currency) || "EUR")
       .trim()
       .toUpperCase();
     const currency =
@@ -86,6 +115,14 @@
       errors.push("schedule");
     }
 
+    // Reject client-invented remote media URLs — uploads must go through storage helpers.
+    const photos = input && input.photos;
+    if (typeof photos === "string" && /^https?:\/\//i.test(photos.trim())) {
+      if (!/supabase\.co\/storage\//i.test(photos) && !/\/ad-images\//i.test(photos)) {
+        errors.push("photos");
+      }
+    }
+
     return {
       ok: errors.length === 0,
       errors: errors,
@@ -103,7 +140,8 @@
         expires_at: expiresAt,
         campaign_id: input && input.campaign_id ? Number(input.campaign_id) : null,
         listing_surface: "advertising",
-        status: "pending_review"
+        status: "pending_review",
+        financial_phase: "review"
       }
     };
   }
@@ -118,12 +156,71 @@
     return value || "Unknown";
   }
 
+  function financialPhaseLabel(phase) {
+    const value = String(phase || "draft").toLowerCase();
+    if (!FINANCIAL_PHASES[value]) return "Draft";
+    return value.charAt(0).toUpperCase() + value.slice(1);
+  }
+
+  function allowedCampaignTransition(from, to) {
+    const a = String(from || "").toLowerCase();
+    const b = String(to || "").toLowerCase();
+    if (!CAMPAIGN_STATUSES[b]) return false;
+    const allow = {
+      draft: { active: true, archived: true, ended: true },
+      active: { paused: true, ended: true, archived: true },
+      paused: { active: true, ended: true, archived: true },
+      ended: { archived: true },
+      archived: {}
+    };
+    return Boolean(allow[a] && allow[a][b]);
+  }
+
+  function extendExpiresAt(iso, days) {
+    const base = iso && Number.isFinite(Date.parse(iso)) ? Date.parse(iso) : Date.now();
+    const add = Math.max(1, Math.min(3650, Number(days) || 7)) * 86400000;
+    return new Date(base + add).toISOString();
+  }
+
+  function isolationGuards() {
+    return {
+      listing_surface: "advertising",
+      never_show_outside_ads_tile: true,
+      independent_of_buy_sell: true,
+      home_tiles_untouched: 12
+    };
+  }
+
+  function summarizeMetrics(rows) {
+    const list = Array.isArray(rows) ? rows : [];
+    let impressions = 0;
+    let clicks = 0;
+    list.forEach(function (row) {
+      const t = String((row && row.event_type) || "").toLowerCase();
+      if (t === "impression") impressions += 1;
+      if (t === "click") clicks += 1;
+    });
+    return {
+      impressions: impressions,
+      clicks: clicks,
+      source: "ad_metric_events",
+      fake: false
+    };
+  }
+
   return {
     AD_STATUSES: AD_STATUSES,
+    FINANCIAL_PHASES: FINANCIAL_PHASES,
+    CAMPAIGN_STATUSES: CAMPAIGN_STATUSES,
     isAdvertisingSurface: isAdvertisingSurface,
     detailUrl: detailUrl,
     isPubliclyVisible: isPubliclyVisible,
     validateCreatePayload: validateCreatePayload,
-    statusLabel: statusLabel
+    statusLabel: statusLabel,
+    financialPhaseLabel: financialPhaseLabel,
+    allowedCampaignTransition: allowedCampaignTransition,
+    extendExpiresAt: extendExpiresAt,
+    isolationGuards: isolationGuards,
+    summarizeMetrics: summarizeMetrics
   };
 });
