@@ -5172,7 +5172,7 @@
             return payload;
         }
 
-        async function refreshOrganizerConnectStatus() {
+        async function refreshOrganizerConnectStatus(opts) {
             const statusEl = document.getElementById("organizerConnectStatus");
             if (!statusEl) return;
             if (!currentUser) {
@@ -5180,11 +5180,28 @@
                 return;
             }
             try {
-                const body = await eventsApiPost("events_connect_status");
+                const params = new URLSearchParams(window.location.search);
+                const connectReturn = String(
+                    (opts && opts.connectReturn) ||
+                        params.get("connect") ||
+                        ""
+                )
+                    .trim()
+                    .toLowerCase();
+                const body = await eventsApiPost(
+                    "events_connect_status",
+                    connectReturn === "return" || connectReturn === "refresh"
+                        ? { sync: true, connect_return: connectReturn }
+                        : { sync: true }
+                );
                 const c = (body && body.connect) || {};
+                const syncMark =
+                    c.stripe_synced === true
+                        ? " · Stripe live refresh OK"
+                        : " · DB/snapshot";
                 if (!c.has_account) {
                     statusEl.textContent =
-                        "Connect: not started · paid tickets need charges_enabled (organizer 5% / buyer 0%). Live pay still OFF.";
+                        "Connect: not started · paid tickets need charges_enabled (organizer 5% / buyer 0%). Badges≠KYC · Live pay still OFF.";
                 } else {
                     statusEl.textContent =
                         "Connect: " +
@@ -5193,9 +5210,12 @@
                         String(c.charges_enabled === true) +
                         " · payouts_enabled=" +
                         String(c.payouts_enabled === true) +
+                        " · details_submitted=" +
+                        String(c.details_submitted === true) +
                         " · destination_ready=" +
                         String(c.destination_ready === true) +
-                        " · live Events charges OFF until Owner conditions.";
+                        syncMark +
+                        " · badges≠KYC · live Events charges OFF until Owner conditions.";
                 }
             } catch (err) {
                 statusEl.textContent =
@@ -5578,16 +5598,21 @@
                 const connectFlag = String(params.get("connect") || "").trim().toLowerCase();
                 if (connectFlag === "return") {
                     showToast(
-                        "Stripe Connect return received. Status refreshes from Stripe — badges alone are not KYC.",
+                        "Returned from Stripe Connect. Status live-refreshes from Stripe (not webhook-only) — badges alone are not KYC. Live Events charges stay OFF.",
                         "success"
                     );
                 } else if (connectFlag === "refresh") {
                     showToast(
-                        "Stripe Connect onboarding needs a refresh. Tap Connect again to continue.",
+                        "Stripe Connect onboarding needs a refresh. Tap Connect again to continue KYC on Stripe-hosted pages.",
                         "info"
                     );
                 }
                 await openOrganizerDashboard();
+                if (connectFlag === "return" || connectFlag === "refresh") {
+                    await refreshOrganizerConnectStatus({
+                        connectReturn: connectFlag
+                    });
+                }
             } else if (
                 open === "my-event-tickets" ||
                 open === "tickets"
