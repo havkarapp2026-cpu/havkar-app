@@ -406,7 +406,11 @@ function isAdsBillingRequest(req) {
       action === "ads_package_owner_prerequisites" ||
       action === "ads_package_checkout" ||
       action === "ads_package_register_catalog" ||
-      action === "ads_global_completion"
+      action === "ads_global_completion" ||
+      action === "ads_sellability_matrix" ||
+      action === "ads_payment_blockers_resolution" ||
+      action === "ads_checkout_test_proof" ||
+      action === "ads_evaluate_sellability"
   );
 }
 
@@ -463,6 +467,10 @@ function isGlobalPaymentsRequest(req) {
       action === "ads_payment_capability" ||
       action === "ads_tariff_checkout_status" ||
       action === "ads_global_completion" ||
+      action === "ads_sellability_matrix" ||
+      action === "ads_payment_blockers_resolution" ||
+      action === "ads_checkout_test_proof" ||
+      action === "ads_evaluate_sellability" ||
       action === "business_payment_methods" ||
       action === "hotels_payment_methods" ||
       action === "ai_payment_methods" ||
@@ -2322,7 +2330,11 @@ export default async function handler(req, res) {
         action === "ads_tariff_checkout_status" ||
         action === "ads_billing_status" ||
         action === "ads_package_catalog" ||
-        action === "ads_global_completion"
+        action === "ads_global_completion" ||
+        action === "ads_sellability_matrix" ||
+        action === "ads_payment_blockers_resolution" ||
+        action === "ads_checkout_test_proof" ||
+        action === "ads_evaluate_sellability"
       ) {
         const { handleAdsBillingAction } = require("../lib/ads-billing-api.cjs");
         const body = req.body && typeof req.body === "object" ? req.body : {};

@@ -52,12 +52,17 @@ test("safe commercial launch stays OFF with exact hard blockers even when Prices
   assert.equal(prereq.tax_policy.forfettario_equals_stripe_tax_on, false);
   assert.equal(prereq.tax_policy.forfettario_equals_global_tax_exemption, false);
   assert.ok(
-    prereq.blockers_for_safe_arm.includes(
+    prereq.cleared_blockers.includes("b2b_vat_id_collection_not_implemented")
+  );
+  assert.ok(
+    prereq.cleared_blockers.includes(
       "cross_border_b2c_digital_ads_tax_treatment_uncertain"
     )
   );
   assert.ok(
-    prereq.blockers_for_safe_arm.includes("b2b_vat_id_collection_not_implemented")
+    prereq.blockers_for_safe_arm.includes(
+      "eu_b2c_digital_ads_off_until_oss_and_tax_collection"
+    )
   );
   assert.ok(
     prereq.blockers_for_safe_arm.includes(
@@ -102,8 +107,11 @@ test("tax honesty matrix does not equate forfettario with Stripe Tax or global e
   assert.equal(matrix.tax_honesty.forfettario_equals_stripe_tax_on, false);
   assert.equal(matrix.tax_honesty.forfettario_equals_global_tax_exemption, false);
   assert.equal(matrix.tax_honesty.automatic_tax_enabled, false);
-  assert.equal(matrix.tax_honesty.b2b_vat_id_collection, false);
-  assert.equal(matrix.tax_honesty.b2c_cross_border_status, "UNCERTAIN_OFF");
+  assert.equal(matrix.tax_honesty.b2b_vat_id_collection, true);
+  assert.equal(
+    matrix.tax_honesty.b2c_cross_border_status,
+    "DOCUMENTED_OFF_UNTIL_OSS"
+  );
 });
 
 test("wiring: completion API + migration + Home 12 preserved", () => {

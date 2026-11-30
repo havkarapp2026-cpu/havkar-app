@@ -5139,7 +5139,8 @@
             }
             dash.innerHTML = parts.join("");
             try {
-                const [capRes, catRes, launchRes] = await Promise.all([
+                const [capRes, catRes, launchRes, blockersRes, sellRes] =
+                    await Promise.all([
                     fetch("/api/create-event-checkout", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
@@ -5154,6 +5155,18 @@
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ action: "ads_global_completion" })
+                    }),
+                    fetch("/api/create-event-checkout", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            action: "ads_payment_blockers_resolution"
+                        })
+                    }),
+                    fetch("/api/create-event-checkout", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ action: "ads_sellability_matrix" })
                     })
                 ]);
                 const body = await capRes.json().catch(function () {
@@ -5163,6 +5176,12 @@
                     return null;
                 });
                 const launch = await launchRes.json().catch(function () {
+                    return null;
+                });
+                const blockers = await blockersRes.json().catch(function () {
+                    return null;
+                });
+                const sellability = await sellRes.json().catch(function () {
                     return null;
                 });
                 const list = document.getElementById("adsPackageList");
@@ -5234,6 +5253,37 @@
                                           ? launch.price_revalidation
                                                 .all_present
                                           : null
+                                  }
+                                : null,
+                            /* HAS-58: blockers + sellability — no accountant / Partita IVA PII. */
+                            payment_blockers: blockers
+                                ? {
+                                      verdict: blockers.verdict,
+                                      checkout_arm_decision:
+                                          blockers.checkout_arm_decision,
+                                      cleared: blockers.cleared_blocker_ids,
+                                      hard: blockers.hard_blocker_ids,
+                                      armable_when_owner_arms: blockers
+                                          .sellability
+                                          ? blockers.sellability
+                                                .armable_when_owner_arms
+                                          : null
+                                  }
+                                : null,
+                            sellability: sellability
+                                ? {
+                                      armable: sellability.summary
+                                          ? sellability.summary
+                                                .armable_paths
+                                          : null,
+                                      eu_b2c: sellability.summary
+                                          ? sellability.summary.eu_b2c_status
+                                          : null,
+                                      non_eu: sellability.summary
+                                          ? sellability.summary.non_eu_status
+                                          : null,
+                                      currency_honesty:
+                                          sellability.currency_honesty || null
                                   }
                                 : null
                         },
