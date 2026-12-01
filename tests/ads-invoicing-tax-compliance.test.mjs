@@ -111,6 +111,7 @@ test("HAS-61 live finance gate enrichment never exposes Partita digits", () => {
 test("API + UI wire HAS-61 action without inventing SdI", () => {
   const api = fs.readFileSync(path.join(root, "lib/ads-billing-api.cjs"), "utf8");
   assert.match(api, /ads_invoicing_tax_compliance/);
+  assert.match(api, /do NOT live-read havkar_finance_issuance_gates/);
 
   const checkout = fs.readFileSync(
     path.join(root, "api/create-event-checkout.js"),
