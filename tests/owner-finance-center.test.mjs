@@ -177,6 +177,8 @@ assert.equal(xmlBlocked.xml, null);
 
 assert.equal(shouldApplyBollo(499, { classification: "exempt_forfettario_domestic" }), false);
 assert.equal(shouldApplyBollo(BOLLO_THRESHOLD_CENTS + 1, { classification: "exempt_forfettario_domestic" }), true);
+assert.equal(shouldApplyBollo(BOLLO_THRESHOLD_CENTS + 1, {}), false);
+assert.equal(shouldApplyBollo(BOLLO_THRESHOLD_CENTS + 1, { aliquota_iva: 0 }), false);
 
 const xmlOk = buildFatturaPaXmlDraft(
   {
