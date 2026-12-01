@@ -156,6 +156,9 @@ test("API + HTML + webhook wire HAS-59 live verify", () => {
   );
   assert.match(api, /ads_live_payment_verify_prepare/);
   assert.match(api, /ads_live_payment_verify_refund/);
+  assert.match(api, /ads_has59_refund_once/);
+  assert.match(api, /OWNER_AUTHORIZED_HAS59_REFUND_PI_3UhmkFECWiUpELSP0WgC9OGf/);
+  assert.match(api, /pi_3UhmkFECWiUpELSP0WgC9OGf/);
   assert.match(api, /interactive_card_entry_required/);
   assert.match(api, /purpose:\s*liveVerify\.PURPOSE/);
   assert.match(api, /cardPaymentsAllowed/);
