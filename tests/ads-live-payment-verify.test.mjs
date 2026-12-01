@@ -143,12 +143,26 @@ test("API + HTML + webhook wire HAS-59 live verify", () => {
     ),
     "utf8"
   );
+  const authSep = fs.readFileSync(
+    path.join(
+      root,
+      "supabase/migrations/20261201080000_ads_live_verify_owner_auth_sep.sql"
+    ),
+    "utf8"
+  );
+  const liveSrc = fs.readFileSync(
+    path.join(root, "lib/havkar-ads-live-payment-verify.cjs"),
+    "utf8"
+  );
   assert.match(api, /ads_live_payment_verify_prepare/);
   assert.match(api, /ads_live_payment_verify_refund/);
   assert.match(api, /interactive_card_entry_required/);
   assert.match(api, /purpose:\s*liveVerify\.PURPOSE/);
   assert.match(api, /cardPaymentsAllowed/);
   assert.match(api, /\.eq\("purpose",\s*liveVerify\.PURPOSE\)/);
+  assert.match(api, /isPrimaryHavkarOwner/);
+  assert.match(api, /authenticateUser/);
+  assert.match(api, /owner_required/);
   assert.match(webhook, /adsBillingAllowedForEvent/);
   assert.match(route, /ads_live_payment_verify_status/);
   assert.match(html, /ADS_LIVE_VERIFY_ITALY_BASIC_ONCE/);
@@ -160,4 +174,28 @@ test("API + HTML + webhook wire HAS-59 live verify", () => {
   assert.doesNotMatch(html, /sk_live_|sk_test_|whsec_/);
   assert.match(migration, /ad_package_payments_live_verify_oneshot_uidx/);
   assert.match(migration, /has59_italy_basic_live_verify/);
+  assert.match(authSep, /IF is_client THEN/);
+  assert.match(authSep, /caller_is_approved_advertiser/);
+  assert.match(authSep, /REVOKE ALL ON FUNCTION havkar_private\.caller_is_approved_advertiser/);
+  assert.doesNotMatch(
+    authSep,
+    /GRANT EXECUTE ON FUNCTION havkar_private\.caller_is_approved_advertiser\(\)\s+TO[^;]*service_role/
+  );
+  assert.doesNotMatch(
+    authSep,
+    /GRANT EXECUTE ON FUNCTION havkar_private\.caller_is_approved_advertiser\(\)\s+TO[^;]*anon/
+  );
+  assert.match(liveSrc, /status:\s*"pending_review"/);
+  assert.doesNotMatch(liveSrc, /status:\s*"pending"/);
+});
+
+test("prepare/refund refuse without Owner auth wiring", () => {
+  const api = fs.readFileSync(path.join(root, "lib/ads-billing-api.cjs"), "utf8");
+  const prepareBlock = api.slice(
+    api.indexOf("ads_live_payment_verify_prepare"),
+    api.indexOf("/* prepare */")
+  );
+  assert.match(prepareBlock, /Authentication required/);
+  assert.match(prepareBlock, /owner_required/);
+  assert.match(prepareBlock, /isPrimaryHavkarOwner/);
 });
