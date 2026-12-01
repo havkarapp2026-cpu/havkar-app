@@ -24,13 +24,23 @@ import {
   periodBounds,
   streamLivePaymentTruth,
   DEFAULT_FEATURES,
+  FINANCE_SECTIONS,
   INVOICE_STATUSES,
   buildAccountantPackFiles,
   buildAccountingSnapshot,
+  buildCopySummaryText,
+  buildExcelSpreadsheetMl,
+  partitionSectionRows,
   isOwnerTestOrVerifyEntry
 } from "../lib/havkar-owner-finance-center.cjs";
+import {
+  shouldApplyBollo,
+  validateFatturaPaXml,
+  BOLLO_THRESHOLD_CENTS
+} from "../lib/havkar-finance-einvoice.cjs";
 import { buildOwnerReportPdf } from "../lib/havkar-finance-pdf.cjs";
 import { buildZipBuffer } from "../lib/havkar-finance-zip.cjs";
+import { isOwnerIdentity } from "../lib/owner-eur1-checkout.cjs";
 
 const root = process.cwd();
 
@@ -164,6 +174,39 @@ const xmlBlocked = buildFatturaPaXmlDraft(
 );
 assert.equal(xmlBlocked.ok, false);
 assert.equal(xmlBlocked.xml, null);
+
+assert.equal(shouldApplyBollo(499, { classification: "exempt_forfettario_domestic" }), false);
+assert.equal(shouldApplyBollo(BOLLO_THRESHOLD_CENTS + 1, { classification: "exempt_forfettario_domestic" }), true);
+assert.equal(shouldApplyBollo(BOLLO_THRESHOLD_CENTS + 1, {}), false);
+assert.equal(shouldApplyBollo(BOLLO_THRESHOLD_CENTS + 1, { aliquota_iva: 0 }), false);
+
+const xmlOk = buildFatturaPaXmlDraft(
+  {
+    document_number: "FT-2026-000099",
+    amount_cents: 8000,
+    currency: "EUR",
+    issue_date: "2026-12-01",
+    customer_email: "cliente@example.com",
+    customer_name: "Cliente Demo",
+    line_items: [{ description: "HAVKAR Ads package", amount_cents: 8000 }]
+  },
+  {
+    tax_invoicing_enabled: true,
+    sdi_enabled: false,
+    accountant_approved_at: "2026-12-01",
+    partita_iva_published: "12345678901"
+  },
+  { classification: "exempt_forfettario_domestic", natura_candidates: ["N2.2"] }
+);
+assert.equal(xmlOk.ok, true);
+assert.ok(xmlOk.xml);
+assert.match(xmlOk.xml, /CessionarioCommittente/);
+assert.match(xmlOk.xml, /DatiBollo/);
+assert.match(xmlOk.xml, /BolloVirtuale/);
+assert.equal(xmlOk.submitted, false);
+assert.equal(xmlOk.accepted, false);
+assert.equal(validateFatturaPaXml(xmlOk.xml).ok, true);
+assert.equal(validateFatturaPaXml(xmlOk.xml).sdi_accepted, false);
 
 // --- Features / periods / invoice statuses ---
 assert.equal(DEFAULT_FEATURES.dashboard.enabled, true);
@@ -386,6 +429,72 @@ const zipSmoke = buildZipBuffer({
 assert.equal(zipSmoke[0], 0x50);
 assert.equal(zipSmoke[1], 0x4b);
 
+// --- HAS-66 helpers ---
+assert.ok(FINANCE_SECTIONS.includes("dashboard"));
+assert.ok(FINANCE_SECTIONS.includes("accountant"));
+assert.ok(FINANCE_SECTIONS.includes("reconciliation"));
+assert.equal(DEFAULT_FEATURES.fatturapa_xml_draft.enabled, true);
+assert.equal(DEFAULT_FEATURES.sdi_live_submit.enabled, false);
+assert.equal(DEFAULT_FEATURES.accountant_portal.enabled, false);
+
+const copyText = buildCopySummaryText({
+  period: { period: "month", from: "2026-11-01", to: "2026-12-01" },
+  snapshot_fingerprint: "abc123",
+  nets: {
+    havkar_revenue_credits_cents: 1106,
+    commercial_revenue_cents: 205,
+    owner_test_revenue_cents: 901
+  },
+  reconciliation: { matched_count: 12, unreconciled_count: 0, duplicate_exception_count: 2 }
+});
+assert.match(copyText, /Fingerprint: abc123/);
+assert.match(copyText, /€11\.06/);
+assert.match(copyText, /Giovanni/);
+
+const xls = buildExcelSpreadsheetMl({
+  snapshot_fingerprint: "abc123",
+  nets: { havkar_revenue_credits_cents: 1106, commercial_revenue_cents: 205 },
+  period_entries: [
+    {
+      entry_ref: "JE-1",
+      entry_class: "canonical",
+      reconciliation_status: "matched",
+      occurred_at: "2026-12-01",
+      amount_cents: 100,
+      revenue_stream: "events",
+      event_kind: "payment_success",
+      source_system: "stripe_live",
+      memo: "Events"
+    }
+  ]
+});
+assert.equal(xls.ok, true);
+assert.ok(Buffer.isBuffer(xls.body));
+assert.match(xls.body.toString("utf8"), /Workbook/);
+assert.match(xls.body.toString("utf8"), /abc123/);
+assert.match(xls.body.toString("utf8"), /JE-1/);
+
+const parts = partitionSectionRows(
+  [
+    { event_kind: "payment_success", is_havkar_revenue: true, memo: "pay" },
+    { event_kind: "refund", memo: "refund" },
+    { event_kind: "settlement", source_system: "stellar_mainnet", memo: "xlm" },
+    { event_kind: "processor_fee", memo: "fee", processor_fee_cents: 32 }
+  ],
+  [{ id: 1, document_number: "RC-1" }],
+  { unreconciled_count: 0 }
+);
+assert.equal(parts.revenues.length, 1);
+assert.equal(parts.refunds.length, 1);
+assert.equal(parts.settlements.length, 1);
+assert.equal(parts.fees.length, 1);
+
+assert.equal(
+  isOwnerIdentity({ email: "havkarapp2026@gmail.com" }),
+  true
+);
+assert.equal(isOwnerIdentity({ email: "staff@example.com", app_metadata: { role: "owner" } }), false);
+
 // --- Repo wiring ---
 const page = fs.readFileSync(path.join(root, "owner-finance.html"), "utf8");
 assert.match(page, /owner_finance_dashboard/);
@@ -393,6 +502,11 @@ assert.match(page, /has59_secure_backfill/);
 assert.match(page, /مرکز مالی و فاکتورها/);
 assert.match(page, /havkar-accountant-pack\.zip/);
 assert.match(page, /commercial_revenue_cents/);
+assert.match(page, /تهیه گزارش حسابدار/);
+assert.match(page, /panel-accountant/);
+assert.match(page, /export_excel/);
+assert.match(page, /giovanni_pack/);
+assert.match(page, /max-width:100%/);
 assert.doesNotMatch(page, /havkar-accountant-pack\.json/);
 
 const profile = fs.readFileSync(path.join(root, "profile.html"), "utf8");
@@ -406,10 +520,14 @@ const api = fs.readFileSync(path.join(root, "lib/havkar-finance-api.cjs"), "utf8
 assert.match(api, /owner_finance_dashboard/);
 assert.match(api, /has59_secure_backfill/);
 assert.match(api, /accountant_pack/);
+assert.match(api, /giovanni_pack/);
+assert.match(api, /export_excel/);
+assert.match(api, /copy_summary/);
 assert.match(api, /application\/zip/);
 assert.match(api, /havkar-accountant-pack\.zip/);
 assert.match(api, /einvoice_xml_draft/);
 assert.match(api, /vies_check/);
+assert.match(api, /isOwnerIdentity\(user\) === true/);
 assert.doesNotMatch(api, /SUPABASE_ANON_KEY/);
 assert.doesNotMatch(api, /owner-report\.pdf_base64/);
 
