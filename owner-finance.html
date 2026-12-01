@@ -266,9 +266,10 @@
       root.innerHTML = "<div class='empty'>تراکنش اخیر وجود ندارد (وضعیت خالی صادقانه).</div>";
       return;
     }
-    var html = "<table><thead><tr><th>مرجع</th><th>جریان</th><th>نوع</th><th>یادداشت</th><th>زمان</th></tr></thead><tbody>";
+    var html = "<table><thead><tr><th>مرجع</th><th>نقش</th><th>جریان</th><th>نوع</th><th>یادداشت</th><th>زمان</th></tr></thead><tbody>";
     rows.forEach(function (row) {
       html += "<tr><td>" + (row.entry_ref || "") + "</td><td>" +
+        (row.accounting_role || "—") + "</td><td>" +
         (row.revenue_stream || (row.metadata && row.metadata.revenue_stream) || "—") +
         "</td><td>" + (row.event_kind || "—") + "</td><td>" +
         (row.memo || "") + "</td><td>" + (row.occurred_at || "") + "</td></tr>";
@@ -308,12 +309,14 @@
     renderFeatures(body.features);
     var n = body.nets || {};
     fillGrid("summaryGrid", [
-      { label: "درآمد HAVKAR", value: euros(n.havkar_revenue_credits_cents) },
+      { label: "درآمد ناخالص دفترکل", value: euros(n.havkar_revenue_credits_cents) },
+      { label: "درآمد تجاری", value: euros(n.commercial_revenue_cents) },
+      { label: "آزمایشی مالک (غیرتجاری)", value: euros(n.owner_test_revenue_cents) },
       { label: "هزینه‌ها", value: euros(n.expenses_debits_cents) },
       { label: "کارمزد پردازنده", value: euros(n.processor_fees_cents) },
       { label: "بازپرداخت‌ها", value: euros(n.refunds_cents) },
       { label: "عبوری (flow-through)", value: euros(n.flow_through_liability_cents) },
-      { label: "خالص", value: euros(n.net_cents) },
+      { label: "خالص تجاری", value: euros(n.commercial_net_cents != null ? n.commercial_net_cents : n.net_cents) },
       { label: "اسناد", value: (body.documents_summary && body.documents_summary.total) || 0 },
       { label: "تراکنش‌های بازه", value: (body.comparison && body.comparison.current_entry_count) || 0 }
     ]);
@@ -364,10 +367,13 @@
       try {
         var qs = new URLSearchParams({
           action: "export_pdf_report",
+          period: document.getElementById("period").value || "month",
           from: document.getElementById("fromDate").value || "",
           to: document.getElementById("toDate").value || ""
         });
         await downloadBlob("/api/finance?" + qs.toString(), "havkar-owner-finance-report.pdf");
+        message.className = "ok";
+        message.textContent = "PDF از همان منبع حسابداری داشبورد ساخته شد.";
       } catch (err) {
         message.className = "err";
         message.textContent = err.message;
@@ -375,18 +381,16 @@
     };
     document.getElementById("packBtn").onclick = async function () {
       try {
-        var pack = await api("accountant_pack", {
-          period: document.getElementById("period").value
+        var qs = new URLSearchParams({
+          action: "accountant_pack",
+          format: "zip",
+          period: document.getElementById("period").value || "month",
+          from: document.getElementById("fromDate").value || "",
+          to: document.getElementById("toDate").value || ""
         });
-        var blob = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" });
-        var objectUrl = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = objectUrl;
-        a.download = "havkar-accountant-pack.json";
-        a.click();
-        URL.revokeObjectURL(objectUrl);
+        await downloadBlob("/api/finance?" + qs.toString(), "havkar-accountant-pack.zip");
         message.className = "ok";
-        message.textContent = "بسته حسابدار آماده شد (بدون ارسال خودکار).";
+        message.textContent = "بسته ZIP حسابدار (PDF+CSV+خلاصه) آماده شد — بدون ارسال خودکار.";
       } catch (err) {
         message.className = "err";
         message.textContent = err.message;
