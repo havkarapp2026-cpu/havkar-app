@@ -85,12 +85,31 @@ test("HAS-61 marks forfettario unknowns and EU VAT as format-only", () => {
         f.status === "published_format_valid_11_checksum_redacted"
     )
   );
+  assert.ok(
+    fields.seller_fields_verified_in_repo.some(
+      (f) =>
+        f.field === "seller_codice_fiscale" &&
+        f.status === "visura_verified_format_valid_16_redacted_not_public"
+    )
+  );
+  assert.ok(
+    fields.seller_fields_verified_in_repo.some(
+      (f) => f.field === "seller_pec" && f.status === "visura_verified_pec_format_redacted"
+    )
+  );
+  assert.ok(
+    fields.seller_fields_verified_in_repo.some(
+      (f) => f.field === "seller_ateco_primary" && f.status === "visura_verified"
+    )
+  );
   assert.equal(
     fields.seller_fields_unknown_or_blocked.some(
       (f) => f.field === "seller_partita_iva"
     ),
     false
   );
+  assert.doesNotMatch(JSON.stringify(report), /JLLMRA87C09Z224T/i);
+  assert.doesNotMatch(JSON.stringify(report), /amirjalilnia@pec\.it/i);
   assert.ok(
     fields.seller_fields_unknown_or_blocked.some(
       (f) => f.field === "invoice_legal_footer_text"
