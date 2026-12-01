@@ -35,9 +35,17 @@
     background:linear-gradient(120deg,var(--hk-green-deep),var(--hk-green) 45%,var(--hk-green-2));
     color:#fff;padding:14px 20px 12px;
     box-shadow:0 8px 28px rgba(13,74,31,.28);
+    transition:padding .22s ease,box-shadow .22s ease;
   }
+  header.appbar.is-compact{padding:6px 16px 4px;box-shadow:0 4px 16px rgba(13,74,31,.22)}
+  header.appbar.is-compact .sub,
+  header.appbar.is-compact .navlinks{display:none}
+  header.appbar.is-compact h1{font-size:1.05rem}
+  header.appbar.is-compact .tabs{padding:4px 0 0;margin-top:2px}
+  header.appbar.is-compact .tabs button{padding:6px 10px;font-size:.82rem}
+  header.appbar.is-compact .status-chip{padding:4px 8px;font-size:.75rem}
   header .top{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-start;justify-content:space-between}
-  header h1{margin:0;font-size:clamp(1.35rem,2.2vw,1.9rem);font-weight:800;letter-spacing:.2px}
+  header h1{margin:0;font-size:clamp(1.35rem,2.2vw,1.9rem);font-weight:800;letter-spacing:.2px;transition:font-size .22s ease}
   header .sub{margin:4px 0 0;opacity:.92;font-size:.95rem;max-width:70ch;line-height:1.45}
   .navlinks{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
   .navlinks a{color:#fff;text-decoration:none;font-weight:700;border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:1px}
@@ -52,10 +60,21 @@
   }
   .tabs button.active{background:#fff;color:var(--hk-green-deep);border-color:#fff}
   main{width:100%;max-width:100%;padding:14px 16px 56px;flex:1}
+  .filters-panel{
+    background:var(--hk-card);border:1px solid var(--hk-line);border-radius:18px;
+    margin:0 0 14px;box-shadow:0 10px 30px rgba(16,36,24,.05);overflow:hidden
+  }
+  .filters-toggle{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--hk-surface);color:var(--hk-green-deep);border:0;border-radius:0;
+    padding:12px 14px;font-weight:800;min-height:48px;cursor:pointer;text-align:right
+  }
+  .filters-toggle .chev{transition:transform .2s ease;font-size:1.1rem}
+  .filters-panel.open .filters-toggle .chev{transform:rotate(180deg)}
+  .filters-body{display:none;padding:12px 14px 14px}
+  .filters-panel.open .filters-body{display:block}
   .filters{
     display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;
-    background:var(--hk-card);border:1px solid var(--hk-line);border-radius:18px;
-    padding:14px;margin:0 0 14px;box-shadow:0 10px 30px rgba(16,36,24,.05)
   }
   .filters .field{grid-column:span 2;display:flex;flex-direction:column;gap:4px;min-width:0}
   .filters .field.wide{grid-column:span 3}
@@ -76,6 +95,7 @@
     background:linear-gradient(135deg,var(--hk-green-deep),var(--hk-green-2));
     box-shadow:0 12px 28px rgba(20,108,46,.28)
   }
+  button.tiny{min-height:36px;padding:6px 10px;font-size:.82rem;border-radius:10px}
   button:disabled{opacity:.55;cursor:not-allowed}
   .message{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--hk-line);line-height:1.5}
   .message.ok{border-color:#9fd4ad;background:#f1fbf4;color:var(--hk-green-deep);font-weight:700}
@@ -100,35 +120,77 @@
   .badge.off{background:#fff4e0;color:var(--hk-warn)}
   .badge.bad{background:#ffe8e8;color:var(--hk-danger)}
   .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
-  .table-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--hk-line);border-radius:14px}
-  table{width:100%;border-collapse:collapse;min-width:720px}
-  th,td{padding:11px 12px;border-bottom:1px solid #e4f0e7;text-align:right;font-size:.9rem;vertical-align:top}
-  th{background:var(--hk-surface);color:var(--hk-green-deep);font-weight:800;position:sticky;top:0}
-  tr:hover td{background:#f7fcf8}
+  .table-wrap{width:100%;overflow-x:visible;border:1px solid var(--hk-line);border-radius:14px}
+  table.tx-table{width:100%;border-collapse:collapse;min-width:0;table-layout:fixed}
+  table.tx-table th,table.tx-table td{
+    padding:10px 8px;border-bottom:1px solid #e4f0e7;text-align:right;font-size:.88rem;vertical-align:middle
+  }
+  table.tx-table th{background:var(--hk-surface);color:var(--hk-green-deep);font-weight:800;position:sticky;top:0}
+  table.tx-table tr:hover td{background:#f7fcf8}
+  table.tx-table .col-date{width:18%}
+  table.tx-table .col-amount{width:14%}
+  table.tx-table .col-stream{width:16%}
+  table.tx-table .col-id{width:34%}
+  table.tx-table .col-act{width:18%}
+  .id-trunc{
+    display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    vertical-align:bottom;direction:ltr;unicode-bidi:plaintext;cursor:pointer;
+    color:var(--hk-green-deep);font-weight:700;border-bottom:1px dashed rgba(20,108,46,.35)
+  }
+  .docs-table{width:100%;border-collapse:collapse;min-width:0;table-layout:fixed}
+  .docs-table th,.docs-table td{padding:10px 8px;border-bottom:1px solid #e4f0e7;text-align:right;font-size:.88rem;vertical-align:middle}
+  .docs-table th{background:var(--hk-surface);color:var(--hk-green-deep);font-weight:800}
   .table-search{margin:0 0 10px;max-width:420px}
-  .charts{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+  .charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .charts-with-alerts{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
   .chart-box{background:linear-gradient(180deg,#fbfffc,#f3faf5);border:1px solid var(--hk-line);border-radius:16px;padding:12px;min-height:180px}
-  .chart{display:flex;align-items:flex-end;gap:8px;height:150px;padding:18px 4px 4px}
-  .bar{flex:1;background:linear-gradient(180deg,var(--hk-green-2),var(--hk-green-deep));border-radius:10px 10px 0 0;min-width:14px;position:relative}
+  .chart{display:flex;align-items:flex-end;gap:10px;height:168px;padding:26px 6px 28px;overflow-x:auto}
+  .bar{flex:1 0 36px;background:linear-gradient(180deg,var(--hk-green-2),var(--hk-green-deep));border-radius:10px 10px 0 0;min-width:36px;position:relative}
+  .bar.count{background:linear-gradient(180deg,#3d9b5c,#146c2e)}
   .bar span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:10px;color:var(--hk-muted);white-space:nowrap;font-weight:700}
+  .bar .bar-label{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:10px;color:var(--hk-muted);white-space:nowrap;margin-top:4px;font-weight:700}
   .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .empty{padding:22px;text-align:center;color:var(--hk-muted);border:1px dashed var(--hk-line);border-radius:14px;background:#fbfffc}
   .split{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
   .kpi-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
   pre.out{white-space:pre-wrap;background:#fbfffc;border:1px solid var(--hk-line);border-radius:12px;padding:12px;margin:0;font-size:.88rem}
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(8,24,14,.48);z-index:80;display:none;
+    align-items:flex-end;justify-content:center;padding:16px;backdrop-filter:blur(2px)
+  }
+  .modal-backdrop.open{display:flex}
+  .modal-sheet{
+    width:min(720px,100%);max-height:min(86vh,860px);overflow:auto;background:#fff;
+    border-radius:18px 18px 14px 14px;border:1px solid var(--hk-line);padding:16px;
+    box-shadow:0 18px 48px rgba(8,24,14,.28)
+  }
+  .modal-sheet h3{margin:0 0 12px;color:var(--hk-green-deep)}
+  .modal-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .detail-grid{display:grid;grid-template-columns:120px 1fr;gap:8px 10px;font-size:.92rem}
+  .detail-grid .k{color:var(--hk-muted);font-weight:700}
+  .detail-grid .v{word-break:break-word;font-weight:700}
+  .detail-grid .v.ltr{direction:ltr;unicode-bidi:plaintext;text-align:left}
+  .copy-toast{
+    position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:90;
+    background:var(--hk-green-deep);color:#fff;padding:10px 16px;border-radius:999px;
+    font-weight:800;font-size:.9rem;display:none;box-shadow:0 10px 28px rgba(13,74,31,.35)
+  }
+  .copy-toast.show{display:block}
   @media (max-width:1100px){
     .filters .field,.filters .field.wide{grid-column:span 4}
-    .charts,.split{grid-template-columns:1fr}
+    .charts,.charts-with-alerts,.split{grid-template-columns:1fr}
+    .grid-stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
   }
   @media (max-width:720px){
     main{padding:12px 10px 72px}
-    .filters{padding:12px;border-radius:14px}
+    .filters-body{padding:10px}
     .filters .field,.filters .field.wide,.filters .field.actions{grid-column:span 12}
-    table{min-width:640px}
     header{padding:12px 12px 8px}
+    table.tx-table .col-stream{display:none}
+    .detail-grid{grid-template-columns:1fr}
   }
   @media print{
-    header .tabs,.filters,button,.navlinks{display:none!important}
+    header .tabs,.filters-panel,button,.navlinks,.modal-backdrop,.copy-toast{display:none!important}
     body{background:#fff}
     .panel{display:block!important}
     .card,.stat{box-shadow:none}
@@ -140,120 +202,130 @@
 <header class="appbar">
   <div class="top">
     <div>
-      <h1 data-i18n="Finance & Invoices">مرکز مالی و فاکتورها</h1>
+      <h1>مرکز مالی و فاکتورها</h1>
       <p class="sub">داشبورد تمام‌عرض · دفترکل زنده · گزارش‌ها · فاکتور داخلی · FatturaPA پیش‌نویس · بسته حسابدار Giovanni · فقط مالک اصلی</p>
       <div class="navlinks" style="margin-top:10px">
-        <a href="/admin.html">Owner Administration</a>
+        <a href="/admin.html">مدیریت مالک</a>
         <a href="/finance.html">دفترکل کلاسیک</a>
         <a href="/profile.html">پروفایل</a>
       </div>
     </div>
     <div class="status-chip" id="ownerChip">نشست…</div>
   </div>
-  <nav class="tabs" id="sectionTabs" aria-label="Finance sections">
-    <button type="button" data-section="dashboard" class="active" data-i18n="Dashboard">داشبورد</button>
-    <button type="button" data-section="ledger" data-i18n="Ledger">دفترکل</button>
-    <button type="button" data-section="revenues" data-i18n="Revenues">درآمدها</button>
-    <button type="button" data-section="expenses" data-i18n="Expenses">هزینه‌ها</button>
-    <button type="button" data-section="fees" data-i18n="Fees">کارمزدها</button>
-    <button type="button" data-section="refunds" data-i18n="Refunds">بازپرداخت‌ها</button>
-    <button type="button" data-section="settlements" data-i18n="Settlements">تسویه‌ها</button>
-    <button type="button" data-section="invoices" data-i18n="Invoices">فاکتورها</button>
-    <button type="button" data-section="reports" data-i18n="Reports">گزارش‌ها</button>
+  <nav class="tabs" id="sectionTabs" aria-label="بخش‌های مالی">
+    <button type="button" data-section="dashboard" class="active">داشبورد</button>
+    <button type="button" data-section="ledger">دفترکل</button>
+    <button type="button" data-section="revenues">درآمدها</button>
+    <button type="button" data-section="expenses">هزینه‌ها</button>
+    <button type="button" data-section="fees">کارمزدها</button>
+    <button type="button" data-section="refunds">بازپرداخت‌ها</button>
+    <button type="button" data-section="settlements">تسویه‌ها</button>
+    <button type="button" data-section="invoices">فاکتورها</button>
+    <button type="button" data-section="reports">گزارش‌ها</button>
     <button type="button" data-section="accountant">بسته حسابدار</button>
-    <button type="button" data-section="archive" data-i18n="Archive">آرشیو اسناد</button>
-    <button type="button" data-section="reconciliation" data-i18n="Reconciliation">تطبیق</button>
+    <button type="button" data-section="archive">آرشیو اسناد</button>
+    <button type="button" data-section="reconciliation">تطبیق</button>
   </nav>
 </header>
 
 <main>
   <p id="message" class="message">در حال بررسی نشست مالک…</p>
 
-  <section class="filters" id="filtersCard" hidden>
-    <div class="field">
-      <label for="period">بازه</label>
-      <select id="period">
-        <option value="day">روز</option>
-        <option value="week">هفته</option>
-        <option value="month" selected>ماه</option>
-        <option value="quarter">فصل</option>
-        <option value="year">سال</option>
-        <option value="all">همه</option>
-        <option value="custom">سفارشی</option>
-      </select>
-    </div>
-    <div class="field"><label for="fromDate">از</label><input id="fromDate" type="date"></div>
-    <div class="field"><label for="toDate">تا</label><input id="toDate" type="date"></div>
-    <div class="field wide">
-      <label for="streamFilter">خدمت / جریان درآمد</label>
-      <select id="streamFilter">
-        <option value="">همه جریان‌ها</option>
-        <option value="ads">Ads</option>
-        <option value="buysell">Buy&amp;Sell</option>
-        <option value="jobs">Jobs</option>
-        <option value="services">Services</option>
-        <option value="hotels">Hotels</option>
-        <option value="transport">Transport</option>
-        <option value="delivery">Delivery</option>
-        <option value="health">Health</option>
-        <option value="events">Events</option>
-        <option value="ai_subscriptions">AI Subscriptions</option>
-        <option value="stellar">Stellar/XLM</option>
-        <option value="other">Other</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="kindFilter">نوع رویداد</label>
-      <select id="kindFilter">
-        <option value="">همه</option>
-        <option value="payment_success">payment</option>
-        <option value="revenue">revenue</option>
-        <option value="commission">commission</option>
-        <option value="processor_fee">processor fee</option>
-        <option value="refund">refund</option>
-        <option value="cancel">cancel</option>
-        <option value="settlement">settlement</option>
-        <option value="correction">adjusting</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="roleFilter">نقش حسابداری</label>
-      <select id="roleFilter">
-        <option value="">همه</option>
-        <option value="commercial">تجاری</option>
-        <option value="owner_test">آزمایشی مالک</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="reconFilter">وضعیت تطبیق</label>
-      <select id="reconFilter">
-        <option value="">همه</option>
-        <option value="matched">matched</option>
-        <option value="exception">exception</option>
-        <option value="unreconciled">unreconciled</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="currencyFilter">ارز</label>
-      <select id="currencyFilter">
-        <option value="">همه</option>
-        <option value="EUR">EUR</option>
-        <option value="XLM">XLM</option>
-        <option value="USD">USD</option>
-      </select>
-    </div>
-    <div class="field"><label for="countryFilter">کشور</label><input id="countryFilter" placeholder="IT / DE / …" maxlength="2"></div>
-    <div class="field"><label for="methodFilter">روش پرداخت</label><input id="methodFilter" placeholder="stripe / stellar / card"></div>
-    <div class="field wide"><label for="tableSearchGlobal">جستجو</label><input id="tableSearchGlobal" placeholder="مرجع / یادداشت / جریان"></div>
-    <div class="field actions">
-      <button type="button" id="reloadBtn">اعمال فیلتر</button>
-      <button type="button" id="printBtn" class="secondary">چاپ</button>
-      <button type="button" id="copyBtn" class="secondary">کپی خلاصه</button>
-      <button type="button" id="csvBtn" class="ghost">CSV</button>
-      <button type="button" id="excelBtn" class="ghost">Excel</button>
-      <button type="button" id="jsonBtn" class="ghost">JSON</button>
-      <button type="button" id="pdfBtn" class="ghost">PDF</button>
-      <button type="button" id="zipBtn" class="ghost">ZIP حسابدار</button>
+  <div class="grid-stats" id="summaryGrid"></div>
+
+  <section class="filters-panel" id="filtersCard" hidden>
+    <button type="button" class="filters-toggle" id="filtersToggle" aria-expanded="false">
+      <span>فیلترها و خروجی‌ها</span>
+      <span class="chev" aria-hidden="true">▾</span>
+    </button>
+    <div class="filters-body" id="filtersBody">
+      <div class="filters">
+        <div class="field">
+          <label for="period">بازه</label>
+          <select id="period">
+            <option value="day">روز</option>
+            <option value="week">هفته</option>
+            <option value="month" selected>ماه</option>
+            <option value="quarter">فصل</option>
+            <option value="year">سال</option>
+            <option value="all">همه</option>
+            <option value="custom">سفارشی</option>
+          </select>
+        </div>
+        <div class="field"><label for="fromDate">از</label><input id="fromDate" type="date"></div>
+        <div class="field"><label for="toDate">تا</label><input id="toDate" type="date"></div>
+        <div class="field wide">
+          <label for="streamFilter">خدمت / جریان درآمد</label>
+          <select id="streamFilter">
+            <option value="">همه جریان‌ها</option>
+            <option value="ads">تبلیغات</option>
+            <option value="buysell">خرید و فروش</option>
+            <option value="jobs">مشاغل</option>
+            <option value="services">خدمات</option>
+            <option value="hotels">هتل‌ها</option>
+            <option value="transport">حمل‌ونقل</option>
+            <option value="delivery">پیک</option>
+            <option value="health">سلامت</option>
+            <option value="events">رویدادها</option>
+            <option value="ai_subscriptions">اشتراک هوش مصنوعی</option>
+            <option value="stellar">استلار / XLM</option>
+            <option value="other">سایر</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="kindFilter">نوع رویداد</label>
+          <select id="kindFilter">
+            <option value="">همه</option>
+            <option value="payment_success">پرداخت موفق</option>
+            <option value="revenue">درآمد</option>
+            <option value="commission">کمیسیون</option>
+            <option value="processor_fee">کارمزد پردازنده</option>
+            <option value="refund">بازپرداخت</option>
+            <option value="cancel">لغو</option>
+            <option value="settlement">تسویه</option>
+            <option value="correction">اصلاحیه</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="roleFilter">نقش حسابداری</label>
+          <select id="roleFilter">
+            <option value="">همه</option>
+            <option value="commercial">تجاری</option>
+            <option value="owner_test">آزمایشی مالک</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="reconFilter">وضعیت تطبیق</label>
+          <select id="reconFilter">
+            <option value="">همه</option>
+            <option value="matched">تطبیق‌شده</option>
+            <option value="exception">استثنا</option>
+            <option value="unreconciled">بدون تطبیق</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="currencyFilter">ارز</label>
+          <select id="currencyFilter">
+            <option value="">همه</option>
+            <option value="EUR">یورو</option>
+            <option value="XLM">XLM</option>
+            <option value="USD">دلار</option>
+          </select>
+        </div>
+        <div class="field"><label for="countryFilter">کشور</label><input id="countryFilter" placeholder="IT / DE / …" maxlength="2"></div>
+        <div class="field"><label for="methodFilter">روش پرداخت</label><input id="methodFilter" placeholder="استرایپ / استلار / کارت"></div>
+        <div class="field wide"><label for="tableSearchGlobal">جستجو</label><input id="tableSearchGlobal" placeholder="مرجع / یادداشت / جریان"></div>
+        <div class="field actions">
+          <button type="button" id="reloadBtn">اعمال فیلتر</button>
+          <button type="button" id="printBtn" class="secondary">چاپ</button>
+          <button type="button" id="copyBtn" class="secondary">کپی خلاصه</button>
+          <button type="button" id="csvBtn" class="ghost">CSV</button>
+          <button type="button" id="excelBtn" class="ghost">Excel</button>
+          <button type="button" id="jsonBtn" class="ghost">JSON</button>
+          <button type="button" id="pdfBtn" class="ghost">PDF</button>
+          <button type="button" id="zipBtn" class="ghost">ZIP حسابدار</button>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -261,16 +333,24 @@
     <div class="card" id="featuresCard" hidden>
       <h2>وضعیت قابلیت‌ها</h2>
       <div id="featuresWrap"></div>
-      <p class="note">قابلیت ناقص صریحاً خاموش است و مرکز را مسدود نمی‌کند. Ads PUBLIC CHECKOUT = OFF · SdI submit = OFF.</p>
+      <p class="note">قابلیت ناقص صریحاً خاموش است و مرکز را مسدود نمی‌کند. پرداخت عمومی تبلیغات = خاموش · ارسال SdI = خاموش.</p>
     </div>
-    <div class="grid-stats" id="summaryGrid"></div>
     <div class="charts">
       <div class="card">
-        <h2>نمودار جریان درآمد (تعداد سند)</h2>
-        <div class="chart-box"><div class="chart" id="streamChart" aria-label="stream chart"></div></div>
-        <p class="note" id="compareNote"></p>
+        <h2>نمودار مبلغ درآمد (یورو)</h2>
+        <div class="chart-box"><div class="chart" id="streamAmountChart" aria-label="نمودار مبلغ یورو"></div></div>
       </div>
       <div class="card">
+        <h2>نمودار تعداد سند</h2>
+        <div class="chart-box"><div class="chart" id="streamCountChart" aria-label="نمودار تعداد سند"></div></div>
+      </div>
+    </div>
+    <div class="charts-with-alerts" style="margin-bottom:14px">
+      <div class="card" style="margin:0">
+        <h2>خلاصه بازه</h2>
+        <p class="note" id="compareNote"></p>
+      </div>
+      <div class="card" style="margin:0">
         <h2>هشدارها · سررسید · بازپرداخت</h2>
         <div id="alertsWrap"></div>
         <div class="kpi-row" id="truthWrap" style="margin-top:10px"></div>
@@ -322,7 +402,7 @@
 
   <section class="panel" id="panel-settlements">
     <div class="card">
-      <h2>تسویه‌ها (Stellar / marketplace)</h2>
+      <h2>تسویه‌ها (استلار / بازار)</h2>
       <div class="table-wrap" id="settlementsWrap"></div>
     </div>
   </section>
@@ -361,14 +441,14 @@
         <h2>ابزار مالیاتی / VIES</h2>
         <div class="toolbar">
           <select id="taxCountry"><option value="IT">IT</option><option value="DE">DE</option><option value="US">US</option></select>
-          <select id="taxType"><option value="b2c">b2c</option><option value="b2b">b2b</option></select>
-          <select id="taxStream"><option value="ads">ads</option><option value="buysell">buysell</option><option value="services">services</option></select>
-          <input id="taxVat" placeholder="VAT برای B2B" style="max-width:160px">
+          <select id="taxType"><option value="b2c">مصرف‌کننده (B2C)</option><option value="b2b">کسب‌وکار (B2B)</option></select>
+          <select id="taxStream"><option value="ads">تبلیغات</option><option value="buysell">خرید و فروش</option><option value="services">خدمات</option></select>
+          <input id="taxVat" placeholder="شماره مالیات برای B2B" style="max-width:160px">
           <button type="button" id="taxBtn">طبقه‌بندی</button>
         </div>
         <div class="toolbar">
-          <input id="viesVat" placeholder="EU VAT" style="max-width:200px">
-          <button type="button" id="viesBtn" class="secondary">VIES فرمت</button>
+          <input id="viesVat" placeholder="شماره مالیات اتحادیه اروپا" style="max-width:200px">
+          <button type="button" id="viesBtn" class="secondary">بررسی قالب VIES</button>
         </div>
         <pre class="out" id="taxOut"></pre>
       </div>
@@ -401,17 +481,29 @@
     <div class="card">
       <h2>تطبیق Stripe / Stellar</h2>
       <div class="toolbar">
-        <button type="button" id="reconcileBtn">تطبیق Stripe/Stellar</button>
-        <button type="button" id="has59Btn" class="secondary">Backfill امن HAS-59</button>
-        <button type="button" id="stellarBtn" class="secondary">Backfill Stellar</button>
+        <button type="button" id="reconcileBtn">تطبیق استرایپ / استلار</button>
+        <button type="button" id="has59Btn" class="secondary">پرکردن امن HAS-59</button>
+        <button type="button" id="stellarBtn" class="secondary">پرکردن استلار</button>
       </div>
       <div class="grid-stats" id="reconStats"></div>
       <div class="table-wrap" id="reconWrap"></div>
-      <p class="note">Duplicateها حذف نمی‌شوند — با adjusting entry معکوس می‌شوند. بدون شارژ/refund/XLM جدید.</p>
+      <p class="note">موارد تکراری حذف نمی‌شوند — با سند اصلاحیه معکوس می‌شوند. بدون شارژ / بازپرداخت / انتقال XLM جدید.</p>
     </div>
   </section>
 </main>
 </div>
+
+<div class="modal-backdrop" id="txModal" role="dialog" aria-modal="true" aria-labelledby="txModalTitle" hidden>
+  <div class="modal-sheet">
+    <h3 id="txModalTitle">جزئیات تراکنش</h3>
+    <div class="detail-grid" id="txModalBody"></div>
+    <div class="modal-actions">
+      <button type="button" id="txModalCopy" class="secondary">کپی شناسه</button>
+      <button type="button" id="txModalClose">بستن</button>
+    </div>
+  </div>
+</div>
+<div class="copy-toast" id="copyToast" role="status" aria-live="polite">کپی شد</div>
 
 <script src="/havkar-supabase-config.js"></script>
 <script src="/havkar-operator-config.js"></script>
@@ -430,6 +522,48 @@
   var accessToken = "";
   var dashCache = null;
   var activeSection = "dashboard";
+  var txRowsByKey = {};
+  var txRowSeq = 0;
+  var activeTxKey = "";
+  var appbar = document.querySelector("header.appbar");
+  var filtersPanel = document.getElementById("filtersCard");
+  var filtersToggle = document.getElementById("filtersToggle");
+  var txModal = document.getElementById("txModal");
+  var copyToast = document.getElementById("copyToast");
+  var toastTimer = null;
+
+  var STREAM_FA = {
+    ads: "تبلیغات", buysell: "خرید و فروش", jobs: "مشاغل", services: "خدمات",
+    hotels: "هتل‌ها", transport: "حمل‌ونقل", delivery: "پیک", health: "سلامت",
+    events: "رویدادها", ai_subscriptions: "اشتراک هوش مصنوعی", stellar: "استلار/XLM", other: "سایر"
+  };
+  var KIND_FA = {
+    payment_success: "پرداخت موفق", revenue: "درآمد", commission: "کمیسیون",
+    processor_fee: "کارمزد پردازنده", refund: "بازپرداخت", cancel: "لغو",
+    settlement: "تسویه", correction: "اصلاحیه"
+  };
+  var ROLE_FA = { commercial: "تجاری", owner_test: "آزمایشی مالک" };
+  var RECON_FA = { matched: "تطبیق‌شده", exception: "استثنا", unreconciled: "بدون تطبیق" };
+  var CLASS_FA = { canonical: "اصلی", adjusting: "اصلاحیه", reverse: "معکوس", duplicate: "تکراری" };
+  var FEATURE_FA = {
+    dashboard: "داشبورد", ledger: "دفترکل", revenues: "درآمدها", expenses: "هزینه‌ها",
+    fees: "کارمزدها", refunds: "بازپرداخت‌ها", settlements: "تسویه‌ها", invoices: "فاکتورها",
+    reports: "گزارش‌ها", accountant_pack: "بسته حسابدار", document_archive: "آرشیو اسناد",
+    reconciliation: "تطبیق", exports: "خروجی‌ها", invoices_internal: "فاکتور داخلی",
+    fatturapa_xml: "فاکتوراپی‌ای XML", sdi_live_submit: "ارسال زنده SdI",
+    ads_public_checkout: "پرداخت عمومی تبلیغات", vies_live: "VIES زنده",
+    auto_email: "ایمیل خودکار", accountant_portal: "پورتال حسابدار",
+    auto_renew: "تمدید خودکار"
+  };
+  var STATUS_FA = {
+    live: "فعال", on: "روشن", off: "خاموش", enabled: "فعال", disabled: "خاموش",
+    xml_generate_on_gates: "تولید XML با دروازه", disabled_format_only: "فقط قالب",
+    empty: "خالی", yes: "بله", no: "خیر", unknown: "نامشخص", blocked: "مسدود"
+  };
+  var PERIOD_FA = {
+    day: "روز", week: "هفته", month: "ماه", quarter: "فصل", year: "سال",
+    all: "همه", custom: "سفارشی"
+  };
 
   function euros(cents) {
     return "€" + (Number(cents || 0) / 100).toFixed(2);
@@ -441,6 +575,66 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function faMap(map, key, fallback) {
+    if (key == null || key === "") return fallback || "—";
+    var k = String(key);
+    return map[k] || fallback || k;
+  }
+
+  function truncateId(value, maxLen) {
+    var s = String(value == null ? "" : value);
+    if (!s || s === "—") return "—";
+    var lim = maxLen || 18;
+    if (s.length <= lim) return s;
+    return s.slice(0, 8) + "…" + s.slice(-6);
+  }
+
+  function showToast(text) {
+    if (!copyToast) return;
+    copyToast.textContent = text || "کپی شد";
+    copyToast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      copyToast.classList.remove("show");
+    }, 1800);
+  }
+
+  async function copyText(value) {
+    var text = String(value == null ? "" : value);
+    if (!text || text === "—") return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      showToast("شناسه کپی شد");
+    } catch (_err) {
+      showToast(text);
+    }
+  }
+
+  function syncHeaderCompact() {
+    if (!appbar) return;
+    appbar.classList.toggle("is-compact", window.scrollY > 24);
+  }
+
+  window.addEventListener("scroll", syncHeaderCompact, { passive: true });
+  syncHeaderCompact();
+
+  if (filtersToggle && filtersPanel) {
+    filtersToggle.onclick = function () {
+      var open = !filtersPanel.classList.contains("open");
+      filtersPanel.classList.toggle("open", open);
+      filtersToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    };
   }
 
   function filterParams() {
@@ -552,30 +746,41 @@
       var f = features[key] || {};
       var span = document.createElement("span");
       span.className = "badge" + (f.enabled ? "" : " off");
-      span.textContent = key + ": " + (f.status_label || (f.enabled ? "on" : "off"));
+      var statusRaw = f.status_label || (f.enabled ? "on" : "off");
+      span.textContent =
+        faMap(FEATURE_FA, key, key) + ": " + faMap(STATUS_FA, statusRaw, statusRaw);
       wrap.appendChild(span);
     });
     document.getElementById("featuresCard").hidden = false;
   }
 
-  function renderChart(byStream) {
-    var root = document.getElementById("streamChart");
+  function renderBarChart(rootId, byStream, mode) {
+    var root = document.getElementById(rootId);
+    if (!root) return;
     root.innerHTML = "";
     var keys = Object.keys(byStream || {});
     var max = 1;
+    var values = {};
     keys.forEach(function (k) {
-      max = Math.max(max, Number((byStream[k] && byStream[k].entries) || 0));
+      var item = byStream[k] || {};
+      var n = mode === "amount"
+        ? Math.abs(Number(item.revenue_cents || 0))
+        : Number(item.entries || 0);
+      values[k] = n;
+      max = Math.max(max, n);
     });
     var shown = 0;
     keys.forEach(function (k) {
-      var n = Number((byStream[k] && byStream[k].entries) || 0);
+      var n = values[k] || 0;
       if (!n) return;
       shown += 1;
       var bar = document.createElement("div");
-      bar.className = "bar";
+      bar.className = "bar" + (mode === "count" ? " count" : "");
       bar.style.height = Math.max(10, Math.round((n / max) * 100)) + "%";
-      bar.innerHTML = "<span></span>";
-      bar.querySelector("span").textContent = k + " " + n;
+      var top = mode === "amount" ? euros(byStream[k].revenue_cents || 0) : String(n);
+      bar.innerHTML = "<span></span><div class='bar-label'></div>";
+      bar.querySelector("span").textContent = top;
+      bar.querySelector(".bar-label").textContent = faMap(STREAM_FA, k, k);
       root.appendChild(bar);
     });
     if (!shown) {
@@ -583,28 +788,113 @@
     }
   }
 
+  function renderCharts(byStream) {
+    renderBarChart("streamAmountChart", byStream, "amount");
+    renderBarChart("streamCountChart", byStream, "count");
+  }
+
+  function rowIdValue(row) {
+    return row.payment_reference || row.source_object_id || row.entry_ref || row.id || "—";
+  }
+
+  function formatDateFa(value) {
+    if (!value) return "—";
+    var s = String(value);
+    return s.length >= 16 ? s.slice(0, 16).replace("T", " ") : s;
+  }
+
+  function openTxModal(key) {
+    var row = txRowsByKey[key];
+    if (!row || !txModal) return;
+    activeTxKey = key;
+    var amount = row.amount_cents != null
+      ? euros(row.amount_cents)
+      : (row.amount_basis === "unknown_missing" ? "نامشخص" : "—");
+    var memo = row.memo || "";
+    if (row.linked_entry_ref) memo = "[" + row.linked_entry_ref + "] " + memo;
+    var stream = row.revenue_stream || (row.metadata && row.metadata.revenue_stream) || "—";
+    var idVal = rowIdValue(row);
+    var body = document.getElementById("txModalBody");
+    body.innerHTML =
+      "<div class='k'>شناسه / مرجع</div><div class='v ltr' id='txModalIdValue'></div>" +
+      "<div class='k'>تاریخ</div><div class='v'></div>" +
+      "<div class='k'>مبلغ</div><div class='v'></div>" +
+      "<div class='k'>جریان</div><div class='v'></div>" +
+      "<div class='k'>نوع</div><div class='v'></div>" +
+      "<div class='k'>نقش</div><div class='v'></div>" +
+      "<div class='k'>تطبیق</div><div class='v'></div>" +
+      "<div class='k'>کلاس</div><div class='v'></div>" +
+      "<div class='k'>منبع</div><div class='v'></div>" +
+      "<div class='k'>یادداشت</div><div class='v'></div>";
+    var vals = body.querySelectorAll(".v");
+    vals[0].textContent = idVal;
+    vals[1].textContent = formatDateFa(row.occurred_at);
+    vals[2].textContent = amount;
+    vals[3].textContent = faMap(STREAM_FA, stream, stream);
+    vals[4].textContent = faMap(KIND_FA, row.event_kind, row.event_kind || "—");
+    vals[5].textContent = faMap(ROLE_FA, row.accounting_role, row.accounting_role || "—");
+    vals[6].textContent = faMap(RECON_FA, row.reconciliation_status || "unreconciled");
+    vals[7].textContent = faMap(CLASS_FA, row.entry_class || "canonical");
+    vals[8].textContent = row.source || row.source_system || "—";
+    vals[9].textContent = memo || "—";
+    txModal.hidden = false;
+    txModal.classList.add("open");
+  }
+
+  function closeTxModal() {
+    if (!txModal) return;
+    txModal.classList.remove("open");
+    txModal.hidden = true;
+    activeTxKey = "";
+  }
+
+  function bindTxTable(root) {
+    if (!root) return;
+    root.querySelectorAll("[data-tx-id]").forEach(function (el) {
+      el.onclick = function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var full = el.getAttribute("data-full") || el.textContent || "";
+        copyText(full);
+      };
+    });
+    root.querySelectorAll("button[data-tx-key]").forEach(function (btn) {
+      btn.onclick = function (ev) {
+        ev.preventDefault();
+        openTxModal(btn.getAttribute("data-tx-key"));
+      };
+    });
+  }
+
   function txTable(rows, opts) {
     opts = opts || {};
     if (!rows || !rows.length) {
       return "<div class='empty'>" + esc(opts.empty || "موردی در این بازه نیست (خالی صادقانه).") + "</div>";
     }
-    var html = "<table><thead><tr>" +
-      "<th>کلاس</th><th>تطبیق</th><th>مرجع</th><th>تاریخ</th><th>مبلغ</th><th>منبع</th>" +
-      "<th>نقش</th><th>جریان</th><th>نوع</th><th>یادداشت</th></tr></thead><tbody>";
+    var html = "<table class='tx-table'><thead><tr>" +
+      "<th class='col-date'>تاریخ</th>" +
+      "<th class='col-amount'>مبلغ</th>" +
+      "<th class='col-stream'>جریان</th>" +
+      "<th class='col-id'>شناسه</th>" +
+      "<th class='col-act'>جزئیات</th>" +
+      "</tr></thead><tbody>";
     rows.forEach(function (row) {
+      txRowSeq += 1;
+      var key = "tx_" + txRowSeq;
+      txRowsByKey[key] = row;
       var amount = row.amount_cents != null
         ? euros(row.amount_cents)
         : (row.amount_basis === "unknown_missing" ? "نامشخص" : "—");
-      var memo = row.memo || "";
-      if (row.linked_entry_ref) memo = "[" + row.linked_entry_ref + "] " + memo;
-      html += "<tr><td>" + esc(row.entry_class || "canonical") + "</td><td>" +
-        esc(row.reconciliation_status || "unreconciled") + "</td><td>" +
-        esc(row.payment_reference || row.source_object_id || "—") + "</td><td>" +
-        esc(row.occurred_at || "") + "</td><td>" + esc(amount) + "</td><td>" +
-        esc(row.source || row.source_system || "—") + "</td><td>" +
-        esc(row.accounting_role || "—") + "</td><td>" +
-        esc(row.revenue_stream || (row.metadata && row.metadata.revenue_stream) || "—") +
-        "</td><td>" + esc(row.event_kind || "—") + "</td><td>" + esc(memo) + "</td></tr>";
+      var stream = row.revenue_stream || (row.metadata && row.metadata.revenue_stream) || "—";
+      var idVal = rowIdValue(row);
+      html += "<tr>" +
+        "<td class='col-date'>" + esc(formatDateFa(row.occurred_at)) + "</td>" +
+        "<td class='col-amount'>" + esc(amount) + "</td>" +
+        "<td class='col-stream'>" + esc(faMap(STREAM_FA, stream, stream)) + "</td>" +
+        "<td class='col-id'><span class='id-trunc' data-tx-id='1' data-full='" + esc(idVal) + "' title='" + esc(idVal) + "'>" +
+        esc(truncateId(idVal)) + "</span></td>" +
+        "<td class='col-act'><button type='button' class='tiny secondary' data-tx-key='" + esc(key) + "'>مشاهده</button></td>" +
+        "</tr>";
     });
     return html + "</tbody></table>";
   }
@@ -613,14 +903,18 @@
     if (!rows || !rows.length) {
       return "<div class='empty'>سندی در آرشیو این نما نیست.</div>";
     }
-    var html = "<table><thead><tr><th>شماره</th><th>نوع</th><th>وضعیت</th><th>تاریخ</th><th>مبلغ</th><th>SdI</th><th>عملیات</th></tr></thead><tbody>";
+    var html = "<table class='docs-table'><thead><tr>" +
+      "<th>شماره</th><th>نوع</th><th>وضعیت</th><th>تاریخ</th><th>مبلغ</th><th>SdI</th><th>عملیات</th>" +
+      "</tr></thead><tbody>";
     rows.forEach(function (row) {
-      html += "<tr><td>" + esc(row.document_number) + "</td><td>" + esc(row.document_kind) +
-        "</td><td>" + esc(row.invoice_status || row.status || "") + "</td><td>" +
-        esc(row.issue_date || "") + "</td><td>" + euros(row.amount_cents) + "</td><td>" +
-        esc(row.sdi_status || "n/a") + "</td><td>" +
-        "<button type='button' data-doc='" + esc(row.id) + "' data-fmt='pdf'>PDF</button> " +
-        "<button type='button' class='secondary' data-doc='" + esc(row.id) + "' data-fmt='xml'>XML</button>" +
+      var num = row.document_number || "—";
+      html += "<tr><td><span class='id-trunc' data-tx-id='1' data-full='" + esc(num) + "' title='" + esc(num) + "'>" +
+        esc(truncateId(num, 16)) + "</span></td><td>" + esc(row.document_kind || "—") +
+        "</td><td>" + esc(row.invoice_status || row.status || "—") + "</td><td>" +
+        esc(row.issue_date || "—") + "</td><td>" + euros(row.amount_cents) + "</td><td>" +
+        esc(row.sdi_status || "نامشخص") + "</td><td>" +
+        "<button type='button' class='tiny' data-doc='" + esc(row.id) + "' data-fmt='pdf'>PDF</button> " +
+        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='xml'>XML</button>" +
         "</td></tr>";
     });
     return html + "</tbody></table>";
@@ -687,7 +981,7 @@
       var t = truth[k] || {};
       var span = document.createElement("span");
       span.className = "badge" + (t.live_payments_observed ? "" : " off");
-      span.textContent = k + (t.live_payments_observed ? ": live" : ": empty");
+      span.textContent = faMap(STREAM_FA, k, k) + (t.live_payments_observed ? ": زنده" : ": خالی");
       tw.appendChild(span);
     });
   }
@@ -704,6 +998,8 @@
 
   function renderAll(body) {
     dashCache = body;
+    txRowsByKey = {};
+    txRowSeq = 0;
     renderFeatures(body.features);
     var n = body.nets || {};
     fillGrid("summaryGrid", [
@@ -719,16 +1015,16 @@
       { label: "تراکنش‌های بازه", value: (body.comparison && body.comparison.current_entry_count) || 0 },
       { label: "تطبیق‌شده", value: (body.reconciliation && body.reconciliation.matched_count) || 0 },
       { label: "بدون تطبیق", value: (body.reconciliation && body.reconciliation.unreconciled_count) || 0 },
-      { label: "Duplicate retained", value: (body.reconciliation && body.reconciliation.duplicate_exception_count) || 0 },
-      { label: "Adjusting reverse", value: (body.reconciliation && body.reconciliation.adjusting_reversal_count) || 0 }
+      { label: "تکراری نگه‌داشته‌شده", value: (body.reconciliation && body.reconciliation.duplicate_exception_count) || 0 },
+      { label: "معکوس اصلاحیه", value: (body.reconciliation && body.reconciliation.adjusting_reversal_count) || 0 }
     ]);
-    renderChart(body.by_stream || {});
+    renderCharts(body.by_stream || {});
     var cmp = body.comparison || {};
     var period = body.period || {};
     document.getElementById("compareNote").textContent =
-      "بازه=" + (period.period || "") +
+      "بازه=" + faMap(PERIOD_FA, period.period || "month") +
       " · " + (period.from || "").slice(0, 10) + " → " + (period.to || "").slice(0, 10) +
-      " · fingerprint=" + (body.snapshot_fingerprint || "n/a") +
+      " · اثرانگشت=" + (body.snapshot_fingerprint || "نامشخص") +
       " · اسناد: " + (cmp.current_entry_count || 0) + " در برابر قبلی " + (cmp.previous_entry_count || 0);
 
     var sections = body.sections || {};
@@ -751,29 +1047,39 @@
     document.getElementById("archiveWrap").innerHTML = docsTable(docs);
     bindDocButtons(document.getElementById("invoicesWrap"));
     bindDocButtons(document.getElementById("archiveWrap"));
+    bindTxTable(document.getElementById("dashTxWrap"));
+    bindTxTable(document.getElementById("ledgerWrap"));
+    bindTxTable(document.getElementById("revenuesWrap"));
+    bindTxTable(document.getElementById("expensesWrap"));
+    bindTxTable(document.getElementById("feesWrap"));
+    bindTxTable(document.getElementById("refundsWrap"));
+    bindTxTable(document.getElementById("settlementsWrap"));
+    bindTxTable(document.getElementById("invoicesWrap"));
+    bindTxTable(document.getElementById("archiveWrap"));
     renderAlerts(body);
 
     fillGrid("reconStats", [
-      { label: "Matched", value: (body.reconciliation && body.reconciliation.matched_count) || 0 },
-      { label: "Exception", value: (body.reconciliation && body.reconciliation.exception_count) || 0 },
-      { label: "Unreconciled", value: (body.reconciliation && body.reconciliation.unreconciled_count) || 0 },
-      { label: "Adjusting", value: (body.reconciliation && body.reconciliation.adjusting_reversal_count) || 0 }
+      { label: "تطبیق‌شده", value: (body.reconciliation && body.reconciliation.matched_count) || 0 },
+      { label: "استثنا", value: (body.reconciliation && body.reconciliation.exception_count) || 0 },
+      { label: "بدون تطبیق", value: (body.reconciliation && body.reconciliation.unreconciled_count) || 0 },
+      { label: "اصلاحیه", value: (body.reconciliation && body.reconciliation.adjusting_reversal_count) || 0 }
     ]);
     document.getElementById("reconWrap").innerHTML = txTable(sections.reconciliation || []);
+    bindTxTable(document.getElementById("reconWrap"));
 
     var gates = body.sdi_path || {};
     document.getElementById("gatesNote").textContent =
-      (gates.note || "") + " · status=" + (gates.status || "unknown") +
-      " · Partita published=" + ((body.operator && body.operator.partita_iva_published) ? "yes" : "no");
+      (gates.note || "") + " · وضعیت=" + faMap(STATUS_FA, gates.status || "unknown") +
+      " · پارتیتا منتشر شده=" + ((body.operator && body.operator.partita_iva_published) ? "بله" : "خیر");
     document.getElementById("gatesBadge").textContent =
-      "SdI live submit: " + (gates.sdi_live_submit_available ? "ON" : "OFF");
+      "ارسال زنده SdI: " + (gates.sdi_live_submit_available ? "روشن" : "خاموش");
     document.getElementById("gatesBadge").className =
       "badge" + (gates.sdi_live_submit_available ? "" : " off");
 
     document.getElementById("reportOut").textContent = body.copy_summary || "";
     document.getElementById("giovanniOut").textContent =
-      "آماده ساخت بسته برای بازه «" + (period.period || "month") + "» · fingerprint=" +
-      (body.snapshot_fingerprint || "n/a") +
+      "آماده ساخت بسته برای بازه «" + faMap(PERIOD_FA, period.period || "month") + "» · اثرانگشت=" +
+      (body.snapshot_fingerprint || "نامشخص") +
       "\nتجاری " + euros(n.commercial_revenue_cents) +
       " · آزمایشی " + euros(n.owner_test_revenue_cents) +
       " · کارمزد " + euros(n.processor_fees_cents) +
@@ -793,7 +1099,9 @@
     if (!input) return;
     input.oninput = function () {
       var rows = sourceFn();
-      document.getElementById(wrapId).innerHTML = txTable(filterLocal(rows, input.value));
+      var wrap = document.getElementById(wrapId);
+      wrap.innerHTML = txTable(filterLocal(rows, input.value));
+      bindTxTable(wrap);
     };
   }
 
@@ -816,7 +1124,7 @@
     }
     accessToken = session.access_token;
     var email = (session.user && session.user.email) || "";
-    ownerChip.textContent = email || "Owner session";
+    ownerChip.textContent = email || "نشست مالک";
     return session;
   }
 
@@ -884,7 +1192,7 @@
         a.click();
         URL.revokeObjectURL(objectUrl);
         message.className = "message ok";
-        message.textContent = "JSON از همان snapshot داشبورد.";
+        message.textContent = "JSON از همان منبع حسابداری داشبورد.";
       } catch (err) {
         message.className = "message err";
         message.textContent = err.message;
@@ -939,7 +1247,7 @@
       try {
         var body = await api("has59_secure_backfill", {}, "POST");
         message.className = "message ok";
-        message.textContent = "HAS-59 backfill: " + JSON.stringify(body.results || []) + " · بدون شارژ جدید";
+        message.textContent = "پرکردن امن HAS-59: " + JSON.stringify(body.results || []) + " · بدون شارژ جدید";
         await loadDashboard();
       } catch (err) {
         message.className = "message err";
@@ -952,9 +1260,9 @@
         var c = body.counts || {};
         message.className = "message ok";
         message.textContent =
-          "تطبیق: matched=" + (c.matched || 0) +
-          " · exception=" + (c.exception || 0) +
-          " · unreconciled=" + (c.unreconciled || 0);
+          "تطبیق: تطبیق‌شده=" + (c.matched || 0) +
+          " · استثنا=" + (c.exception || 0) +
+          " · بدون تطبیق=" + (c.unreconciled || 0);
         await loadDashboard();
         showSection("reconciliation");
       } catch (err) {
@@ -966,7 +1274,7 @@
       try {
         var body = await api("backfill_stellar_settlements");
         message.className = "message ok";
-        message.textContent = "Stellar backfill: " + ((body.results && body.results.length) || 0);
+        message.textContent = "پرکردن استلار: " + ((body.results && body.results.length) || 0);
         await loadDashboard();
       } catch (err) {
         message.className = "message err";
@@ -981,6 +1289,7 @@
         var body = await api("search", { q: q });
         root.innerHTML = docsTable(body.documents || []);
         bindDocButtons(root);
+        bindTxTable(root);
         showSection("invoices");
       } catch (err) {
         root.textContent = err.message;
@@ -995,7 +1304,7 @@
         message.className = "message ok";
         message.textContent =
           "VIES: " + (body.vies && body.vies.label) +
-          " · live_claimed=" + (body.vies && body.vies.vies_live_claimed);
+          " · ادعای زنده=" + ((body.vies && body.vies.vies_live_claimed) ? "بله" : "خیر");
       } catch (err) {
         message.className = "message err";
         message.textContent = err.message;
@@ -1024,9 +1333,23 @@
     document.getElementById("archiveSearch").oninput = function () {
       var docs = (dashCache && dashCache.documents) || [];
       var filtered = filterLocal(docs, document.getElementById("archiveSearch").value);
-      document.getElementById("archiveWrap").innerHTML = docsTable(filtered);
-      bindDocButtons(document.getElementById("archiveWrap"));
+      var wrap = document.getElementById("archiveWrap");
+      wrap.innerHTML = docsTable(filtered);
+      bindDocButtons(wrap);
+      bindTxTable(wrap);
     };
+
+    document.getElementById("txModalClose").onclick = closeTxModal;
+    document.getElementById("txModalCopy").onclick = function () {
+      var el = document.getElementById("txModalIdValue");
+      copyText(el ? el.textContent : "");
+    };
+    txModal.addEventListener("click", function (ev) {
+      if (ev.target === txModal) closeTxModal();
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape") closeTxModal();
+    });
 
     try {
       await loadDashboard();
