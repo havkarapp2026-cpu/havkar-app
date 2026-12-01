@@ -226,4 +226,73 @@ assert.equal(
   "aa".repeat(32)
 );
 
+// Stellar / null header amount must resolve from journal lines (not silent 0).
+const stellarEnriched = enrichTransactionRow(
+  {
+    id: 3,
+    entry_ref: "JE-stellar",
+    source_system: "stellar_mainnet",
+    reconciliation_status: "matched",
+    metadata: { stellar_tx_hash: "aa".repeat(32) },
+    eur_amount_cents: null,
+    original_amount_cents: null,
+    memo: "Stellar marketplace settlement"
+  },
+  {
+    "3": [
+      { entry_id: 3, account_code: "4000", debit_cents: 0, credit_cents: 5 },
+      { entry_id: 3, account_code: "1050", debit_cents: 5, credit_cents: 0 }
+    ]
+  }
+);
+assert.equal(stellarEnriched.amount_cents, 5);
+assert.equal(stellarEnriched.amount_basis, "journal_revenue_net");
+assert.notEqual(stellarEnriched.amount_basis, "unknown_missing");
+
+const stellarBlind = enrichTransactionRow(
+  {
+    id: 3,
+    entry_ref: "JE-stellar",
+    eur_amount_cents: null,
+    original_amount_cents: null,
+    memo: "Stellar marketplace settlement",
+    metadata: {}
+  },
+  null
+);
+assert.equal(stellarBlind.amount_cents, null);
+assert.equal(stellarBlind.amount_basis, "unknown_missing");
+assert.match(String(stellarBlind.amount_explanation), /AMOUNT_UNKNOWN|AMOUNT_UNKNOWN/i);
+
+const dupRow = enrichTransactionRow(
+  {
+    id: 6,
+    entry_ref: "JE-dup",
+    reconciliation_status: "exception",
+    metadata: { accounting_duplicate_superseded: true },
+    eur_amount_cents: 102
+  },
+  null
+);
+assert.equal(dupRow.entry_class, "duplicate_exception_retained");
+assert.equal(dupRow.is_duplicate_exception, true);
+
+const adjRow = enrichTransactionRow(
+  {
+    id: 15,
+    entry_ref: "JE-HAS64-REV-x",
+    event_kind: "correction",
+    metadata: { adjusting_entry: true, reversed_entry_ref: "JE-dup" },
+    eur_amount_cents: 102
+  },
+  null
+);
+assert.equal(adjRow.entry_class, "adjusting_reversal");
+assert.equal(adjRow.is_adjusting_entry, true);
+assert.equal(adjRow.linked_entry_ref, "JE-dup");
+
+assert.ok(snap.snapshot_fingerprint);
+assert.equal(snap.adjusting_reversal_count, 1);
+assert.equal(snap.duplicate_exception_count, 1);
+
 console.log("havkar-finance-reconciliation.test.mjs OK");
