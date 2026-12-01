@@ -103,15 +103,31 @@
     const returnStatus = params.get("status");
     const sessionId = params.get("session_id");
 
+    const LOGIN_NEXT = "/owner-ads-live-verify.html";
+
     function cfg() {
       return window.HAVKAR_SUPABASE_CONFIG || {};
     }
 
+    function publicKey(c) {
+      // Authoritative browser config uses publishableKey (see havkar-supabase-config.js).
+      return (c && (c.publishableKey || c.anonKey)) || "";
+    }
+
+    function loginHref() {
+      const next =
+        window.HAVKAR_CANONICAL && typeof window.HAVKAR_CANONICAL.safeNextPath === "function"
+          ? window.HAVKAR_CANONICAL.safeNextPath(LOGIN_NEXT) || LOGIN_NEXT
+          : LOGIN_NEXT;
+      return "/login.html?next=" + encodeURIComponent(next);
+    }
+
     async function client() {
       const c = cfg();
-      if (!c.url || !c.anonKey) throw new Error("Supabase config missing");
-      return createClient(c.url, c.anonKey, {
-        auth: { persistSession: true, autoRefreshToken: true }
+      const key = publicKey(c);
+      if (!c.url || !key) throw new Error("Supabase config missing");
+      return createClient(c.url, key, {
+        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
       });
     }
 
@@ -119,7 +135,11 @@
       const sb = await client();
       const { data } = await sb.auth.getSession();
       const token = data && data.session && data.session.access_token;
-      if (!token) throw new Error("Sign in as Primary Owner on havkar.online first.");
+      if (!token) {
+        const link = document.getElementById("loginLink");
+        if (link) link.href = loginHref();
+        throw new Error("Sign in as Primary Owner on havkar.online first.");
+      }
       return token;
     }
 
@@ -142,6 +162,9 @@
       out.className = "status" + (ok ? " ok" : "");
     }
 
+    const loginLink = document.getElementById("loginLink");
+    if (loginLink) loginLink.href = loginHref();
+
     if (returnStatus === "success") {
       show(
         "پرداخت برگشت خورد به صفحهٔ Owner.\nsession_id=" +
@@ -152,6 +175,26 @@
     } else if (returnStatus === "cancelled") {
       show("Checkout لغو شد. هیچ شارژ دومی نزنید مگر Owner تأیید کند.", false);
     }
+
+    (async function bootSessionHint() {
+      try {
+        const sb = await client();
+        const { data } = await sb.auth.getSession();
+        if (data && data.session && data.session.user) {
+          if (loginLink) {
+            loginLink.textContent = "ورود Owner ✓";
+            loginLink.href = loginHref();
+          }
+          if (!returnStatus) {
+            show("نشست Owner فعال است. می‌توانید آماده‌سازی Checkout را بزنید.", true);
+          }
+        }
+      } catch (err) {
+        if (!returnStatus) {
+          show(String(err && err.message || err), false);
+        }
+      }
+    })();
 
     document.getElementById("statusBtn").onclick = async () => {
       try {

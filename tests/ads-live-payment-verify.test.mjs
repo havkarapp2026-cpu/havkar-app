@@ -153,6 +153,10 @@ test("API + HTML + webhook wire HAS-59 live verify", () => {
   assert.match(route, /ads_live_payment_verify_status/);
   assert.match(html, /ADS_LIVE_VERIFY_ITALY_BASIC_ONCE/);
   assert.match(html, /ADS_LIVE_VERIFY_FULL_REFUND_ONCE/);
+  assert.match(html, /publishableKey\s*\|\|\s*\w*\.?anonKey/);
+  assert.match(html, /login\.html\?next=/);
+  assert.match(html, /LOGIN_NEXT\s*=\s*"\/owner-ads-live-verify\.html"/);
+  assert.doesNotMatch(html, /if\s*\(\s*!c\.url\s*\|\|\s*!c\.anonKey\s*\)/);
   assert.doesNotMatch(html, /sk_live_|sk_test_|whsec_/);
   assert.match(migration, /ad_package_payments_live_verify_oneshot_uidx/);
   assert.match(migration, /has59_italy_basic_live_verify/);
