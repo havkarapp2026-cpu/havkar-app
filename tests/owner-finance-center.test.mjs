@@ -175,14 +175,45 @@ const xmlBlocked = buildFatturaPaXmlDraft(
 assert.equal(xmlBlocked.ok, false);
 assert.equal(xmlBlocked.xml, null);
 
-assert.equal(shouldApplyBollo(499, { classification: "exempt_forfettario_domestic" }), false);
-assert.equal(shouldApplyBollo(BOLLO_THRESHOLD_CENTS + 1, { classification: "exempt_forfettario_domestic" }), true);
+assert.equal(shouldApplyBollo(499, { classification: "exempt_forfettario_domestic", bollo_policy_confirmed: true }), false);
+assert.equal(
+  shouldApplyBollo(BOLLO_THRESHOLD_CENTS + 1, {
+    classification: "exempt_forfettario_domestic",
+    bollo_policy_confirmed: true
+  }),
+  true
+);
+assert.equal(
+  shouldApplyBollo(BOLLO_THRESHOLD_CENTS + 1, {
+    classification: "exempt_forfettario_domestic"
+  }),
+  false
+);
 assert.equal(shouldApplyBollo(BOLLO_THRESHOLD_CENTS + 1, {}), false);
 assert.equal(shouldApplyBollo(BOLLO_THRESHOLD_CENTS + 1, { aliquota_iva: 0 }), false);
+
+const xmlUnconfirmedRegime = buildFatturaPaXmlDraft(
+  {
+    document_number: "FT-2026-000098",
+    amount_cents: 8000,
+    currency: "EUR",
+    issue_date: "2026-12-01"
+  },
+  {
+    tax_invoicing_enabled: true,
+    sdi_enabled: false,
+    accountant_approved_at: "2026-12-01",
+    partita_iva_published: "12345678901"
+  },
+  { classification: "exempt_forfettario_domestic", natura_candidates: ["N2.2"] }
+);
+assert.equal(xmlUnconfirmedRegime.ok, false);
+assert.equal(xmlUnconfirmedRegime.error, "regime_fiscale_unconfirmed");
 
 const xmlOk = buildFatturaPaXmlDraft(
   {
     document_number: "FT-2026-000099",
+    document_kind: "tax_invoice",
     amount_cents: 8000,
     currency: "EUR",
     issue_date: "2026-12-01",
@@ -194,15 +225,26 @@ const xmlOk = buildFatturaPaXmlDraft(
     tax_invoicing_enabled: true,
     sdi_enabled: false,
     accountant_approved_at: "2026-12-01",
-    partita_iva_published: "12345678901"
+    partita_iva_published: "12345678901",
+    regime_fiscale_confirmed: true,
+    natura_policy_confirmed: true,
+    bollo_policy_confirmed: true
   },
-  { classification: "exempt_forfettario_domestic", natura_candidates: ["N2.2"] }
+  {
+    classification: "exempt_forfettario_domestic",
+    regime_fiscale: "RF19",
+    regime_fiscale_confirmed: true,
+    natura_code: "N2.2",
+    bollo_policy_confirmed: true
+  }
 );
 assert.equal(xmlOk.ok, true);
 assert.ok(xmlOk.xml);
 assert.match(xmlOk.xml, /CessionarioCommittente/);
 assert.match(xmlOk.xml, /DatiBollo/);
 assert.match(xmlOk.xml, /BolloVirtuale/);
+assert.match(xmlOk.xml, /<Natura>N2\.2<\/Natura>/);
+assert.match(xmlOk.xml, /<TipoDocumento>TD01<\/TipoDocumento>/);
 assert.equal(xmlOk.submitted, false);
 assert.equal(xmlOk.accepted, false);
 assert.equal(validateFatturaPaXml(xmlOk.xml).ok, true);
@@ -526,6 +568,7 @@ assert.match(api, /copy_summary/);
 assert.match(api, /application\/zip/);
 assert.match(api, /havkar-accountant-pack\.zip/);
 assert.match(api, /einvoice_xml_draft/);
+assert.match(api, /legal_invoicing_readiness/);
 assert.match(api, /vies_check/);
 assert.match(api, /isOwnerIdentity\(user\) === true/);
 assert.doesNotMatch(api, /SUPABASE_ANON_KEY/);

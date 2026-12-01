@@ -55,7 +55,7 @@ test("HAS-61 reports SdI gated off with no legal provider connected", () => {
   const report = compliance.adsInvoicingTaxCompliance(PRICE_ENV);
   assert.equal(report.sdi_path.italian_sdi_einvoice, false);
   assert.equal(report.sdi_path.live_sdi_connection, false);
-  assert.equal(report.sdi_path.fatturapa_xml_generator_in_repo, false);
+  assert.equal(report.sdi_path.fatturapa_xml_generator_in_repo, true);
   assert.equal(
     report.providers.stripe_native_fatturapa_sdi_transmitter.present,
     false
