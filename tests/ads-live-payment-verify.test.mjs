@@ -199,3 +199,131 @@ test("prepare/refund refuse without Owner auth wiring", () => {
   assert.match(prepareBlock, /owner_required/);
   assert.match(prepareBlock, /isPrimaryHavkarOwner/);
 });
+
+test("Stripe hosted checkout URL helper never accepts HAVKAR return URLs", () => {
+  assert.equal(
+    live.isStripeHostedCheckoutUrl(
+      "https://checkout.stripe.com/c/pay/cs_live_example"
+    ),
+    true
+  );
+  assert.equal(
+    live.isStripeHostedCheckoutUrl(
+      "https://havkar.online/owner-ads-live-verify.html?status=success&session_id=cs_live_x"
+    ),
+    false
+  );
+  assert.equal(
+    live.isStripeHostedCheckoutUrl(
+      "https://havkar.online/owner-ads-live-verify.html?status=cancelled"
+    ),
+    false
+  );
+  assert.equal(live.isStripeHostedCheckoutUrl("https://checkout.stripe.com/"), false);
+  assert.equal(live.isStripeHostedCheckoutUrl("#"), false);
+  assert.equal(live.isCheckoutSessionId("cs_live_aglxianSzl11Btw4kJbvfm9tVsYOyLn1XMzVWhFJRbVhMogsklFr1TMK7F"), true);
+  assert.equal(live.isCheckoutSessionId("pi_live_x"), false);
+});
+
+test("resolveExistingLiveVerifyCheckout reuses open session.url and replaces expired", async () => {
+  const openSession = {
+    id: "cs_live_open123456789012345678901234567890",
+    status: "open",
+    payment_status: "unpaid",
+    livemode: true,
+    expires_at: Math.floor(Date.now() / 1000) + 3600,
+    url: "https://checkout.stripe.com/c/pay/cs_live_open123456789012345678901234567890",
+    success_url:
+      "https://havkar.online/owner-ads-live-verify.html?status=success&session_id={CHECKOUT_SESSION_ID}",
+    cancel_url: "https://havkar.online/owner-ads-live-verify.html?status=cancelled",
+    metadata: {
+      ads_live_verify: "true",
+      purpose: live.PURPOSE,
+      havkar_flow: "ads_package"
+    }
+  };
+  const expiredSession = {
+    ...openSession,
+    id: "cs_live_exp1234567890123456789012345678901",
+    status: "expired",
+    expires_at: Math.floor(Date.now() / 1000) - 10,
+    url: null
+  };
+
+  const cancelled = [];
+  const admin = {
+    from() {
+      return {
+        update() {
+          return {
+            eq() {
+              return {
+                in(_col, _vals) {
+                  cancelled.push("cancelled");
+                  return Promise.resolve({ error: null });
+                }
+              };
+            }
+          };
+        }
+      };
+    }
+  };
+
+  const stripeReuse = {
+    checkout: {
+      sessions: {
+        retrieve: async () => openSession,
+        expire: async () => {
+          throw new Error("should_not_expire_open_reusable");
+        }
+      }
+    }
+  };
+  const reused = await live.resolveExistingLiveVerifyCheckout({
+    stripe: stripeReuse,
+    admin,
+    paymentId: 1,
+    stripeSessionId: openSession.id
+  });
+  assert.equal(reused.action, "reuse");
+  assert.equal(reused.checkout_url, openSession.url);
+  assert.equal(live.isStripeHostedCheckoutUrl(reused.checkout_url), true);
+  assert.notEqual(reused.checkout_url, openSession.success_url);
+  assert.notEqual(reused.checkout_url, openSession.cancel_url);
+
+  const stripeExpire = {
+    checkout: {
+      sessions: {
+        retrieve: async () => expiredSession,
+        expire: async () => ({ id: expiredSession.id, status: "expired" })
+      }
+    }
+  };
+  const replaced = await live.resolveExistingLiveVerifyCheckout({
+    stripe: stripeExpire,
+    admin,
+    paymentId: 2,
+    stripeSessionId: expiredSession.id
+  });
+  assert.equal(replaced.action, "replace");
+  assert.ok(cancelled.includes("cancelled"));
+});
+
+test("API prepare rehydrates open session and HTML guards Stripe-only pay link", () => {
+  const api = fs.readFileSync(path.join(root, "lib/ads-billing-api.cjs"), "utf8");
+  const html = fs.readFileSync(
+    path.join(root, "owner-ads-live-verify.html"),
+    "utf8"
+  );
+  assert.match(api, /resolveExistingLiveVerifyCheckout/);
+  assert.match(api, /reused_existing_session:\s*true/);
+  assert.match(api, /isStripeHostedCheckoutUrl/);
+  assert.match(api, /stripe_checkout_url_invalid/);
+  assert.match(html, /isStripeHostedCheckoutUrl/);
+  assert.match(html, /checkout\.stripe\.com/);
+  assert.match(html, /payBox/);
+  assert.match(html, /max-width:\s*1100px/);
+  assert.doesNotMatch(html, /id="pay"[^>]*href="#"/);
+  assert.match(html, /about:blank/);
+});
