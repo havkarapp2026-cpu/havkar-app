@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/havkar-icon-16-20261022-v3.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAVKAR — مرکز مالی و فاکتورها</title>
+<style>
+  :root{
+    --hk-green:#1b5e20; --hk-green-2:#2e7d32; --hk-mint:#e8f5e9;
+    --hk-bg:#f3faf4; --hk-card:#ffffff; --hk-ink:#123; --hk-muted:#456;
+    --hk-warn:#f57f17; --hk-danger:#b71c1c; --hk-line:#d7ead9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Georgia,serif;background:
+    radial-gradient(1200px 600px at 10% -10%,#dcedc8 0%,transparent 55%),
+    linear-gradient(180deg,var(--hk-bg),#eef6f0 40%,#f7fbf7);color:var(--hk-ink)}
+  header{background:linear-gradient(135deg,var(--hk-green),var(--hk-green-2));color:#fff;padding:20px 22px;
+    box-shadow:0 10px 30px rgba(27,94,32,.25)}
+  header h1{margin:0 0 6px;font-size:1.55rem;letter-spacing:.2px}
+  header p{margin:0;opacity:.92;font-size:.95rem}
+  main{max-width:1100px;margin:0 auto;padding:18px 16px 48px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+  .toolbar select,.toolbar input,button,.btn{
+    border:1px solid var(--hk-line);border-radius:10px;padding:9px 12px;font:inherit}
+  button,.btn{background:var(--hk-green);color:#fff;border:0;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
+  button.secondary{background:#fff;color:var(--hk-green);border:1px solid var(--hk-green)}
+  button:disabled{opacity:.55;cursor:not-allowed}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+  .stat,.card{background:var(--hk-card);border:1px solid var(--hk-line);border-radius:16px;
+    box-shadow:0 8px 24px rgba(27,94,32,.07)}
+  .stat{padding:14px}
+  .stat .label{font-size:12px;color:var(--hk-muted)}
+  .stat .value{font-size:1.35rem;font-weight:800;color:var(--hk-green);margin-top:4px}
+  .card{padding:16px;margin:12px 0}
+  .card h2{margin:0 0 10px;font-size:1.1rem;color:var(--hk-green)}
+  .note{color:var(--hk-muted);font-size:.92rem;line-height:1.45}
+  .err{color:var(--hk-danger);font-weight:700}
+  .ok{color:var(--hk-green);font-weight:700}
+  .badge{display:inline-block;background:var(--hk-mint);color:var(--hk-green);
+    padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700;margin:2px}
+  .badge.off{background:#fff3e0;color:var(--hk-warn)}
+  .badge.bad{background:#ffebee;color:var(--hk-danger)}
+  details.expand{border:1px solid var(--hk-line);border-radius:12px;padding:10px 12px;margin:8px 0;background:#fbfdfl}
+  details.expand{background:#fbfff9}
+  summary{cursor:pointer;font-weight:700;color:var(--hk-green)}
+  table{width:100%;border-collapse:collapse}
+  th,td{padding:8px;border-bottom:1px solid #e2efe4;text-align:right;font-size:13px;vertical-align:top}
+  .chart{display:flex;align-items:flex-end;gap:6px;height:120px;padding:8px 0}
+  .bar{flex:1;background:linear-gradient(180deg,var(--hk-green-2),var(--hk-green));border-radius:8px 8px 0 0;min-width:12px;position:relative}
+  .bar span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:10px;color:var(--hk-muted);white-space:nowrap}
+  .empty{padding:18px;text-align:center;color:var(--hk-muted);border:1px dashed var(--hk-line);border-radius:12px}
+  .navlinks a{color:#fff;margin-left:12px}
+  @media (max-width:640px){header h1{font-size:1.25rem}}
+</style>
+</head>
+<body>
+<header>
+  <h1 data-i18n="Finance & Invoices">مرکز مالی و فاکتورها</h1>
+  <p>دفترکل زنده · گزارش‌ها · فاکتور داخلی · SdI پیش‌نویس (بدون ارسال جعلی) · فقط مالک اصلی</p>
+  <p class="navlinks" style="margin-top:10px">
+    <a href="/admin.html">Owner Administration</a>
+    <a href="/finance.html">دفترکل کلاسیک</a>
+    <a href="/profile.html">پروفایل</a>
+  </p>
+</header>
+<main>
+  <p id="message" class="note">در حال بررسی نشست مالک…</p>
+
+  <section class="card" id="featuresCard" hidden>
+    <h2>وضعیت قابلیت‌ها</h2>
+    <div id="featuresWrap"></div>
+    <p class="note">قابلیت‌های ناقص صریحاً خاموش‌اند و کل مرکز را مسدود نمی‌کنند. Ads PUBLIC CHECKOUT = OFF.</p>
+  </section>
+
+  <section class="card" id="summaryCard" hidden>
+    <h2>داشبورد خالص‌ها</h2>
+    <div class="toolbar">
+      <select id="period">
+        <option value="day">روز</option>
+        <option value="week">هفته</option>
+        <option value="month" selected>ماه</option>
+        <option value="quarter">فصل</option>
+        <option value="year">سال</option>
+        <option value="custom">سفارشی</option>
+      </select>
+      <input id="fromDate" type="date">
+      <input id="toDate" type="date">
+      <select id="streamFilter">
+        <option value="">همه جریان‌ها</option>
+        <option value="ads">Ads</option>
+        <option value="buysell">Buy&amp;Sell</option>
+        <option value="jobs">Jobs</option>
+        <option value="services">Services</option>
+        <option value="hotels">Hotels</option>
+        <option value="transport">Transport</option>
+        <option value="delivery">Delivery</option>
+        <option value="health">Health</option>
+        <option value="events">Events</option>
+        <option value="ai_subscriptions">AI Subscriptions</option>
+        <option value="stellar">Stellar/XLM</option>
+        <option value="other">Other</option>
+      </select>
+      <button type="button" id="reloadBtn">اعمال فیلتر</button>
+    </div>
+    <div class="grid" id="summaryGrid"></div>
+    <div class="chart" id="streamChart" aria-label="stream chart"></div>
+    <p class="note" id="compareNote"></p>
+  </section>
+
+  <section class="card" id="alertsCard" hidden>
+    <h2>هشدارها · سررسید · بازپرداخت</h2>
+    <div id="alertsWrap"></div>
+  </section>
+
+  <section class="card" id="txCard" hidden>
+    <h2>تراکنش‌های اخیر</h2>
+    <div id="txWrap"></div>
+  </section>
+
+  <section class="card" id="gatesCard" hidden>
+    <h2>دروازه‌های قانونی / SdI</h2>
+    <p id="gatesNote" class="note"></p>
+    <span class="badge" id="gatesBadge"></span>
+    <p class="note">PDF داخلی ≠ پذیرفته‌شده در SdI. ارسال زنده فقط با زیرساخت معتبر + مجوز مالک.</p>
+  </section>
+
+  <section class="card" id="toolsCard" hidden>
+    <h2>گزارش · خروجی حسابدار · بازیابی</h2>
+    <div class="toolbar">
+      <button type="button" id="csvBtn">CSV اسناد</button>
+      <button type="button" id="pdfBtn">PDF گزارش</button>
+      <button type="button" id="packBtn">بسته حسابدار (JSON/CSV/PDF)</button>
+      <button type="button" id="has59Btn" class="secondary">Backfill امن HAS-59</button>
+      <button type="button" id="stellarBtn" class="secondary">Backfill Stellar</button>
+    </div>
+    <div class="toolbar">
+      <input id="searchQ" placeholder="شماره فاکتور / مرجع پرداخت">
+      <button type="button" id="searchBtn">جستجو</button>
+      <input id="viesVat" placeholder="EU VAT (فرمت)">
+      <button type="button" id="viesBtn" class="secondary">VIES فرمت</button>
+    </div>
+    <div id="searchResults"></div>
+    <details class="expand">
+      <summary>طبقه‌بندی مالیات نمونه (بدون جعل)</summary>
+      <div class="toolbar">
+        <select id="taxCountry"><option value="IT">IT</option><option value="DE">DE</option><option value="US">US</option></select>
+        <select id="taxType"><option value="b2c">b2c</option><option value="b2b">b2b</option></select>
+        <select id="taxStream"><option value="ads">ads</option><option value="buysell">buysell</option><option value="services">services</option></select>
+        <input id="taxVat" placeholder="VAT برای B2B">
+        <button type="button" id="taxBtn">طبقه‌بندی</button>
+      </div>
+      <pre id="taxOut" class="note" style="white-space:pre-wrap"></pre>
+    </details>
+  </section>
+</main>
+
+<script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-operator-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var cfg = window.HAVKAR_SUPABASE_CONFIG || {};
+  var message = document.getElementById("message");
+  var db = window.supabase.createClient(cfg.url, cfg.publishableKey, {
+    auth: { persistSession: true, autoRefreshToken: true }
+  });
+  var accessToken = "";
+
+  function euros(cents) {
+    return "€" + (Number(cents || 0) / 100).toFixed(2);
+  }
+
+  function fillGrid(id, entries) {
+    var root = document.getElementById(id);
+    root.innerHTML = "";
+    entries.forEach(function (item) {
+      var card = document.createElement("div");
+      card.className = "stat";
+      card.innerHTML = "<div class='label'></div><div class='value'></div>";
+      card.querySelector(".label").textContent = item.label;
+      card.querySelector(".value").textContent = String(item.value);
+      root.appendChild(card);
+    });
+  }
+
+  async function api(action, params, method) {
+    var url = new URL("/api/finance", window.location.origin);
+    url.searchParams.set("action", action);
+    Object.keys(params || {}).forEach(function (key) {
+      if (params[key] != null && params[key] !== "") {
+        url.searchParams.set(key, params[key]);
+      }
+    });
+    var res = await fetch(url.toString(), {
+      method: method || "GET",
+      headers: {
+        Authorization: "Bearer " + accessToken,
+        "Content-Type": "application/json"
+      },
+      body: method === "POST" ? JSON.stringify(Object.assign({ action: action }, params || {})) : undefined
+    });
+    var text = await res.text();
+    var body = null;
+    try { body = JSON.parse(text); } catch (_e) { body = { raw: text }; }
+    if (!res.ok) throw new Error((body && body.error) || ("HTTP " + res.status));
+    return body;
+  }
+
+  async function downloadBlob(url, filename) {
+    var res = await fetch(url, { headers: { Authorization: "Bearer " + accessToken } });
+    if (!res.ok) throw new Error("download_failed_" + res.status);
+    var blob = await res.blob();
+    var objectUrl = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = objectUrl;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(objectUrl);
+  }
+
+  function renderFeatures(features) {
+    var wrap = document.getElementById("featuresWrap");
+    wrap.innerHTML = "";
+    Object.keys(features || {}).forEach(function (key) {
+      var f = features[key] || {};
+      var span = document.createElement("span");
+      span.className = "badge" + (f.enabled ? "" : " off");
+      span.textContent = key + ": " + (f.status_label || (f.enabled ? "on" : "off"));
+      wrap.appendChild(span);
+    });
+    document.getElementById("featuresCard").hidden = false;
+  }
+
+  function renderChart(byStream) {
+    var root = document.getElementById("streamChart");
+    root.innerHTML = "";
+    var keys = Object.keys(byStream || {});
+    var max = 1;
+    keys.forEach(function (k) {
+      max = Math.max(max, Number((byStream[k] && byStream[k].entries) || 0));
+    });
+    var shown = 0;
+    keys.forEach(function (k) {
+      var n = Number((byStream[k] && byStream[k].entries) || 0);
+      if (!n) return;
+      shown += 1;
+      var bar = document.createElement("div");
+      bar.className = "bar";
+      bar.style.height = Math.max(8, Math.round((n / max) * 100)) + "%";
+      bar.innerHTML = "<span></span>";
+      bar.querySelector("span").textContent = k + " " + n;
+      root.appendChild(bar);
+    });
+    if (!shown) {
+      root.innerHTML = "<div class='empty'>هنوز تراکنشی در این بازه نیست — بدون درآمد جعلی</div>";
+    }
+  }
+
+  function renderTx(rows) {
+    var root = document.getElementById("txWrap");
+    if (!rows || !rows.length) {
+      root.innerHTML = "<div class='empty'>تراکنش اخیر وجود ندارد (وضعیت خالی صادقانه).</div>";
+      return;
+    }
+    var html = "<table><thead><tr><th>مرجع</th><th>جریان</th><th>نوع</th><th>یادداشت</th><th>زمان</th></tr></thead><tbody>";
+    rows.forEach(function (row) {
+      html += "<tr><td>" + (row.entry_ref || "") + "</td><td>" +
+        (row.revenue_stream || (row.metadata && row.metadata.revenue_stream) || "—") +
+        "</td><td>" + (row.event_kind || "—") + "</td><td>" +
+        (row.memo || "") + "</td><td>" + (row.occurred_at || "") + "</td></tr>";
+    });
+    html += "</tbody></table>";
+    root.innerHTML = html;
+  }
+
+  function renderAlerts(dash) {
+    var parts = [];
+    if (dash.mismatch_alerts && dash.mismatch_alerts.length) {
+      parts.push("<p class='err'>عدم تطبیق وب‌هوک: " + dash.mismatch_alerts.length + "</p>");
+    } else {
+      parts.push("<p class='ok'>هشدار عدم تطبیق فعال نیست.</p>");
+    }
+    if (dash.overdue_invoices && dash.overdue_invoices.length) {
+      parts.push("<p class='err'>فاکتور سررسید: " + dash.overdue_invoices.length + "</p>");
+    } else {
+      parts.push("<p class='note'>فاکتور سررسید: هیچ (خالی صادقانه).</p>");
+    }
+    if (dash.recent_refunds && dash.recent_refunds.length) {
+      parts.push("<p>بازپرداخت‌های اخیر: " + dash.recent_refunds.length + "</p>");
+    } else {
+      parts.push("<p class='note'>بازپرداخت اخیر در فیلتر فعلی نیست.</p>");
+    }
+    document.getElementById("alertsWrap").innerHTML = parts.join("");
+    document.getElementById("alertsCard").hidden = false;
+  }
+
+  async function loadDashboard() {
+    var body = await api("owner_finance_dashboard", {
+      period: document.getElementById("period").value,
+      from: document.getElementById("fromDate").value || null,
+      to: document.getElementById("toDate").value || null,
+      revenue_stream: document.getElementById("streamFilter").value || null
+    });
+    renderFeatures(body.features);
+    var n = body.nets || {};
+    fillGrid("summaryGrid", [
+      { label: "درآمد HAVKAR", value: euros(n.havkar_revenue_credits_cents) },
+      { label: "هزینه‌ها", value: euros(n.expenses_debits_cents) },
+      { label: "کارمزد پردازنده", value: euros(n.processor_fees_cents) },
+      { label: "بازپرداخت‌ها", value: euros(n.refunds_cents) },
+      { label: "عبوری (flow-through)", value: euros(n.flow_through_liability_cents) },
+      { label: "خالص", value: euros(n.net_cents) },
+      { label: "اسناد", value: (body.documents_summary && body.documents_summary.total) || 0 },
+      { label: "تراکنش‌های بازه", value: (body.comparison && body.comparison.current_entry_count) || 0 }
+    ]);
+    renderChart(body.by_stream || {});
+    var cmp = body.comparison || {};
+    document.getElementById("compareNote").textContent =
+      "مقایسه تعداد اسناد دفترکل با بازه قبلی: " +
+      (cmp.current_entry_count || 0) + " در برابر " + (cmp.previous_entry_count || 0);
+    renderTx(body.recent_transactions || []);
+    renderAlerts(body);
+    document.getElementById("summaryCard").hidden = false;
+    document.getElementById("txCard").hidden = false;
+    document.getElementById("toolsCard").hidden = false;
+
+    var gates = body.sdi_path || {};
+    document.getElementById("gatesCard").hidden = false;
+    document.getElementById("gatesNote").textContent =
+      (gates.note || "") + " · status=" + (gates.status || "unknown");
+    document.getElementById("gatesBadge").textContent =
+      "SdI live submit: " + (gates.sdi_live_submit_available ? "ON" : "OFF");
+    document.getElementById("gatesBadge").className =
+      "badge" + (gates.sdi_live_submit_available ? "" : " off");
+  }
+
+  db.auth.getSession().then(async function (result) {
+    var session = result && result.data && result.data.session;
+    if (!session) {
+      window.location.href = "/login.html?next=" + encodeURIComponent("/owner-finance.html");
+      return;
+    }
+    accessToken = session.access_token;
+
+    document.getElementById("reloadBtn").onclick = function () {
+      loadDashboard().catch(function (err) {
+        message.className = "err";
+        message.textContent = err.message;
+      });
+    };
+    document.getElementById("csvBtn").onclick = async function () {
+      try {
+        await downloadBlob("/api/finance?action=export_csv", "havkar-finance-documents.csv");
+      } catch (err) {
+        message.className = "err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("pdfBtn").onclick = async function () {
+      try {
+        var qs = new URLSearchParams({
+          action: "export_pdf_report",
+          from: document.getElementById("fromDate").value || "",
+          to: document.getElementById("toDate").value || ""
+        });
+        await downloadBlob("/api/finance?" + qs.toString(), "havkar-owner-finance-report.pdf");
+      } catch (err) {
+        message.className = "err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("packBtn").onclick = async function () {
+      try {
+        var pack = await api("accountant_pack", {
+          period: document.getElementById("period").value
+        });
+        var blob = new Blob([JSON.stringify(pack, null, 2)], { type: "application/json" });
+        var objectUrl = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = objectUrl;
+        a.download = "havkar-accountant-pack.json";
+        a.click();
+        URL.revokeObjectURL(objectUrl);
+        message.className = "ok";
+        message.textContent = "بسته حسابدار آماده شد (بدون ارسال خودکار).";
+      } catch (err) {
+        message.className = "err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("has59Btn").onclick = async function () {
+      try {
+        var body = await api("has59_secure_backfill", {}, "POST");
+        message.className = "ok";
+        message.textContent =
+          "HAS-59 backfill: " + JSON.stringify(body.results || []) +
+          " · بدون شارژ/refund جدید · نه درآمد خالص €4.99";
+        await loadDashboard();
+      } catch (err) {
+        message.className = "err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("stellarBtn").onclick = async function () {
+      try {
+        var body = await api("backfill_stellar_settlements");
+        message.className = "ok";
+        message.textContent = "Stellar backfill: " + ((body.results && body.results.length) || 0);
+        await loadDashboard();
+      } catch (err) {
+        message.className = "err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("searchBtn").onclick = async function () {
+      var q = document.getElementById("searchQ").value.trim();
+      var root = document.getElementById("searchResults");
+      root.textContent = "…";
+      try {
+        var body = await api("search", { q: q });
+        var rows = body.documents || [];
+        if (!rows.length) {
+          root.innerHTML = "<div class='empty'>موردی یافت نشد.</div>";
+          return;
+        }
+        var html = "<table><thead><tr><th>شماره</th><th>نوع</th><th>وضعیت</th><th>مبلغ</th><th></th></tr></thead><tbody>";
+        rows.forEach(function (row) {
+          html += "<tr><td>" + row.document_number + "</td><td>" + row.document_kind +
+            "</td><td>" + (row.invoice_status || row.status || "") + "</td><td>" +
+            euros(row.amount_cents) + "</td><td>" +
+            "<button type='button' data-doc='" + row.id + "' data-fmt='pdf'>PDF</button> " +
+            "<button type='button' data-doc='" + row.id + "' data-fmt='xml'>XML پیش‌نویس</button>" +
+            "</td></tr>";
+        });
+        html += "</tbody></table>";
+        root.innerHTML = html;
+        root.querySelectorAll("button[data-doc]").forEach(function (btn) {
+          btn.onclick = async function () {
+            var id = btn.getAttribute("data-doc");
+            var fmt = btn.getAttribute("data-fmt");
+            try {
+              if (fmt === "xml") {
+                await downloadBlob(
+                  "/api/finance?action=einvoice_xml_draft&id=" + id,
+                  "havkar-doc-" + id + "-draft.xml"
+                );
+              } else {
+                await downloadBlob(
+                  "/api/finance?action=document&id=" + id + "&format=pdf",
+                  "havkar-doc-" + id + ".pdf"
+                );
+              }
+            } catch (err) {
+              message.className = "err";
+              message.textContent = err.message;
+            }
+          };
+        });
+      } catch (err) {
+        root.textContent = err.message;
+      }
+    };
+    document.getElementById("viesBtn").onclick = async function () {
+      try {
+        var body = await api("vies_check", {
+          vat_id: document.getElementById("viesVat").value,
+          country: "DE"
+        });
+        message.className = "ok";
+        message.textContent =
+          "VIES: " + (body.vies && body.vies.label) +
+          " · live_claimed=" + (body.vies && body.vies.vies_live_claimed);
+      } catch (err) {
+        message.className = "err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("taxBtn").onclick = async function () {
+      try {
+        var body = await api("tax_classify", {
+          customer_country: document.getElementById("taxCountry").value,
+          customer_type: document.getElementById("taxType").value,
+          revenue_stream: document.getElementById("taxStream").value,
+          vat_id: document.getElementById("taxVat").value
+        }, "POST");
+        document.getElementById("taxOut").textContent = JSON.stringify(body.tax, null, 2);
+      } catch (err) {
+        document.getElementById("taxOut").textContent = err.message;
+      }
+    };
+
+    try {
+      await loadDashboard();
+      message.className = "ok";
+      message.textContent = "مرکز مالی مالک آماده است.";
+    } catch (err) {
+      message.className = "err";
+      message.textContent = err.message || "دسترسی فقط برای مالک اصلی.";
+    }
+  });
+})();
+</script>
+</body>
+</html>
