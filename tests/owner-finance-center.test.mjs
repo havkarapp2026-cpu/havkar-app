@@ -25,8 +25,12 @@ import {
   streamLivePaymentTruth,
   DEFAULT_FEATURES,
   INVOICE_STATUSES,
-  buildAccountantPackFiles
+  buildAccountantPackFiles,
+  buildAccountingSnapshot,
+  isOwnerTestOrVerifyEntry
 } from "../lib/havkar-owner-finance-center.cjs";
+import { buildOwnerReportPdf } from "../lib/havkar-finance-pdf.cjs";
+import { buildZipBuffer } from "../lib/havkar-finance-zip.cjs";
 
 const root = process.cwd();
 
@@ -181,24 +185,141 @@ assert.equal(truth.ads.public_checkout, false);
 assert.equal(truth.ads.fake_revenue_allowed, false);
 assert.equal(truth.hotels.live_payments_observed, false);
 
+// --- Owner-test classification (HAS-59 must not be commercial) ---
+assert.equal(
+  isOwnerTestOrVerifyEntry({
+    entry_ref: "JE-HAS59-PAY-pi_x",
+    memo: "HAS-59 Ads Italy BASIC live verify payment",
+    metadata: { ads_live_verify: true, has59_backfill: true }
+  }),
+  true
+);
+assert.equal(
+  isOwnerTestOrVerifyEntry({
+    memo: "Owner EUR micro-test / platform verification payment",
+    metadata: {}
+  }),
+  true
+);
+assert.equal(
+  isOwnerTestOrVerifyEntry({
+    memo: "Stellar marketplace settlement",
+    revenue_stream: "stellar",
+    metadata: {}
+  }),
+  false
+);
+
+const snap = buildAccountingSnapshot({
+  entries: [
+    {
+      id: 1,
+      entry_ref: "JE-HAS59-PAY",
+      memo: "HAS-59 Ads Italy BASIC live verify payment",
+      metadata: { ads_live_verify: true },
+      revenue_stream: "ads",
+      reconciliation_status: "matched"
+    },
+    {
+      id: 2,
+      entry_ref: "JE-commercial",
+      memo: "Stellar marketplace settlement",
+      metadata: {},
+      revenue_stream: "stellar",
+      reconciliation_status: "matched"
+    }
+  ],
+  lines: [
+    { entry_id: 1, account_code: "4400", debit_cents: 0, credit_cents: 499 },
+    { entry_id: 1, account_code: "5000", debit_cents: 32, credit_cents: 0 },
+    { entry_id: 1, account_code: "1000", debit_cents: 467, credit_cents: 0 },
+    { entry_id: 2, account_code: "4300", debit_cents: 0, credit_cents: 105 },
+    { entry_id: 2, account_code: "1000", debit_cents: 105, credit_cents: 0 }
+  ],
+  accounts: [
+    { code: "4400", account_type: "revenue", is_havkar_owned: true },
+    { code: "4300", account_type: "revenue", is_havkar_owned: true },
+    { code: "5000", account_type: "expense", is_havkar_owned: true },
+    { code: "1000", account_type: "asset", is_havkar_owned: true }
+  ],
+  documents: [],
+  period: { from: "2026-11-01", to: "2026-12-01", period: "month" },
+  sdi_path: { sdi_live_submit_available: false }
+});
+assert.equal(snap.ledger_revenue_credits_cents, 604);
+assert.equal(snap.owner_test_revenue_cents, 499);
+assert.equal(snap.commercial_revenue_cents, 105);
+assert.equal(snap.processor_fees_cents, 32);
+assert.equal(snap.sdi_live_submit, false);
+assert.equal(snap.revenue_credit_cents, 105);
+
+const pdfBuf = buildOwnerReportPdf(snap, []);
+assert.ok(Buffer.isBuffer(pdfBuf));
+const pdfText = pdfBuf.toString("latin1");
+assert.match(pdfText, /Commercial revenue/);
+assert.match(pdfText, /1\.05/);
+assert.match(pdfText, /4\.99/);
+assert.match(pdfText, /SdI live submit: OFF/);
+assert.doesNotMatch(pdfText, /Revenue credits \(cents\): 0/);
+
 const pack = buildAccountantPackFiles(
   {
-    nets: { havkar_revenue_credits_cents: 0, net_cents: 0 },
-    comparison: { current_entry_count: 0 },
-    by_stream: {},
-    documents_summary: { receipts: 0, tax_invoices: 0 }
+    accounting: snap,
+    nets: {
+      havkar_revenue_credits_cents: snap.ledger_revenue_credits_cents,
+      commercial_revenue_cents: snap.commercial_revenue_cents,
+      owner_test_revenue_cents: snap.owner_test_revenue_cents,
+      expenses_debits_cents: snap.expenses_debits_cents,
+      processor_fees_cents: snap.processor_fees_cents,
+      refunds_cents: snap.refunds_cents,
+      commercial_net_cents: snap.commercial_net_cents,
+      net_cents: snap.commercial_net_cents
+    },
+    comparison: { current_entry_count: 2 },
+    by_stream: snap.by_stream,
+    documents_summary: snap.documents,
+    period_entries: [
+      {
+        id: 1,
+        entry_ref: "JE-HAS59-PAY",
+        memo: "HAS-59",
+        event_kind: "payment_success",
+        metadata: { ads_live_verify: true }
+      }
+    ],
+    recent_refunds: [],
+    sdi_path: { sdi_live_submit_available: false }
   },
   []
 );
 assert.equal(pack.auto_send, false);
 assert.ok(pack.files["documents.csv"]);
 assert.ok(pack.files["owner-report.pdf"]);
+assert.ok(pack.files["transactions.csv"]);
+assert.ok(pack.files["refunds.csv"]);
+assert.ok(pack.files["financial-summary.json"]);
+assert.ok(Buffer.isBuffer(pack.zip));
+assert.equal(pack.zip[0], 0x50);
+assert.equal(pack.zip[1], 0x4b);
+const packPdfText = Buffer.from(pack.files["owner-report.pdf"]).toString("latin1");
+assert.match(packPdfText, /1\.05/);
+assert.match(packPdfText, /4\.99/);
+
+const zipSmoke = buildZipBuffer({
+  "a.txt": "hello",
+  "b.csv": "x,y\n1,2\n"
+});
+assert.equal(zipSmoke[0], 0x50);
+assert.equal(zipSmoke[1], 0x4b);
 
 // --- Repo wiring ---
 const page = fs.readFileSync(path.join(root, "owner-finance.html"), "utf8");
 assert.match(page, /owner_finance_dashboard/);
 assert.match(page, /has59_secure_backfill/);
 assert.match(page, /مرکز مالی و فاکتورها/);
+assert.match(page, /havkar-accountant-pack\.zip/);
+assert.match(page, /commercial_revenue_cents/);
+assert.doesNotMatch(page, /havkar-accountant-pack\.json/);
 
 const profile = fs.readFileSync(path.join(root, "profile.html"), "utf8");
 assert.match(profile, /profileOwnerFinance/);
@@ -211,9 +332,12 @@ const api = fs.readFileSync(path.join(root, "lib/havkar-finance-api.cjs"), "utf8
 assert.match(api, /owner_finance_dashboard/);
 assert.match(api, /has59_secure_backfill/);
 assert.match(api, /accountant_pack/);
+assert.match(api, /application\/zip/);
+assert.match(api, /havkar-accountant-pack\.zip/);
 assert.match(api, /einvoice_xml_draft/);
 assert.match(api, /vies_check/);
 assert.doesNotMatch(api, /SUPABASE_ANON_KEY/);
+assert.doesNotMatch(api, /owner-report\.pdf_base64/);
 
 const migration = fs.readFileSync(
   path.join(root, "supabase/migrations/20261201180000_owner_finance_center.sql"),
