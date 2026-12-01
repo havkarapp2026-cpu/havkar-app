@@ -2393,6 +2393,21 @@ input:focus-visible{
                 </div>
                 <div class="action-arrow"><i class="fas fa-chevron-right"></i></div>
             </button>
+            <!-- OWNER FINANCE CENTER: Primary Owner only (same reveal as Administration). -->
+            <button
+                id="profileOwnerFinance"
+                class="action"
+                type="button"
+                hidden
+                data-hub-search="finance invoices owner accounting tax sdi مرکز مالی فاکتورها"
+                onclick="goTo('owner-finance.html')">
+                <div class="action-icon"><i class="fas fa-file-invoice-dollar"></i></div>
+                <div class="action-content">
+                    <div class="action-title" data-i18n="Finance & Invoices">Finance &amp; Invoices</div>
+                    <div class="action-subtitle" data-i18n="Owner finance center hint">مرکز مالی و فاکتورها — Primary Owner only</div>
+                </div>
+                <div class="action-arrow"><i class="fas fa-chevron-right"></i></div>
+            </button>
         </div>
     </div>
 
@@ -4698,6 +4713,11 @@ async function revealAdministration(
             "profileStaffWorkspace"
         );
 
+    const financeButton =
+        document.getElementById(
+            "profileOwnerFinance"
+        );
+
     const settingsEmail =
         document.getElementById(
             "settingsAccountEmail"
@@ -4714,7 +4734,7 @@ async function revealAdministration(
     }
 
 
-    if(!button && !staffButton){
+    if(!button && !staffButton && !financeButton){
 
         return;
 
@@ -4728,6 +4748,10 @@ async function revealAdministration(
     if(staffButton){
         staffButton.hidden = true;
         staffButton.dataset.roleAllowed = "0";
+    }
+    if(financeButton){
+        financeButton.hidden = true;
+        financeButton.dataset.roleAllowed = "0";
     }
 
 
@@ -4766,6 +4790,8 @@ async function revealAdministration(
             roleName === "owner" ||
             roleName === "admin";
 
+        const ownerOnly = roleName === "owner";
+
         // Fallback for environments before havkar_session_role exists.
         if(
             !privileged &&
@@ -4798,6 +4824,11 @@ async function revealAdministration(
                 )
             );
 
+            const isOwner =
+                owner &&
+                owner.error == null &&
+                owner.data === true;
+
             if(button){
                 button.hidden = !isAdminOrOwner;
                 button.dataset.roleAllowed = isAdminOrOwner ? "1" : "0";
@@ -4805,6 +4836,10 @@ async function revealAdministration(
             if(staffButton){
                 staffButton.hidden = !isAdminOrOwner;
                 staffButton.dataset.roleAllowed = isAdminOrOwner ? "1" : "0";
+            }
+            if(financeButton){
+                financeButton.hidden = !isOwner;
+                financeButton.dataset.roleAllowed = isOwner ? "1" : "0";
             }
 
             return;
@@ -4814,6 +4849,10 @@ async function revealAdministration(
         if(button){
             button.hidden = !adminCapable;
             button.dataset.roleAllowed = adminCapable ? "1" : "0";
+        }
+        if(financeButton){
+            financeButton.hidden = !ownerOnly;
+            financeButton.dataset.roleAllowed = ownerOnly ? "1" : "0";
         }
 
     }
@@ -4829,6 +4868,9 @@ async function revealAdministration(
         }
         if(staffButton){
             staffButton.hidden = true;
+        }
+        if(financeButton){
+            financeButton.hidden = true;
         }
 
     }
