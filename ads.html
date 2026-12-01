@@ -5139,8 +5139,15 @@
             }
             dash.innerHTML = parts.join("");
             try {
-                const [capRes, catRes, launchRes, blockersRes, sellRes, commercialRes] =
-                    await Promise.all([
+                const [
+                    capRes,
+                    catRes,
+                    launchRes,
+                    blockersRes,
+                    sellRes,
+                    commercialRes,
+                    invoiceRes
+                ] = await Promise.all([
                     fetch("/api/create-event-checkout", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
@@ -5174,6 +5181,13 @@
                         body: JSON.stringify({
                             action: "ads_commercial_launch_readiness"
                         })
+                    }),
+                    fetch("/api/create-event-checkout", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            action: "ads_invoicing_tax_compliance"
+                        })
                     })
                 ]);
                 const body = await capRes.json().catch(function () {
@@ -5192,6 +5206,9 @@
                     return null;
                 });
                 const commercial = await commercialRes.json().catch(function () {
+                    return null;
+                });
+                const invoicing = await invoiceRes.json().catch(function () {
                     return null;
                 });
                 const list = document.getElementById("adsPackageList");
@@ -5316,6 +5333,31 @@
                                           : null,
                                       has59_preserved:
                                           commercial.has59_live_evidence_preserved
+                                  }
+                                : null,
+                            /* HAS-61: invoicing/tax inventory — marks only; no Partita/accountant PII. */
+                            invoicing_tax_compliance: invoicing
+                                ? {
+                                      verdict: invoicing.verdict,
+                                      status_mark: invoicing.status_mark,
+                                      sdi_path: invoicing.sdi_path
+                                          ? invoicing.sdi_path.mark
+                                          : null,
+                                      provider_connected: invoicing.providers
+                                          ? invoicing.providers
+                                                .italian_sdi_intermediary_api_in_repo
+                                                .present
+                                          : false,
+                                      eu_vat: invoicing.eu_b2b_vat_validation
+                                          ? invoicing.eu_b2b_vat_validation.mark
+                                          : null,
+                                      public_payment: invoicing.public_payment
+                                          ? invoicing.public_payment.mark
+                                          : null,
+                                      has59_preserved:
+                                          invoicing.has59_live_evidence_preserved,
+                                      checkout_arm_decision:
+                                          invoicing.checkout_arm_decision
                                   }
                                 : null
                         },
