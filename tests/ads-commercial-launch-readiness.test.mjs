@@ -46,6 +46,8 @@ test("HAS-60 commercial readiness preserves HAS-59 evidence and keeps Checkout O
   assert.equal(report.tax_invoice.non_eu, "OFF");
   assert.equal(report.tax_invoice.xlm, "OFF");
   assert.equal(report.tax_invoice.italian_sdi_einvoice, false);
+  assert.equal(report.tax_invoice.legal_invoice_provider_connected, false);
+  assert.equal(report.tax_invoice.finance_sdi_live_transmission, false);
   assert.equal(report.public_payment.armed, false);
   assert.equal(report.packages.length, 6);
   assert.equal(billing.TARIFF_VERSION_CODE, "ads-v2-owner-final");
