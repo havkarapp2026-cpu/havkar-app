@@ -89,6 +89,28 @@ textarea{min-height:90px;resize:vertical}
             <option value="global">Global — 30d — €199.99</option>
             <option value="enterprise" disabled>Enterprise — contractual only</option>
           </select>
+          <div class="grid" style="margin-top:12px">
+            <div>
+              <label for="payCustomerCountry">Billing country (ISO)</label>
+              <input id="payCustomerCountry" maxlength="2" placeholder="IT" autocomplete="country">
+            </div>
+            <div>
+              <label for="payCustomerType">Customer type</label>
+              <select id="payCustomerType">
+                <option value="b2c">B2C — individual</option>
+                <option value="b2b">B2B — business</option>
+              </select>
+            </div>
+            <div id="payCompanyWrap" hidden>
+              <label for="payCompanyName">Legal / company name (B2B)</label>
+              <input id="payCompanyName" maxlength="180" placeholder="Company legal name" autocomplete="organization">
+            </div>
+            <div id="payVatWrap" hidden>
+              <label for="payVatId">VAT / Partita IVA (EU B2B)</label>
+              <input id="payVatId" maxlength="32" placeholder="e.g. DE123456789" autocomplete="off">
+            </div>
+          </div>
+          <p class="meta" style="margin-top:8px">EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim.</p>
           <div class="actions" style="margin-top:10px">
             <button class="btn" type="button" id="btnSelectPackage" data-ads-i18n="select_package">Select package</button>
             <button class="btn primary" type="button" id="btnPayPackage" data-ads-i18n="pay_package">Pay package</button>
@@ -580,6 +602,20 @@ textarea{min-height:90px;resize:vertical}
     );
   });
 
+  function syncPayCustomerFields() {
+    const typeEl = document.getElementById("payCustomerType");
+    const companyWrap = document.getElementById("payCompanyWrap");
+    const vatWrap = document.getElementById("payVatWrap");
+    const isB2b = typeEl && String(typeEl.value || "") === "b2b";
+    if (companyWrap) companyWrap.hidden = !isB2b;
+    if (vatWrap) vatWrap.hidden = !isB2b;
+  }
+  const payTypeEl = document.getElementById("payCustomerType");
+  if (payTypeEl) {
+    payTypeEl.addEventListener("change", syncPayCustomerFields);
+    syncPayCustomerFields();
+  }
+
   document.getElementById("btnPayPackage").addEventListener("click", async function () {
     if (!currentUser || !ad) {
       location.href = "login.html";
@@ -592,6 +628,34 @@ textarea{min-height:90px;resize:vertical}
           "Enterprise — contractual only",
         true
       );
+      return;
+    }
+    const customerCountry = String(
+      (document.getElementById("payCustomerCountry") || {}).value || ""
+    )
+      .trim()
+      .toUpperCase();
+    const customerType = String(
+      (document.getElementById("payCustomerType") || {}).value || ""
+    )
+      .trim()
+      .toLowerCase();
+    const companyName = String(
+      (document.getElementById("payCompanyName") || {}).value || ""
+    ).trim();
+    const vatId = String(
+      (document.getElementById("payVatId") || {}).value || ""
+    ).trim();
+    if (!/^[A-Z]{2}$/.test(customerCountry)) {
+      setStatus("Billing country (ISO-2) is required before Ads Checkout.", true);
+      return;
+    }
+    if (customerType !== "b2c" && customerType !== "b2b") {
+      setStatus("Select B2C or B2B before Ads Checkout.", true);
+      return;
+    }
+    if (customerType === "b2b" && companyName.length < 2) {
+      setStatus("Legal / company name is required for B2B Ads Checkout.", true);
       return;
     }
     const session = await supabase.auth.getSession();
@@ -609,7 +673,11 @@ textarea{min-height:90px;resize:vertical}
         action: "ads_package_checkout",
         package_id: sku,
         ad_id: Number(ad.id),
-        auto_renew: false
+        auto_renew: false,
+        customer_country: customerCountry,
+        customer_type: customerType,
+        company_name: companyName || null,
+        vat_id: vatId || null
       })
     });
     const body = await response.json().catch(function () {

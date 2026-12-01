@@ -118,7 +118,7 @@ test("Checkout builder refuses EU B2C and missing country; allows IT + EU B2B", 
   assert.equal(euB2c.ok, false);
   assert.equal(euB2c.error, "ADS_PATH_NOT_SELLABLE");
 
-  const euB2b = billing.buildCheckoutSessionParams({
+  const euB2bMissingCompany = billing.buildCheckoutSessionParams({
     env: armed,
     origin: "https://havkar.online",
     userId: "u",
@@ -129,9 +129,27 @@ test("Checkout builder refuses EU B2C and missing country; allows IT + EU B2B", 
     customerType: "b2b",
     vatId: "DE123456789"
   });
+  assert.equal(euB2bMissingCompany.ok, false);
+  assert.equal(euB2bMissingCompany.error, "company_name_required_for_b2b");
+
+  const euB2b = billing.buildCheckoutSessionParams({
+    env: armed,
+    origin: "https://havkar.online",
+    userId: "u",
+    packageId: "basic",
+    adId: 1,
+    paymentIntentId: 1,
+    customerCountry: "DE",
+    customerType: "b2b",
+    vatId: "DE123456789",
+    companyName: "Example GmbH"
+  });
   assert.equal(euB2b.ok, true);
   assert.equal(euB2b.params.tax_id_collection.enabled, true);
+  assert.equal(euB2b.params.customer_creation, "always");
+  assert.equal(euB2b.params.invoice_creation.enabled, true);
   assert.equal(euB2b.security.automatic_tax, false);
+  assert.equal(euB2b.security.italian_sdi_claimed, false);
 });
 
 test("sk_test checkout proofs pass without live arming", async () => {
@@ -190,7 +208,15 @@ test("payment blockers resolution keeps Checkout OFF and Home 12", () => {
   assert.equal(report.currency_honesty.expected_displayable_fiat, 133);
   assert.ok(report.cleared_blocker_ids.includes("b2b_vat_id_collection_not_implemented"));
   assert.ok(
-    report.hard_blocker_ids.includes("live_customer_charge_unproven")
+    report.cleared_blocker_ids.includes("ads_package_webhook_live_paid_e2e_unproven")
+  );
+  assert.ok(
+    report.cleared_blocker_ids.includes("ads_package_refund_live_e2e_unproven")
+  );
+  assert.ok(report.has59_live_evidence_preserved);
+  assert.ok(
+    report.hard_blocker_ids.includes("owner_go_live_flags_off") ||
+      report.hard_blocker_ids.includes("italian_sdi_einvoice_unconfirmed")
   );
   assert.ok(Array.isArray(report.owner_checklist));
   assert.ok(report.owner_checklist.length >= 8);

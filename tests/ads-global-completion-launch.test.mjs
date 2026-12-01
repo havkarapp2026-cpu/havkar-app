@@ -65,9 +65,12 @@ test("safe commercial launch stays OFF with exact hard blockers even when Prices
     )
   );
   assert.ok(
-    prereq.blockers_for_safe_arm.includes(
+    prereq.cleared_blockers.includes(
       "ads_package_webhook_live_paid_e2e_unproven"
     )
+  );
+  assert.ok(
+    prereq.blockers_for_safe_arm.includes("italian_sdi_einvoice_unconfirmed")
   );
   assert.ok(
     !prereq.blockers_for_safe_arm.includes(

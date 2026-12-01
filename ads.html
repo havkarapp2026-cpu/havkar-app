@@ -5139,7 +5139,7 @@
             }
             dash.innerHTML = parts.join("");
             try {
-                const [capRes, catRes, launchRes, blockersRes, sellRes] =
+                const [capRes, catRes, launchRes, blockersRes, sellRes, commercialRes] =
                     await Promise.all([
                     fetch("/api/create-event-checkout", {
                         method: "POST",
@@ -5167,6 +5167,13 @@
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({ action: "ads_sellability_matrix" })
+                    }),
+                    fetch("/api/create-event-checkout", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            action: "ads_commercial_launch_readiness"
+                        })
                     })
                 ]);
                 const body = await capRes.json().catch(function () {
@@ -5182,6 +5189,9 @@
                     return null;
                 });
                 const sellability = await sellRes.json().catch(function () {
+                    return null;
+                });
+                const commercial = await commercialRes.json().catch(function () {
                     return null;
                 });
                 const list = document.getElementById("adsPackageList");
@@ -5284,6 +5294,28 @@
                                           : null,
                                       currency_honesty:
                                           sellability.currency_honesty || null
+                                  }
+                                : null,
+                            /* HAS-60: commercial readiness — no accountant PII / no forfettario public claim. */
+                            commercial_launch: commercial
+                                ? {
+                                      verdict: commercial.verdict,
+                                      checkout_arm_decision:
+                                          commercial.checkout_arm_decision,
+                                      italy: commercial.italy
+                                          ? commercial.italy.mark
+                                          : null,
+                                      eu_b2b: commercial.eu_b2b
+                                          ? commercial.eu_b2b.mark
+                                          : null,
+                                      tax_invoice: commercial.tax_invoice
+                                          ? commercial.tax_invoice.mark
+                                          : null,
+                                      public_payment: commercial.public_payment
+                                          ? commercial.public_payment.mark
+                                          : null,
+                                      has59_preserved:
+                                          commercial.has59_live_evidence_preserved
                                   }
                                 : null
                         },
