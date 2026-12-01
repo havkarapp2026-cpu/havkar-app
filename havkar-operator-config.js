@@ -16,15 +16,27 @@ window.HAVKAR_OPERATOR = {
   soranEmailStatus: "configured_public_contact",
   businessPhone: "+39 334 263 2863",
   businessPhoneTel: "+393342632863",
-  /* From Owner-confirmed Camera di Commercio / Revolut Business registration.
-     Registration number matches REA KR-234170. Partita IVA published from the
-     official Chamber of Commerce registration document (Owner directive 17 Nov 2026). */
+  /* From Official Visura Camerale 17/11/2026 (Owner-verified) + prior Chamber fields.
+     Registration number matches REA KR-234170. Partita IVA / REA / PEC / ATECO
+     synced HAS-70. Codice Fiscale is intentionally NOT published in this public
+     client file (server finance gates + OPERATOR_DEFAULTS only). */
   registrationNumber: "KR234170",
   registeredAddress: "Francesco Antonio Lucifero 40, 88900 Crotone, Italy",
   registeredCountry: "IT",
   partitaIva: "04086440791",
   reaNumber: "KR-234170",
-  chamberRegistrationStatus: "rea_and_partita_iva_owner_confirmed_2026-11-17",
-  /* Personal Owner Gmail addresses are never listed in public client config. */
+  pecEmail: "amirjalilnia@pec.it",
+  atecoPrimary: "63.91.00",
+  atecoSecondary: [
+    "47.91.10",
+    "47.91.20",
+    "55.40.00",
+    "62.10.00",
+    "63.10.10",
+    "73.11.02"
+  ],
+  chamberRegistrationStatus:
+    "visura_camerale_official_2026-11-17_has70_pec_rea_partita_ateco",
+  /* Personal Owner Gmail addresses / Codice Fiscale are never listed in public client config. */
   hidePersonalEmails: []
 };
