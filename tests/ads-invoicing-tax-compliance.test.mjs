@@ -77,21 +77,33 @@ test("HAS-61 reports SdI gated off with no legal provider connected", () => {
 test("HAS-61 marks forfettario unknowns and EU VAT as format-only", () => {
   const report = compliance.adsInvoicingTaxCompliance(PRICE_ENV);
   const fields = report.forfettario_legal_invoice_fields;
-  assert.ok(fields.seller_fields_verified_in_repo.length >= 3);
+  assert.ok(fields.seller_fields_verified_in_repo.length >= 4);
   assert.ok(
+    fields.seller_fields_verified_in_repo.some(
+      (f) =>
+        f.field === "seller_partita_iva" &&
+        f.status === "published_format_valid_11_checksum_redacted"
+    )
+  );
+  assert.equal(
     fields.seller_fields_unknown_or_blocked.some(
       (f) => f.field === "seller_partita_iva"
-    )
+    ),
+    false
   );
   assert.ok(
     fields.seller_fields_unknown_or_blocked.some(
       (f) => f.field === "invoice_legal_footer_text"
     )
   );
+  assert.equal(report.sdi_path.finance_gates.partita_iva_published_present, true);
+  assert.equal(report.sdi_path.finance_gates.tax_invoicing_enabled, false);
+  assert.equal(report.sdi_path.finance_gates.sdi_enabled, false);
   assert.equal(report.eu_b2b_vat_validation.validation_mode, "format_only_not_vies");
   assert.equal(report.eu_b2b_vat_validation.vies_live_claimed, false);
   assert.ok(report.accountant_decisions_required.length >= 6);
   assert.doesNotMatch(JSON.stringify(report), /Giovanni Fazio/);
+  assert.doesNotMatch(JSON.stringify(report), /04086440791/);
 });
 
 test("HAS-61 live finance gate enrichment never exposes Partita digits", () => {
