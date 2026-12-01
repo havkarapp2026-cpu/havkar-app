@@ -85,6 +85,7 @@
         <option value="month" selected>ماه</option>
         <option value="quarter">فصل</option>
         <option value="year">سال</option>
+        <option value="all">همه</option>
         <option value="custom">سفارشی</option>
       </select>
       <input id="fromDate" type="date">
@@ -135,6 +136,7 @@
       <button type="button" id="pdfBtn">PDF گزارش</button>
       <button type="button" id="packBtn">بسته حسابدار (JSON/CSV/PDF)</button>
       <button type="button" id="has59Btn" class="secondary">Backfill امن HAS-59</button>
+      <button type="button" id="reconcileBtn" class="secondary">تطبیق Stripe/Stellar</button>
       <button type="button" id="stellarBtn" class="secondary">Backfill Stellar</button>
     </div>
     <div class="toolbar">
@@ -266,13 +268,19 @@
       root.innerHTML = "<div class='empty'>تراکنش اخیر وجود ندارد (وضعیت خالی صادقانه).</div>";
       return;
     }
-    var html = "<table><thead><tr><th>مرجع</th><th>نقش</th><th>جریان</th><th>نوع</th><th>یادداشت</th><th>زمان</th></tr></thead><tbody>";
+    var html = "<table><thead><tr>" +
+      "<th>وضعیت تطبیق</th><th>مرجع پرداخت</th><th>تاریخ</th><th>مبلغ</th><th>منبع</th>" +
+      "<th>نقش</th><th>جریان</th><th>یادداشت</th></tr></thead><tbody>";
     rows.forEach(function (row) {
-      html += "<tr><td>" + (row.entry_ref || "") + "</td><td>" +
+      var status = row.reconciliation_status || "unreconciled";
+      var amount = row.amount_cents != null ? euros(row.amount_cents) : "—";
+      html += "<tr><td>" + status + "</td><td>" +
+        (row.payment_reference || row.source_object_id || "—") + "</td><td>" +
+        (row.occurred_at || "") + "</td><td>" + amount + "</td><td>" +
+        (row.source || row.source_system || "—") + "</td><td>" +
         (row.accounting_role || "—") + "</td><td>" +
         (row.revenue_stream || (row.metadata && row.metadata.revenue_stream) || "—") +
-        "</td><td>" + (row.event_kind || "—") + "</td><td>" +
-        (row.memo || "") + "</td><td>" + (row.occurred_at || "") + "</td></tr>";
+        "</td><td>" + (row.memo || "") + "</td></tr>";
     });
     html += "</tbody></table>";
     root.innerHTML = html;
@@ -318,7 +326,9 @@
       { label: "عبوری (flow-through)", value: euros(n.flow_through_liability_cents) },
       { label: "خالص تجاری", value: euros(n.commercial_net_cents != null ? n.commercial_net_cents : n.net_cents) },
       { label: "اسناد", value: (body.documents_summary && body.documents_summary.total) || 0 },
-      { label: "تراکنش‌های بازه", value: (body.comparison && body.comparison.current_entry_count) || 0 }
+      { label: "تراکنش‌های بازه", value: (body.comparison && body.comparison.current_entry_count) || 0 },
+      { label: "تطبیق‌شده", value: (body.reconciliation && body.reconciliation.matched_count) || 0 },
+      { label: "بدون تطبیق", value: (body.reconciliation && body.reconciliation.unreconciled_count) || n.unreconciled_count || 0 }
     ]);
     renderChart(body.by_stream || {});
     var cmp = body.comparison || {};
@@ -403,6 +413,22 @@
         message.textContent =
           "HAS-59 backfill: " + JSON.stringify(body.results || []) +
           " · بدون شارژ/refund جدید · نه درآمد خالص €4.99";
+        await loadDashboard();
+      } catch (err) {
+        message.className = "err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("reconcileBtn").onclick = async function () {
+      try {
+        var body = await api("reconcile_ledger", {}, "POST");
+        var c = body.counts || {};
+        message.className = "ok";
+        message.textContent =
+          "تطبیق HAS-64: matched=" + (c.matched || 0) +
+          " · exception=" + (c.exception || 0) +
+          " · unreconciled=" + (c.unreconciled || 0) +
+          " · بدون شارژ/refund/XLM جدید";
         await loadDashboard();
       } catch (err) {
         message.className = "err";
