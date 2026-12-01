@@ -6,7 +6,7 @@
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/havkar-icon-16-20261022-v3.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="robots" content="noindex,nofollow" />
 <title>HAVKAR Owner Ads Live Verify (Italy BASIC)</title>
 <style>
@@ -16,6 +16,9 @@
     --muted: #9bb0c3;
     --accent: #2f7d6d;
     --warn: #c47a3a;
+    --panel: rgba(8, 12, 16, 0.55);
+    --line: rgba(231, 238, 245, 0.12);
+    --pad: 1.25rem;
   }
   * { box-sizing: border-box; }
   body {
@@ -27,39 +30,132 @@
       radial-gradient(1100px 560px at 90% -10%, #1d3344 0%, transparent 55%),
       radial-gradient(900px 500px at 0% 0%, #1a2c28 0%, transparent 50%),
       var(--bg);
-    padding: 2rem 1.25rem 3rem;
+    padding: 2rem var(--pad) 3rem;
   }
-  main { max-width: 38rem; margin: 0 auto; }
-  h1 { font-size: 1.35rem; margin: 0 0 0.5rem; }
+  main {
+    width: min(100%, 38rem);
+    margin: 0 auto;
+  }
+  h1 { font-size: 1.35rem; margin: 0 0 0.5rem; line-height: 1.35; }
   p { color: var(--muted); line-height: 1.5; }
   .panel {
     margin-top: 1.25rem;
     padding: 1rem 1.1rem;
-    border: 1px solid rgba(231, 238, 245, 0.12);
+    border: 1px solid var(--line);
     border-radius: 12px;
-    background: rgba(8, 12, 16, 0.55);
+    background: var(--panel);
   }
   button, a.btn {
     appearance: none;
     border: 0;
     border-radius: 10px;
-    padding: 0.75rem 1rem;
+    padding: 0.85rem 1rem;
+    min-height: 2.75rem;
     background: var(--accent);
     color: #04110a;
     font-weight: 700;
     cursor: pointer;
     text-decoration: none;
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
   }
   button.secondary, a.btn.secondary { background: #2a5f78; color: #e8f2ec; }
   button.danger { background: #8a3a3a; color: #fff; }
   button:disabled { opacity: 0.55; cursor: not-allowed; }
-  .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.35rem; }
-  .status { margin-top: 0.85rem; white-space: pre-wrap; color: var(--warn); }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 0.35rem;
+  }
+  .status {
+    margin-top: 0.85rem;
+    white-space: pre-wrap;
+    color: var(--warn);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
   .ok { color: #8fdbb0; }
-  a.link { display: inline-block; margin-top: 0.75rem; color: #9fe0bf; word-break: break-all; }
+  .pay-box {
+    display: none;
+    margin-top: 1rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid rgba(159, 224, 191, 0.28);
+    border-radius: 12px;
+    background: rgba(18, 42, 34, 0.45);
+  }
+  .pay-box.visible { display: block; }
+  .pay-box p {
+    margin: 0 0 0.65rem;
+    color: #cdebd9;
+    font-size: 0.95rem;
+  }
+  a.link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    margin-top: 0.35rem;
+    padding: 0.9rem 1rem;
+    min-height: 2.85rem;
+    border-radius: 10px;
+    background: #1f6b57;
+    color: #e8fff4;
+    font-weight: 700;
+    text-decoration: none;
+    text-align: center;
+  }
+  a.link[aria-disabled="true"] {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+  .pay-url {
+    margin-top: 0.75rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: 8px;
+    background: rgba(0, 0, 0, 0.28);
+    color: #9fe0bf;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+    direction: ltr;
+    text-align: left;
+    user-select: all;
+  }
   code { color: #cdebd9; }
   ul { color: var(--muted); padding-inline-start: 1.2rem; }
+
+  /* Phones */
+  @media (max-width: 599px) {
+    :root { --pad: 1rem; }
+    body { padding-top: 1.25rem; padding-bottom: 2rem; }
+    h1 { font-size: 1.2rem; }
+    .actions { display: grid; grid-template-columns: 1fr; }
+    .actions > * { width: 100%; }
+  }
+
+  /* Tablets / large phones in landscape */
+  @media (min-width: 600px) and (max-width: 1100px) {
+    :root { --pad: 1.5rem; }
+    main { width: min(100%, 46rem); }
+    h1 { font-size: 1.5rem; }
+    .panel { padding: 1.25rem 1.35rem; }
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .actions > * { width: 100%; }
+    .pay-url { font-size: 0.85rem; }
+  }
+
+  @media (min-width: 900px) and (max-width: 1100px) {
+    .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 </style>
 <script src="/havkar-supabase-config.js"></script>
 <script src="/havkar-canonical-origin.js"></script>
@@ -74,6 +170,8 @@
       صفحهٔ خصوصی Owner (HAS-59). Checkout عمومی Ads خاموش می‌ماند.
       فقط <strong>یک</strong> شارژ واقعی BASIC ایتالیا B2C، سپس بازپرداخت کامل.
       جزئیات کارت فقط در Stripe Checkout — هرگز در HAVKAR وارد نکنید.
+      لینک پرداخت فقط از <code>session.url</code> استرپ است؛
+      <code>success_url</code> / <code>cancel_url</code> مسیر بازگشت به HAVKAR هستند نه پرداخت.
     </p>
     <div class="panel">
       <ul>
@@ -89,7 +187,11 @@
         <button id="refundBtn" class="danger" type="button">بازپرداخت کامل + لغو انتشار</button>
       </div>
       <div id="out" class="status" aria-live="polite"></div>
-      <a id="pay" class="link" href="#" hidden target="_blank" rel="noopener">باز کردن لینک پرداخت Stripe</a>
+      <div id="payBox" class="pay-box" hidden>
+        <p id="payHint">لینک امن Stripe Checkout (hosted). با لمس دکمه فقط به checkout.stripe.com بروید.</p>
+        <a id="pay" class="link" href="about:blank" target="_blank" rel="noopener noreferrer" aria-disabled="true">باز کردن لینک پرداخت Stripe</a>
+        <div id="payUrl" class="pay-url" hidden></div>
+      </div>
     </div>
   </main>
   <script type="module">
@@ -99,6 +201,9 @@
     const REFUND_CONFIRM = "ADS_LIVE_VERIFY_FULL_REFUND_ONCE";
     const out = document.getElementById("out");
     const pay = document.getElementById("pay");
+    const payBox = document.getElementById("payBox");
+    const payUrl = document.getElementById("payUrl");
+    const payHint = document.getElementById("payHint");
     const params = new URLSearchParams(location.search);
     const returnStatus = params.get("status");
     const sessionId = params.get("session_id");
@@ -120,6 +225,51 @@
           ? window.HAVKAR_CANONICAL.safeNextPath(LOGIN_NEXT) || LOGIN_NEXT
           : LOGIN_NEXT;
       return "/login.html?next=" + encodeURIComponent(next);
+    }
+
+    /** Only Stripe-hosted Checkout URLs — never HAVKAR success/cancel return paths. */
+    function isStripeHostedCheckoutUrl(url) {
+      try {
+        const u = new URL(String(url || ""));
+        return (
+          u.protocol === "https:" &&
+          u.hostname === "checkout.stripe.com" &&
+          u.pathname &&
+          u.pathname !== "/"
+        );
+      } catch (_err) {
+        return false;
+      }
+    }
+
+    function clearPayLink() {
+      pay.removeAttribute("href");
+      pay.setAttribute("href", "about:blank");
+      pay.setAttribute("aria-disabled", "true");
+      payBox.hidden = true;
+      payBox.classList.remove("visible");
+      payUrl.hidden = true;
+      payUrl.textContent = "";
+    }
+
+    function showPayLink(checkoutUrl, meta) {
+      if (!isStripeHostedCheckoutUrl(checkoutUrl)) {
+        clearPayLink();
+        throw new Error(
+          "checkout_url نامعتبر: فقط https://checkout.stripe.com/... مجاز است (نه success_url/cancel_url هاوکار)."
+        );
+      }
+      pay.href = checkoutUrl;
+      pay.removeAttribute("aria-disabled");
+      pay.textContent =
+        "باز کردن لینک پرداخت Stripe (€" + ((meta && meta.amount_eur) || "4.99") + ")";
+      payHint.textContent = meta && meta.reused_existing_session
+        ? "سشن باز قبلی از Stripe بازیابی شد (session.url). این مسیر بازگشت HAVKAR نیست."
+        : "سشن جدید Stripe ساخته شد. فقط این لینک hosted را باز کنید.";
+      payUrl.textContent = checkoutUrl;
+      payUrl.hidden = false;
+      payBox.hidden = false;
+      payBox.classList.add("visible");
     }
 
     async function client() {
@@ -164,6 +314,7 @@
 
     const loginLink = document.getElementById("loginLink");
     if (loginLink) loginLink.href = loginHref();
+    clearPayLink();
 
     if (returnStatus === "success") {
       show(
@@ -198,7 +349,7 @@
 
     document.getElementById("statusBtn").onclick = async () => {
       try {
-        pay.hidden = true;
+        clearPayLink();
         const r = await fetch("/api/create-event-checkout", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -213,18 +364,23 @@
 
     document.getElementById("prepareBtn").onclick = async () => {
       try {
-        pay.hidden = true;
-        show("در حال آماده‌سازی Session (هنوز شارژ نشده)…", true);
+        clearPayLink();
+        show("در حال آماده‌سازی / بازیابی Session (هنوز شارژ نشده)…", true);
         const { status, json } = await api("ads_live_payment_verify_prepare", {
           confirm: CONFIRM
         });
         show(JSON.stringify(json, null, 2), status === 200 && json.ok);
-        if (json && json.checkout_url) {
-          pay.href = json.checkout_url;
-          pay.hidden = false;
-          pay.textContent = "باز کردن لینک پرداخت Stripe (€" + (json.amount_eur || "4.99") + ")";
+        if (status === 200 && json && json.ok && json.checkout_url) {
+          showPayLink(json.checkout_url, json);
+        } else if (json && json.checkout_url && !isStripeHostedCheckoutUrl(json.checkout_url)) {
+          show(
+            "رد شد: پاسخ شامل checkout_url غیر Stripe بود (احتمال اشتباه با success_url/cancel_url).\n" +
+              JSON.stringify(json, null, 2),
+            false
+          );
         }
       } catch (err) {
+        clearPayLink();
         show(String(err && err.message || err), false);
       }
     };
@@ -235,6 +391,7 @@
           "بازپرداخت کامل شارژ Live Ads و لغو انتشار؟ فقط یک‌بار."
         );
         if (!ok) return;
+        clearPayLink();
         show("در حال بازپرداخت…", true);
         const { status, json } = await api("ads_live_payment_verify_refund", {
           confirm: REFUND_CONFIRM
