@@ -185,6 +185,22 @@ assert.equal(
   }),
   true
 );
+assert.equal(
+  isOwnerTestOrVerifyEntry({
+    entry_ref: "JE-HAS64-BF-pi_3UKBgqECWiUpELSP05v5g8Qq",
+    memo: "Event ticket live Stripe payment",
+    metadata: { has64_backfill: true, owner_test: false }
+  }),
+  false
+);
+assert.equal(
+  isOwnerTestOrVerifyEntry({
+    entry_ref: "JE-HAS64-BF-pi_3UeUqAECWiUpELSP1tMJox36",
+    memo: "Owner Jobs EUR 1.00 micro-test PaymentIntent",
+    metadata: { has64_backfill: true, owner_test: true }
+  }),
+  true
+);
 
 const row = enrichTransactionRow(
   {
