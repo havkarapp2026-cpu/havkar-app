@@ -262,9 +262,30 @@ assert.match(pdfText, /4\.99/);
 assert.match(pdfText, /SdI live submit: OFF/);
 assert.doesNotMatch(pdfText, /Revenue credits \(cents\): 0/);
 
+const packLinesById = {
+  "1": [
+    { entry_id: 1, account_code: "4400", debit_cents: 0, credit_cents: 499 },
+    { entry_id: 1, account_code: "5000", debit_cents: 32, credit_cents: 0 },
+    { entry_id: 1, account_code: "1000", debit_cents: 467, credit_cents: 0 }
+  ],
+  "2": [
+    { entry_id: 2, account_code: "4300", debit_cents: 0, credit_cents: 105 },
+    { entry_id: 2, account_code: "1000", debit_cents: 105, credit_cents: 0 }
+  ],
+  "6": [
+    { entry_id: 6, account_code: "4300", debit_cents: 0, credit_cents: 102 },
+    { entry_id: 6, account_code: "1000", debit_cents: 102, credit_cents: 0 }
+  ],
+  "15": [
+    { entry_id: 15, account_code: "4300", debit_cents: 102, credit_cents: 0 },
+    { entry_id: 15, account_code: "1000", debit_cents: 0, credit_cents: 102 }
+  ]
+};
 const pack = buildAccountantPackFiles(
   {
     accounting: snap,
+    snapshot_fingerprint: snap.snapshot_fingerprint,
+    lines_by_entry_id: packLinesById,
     nets: {
       havkar_revenue_credits_cents: snap.ledger_revenue_credits_cents,
       commercial_revenue_cents: snap.commercial_revenue_cents,
@@ -284,7 +305,42 @@ const pack = buildAccountantPackFiles(
         entry_ref: "JE-HAS59-PAY",
         memo: "HAS-59",
         event_kind: "payment_success",
-        metadata: { ads_live_verify: true }
+        metadata: { ads_live_verify: true },
+        eur_amount_cents: 499,
+        reconciliation_status: "matched"
+      },
+      {
+        id: 2,
+        entry_ref: "JE-stellar",
+        memo: "Stellar marketplace settlement",
+        event_kind: "payment_success",
+        metadata: { stellar_tx_hash: "ab".repeat(32) },
+        eur_amount_cents: null,
+        original_amount_cents: null,
+        reconciliation_status: "matched",
+        source_system: "stellar_mainnet"
+      },
+      {
+        id: 6,
+        entry_ref: "JE-dup-pi",
+        memo: "Owner EUR micro-test PaymentIntent",
+        event_kind: "payment_success",
+        metadata: { accounting_duplicate_superseded: true },
+        reconciliation_status: "exception",
+        eur_amount_cents: null
+      },
+      {
+        id: 15,
+        entry_ref: "JE-HAS64-REV-dup",
+        memo: "HAS-64 reverse duplicate",
+        event_kind: "correction",
+        metadata: {
+          adjusting_entry: true,
+          reverses_duplicate: true,
+          reversed_entry_ref: "JE-dup-pi"
+        },
+        reconciliation_status: "matched",
+        eur_amount_cents: 102
       }
     ],
     recent_refunds: [],
@@ -292,18 +348,36 @@ const pack = buildAccountantPackFiles(
   },
   []
 );
+assert.equal(pack.ok, true);
 assert.equal(pack.auto_send, false);
+assert.equal(pack.snapshot_fingerprint, snap.snapshot_fingerprint);
 assert.ok(pack.files["documents.csv"]);
 assert.ok(pack.files["owner-report.pdf"]);
 assert.ok(pack.files["transactions.csv"]);
 assert.ok(pack.files["refunds.csv"]);
+assert.ok(pack.files["adjustments-audit.csv"]);
 assert.ok(pack.files["financial-summary.json"]);
 assert.ok(Buffer.isBuffer(pack.zip));
 assert.equal(pack.zip[0], 0x50);
 assert.equal(pack.zip[1], 0x4b);
+const summaryJson = JSON.parse(pack.files["financial-summary.json"]);
+assert.equal(summaryJson.ledger_revenue_credits_cents, snap.ledger_revenue_credits_cents);
+assert.equal(summaryJson.commercial_revenue_cents, snap.commercial_revenue_cents);
+assert.equal(summaryJson.snapshot_fingerprint, snap.snapshot_fingerprint);
+assert.match(pack.files["transactions.csv"], /journal_revenue_net|eur_amount_cents/);
+assert.match(pack.files["transactions.csv"], /duplicate_exception_retained/);
+assert.match(pack.files["transactions.csv"], /adjusting_reversal/);
+assert.doesNotMatch(pack.files["transactions.csv"], /,amount_UNKNOWN,/);
+assert.match(pack.files["adjustments-audit.csv"], /JE-HAS64-REV-dup/);
+assert.match(pack.files["adjustments-audit.csv"], /JE-dup-pi/);
 const packPdfText = Buffer.from(pack.files["owner-report.pdf"]).toString("latin1");
 assert.match(packPdfText, /1\.05/);
 assert.match(packPdfText, /4\.99/);
+assert.match(packPdfText, /Snapshot fingerprint/);
+assert.match(packPdfText, /adjusting/);
+
+const missingSnapPack = buildAccountantPackFiles({ nets: {} }, []);
+assert.equal(missingSnapPack.ok, false);
 
 const zipSmoke = buildZipBuffer({
   "a.txt": "hello",

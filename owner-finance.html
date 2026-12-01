@@ -269,18 +269,23 @@
       return;
     }
     var html = "<table><thead><tr>" +
-      "<th>وضعیت تطبیق</th><th>مرجع پرداخت</th><th>تاریخ</th><th>مبلغ</th><th>منبع</th>" +
+      "<th>کلاس</th><th>وضعیت تطبیق</th><th>مرجع پرداخت</th><th>تاریخ</th><th>مبلغ</th><th>منبع</th>" +
       "<th>نقش</th><th>جریان</th><th>یادداشت</th></tr></thead><tbody>";
     rows.forEach(function (row) {
       var status = row.reconciliation_status || "unreconciled";
-      var amount = row.amount_cents != null ? euros(row.amount_cents) : "—";
-      html += "<tr><td>" + status + "</td><td>" +
+      var entryClass = row.entry_class || "canonical";
+      var amount = row.amount_cents != null
+        ? euros(row.amount_cents)
+        : (row.amount_basis === "unknown_missing" ? "نامشخص (توضیح در export)" : "—");
+      var memo = row.memo || "";
+      if (row.linked_entry_ref) memo = "[" + row.linked_entry_ref + "] " + memo;
+      html += "<tr><td>" + entryClass + "</td><td>" + status + "</td><td>" +
         (row.payment_reference || row.source_object_id || "—") + "</td><td>" +
         (row.occurred_at || "") + "</td><td>" + amount + "</td><td>" +
         (row.source || row.source_system || "—") + "</td><td>" +
         (row.accounting_role || "—") + "</td><td>" +
         (row.revenue_stream || (row.metadata && row.metadata.revenue_stream) || "—") +
-        "</td><td>" + (row.memo || "") + "</td></tr>";
+        "</td><td>" + memo + "</td></tr>";
     });
     html += "</tbody></table>";
     root.innerHTML = html;
@@ -317,7 +322,7 @@
     renderFeatures(body.features);
     var n = body.nets || {};
     fillGrid("summaryGrid", [
-      { label: "درآمد ناخالص دفترکل", value: euros(n.havkar_revenue_credits_cents) },
+      { label: "درآمد دفترکل (پس از معکوس‌ها)", value: euros(n.havkar_revenue_credits_cents) },
       { label: "درآمد تجاری", value: euros(n.commercial_revenue_cents) },
       { label: "آزمایشی مالک (غیرتجاری)", value: euros(n.owner_test_revenue_cents) },
       { label: "هزینه‌ها", value: euros(n.expenses_debits_cents) },
@@ -328,12 +333,16 @@
       { label: "اسناد", value: (body.documents_summary && body.documents_summary.total) || 0 },
       { label: "تراکنش‌های بازه", value: (body.comparison && body.comparison.current_entry_count) || 0 },
       { label: "تطبیق‌شده", value: (body.reconciliation && body.reconciliation.matched_count) || 0 },
-      { label: "بدون تطبیق", value: (body.reconciliation && body.reconciliation.unreconciled_count) || n.unreconciled_count || 0 }
+      { label: "بدون تطبیق", value: (body.reconciliation && body.reconciliation.unreconciled_count) || n.unreconciled_count || 0 },
+      { label: "Duplicate retained", value: (body.reconciliation && body.reconciliation.duplicate_exception_count) || 0 },
+      { label: "Adjusting reverse", value: (body.reconciliation && body.reconciliation.adjusting_reversal_count) || 0 }
     ]);
     renderChart(body.by_stream || {});
     var cmp = body.comparison || {};
     document.getElementById("compareNote").textContent =
-      "مقایسه تعداد اسناد دفترکل با بازه قبلی: " +
+      "بازه فیلتر = منبع واحد داشبورد/ZIP/PDF/CSV · fingerprint=" +
+      (body.snapshot_fingerprint || (body.accounting && body.accounting.snapshot_fingerprint) || "n/a") +
+      " · مقایسه تعداد اسناد با بازه قبلی: " +
       (cmp.current_entry_count || 0) + " در برابر " + (cmp.previous_entry_count || 0);
     renderTx(body.recent_transactions || []);
     renderAlerts(body);
@@ -400,7 +409,7 @@
         });
         await downloadBlob("/api/finance?" + qs.toString(), "havkar-accountant-pack.zip");
         message.className = "ok";
-        message.textContent = "بسته ZIP حسابدار (PDF+CSV+خلاصه) آماده شد — بدون ارسال خودکار.";
+        message.textContent = "بسته ZIP از همان snapshot داشبورد (بازه فیلتر فعلی) ساخته شد — بدون ارسال خودکار.";
       } catch (err) {
         message.className = "err";
         message.textContent = err.message;
