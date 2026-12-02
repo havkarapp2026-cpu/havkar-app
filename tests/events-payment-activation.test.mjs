@@ -79,6 +79,15 @@ test("Paid path armed only when all Owner conditions met", () => {
   assert.ok(blocked.blockers.includes("proven_payable_currency_count_0"));
   assert.ok(blocked.blockers.includes("event_ticketing_commercial_legal_review_open"));
 
+  const limited = eventsPaidPathDecision({
+    cardGateAllowed: true,
+    organizerConnect: { destination_ready: true },
+    provenPayableCurrencyCount: 1,
+    legalReviewOpen: true
+  });
+  assert.equal(limited.arm_live_charge, true);
+  assert.equal(limited.limited_live, true);
+
   const armed = eventsPaidPathDecision({
     cardGateAllowed: true,
     organizerConnect: { destination_ready: true },
@@ -87,6 +96,7 @@ test("Paid path armed only when all Owner conditions met", () => {
   });
   assert.equal(armed.arm_live_charge, true);
   assert.equal(armed.charge_allowed_now, true);
+  assert.equal(armed.full_live, true);
 
   const built = buildEventsDestinationCheckoutParams({
     ticketPriceEur: 40,
@@ -130,7 +140,9 @@ test("Honesty APIs: sk_test payable proven; live still unarmed; commission appli
   assert.equal(done.other_tiles_commissions_unchanged, true);
   assert.equal(done.home_tiles_untouched, true);
   assert.equal(done.arming_decision.charge_allowed_now, false);
-  assert.match(done.verdict, /PRICE_PROBE_PROVEN_LIVE_UNARMED/);
+  assert.match(done.verdict, /PRICE_PROBE_PROVEN_HAS76_CONDITIONAL/);
+  assert.equal(done.has76_owner_money_ok, true);
+  assert.equal(done.legal_review.counsel_confirmed, false);
 
   const methods = eventsPaymentMethods(env);
   assert.equal(methods.payable_currency_count, 133);
