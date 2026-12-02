@@ -57,7 +57,7 @@ assert.equal(
 );
 
 const home = read("index.html").toString("utf8");
-assert.match(home, /src="assets\/home\/header\.png\?v=has101-owner-softcut-f6b80fb"/);
+assert.match(home, /src="assets\/home\/header\.png\?v=has80-header-fit-nocrop"/);
 assert.match(home, /rel="manifest" href="\/manifest\.json"/);
 assert.match(home, /rel="apple-touch-icon" sizes="180x180"/);
 assert.doesNotMatch(home, /href="icon\.png"|src="icon\.png"/);

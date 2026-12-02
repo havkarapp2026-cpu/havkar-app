@@ -161,16 +161,20 @@ body {
 .logo-section {
     text-align: center;
     margin-bottom: 0;
+    overflow: visible;
 }
 
+/* Soft-cut header (1120×551): size by max-height with width:auto so
+   aspect ratio stays intact — avoid width:100% + max-height crop/stretch. */
 .home-header {
     display: block;
-    width: 100%;
-    max-width: 580px;
-    max-height: min(26vh, 260px);
-    margin: 0 auto;
+    width: auto;
+    max-width: min(100%, 440px);
     height: auto;
+    max-height: min(20vh, 200px);
+    margin: 0 auto;
     object-fit: contain;
+    object-position: center center;
     background: transparent;
 }
 
@@ -610,7 +614,12 @@ h1 {
    LOGIN
    ========================= */
 
-.account-panel { margin: 14px 0 10px; padding: 12px 14px; border: 1px solid #cbe4d0; background: #f4fbf5; border-radius: 18px; text-align: center; }
+/* Home must not show the stray "Signed in" / وارد شده‌اید status box.
+   Auth session logic below still drives guest signup/login visibility. */
+.account-panel,
+#signedInPanel {
+    display: none !important;
+}
 .account-panel p { overflow-wrap: anywhere; font-size: .83rem; margin: 0; color: #315c3d; }
 .account-actions { display: flex; gap: 10px; }
 .account-actions a, .account-actions button { flex: 1; padding: 13px 8px; border-radius: 12px; font-weight: 800; font-size: .82rem; text-decoration: none; cursor: pointer; }
@@ -1002,7 +1011,7 @@ html[data-theme="dark"] .login a {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=has101-owner-softcut-f6b80fb"
+            src="assets/home/header.png?v=has80-header-fit-nocrop"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1120"
             height="551"
@@ -1165,16 +1174,9 @@ const signedInLabel = document.getElementById("signedInLabel");
 function updateAccount(user) {
   guestSignup.hidden = !!user;
   guestLogin.hidden = !!user;
-  if (signedInPanel) signedInPanel.hidden = !user;
-  // Public Home must never render personal emails (Gmail or otherwise).
-  if (signedInLabel) {
-    // Phrase-key catalog (English source). Fix Swedish/home showing raw English.
-    let i18nText = "Signed in";
-    if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.t === "function") {
-      i18nText = window.HAVKAR_I18N.t("Signed in") || i18nText;
-    }
-    signedInLabel.textContent = user ? i18nText : "";
-  }
+  // Keep session/auth behavior; never reveal the home "Signed in" status box.
+  if (signedInPanel) signedInPanel.hidden = true;
+  if (signedInLabel) signedInLabel.textContent = "";
 }
 // Avoid briefly displaying guest actions until the stored session is checked.
 guestSignup.hidden = true;
