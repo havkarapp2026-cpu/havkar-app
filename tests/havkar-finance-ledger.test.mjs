@@ -5,8 +5,10 @@ import {
   LISTING_PUBLICATION_FEE_CENTS,
   buildPlatformPaymentEntry,
   buildMarketplaceSplitEntry,
+  buildEventsConnectSplitEntry,
   buildRefundEntry,
   buildEntryFromStripeEvent,
+  classifyRevenueStream,
   assertBalanced
 } from "../lib/havkar-finance-ledger.cjs";
 import {
@@ -150,4 +152,46 @@ assert.equal(
   false
 );
 
+const eventsSplit = buildEventsConnectSplitEntry({
+  entry_ref: "JE-EVENTS-1",
+  list_cents: 10000,
+  application_fee_cents: 500
+});
+assert.equal(eventsSplit.ok, true);
+assert.equal(eventsSplit.entry.metadata.organizer_gmv_not_havkar_revenue, true);
+const eventsRev = eventsSplit.lines.find((l) => l.account_code === "4200");
+const eventsOrg = eventsSplit.lines.find((l) => l.account_code === "2000");
+assert.equal(eventsRev.credit_cents, 500);
+assert.equal(eventsOrg.credit_cents, 9500);
+
+const eventsClass = classifyRevenueStream({ havkar_flow: "events", event_ticket_id: "1" });
+assert.equal(eventsClass.kind_hint, "events_connect_split");
+assert.equal(eventsClass.is_flow_through, true);
+
+const eventsBuilt = buildEntryFromStripeEvent({
+  id: "evt_events_1",
+  type: "checkout.session.completed",
+  livemode: false,
+  created: Math.floor(Date.now() / 1000),
+  data: {
+    object: {
+      id: "cs_events_1",
+      amount_total: 10000,
+      amount_subtotal: 10000,
+      currency: "eur",
+      payment_status: "paid",
+      metadata: {
+        havkar_flow: "events",
+        event_ticket_id: "99",
+        organizer_commission_bps: "500",
+        buyer_fee_bps: "0"
+      }
+    }
+  }
+});
+assert.equal(eventsBuilt.ok, true);
+assert.equal(eventsBuilt.skipped, undefined);
+const eventsBuiltRev = eventsBuilt.lines.find((l) => l.account_code === "4200");
+assert.equal(eventsBuiltRev.credit_cents, 500);
+console.log("HAVKAR_EVENTS_CONNECT_LEDGER_OK");
 console.log("HAVKAR_FINANCE_LEDGER_TEST_OK");

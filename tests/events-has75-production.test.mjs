@@ -28,6 +28,10 @@ const {
 const {
   calculateEventsCommission
 } = require("../lib/events-commission-calc.cjs");
+const {
+  buildEventsConnectSplitEntry,
+  classifyRevenueStream
+} = require("../lib/havkar-finance-ledger.cjs");
 const indexHtml = fs.readFileSync("index.html", "utf8");
 
 test("HAS-75 UI: calendar + edit + soft cancel + staff + finance export", () => {
@@ -127,6 +131,24 @@ test("HAS-75 readiness honesty: LIVE unarmed · Ads/tax/XLM preserve flags", () 
 
   const methods = eventsPaymentMethods(process.env);
   assert.equal(methods.charge_allowed_now, false);
+});
+
+test("Owner Finance Events books commission-only (not full GMV)", () => {
+  const classified = classifyRevenueStream({
+    havkar_flow: "events",
+    event_ticket_id: "1",
+    organizer_commission_bps: "500"
+  });
+  assert.equal(classified.kind_hint, "events_connect_split");
+  assert.equal(classified.is_flow_through, true);
+  const split = buildEventsConnectSplitEntry({
+    entry_ref: "JE-HAS75",
+    list_cents: 10000,
+    application_fee_cents: 500
+  });
+  assert.equal(split.ok, true);
+  assert.equal(split.quote.organizer_commission_cents, 500);
+  assert.equal(split.quote.organizer_receives_cents, 9500);
 });
 
 test("Home tiles untouched by HAS-75 Events work", () => {
