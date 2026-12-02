@@ -57,13 +57,25 @@
 
 html {
     width: 100%;
+    max-width: 100%;
     min-height: 100%;
+    overflow-x: hidden;
+    background-color: #024d0c;
+    /* Continuous full-bleed map — independent layer, no baked UI */
+    background-image:
+        url("assets/home/home-mint-map-bg.png?v=owner-want-match-20261129au");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    background-attachment: scroll;
 }
 
 body {
     width: 100%;
+    max-width: 100%;
     min-height: 100vh;
     overflow-x: hidden;
+    margin: 0 auto;
 
     font-family:
         -apple-system,
@@ -74,77 +86,55 @@ body {
         Arial,
         sans-serif;
 
-    background-color: #eef8ec;
+    /* Same continuous map wash — avoids gray gap if html height < viewport */
+    background-color: #024d0c;
     background-image:
-        linear-gradient(
-            180deg,
-            rgba(244, 251, 238, 0.92) 0%,
-            rgba(231, 246, 228, 0.88) 42%,
-            rgba(217, 243, 216, 0.94) 100%
-        ),
-        url("assets/home/home-mint-map-bg.png");
-    background-size: auto, cover;
-    background-position: center top, center top;
-    background-repeat: no-repeat, no-repeat;
-    background-attachment: scroll, scroll;
+        url("assets/home/home-mint-map-bg.png?v=owner-want-match-20261129au");
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
 
-    /* Column flex keeps Home full-width centered; never side-by-side with extras. */
+    /* Full viewport width, content centered as one column */
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    align-items: center;
+    align-items: stretch;
 
     padding:
-        max(12px, env(safe-area-inset-top))
-        max(12px, env(safe-area-inset-right))
-        max(12px, env(safe-area-inset-bottom))
-        max(12px, env(safe-area-inset-left));
+        max(2px, env(safe-area-inset-top))
+        max(4px, env(safe-area-inset-right))
+        max(4px, env(safe-area-inset-bottom))
+        max(4px, env(safe-area-inset-left));
 }
+
 
 .container {
     position: relative;
 
-    width: min(100%, 560px);
-    max-width: 560px;
-    flex: 0 1 auto;
+    /* Fill display width — equal L/R; clip children that used to force scrollW > vw */
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 16px);
+    min-height: calc(100dvh - 16px);
+    justify-content: flex-start;
 
-    padding: 8px 6px 28px;
+    padding: 2px 0 8px;
 
-    background:
-        linear-gradient(
-            180deg,
-            rgba(255, 255, 255, 0.55) 0%,
-            rgba(246, 253, 245, 0.42) 48%,
-            rgba(236, 248, 235, 0.28) 100%
-        );
-
-    border: 1px solid rgba(255, 255, 255, 0.7);
-
-    border-radius: 28px;
-
-    box-shadow:
-        0 18px 40px rgba(27, 94, 32, 0.08),
-        inset 0 1px 0 rgba(255, 255, 255, 0.85);
-
-    overflow: hidden;
+    /* Owner final home: continuous shared map — no frosted outer card frame */
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    overflow-x: hidden;
+    overflow-y: visible;
 }
 
 .container::before {
-    content: "";
-
-    position: absolute;
-    inset: 0;
-
-    background:
-        radial-gradient(
-            120% 70% at 50% -10%,
-            rgba(255, 255, 255, 0.55) 0%,
-            transparent 62%
-        );
-
-    opacity: 1;
-
-    pointer-events: none;
+    content: none;
 }
 
 .container > * {
@@ -156,15 +146,24 @@ body {
    LOGO
    ========================= */
 
+
 .logo-section {
     text-align: center;
-    margin-bottom: 0;
+    margin: 0 0 0;
+    z-index: 2;
 }
 
 .home-header {
     display: block;
     width: 100%;
+    max-width: 580px;
+    max-height: min(26vh, 260px);
+    margin: 0 auto 6px;
     height: auto;
+    object-fit: contain;
+    background: transparent;
+    filter: drop-shadow(0 0 16px rgba(70, 255, 120, 0.32))
+            drop-shadow(0 6px 14px rgba(0, 40, 10, 0.3));
 }
 
 .globe-image {
@@ -219,35 +218,35 @@ h1 {
     grid-template-columns:
         repeat(3, minmax(0, 1fr));
 
-    gap: 8px;
+    /* WANT: compact 3×4 — tight rows, icons close to labels */
+    gap: 2px clamp(2px, 0.8vw, 6px);
+    margin-bottom: 0;
 
-    margin: 4px 2px 12px;
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 4;
 }
 
 .menu-item {
     min-height: 0;
 
-    display: block;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
 
-    padding: 0;
+    padding: 0 0 0;
 
     text-align: center;
     text-decoration: none;
 
-    background:
-        linear-gradient(
-            160deg,
-            rgba(255, 255, 255, 0.96) 0%,
-            rgba(240, 250, 239, 0.94) 100%
-        );
-
-    border: 1px solid rgba(210, 232, 214, 0.9);
-
-    border-radius: 22px;
-
-    box-shadow:
-        0 10px 22px rgba(27, 94, 32, 0.08),
-        0 2px 0 rgba(255, 255, 255, 0.95) inset;
+    /* Frameless 3D icons on shared world-map background */
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
 
     position: relative;
 
@@ -255,19 +254,25 @@ h1 {
 
     cursor: pointer;
 
-    overflow: hidden;
+    overflow: visible;
 
-    transition:
-        transform .2s ease,
-        box-shadow .2s ease;
+    transition: transform .2s ease, filter .2s ease;
 }
 
 .menu-item img {
     display: block;
-    width: 100%;
+    /* WANT: glossy icons with green bloom — compact scale */
+    width: 108%;
+    max-width: 158px;
+    max-height: min(16.2vh, 146px);
     height: auto;
-    filter:
-        drop-shadow(0 8px 14px rgba(46, 125, 50, 0.12));
+    aspect-ratio: 380 / 320;
+    object-fit: contain;
+    margin: 0 auto -6px;
+    filter: drop-shadow(0 4px 10px rgba(20, 90, 40, 0.22))
+            drop-shadow(0 0 18px rgba(80, 255, 140, 0.45))
+            drop-shadow(0 0 28px rgba(40, 220, 90, 0.28));
+    background: transparent;
 }
 
 .visually-hidden {
@@ -284,10 +289,7 @@ h1 {
 
 .menu-item:hover {
     transform: translateY(-3px);
-
-    box-shadow:
-        0 16px 30px rgba(46, 100, 55, 0.14),
-        inset 0 1px 0 rgba(255, 255, 255, 0.98);
+    filter: brightness(1.03);
 }
 
 .menu-item:active {
@@ -342,17 +344,21 @@ h1 {
 }
 
 .menu-item .tile-label {
-    position: absolute;
-    left: 4%;
-    right: 4%;
-    bottom: 7%;
-    margin: 0;
-    color: #063216;
-    font-weight: 800;
-    font-size: 8.4cqw;
+    position: relative;
+    display: block;
+    width: 100%;
+    margin: -8px 0 0;
+    padding: 0 2px;
+    color: #ffffff;
+    font-weight: 850;
+    font-size: 7.8cqw;
     line-height: 1.05;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
     text-align: center;
+    z-index: 6;
+    text-shadow:
+        0 1px 2px rgba(0, 40, 10, 0.6),
+        0 0 8px rgba(0, 60, 20, 0.35);
 }
 
 .icon-buy,
@@ -526,77 +532,7 @@ h1 {
     font-size: .8rem;
 }
 
-/* =========================
-   CREATE ACCOUNT
-   ========================= */
-
-.enter-button {
-    width: calc(100% - 32px);
-    margin: 8px 16px 0;
-
-    display: flex;
-
-    justify-content: center;
-    align-items: center;
-
-    gap: 12px;
-
-    border: none;
-
-    border-radius: 50px;
-
-    padding: 16px 20px;
-
-    background:
-        linear-gradient(
-            135deg,
-            #16833c 0%,
-            #35ad5a 100%
-        );
-
-    color: #ffffff;
-
-    font-size: 1.02rem;
-    font-weight: 800;
-
-    cursor: pointer;
-
-    box-shadow:
-        0 10px 24px
-        rgba(32,130,59,.25),
-
-        inset 0 1px 0
-        rgba(255,255,255,.25);
-
-    transition:
-        transform .2s ease,
-        box-shadow .2s ease;
-}
-
-.enter-button:hover {
-    transform: translateY(-2px);
-
-    box-shadow:
-        0 13px 30px
-        rgba(32,130,59,.32);
-}
-
-.enter-button:active {
-    transform: scale(.985);
-}
-
-.enter-icon {
-    font-size: 1.25rem;
-}
-
-.enter-arrow {
-    font-size: 1.35rem;
-    margin-left: auto;
-}
-
-/* =========================
-   LOGIN
-   ========================= */
+/* Guest Create Account / Log In chrome removed from Home (auth via Profile & Settings). */
 
 .account-panel { margin: 14px 0 10px; padding: 12px 14px; border: 1px solid #cbe4d0; background: #f4fbf5; border-radius: 18px; text-align: center; }
 .account-panel p { overflow-wrap: anywhere; font-size: .83rem; margin: 0; color: #315c3d; }
@@ -611,58 +547,86 @@ h1 {
    (full width of 3-tile row)
    ========================= */
 
+/* WANT: slim dark glass pill over subtle horizon — compact footer */
+.home-globe-horizon {
+    position: relative;
+    width: 100%;
+    max-width: 720px;
+    margin: 8px auto 0;
+    padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+    min-height: 0;
+    z-index: 2;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    overflow: visible;
+    flex: 0 0 auto;
+}
+
+.home-globe-horizon::before { content: none; }
+.home-globe-curve { display: none; }
+
 .home-settings-bar {
     display: flex;
     align-items: center;
-    gap: 14px;
-    width: 100%;
-    margin: 4px 0 16px;
-    padding: 16px 18px;
+    gap: 12px;
+    width: calc(100% - 12px);
+    max-width: 100%;
+    margin: 0 auto;
+    position: relative;
+    z-index: 3;
+    padding: 10px 14px;
     text-decoration: none;
     color: #f4fff6;
-    border-radius: 22px;
+    border-radius: 999px;
+    /* WANT: slim dark translucent pill + thin light rim */
     background:
-        linear-gradient(
-            135deg,
-            #0f3d1c 0%,
-            #1b5e20 42%,
-            #2e7d32 100%
-        );
+        linear-gradient(180deg,
+            rgba(18, 28, 20, 0.78) 0%,
+            rgba(8, 16, 10, 0.86) 55%,
+            rgba(4, 10, 6, 0.9) 100%);
+    border: 1.5px solid rgba(220, 255, 230, 0.55);
     box-shadow:
-        0 14px 28px rgba(15, 61, 28, 0.28),
-        inset 0 1px 0 rgba(255, 255, 255, 0.18);
-    border: 1px solid rgba(10, 40, 18, 0.35);
-    transition: transform .2s ease, box-shadow .2s ease;
+        0 0 0 1px rgba(40, 80, 50, 0.35),
+        0 4px 18px rgba(0, 0, 0, 0.35),
+        0 0 24px rgba(60, 200, 100, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22),
+        inset 0 -2px 6px rgba(0, 0, 0, 0.4);
+    outline: none;
+    transition: transform .2s ease, filter .2s ease;
 }
 
-.home-settings-bar:hover {
-    transform: translateY(-2px);
-    box-shadow:
-        0 18px 34px rgba(15, 61, 28, 0.34),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
-}
-
-.home-settings-bar:active {
-    transform: scale(.985);
-}
-
+.home-settings-bar:hover { transform: translateY(-1px); filter: brightness(1.05); }
+.home-settings-bar:active { transform: scale(.99); }
 .home-settings-bar:focus-visible {
-    outline: 3px solid rgba(46, 125, 50, 0.45);
+    outline: 3px solid rgba(180, 255, 210, 0.45);
     outline-offset: 3px;
 }
 
 .home-settings-bar-icon {
     flex: 0 0 auto;
-    width: 48px;
-    height: 48px;
-    border-radius: 16px;
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.25rem;
-    color: #e8f5e9;
-    background: rgba(255, 255, 255, 0.12);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    font-size: 1.15rem;
+    color: #ffffff;
+    background: transparent;
+    position: relative;
+}
+
+.home-settings-bar-icon svg { display: block; color: inherit; }
+.home-settings-bar-icon::after {
+    content: "";
+    position: absolute;
+    right: -9px;
+    top: 20%;
+    bottom: 20%;
+    width: 1.5px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, 0.7);
 }
 
 .home-settings-bar-copy {
@@ -670,100 +634,30 @@ h1 {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 2px;
+    padding-left: 4px;
 }
 
 .home-settings-bar-copy strong {
-    font-size: 1.02rem;
-    font-weight: 800;
+    font-size: .9rem;
+    font-weight: 750;
     letter-spacing: -0.01em;
     color: #ffffff;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .home-settings-bar-copy span {
-    font-size: .78rem;
-    font-weight: 600;
+    font-size: .66rem;
+    font-weight: 550;
     line-height: 1.25;
-    color: rgba(232, 245, 233, 0.88);
+    color: rgba(235, 255, 240, 0.88);
 }
 
 .home-settings-bar-arrow {
     flex: 0 0 auto;
-    font-size: 1.55rem;
-    font-weight: 300;
-    color: rgba(255, 255, 255, 0.85);
-    line-height: 1;
-}
-.login {
-    margin-top: 13px;
-    margin-bottom: 17px;
-    margin-left: 16px;
-    margin-right: 16px;
-
-    text-align: center;
-
-    color: #54705b;
-
-    font-size: .84rem;
-    font-weight: 600;
-}
-
-.login a {
-    color: #21863f;
-
-    font-weight: 800;
-
-    text-decoration: none;
-}
-
-.login a:hover {
-    text-decoration: underline;
-}
-
-/* =========================
-   SECURITY
-   ========================= */
-
-.security-badge {
+    color: #ffffff;
     display: flex;
-
-    justify-content: center;
     align-items: center;
-
-    gap: 8px;
-
-    color: #54705b;
-
-    font-size: .78rem;
-    font-weight: 600;
-
-    text-align: center;
-}
-
-.security-icon {
-    width: 26px;
-    height: 26px;
-
-    display: flex;
-
-    justify-content: center;
-    align-items: center;
-
-    border-radius: 50%;
-
-    background: #31a653;
-
-    color: white;
-
-    font-size: .82rem;
-
-    box-shadow:
-        0 5px 12px
-        rgba(46,125,50,.18);
-}
-
-.security-lock {
-    font-size: .8rem;
 }
 
 /* =========================
@@ -771,32 +665,57 @@ h1 {
    ========================= */
 
 @media (min-width: 768px) {
+    body {
+        padding-left: max(16px, env(safe-area-inset-left));
+        padding-right: max(16px, env(safe-area-inset-right));
+    }
+
     .container {
-        width: min(100%, 720px);
-        max-width: 720px;
-        padding: 14px 14px 36px;
-        border-radius: 32px;
+        width: 100%;
+        max-width: 100%;
+        padding: 4px 0 18px;
+        border-radius: 0;
     }
 
-    .menu-grid {
-        gap: 14px;
-        margin: 10px 6px 18px;
+    .home-header {
+        width: 100%;
+        max-width: 600px;
+        max-height: min(26vh, 260px);
     }
 
-    .menu-item {
-        border-radius: 26px;
+    .menu-grid,
+    .home-globe-horizon {
+        max-width: 700px;
+        gap: 4px 8px;
+    }
+
+    .menu-item img {
+        max-width: 160px;
+        max-height: min(15.5vh, 148px);
     }
 }
 
 @media (min-width: 1024px) {
     .container {
-        width: min(100%, 780px);
-        max-width: 780px;
-        padding: 16px 16px 40px;
+        width: 100%;
+        max-width: 100%;
+        padding: 6px 0 20px;
     }
 
-    .menu-grid {
-        gap: 16px;
+    .home-header {
+        width: 100%;
+        max-width: 560px;
+        max-height: min(24vh, 240px);
+    }
+
+    .menu-grid,
+    .home-globe-horizon {
+        max-width: 720px;
+    }
+
+    .menu-item img {
+        max-width: 156px;
+        max-height: min(14.5vh, 144px);
     }
 }
 
@@ -814,13 +733,13 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
 
     .container {
         padding:
-            12px 8px 24px;
+            6px 4px 18px;
 
-        border-radius: 24px;
+        border-radius: 0;
     }
 
     .menu-grid {
-        gap: 6px;
+        gap: 8px 4px;
     }
 
     .globe-image {
@@ -838,7 +757,7 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
 
     .menu-item {
         min-height: 0;
-        border-radius: 18px;
+        border-radius: 0;
     }
 
     .menu-icon {
@@ -882,11 +801,6 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     .about-description {
         font-size: .63rem;
     }
-
-    .enter-button {
-        font-size: .94rem;
-        padding: 14px;
-    }
 }
 
 /* =========================
@@ -922,10 +836,10 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png"
+            src="assets/home/header.png?v=owner-want-match-20261129au"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="1024"
-            height="306"
+            height="594"
         >
     </header>
 
@@ -940,52 +854,52 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
     >
 
         <a class="menu-item" href="buy-sell.html">
-            <img src="assets/home/buy-sell.png" alt="" width="252" height="236">
+            <img src="assets/home/buy-sell.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="buySell">Buy &amp; Sell</span>
         </a>
 
         <a class="menu-item" href="jobs.html">
-            <img src="assets/home/jobs.png" alt="" width="248" height="236">
+            <img src="assets/home/jobs.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="jobs">Jobs</span>
         </a>
 
         <a class="menu-item" href="services.html">
-            <img src="assets/home/services.png" alt="" width="268" height="236">
+            <img src="assets/home/services.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="services">Services</span>
         </a>
 
         <a class="menu-item" href="wallet.html">
-            <img src="assets/home/wallet.png" alt="" width="252" height="236">
+            <img src="assets/home/wallet.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="wallet">Wallet</span>
         </a>
 
         <a class="menu-item" href="tickets.html">
-            <img src="assets/home/tickets.png" alt="" width="248" height="236">
+            <img src="assets/home/tickets.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="tickets">Tickets</span>
         </a>
 
         <a class="menu-item" href="accommodation.html">
-            <img src="assets/home/accommodation.png" alt="" width="268" height="236">
+            <img src="assets/home/accommodation.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="accommodation">Accommodation</span>
         </a>
 
         <a class="menu-item" href="ads.html">
-            <img src="assets/home/ads.png" alt="" width="252" height="236">
+            <img src="assets/home/ads.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="ads">Ads</span>
         </a>
 
         <a class="menu-item" href="delivery.html">
-            <img src="assets/home/delivery.png" alt="" width="248" height="236">
+            <img src="assets/home/delivery.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="delivery">Delivery</span>
         </a>
 
         <a class="menu-item" href="events.html">
-            <img src="assets/home/events.png" alt="" width="268" height="236">
+            <img src="assets/home/events.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="events">Events</span>
         </a>
 
         <a class="menu-item" href="chat.html" data-havkar-tile="messenger">
-            <img src="assets/home/chat.png?v=owner-approved-mint-20261119" alt="HAVKAR Messenger" width="252" height="236">
+            <img src="assets/home/chat.png?v=owner-messenger-white-20261129av" alt="HAVKAR Messenger" width="380" height="320">
             <span class="tile-label" data-i18n="Messenger">Messenger</span>
         </a>
 
@@ -993,76 +907,59 @@ html[data-havkar-entry="home"] .havkar-legal-footer {
              Languages / Support / About remain at language.html, support.html, about.html
              and are reached from the Settings hub — pages are not deleted. -->
         <a class="menu-item" href="havkar-ai.html" data-havkar-tile="havkar-ai">
-            <img src="assets/home/havkar-ai.png" alt="" width="248" height="236">
+            <img src="assets/home/havkar-ai.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="havkarAi">HAVKAR AI</span>
         </a>
 
         <a class="menu-item" href="health.html" data-havkar-tile="health">
-            <img src="assets/home/doctors-pharmacies.png" alt="" width="268" height="236">
+            <img src="assets/home/doctors-pharmacies.png?v=owner-home-uncropped-b-20261127" alt="" width="380" height="320">
             <span class="tile-label" data-i18n="doctorsPharmacies">Doctors &amp; Pharmacies</span>
         </a>
 
     </nav>
 
-    <!-- Full-width Profile & Settings bar (replaces the old fifth tile row + nested settings CTA). -->
-    <a
-        class="home-settings-bar"
-        href="profile.html"
-        data-havkar-home-settings="1"
-        aria-label="Profile and Settings"
-    >
-        <span class="home-settings-bar-icon" aria-hidden="true">
-            <i class="fas fa-sliders"></i>
-        </span>
-        <span class="home-settings-bar-copy">
-            <strong data-i18n="Profile &amp; Settings">Profile &amp; Settings</strong>
-            <span data-i18n="Language, support, about, account, and privacy">Language, support, about, account, and privacy</span>
-        </span>
-        <span class="home-settings-bar-arrow" aria-hidden="true">›</span>
-    </a>
-
-
-    <!-- =========================
-         CREATE NEW ACCOUNT
-         ========================= -->
-
-    <button
-        id="guestSignup"
-        class="enter-button"
-        type="button"
-        onclick="window.location.href='signup.html'"
-        aria-label="Create New Account"
-    >
-        <i class="fas fa-user-plus enter-icon" aria-hidden="true"></i>
-        <span data-i18n="createAccount">Create New Account</span>
-        <span class="enter-arrow" aria-hidden="true">›</span>
-    </button>
-
-
-    <!-- =========================
-         LOGIN
-         ========================= -->
-
-    <div class="login" id="guestLogin">
-        <span data-i18n="alreadyAccount">Already have an account?</span>
-        <a href="login.html" data-i18n="login">Log In</a>
+    <!-- Owner photo: curved glowing globe + Profile & Settings pill -->
+    <div class="home-globe-horizon" data-havkar-home-horizon="1">
+        <img
+            class="home-globe-curve"
+            src="assets/home/home-globe-horizon.png?v=owner-want-match-20261129au"
+            alt=""
+            width="1400"
+            height="420"
+            aria-hidden="true"
+        >
+        <a
+            class="home-settings-bar"
+            href="profile.html"
+            data-havkar-home-settings="1"
+            aria-label="Profile and Settings"
+        >
+            <span class="home-settings-bar-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+                    <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.1 7.1 0 0 0-1.62-.94l-.36-2.54A.49.49 0 0 0 13.98 2h-3.96a.49.49 0 0 0-.48.41l-.36 2.54c-.59.24-1.13.55-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.66 8.47a.49.49 0 0 0 .12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.38.3.59.22l2.39-.96c.49.39 1.03.7 1.62.94l.36 2.54c.05.24.25.41.48.41h3.96c.24 0 .44-.17.48-.41l.36-2.54c.59-.24 1.13-.55 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32a.49.49 0 0 0-.12-.61l-2.03-1.58zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/>
+                </svg>
+            </span>
+            <span class="home-settings-bar-copy">
+                <strong data-i18n="Profile &amp; Settings">Profile &amp; Settings</strong>
+                <span data-i18n="Language, support, about, account, and privacy">Language, support, about, account, and privacy</span>
+            </span>
+            <span class="home-settings-bar-arrow" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 6l6 6-6 6"/>
+                </svg>
+            </span>
+        </a>
     </div>
+
+
+    <!-- Guest Create Account / Log In / security lock removed from Home.
+         Auth remains available via Profile & Settings (profile.html → login/signup).
+         Session check below is preserved (no auth deletion). -->
 
     <div class="account-panel" id="signedInPanel" hidden>
         <!-- Never display private account emails on the public Home surface.
              Settings CTA is the dedicated home-settings-bar above — do not duplicate. -->
         <p id="signedInLabel" data-i18n="Signed in">Signed in</p>
-    </div>
-
-
-    <!-- =========================
-         SECURITY
-         ========================= -->
-
-    <div class="security-badge" aria-label="Safe Secure Trusted">
-        <span class="security-icon">✓</span>
-        <span data-i18n="security">Safe • Secure • Trusted</span>
-        <span class="security-lock" aria-hidden="true">🔒</span>
     </div>
 
 </main>
@@ -1078,13 +975,10 @@ const supabase = createClient(
   window.HAVKAR_SUPABASE_CONFIG.publishableKey,
   { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
 );
-const guestSignup = document.getElementById("guestSignup");
-const guestLogin = document.getElementById("guestLogin");
 const signedInPanel = document.getElementById("signedInPanel");
 const signedInLabel = document.getElementById("signedInLabel");
 function updateAccount(user) {
-  guestSignup.hidden = !!user;
-  guestLogin.hidden = !!user;
+  // Home no longer exposes guest signup/login chrome; Profile & Settings remains the entry.
   if (signedInPanel) signedInPanel.hidden = !user;
   // Public Home must never render personal emails (Gmail or otherwise).
   if (signedInLabel) {
@@ -1096,9 +990,6 @@ function updateAccount(user) {
     signedInLabel.textContent = user ? i18nText : "";
   }
 }
-// Avoid briefly displaying guest actions until the stored session is checked.
-guestSignup.hidden = true;
-guestLogin.hidden = true;
 if (signedInPanel) signedInPanel.hidden = true;
 try {
   const { data, error } = await supabase.auth.getSession();
@@ -1106,8 +997,6 @@ try {
   updateAccount(data.session?.user || null);
 } catch (error) {
   console.error("HAVKAR session check failed", error);
-  guestSignup.hidden = false;
-  guestLogin.hidden = false;
   if (signedInPanel) signedInPanel.hidden = true;
 }
 supabase.auth.onAuthStateChange((_event, session) => updateAccount(session?.user || null));
