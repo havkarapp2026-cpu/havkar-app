@@ -201,7 +201,7 @@ test("payment blockers resolution keeps Checkout OFF and Home 12", () => {
     HAVKAR_ADS_AUTOMATIC_TAX: "false"
   };
   const report = blockers.adsPaymentBlockersResolution(env);
-  assert.equal(report.checkout_arm_decision, "OFF");
+  assert.equal(report.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B");
   assert.equal(report.safe_commercial_launch, false);
   assert.equal(report.live_charge_arming_this_release, false);
   assert.equal(report.has56_catalog_preserved, true);

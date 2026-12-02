@@ -27,10 +27,10 @@ const PRICE_ENV = {
   HAVKAR_ADS_AUTOMATIC_TAX: "false"
 };
 
-test("HAS-61 inventory keeps Checkout OFF and preserves HAS-59 evidence", () => {
+test("HAS-61/72 inventory preserves HAS-59; unarmed env READY_TO_ARM; SdI still OFF", () => {
   const report = compliance.adsInvoicingTaxCompliance(PRICE_ENV);
   assert.equal(report.ok, true);
-  assert.equal(report.checkout_arm_decision, "OFF");
+  assert.equal(report.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B");
   assert.equal(report.safe_commercial_launch, false);
   assert.equal(report.live_charges_this_release, false);
   assert.equal(report.has59_live_evidence_preserved, true);
@@ -70,8 +70,12 @@ test("HAS-61 reports SdI gated off with no legal provider connected", () => {
   );
   assert.equal(report.providers.havkar_finance_sdi_queue.present, true);
   assert.equal(report.providers.havkar_finance_sdi_queue.live_transmission, false);
-  assert.equal(report.providers.ads_to_finance_sdi_bridge.present, false);
-  assert.equal(report.readiness.LEGAL_INVOICE_PROVIDER, "NONE_CONNECTED");
+  assert.equal(report.providers.ads_to_finance_sdi_bridge.present, true);
+  assert.equal(report.providers.ads_to_finance_sdi_bridge.live_sdi_submit, false);
+  assert.equal(
+    report.readiness.LEGAL_INVOICE_PROVIDER,
+    "NONE_CONNECTED_ADE_PORTALE_MANUAL"
+  );
 });
 
 test("HAS-61 marks forfettario unknowns and EU VAT as format-only", () => {

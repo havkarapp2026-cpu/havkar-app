@@ -36,7 +36,7 @@ test("HAS-57 keeps Owner FINAL packages and known Live Price IDs (no catalog red
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("safe commercial launch stays OFF with exact hard blockers even when Prices bound", () => {
+test("HAS-72 ready-to-arm when Prices bound; tax/SdI still Giovanni-gated", () => {
   const env = {
     ...PRICE_ENV,
     HAVKAR_ADS_SALES_ENABLED: "false",
@@ -46,8 +46,8 @@ test("safe commercial launch stays OFF with exact hard blockers even when Prices
     HAVKAR_ADS_AUTOMATIC_TAX: "false"
   };
   const prereq = billing.ownerPrerequisites(env);
-  assert.equal(prereq.ready_for_owner_arm, false);
-  assert.equal(prereq.checkout_arm_decision, "OFF");
+  assert.equal(prereq.ready_for_owner_arm, true);
+  assert.equal(prereq.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B");
   assert.equal(prereq.safe_commercial_launch, false);
   assert.equal(prereq.tax_policy.forfettario_equals_stripe_tax_on, false);
   assert.equal(prereq.tax_policy.forfettario_equals_global_tax_exemption, false);
@@ -70,7 +70,9 @@ test("safe commercial launch stays OFF with exact hard blockers even when Prices
     )
   );
   assert.ok(
-    prereq.blockers_for_safe_arm.includes("italian_sdi_einvoice_unconfirmed")
+    prereq.blockers_for_safe_arm.includes(
+      "fatturapa_tax_invoice_awaiting_giovanni_rf19_natura_bollo"
+    )
   );
   assert.ok(
     !prereq.blockers_for_safe_arm.includes(
@@ -79,7 +81,7 @@ test("safe commercial launch stays OFF with exact hard blockers even when Prices
   );
 
   const matrix = completion.adsGlobalCompletion(env);
-  assert.equal(matrix.checkout_arm_decision, "OFF");
+  assert.equal(matrix.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B");
   assert.equal(matrix.safe_commercial_launch, false);
   assert.equal(matrix.live_charge_arming_this_release, false);
   assert.equal(matrix.owner_items_18.length, 18);

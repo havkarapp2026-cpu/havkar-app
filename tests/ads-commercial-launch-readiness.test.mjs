@@ -26,10 +26,10 @@ const PRICE_ENV = {
   HAVKAR_ADS_AUTOMATIC_TAX: "false"
 };
 
-test("HAS-60 commercial readiness preserves HAS-59 evidence and keeps Checkout OFF", () => {
+test("HAS-60/72 commercial readiness preserves HAS-59 evidence; unarmed env is READY_TO_ARM", () => {
   const report = launch.adsCommercialLaunchReadiness(PRICE_ENV);
   assert.equal(report.ok, true);
-  assert.equal(report.checkout_arm_decision, "OFF");
+  assert.equal(report.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B");
   assert.equal(report.safe_commercial_launch, false);
   assert.equal(report.has59_live_evidence_preserved, true);
   assert.equal(
