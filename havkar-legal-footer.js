@@ -1,7 +1,7 @@
 (function () {
   var operator = window.HAVKAR_OPERATOR || {};
   var entity = operator.legalEntityName || "HAVKAR DI JALILNIA AMIR";
-  var owner = operator.legalName || "Amir Jalilnia";
+  var owner = operator.legalName || "JALILNIA AMIR";
   var info = operator.infoEmail || "info@havkar.online";
   var support = operator.supportEmail || "support@havkar.online";
   var registration = String(operator.registrationNumber || "").trim();

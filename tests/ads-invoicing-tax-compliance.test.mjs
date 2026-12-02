@@ -102,6 +102,15 @@ test("HAS-61 marks forfettario unknowns and EU VAT as format-only", () => {
       (f) => f.field === "seller_ateco_primary" && f.status === "visura_verified"
     )
   );
+  assert.ok(
+    fields.seller_fields_verified_in_repo.some(
+      (f) =>
+        f.field === "seller_regime_internal" &&
+        f.status === "owner_declared_aa9_12_not_accountant_confirmed"
+    )
+  );
+  assert.equal(compliance.PROD_FINANCE_GATES_INSPECTED.regime_fiscale_confirmed, false);
+  assert.equal(compliance.PROD_FINANCE_GATES_INSPECTED.aa9_12_owner_declared, true);
   assert.equal(
     fields.seller_fields_unknown_or_blocked.some(
       (f) => f.field === "seller_partita_iva"

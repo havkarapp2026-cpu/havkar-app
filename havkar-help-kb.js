@@ -275,7 +275,7 @@
       maps: "Not applicable.",
       payments: "Not applicable.",
       cancel: "Not applicable.",
-      safety: "Legal entity HAVKAR DI JALILNIA AMIR. Operator Amir Jalilnia. Partita IVA 04086440791. Personal Owner login email is never shown as a public contact.",
+      safety: "Legal entity HAVKAR DI JALILNIA AMIR. Operator JALILNIA AMIR. Partita IVA 04086440791. Personal Owner login email is never shown as a public contact.",
       faq: [
         ["Where is company registration shown?", "In Profile → Settings → About / Legal — not as a Home Support/About tile."]
       ]
@@ -303,17 +303,18 @@
     tiles: TILES,
     company: {
       legalEntityName: "HAVKAR DI JALILNIA AMIR",
-      operator: "Amir Jalilnia",
+      operator: "JALILNIA AMIR",
       infoEmail: "info@havkar.online",
       supportEmail: "support@havkar.online",
       soranEmail: "soran@havkar.online",
       registrationNumber: "KR234170",
       reaNumber: "KR-234170",
-      registeredAddress: "Francesco Antonio Lucifero 40, 88900 Crotone, Italy",
+      registeredAddress:
+        "VIA FRANCESCO ANTONIO LUCIFERO 40, 88900 CROTONE (KR), ITALIA",
       partitaIvaPublished: true,
       partitaIva: "04086440791",
       partitaIvaNote:
-        "Partita IVA 04086440791 is published from the Owner-confirmed Chamber of Commerce registration."
+        "Partita IVA 04086440791 is published from Official Visura Camerale 17/11/2026 (Owner-verified)."
     },
     byId: function (id) {
       return TILES.find(function (t) {

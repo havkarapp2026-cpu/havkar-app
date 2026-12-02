@@ -1042,7 +1042,7 @@ export default async function handler(req, res) {
         operator: {
           legalEntityName: "HAVKAR DI JALILNIA AMIR",
           registeredAddress:
-            "Francesco Antonio Lucifero 40, 88900 Crotone, Italy",
+            "VIA FRANCESCO ANTONIO LUCIFERO 40, 88900 CROTONE (KR), ITALIA",
           reaNumber: "KR-234170",
           partitaIva: ""
         }
