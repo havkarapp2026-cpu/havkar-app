@@ -53,11 +53,12 @@ assert.equal(JSON.stringify(manifest).includes("icon.png"), false);
 const header = read("assets/home/header.png");
 assert.equal(
   header.length,
-  967780
+  549679
 );
+assert.deepEqual(pngSize(header), { width: 791, height: 444 });
 
 const home = read("index.html").toString("utf8");
-assert.match(home, /src="assets\/home\/header\.png\?v=has80-header-fit-nocrop"/);
+assert.match(home, /src="assets\/home\/header\.png\?v=has81-healthy-header-477302d"/);
 assert.match(home, /rel="manifest" href="\/manifest\.json"/);
 assert.match(home, /rel="apple-touch-icon" sizes="180x180"/);
 assert.doesNotMatch(home, /href="icon\.png"|src="icon\.png"/);
