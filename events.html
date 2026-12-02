@@ -2346,12 +2346,12 @@
                         <div class="form-group">
                             <label class="form-label">Optional seat labels (one per line)</label>
                             <textarea id="eventSeatLabels" class="form-control" maxlength="4000" placeholder="A1&#10;A2&#10;B1&#10;Leave empty for general admission capacity only."></textarea>
-                            <p class="policy-note">Labeled seats only — not a fake venue floor plan. Atomic holds use server RPC after migration is applied.</p>
+                            <p class="policy-note">Labeled seats only — not a fake venue floor plan. Capacity holds are enforced on the server.</p>
                         </div>
                         <div class="form-group">
                             <label class="form-label">Extra ticket types (independent capacity)</label>
                             <textarea id="eventExtraTicketTypes" class="form-control" maxlength="2000" placeholder="vip|VIP|49.00|20&#10;early|Early bird|15.00|50&#10;Format: type|label|price_eur|capacity (one per line). Primary type above is always included."></textarea>
-                            <p class="policy-note">Each type has its own capacity. Oversell is blocked server-side after HAS-75 migration.</p>
+                            <p class="policy-note">Each type has its own capacity. Oversell is blocked server-side.</p>
                         </div>
                         <div class="fee-honesty">Paid tickets: organizer platform fee 5% · buyer separate fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.</div>
                     </div>
@@ -2581,7 +2581,7 @@
                 </button>
             </div>
             <div class="modal-body">
-                <p class="policy-note">Manage your events, pause sales, export finance CSV, assign check-in staff, and check in tickets by code or camera QR when the browser supports it. Paid tickets need Stripe Connect (organizer 5% / buyer fee 0%) — badges alone are not KYC. Live card sales stay OFF until Owner conditions are proven.</p>
+                <p class="policy-note">Manage your events, pause sales, export finance CSV, assign check-in staff, and check in tickets by code or camera QR when the browser supports it. Paid tickets need Stripe Connect (organizer 5% / buyer fee 0%) — badges alone are not KYC. Limited Live card sales are available only for Connect-eligible organizers in EUR (Italy Connect); full counsel closure remains pending.</p>
                 <div id="organizerConnectPanel" class="fee-honesty" style="margin-bottom:12px" role="status">
                     <div id="organizerConnectStatus">Connect status: sign in to load.</div>
                     <div class="form-actions" style="margin-top:8px">
@@ -4644,7 +4644,7 @@
                                     .select("id")
                                     .single());
                                 if (!error) {
-                                    showToast("Event created. Extended venue fields need Owner-applied migration.", "info");
+                                    showToast("Event created. Some optional venue details could not be saved.", "info");
                                 }
                             }
                         }
@@ -4668,7 +4668,7 @@
                             const seatRes = await supabase.from("event_seats").insert(seatRows);
                             if (seatRes.error) {
                                 console.warn("HAVKAR event seats:", seatRes.error);
-                                showToast("Event created, but seat labels need the events_global_ops migration.", "info");
+                                showToast("Event created, but seat labels could not be saved. You can edit them later.", "info");
                             }
                         }
 
@@ -4785,7 +4785,7 @@
             if (error) {
                 console.warn("HAS-75 event_ticket_types:", error);
                 showToast(
-                    et("Event saved. Ticket-type capacity table needs HAS-75 migration if missing."),
+                    et("Event saved. Ticket-type capacity could not be saved — try again or contact Support."),
                     "info"
                 );
             }
@@ -4889,7 +4889,7 @@
                     showToast(
                         listed.error.message ||
                             (rpc.error && rpc.error.message) ||
-                            "Finance export needs HAS-75 migration.",
+                            "Finance export is temporarily unavailable. Try again or contact Support.",
                         "error"
                     );
                     return;
@@ -4959,7 +4959,7 @@
             if (error) {
                 showToast(
                     error.message ||
-                        "Could not add staff. HAS-75 event_staff migration may be pending.",
+                        "Could not add staff. Try again or contact Support.",
                     "error"
                 );
                 return;
