@@ -33,11 +33,16 @@ assert.match(operator, /infoEmail:\s*"info@havkar\.online"/);
 assert.match(operator, /supportEmail:\s*"support@havkar\.online"/);
 assert.match(operator, /registrationNumber:\s*"KR234170"/);
 assert.match(operator, /reaNumber:\s*"KR-234170"/);
-assert.match(operator, /registeredAddress:\s*"Francesco Antonio Lucifero 40, 88900 Crotone, Italy"/);
 assert.match(
   operator,
-  /chamberRegistrationStatus:\s*"rea_and_partita_iva_owner_confirmed_2026-11-17"/
+  /registeredAddress:\s*"VIA FRANCESCO ANTONIO LUCIFERO 40, 88900 CROTONE \(KR\), ITALIA"/
 );
+assert.match(operator, /legalName:\s*"JALILNIA AMIR"/);
+assert.match(
+  operator,
+  /chamberRegistrationStatus:\s*"visura_camerale_official_2026-11-17_has91_identity_aa9_owner_declared"/
+);
+assert.doesNotMatch(operator, /codiceFiscale|JLLMRA87C09Z224T/);
 assert.match(operator, /hidePersonalEmails:\s*\[\s*\]/);
 assert.match(operator, /primaryOwnerEmail:\s*""/);
 assert.doesNotMatch(operator, /havkarapp2026@gmail\.com/);

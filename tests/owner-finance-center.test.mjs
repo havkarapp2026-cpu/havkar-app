@@ -587,6 +587,20 @@ assert.match(migration, /ads_public_checkout/);
 assert.doesNotMatch(migration, /tax_invoicing_enabled = true/);
 assert.doesNotMatch(migration, /sdi_enabled = true/);
 
+const has91Migration = fs.readFileSync(
+  path.join(root, "supabase/migrations/20261202010000_has91_visura_aa9_legal_sync.sql"),
+  "utf8"
+);
+assert.match(has91Migration, /aa9_12_option/);
+assert.match(has91Migration, /regime_forfettario/);
+assert.match(has91Migration, /tax_invoicing_enabled = false/);
+assert.match(has91Migration, /regime_fiscale_confirmed = false/);
+assert.match(has91Migration, /natura_policy_confirmed = false/);
+assert.match(has91Migration, /bollo_policy_confirmed = false/);
+assert.doesNotMatch(has91Migration, /tax_invoicing_enabled = true/);
+assert.doesNotMatch(has91Migration, /regime_fiscale_confirmed = true/);
+assert.doesNotMatch(has91Migration, /sdi_enabled = true/);
+
 const adsEnvProbe = fs.readFileSync(
   path.join(root, "lib/havkar-owner-finance-center.cjs"),
   "utf8"

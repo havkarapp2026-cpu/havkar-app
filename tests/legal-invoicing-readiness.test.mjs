@@ -20,7 +20,7 @@ const {
   REGIME_FORFETTARIO_CANDIDATE
 } = require("../lib/havkar-finance-tax-engine.cjs");
 
-test("HAS-71 readiness keeps tax/SdI/Ads hard locks OFF and preserves Visura presence", () => {
+test("HAS-91 readiness keeps tax/SdI/Ads hard locks OFF and records AA9/12 Owner-declared without confirming regime", () => {
   const { OPERATOR_DEFAULTS } = require("../lib/havkar-finance-documents.cjs");
   const report = readiness.buildLegalInvoicingReadiness({
     gates: {
@@ -33,6 +33,20 @@ test("HAS-71 readiness keeps tax/SdI/Ads hard locks OFF and preserves Visura pre
       pec_published: OPERATOR_DEFAULTS.pecEmail,
       ateco_primary: OPERATOR_DEFAULTS.atecoPrimary,
       ateco_secondary: OPERATOR_DEFAULTS.atecoSecondary,
+      legal_entity_name: OPERATOR_DEFAULTS.legalEntityName,
+      owner_name: OPERATOR_DEFAULTS.ownerName,
+      legal_form: OPERATOR_DEFAULTS.legalForm,
+      impresa_status: OPERATOR_DEFAULTS.impresaStatus,
+      registered_address: OPERATOR_DEFAULTS.registeredAddress,
+      rea_published: OPERATOR_DEFAULTS.reaNumber,
+      tax_start_date: OPERATOR_DEFAULTS.taxStartDate,
+      activity_start_date: OPERATOR_DEFAULTS.activityStartDate,
+      company_registration_date: OPERATOR_DEFAULTS.companyRegistrationDate,
+      visura_extract_date: OPERATOR_DEFAULTS.visuraExtractDate,
+      aa9_12_option: "2",
+      aa9_12_regime_requested: "regime_forfettario",
+      aa9_12_declared_by: "owner",
+      aa9_12_source: "AA9/12",
       regime_fiscale_confirmed: false,
       natura_policy_confirmed: false,
       bollo_policy_confirmed: false
@@ -53,7 +67,13 @@ test("HAS-71 readiness keeps tax/SdI/Ads hard locks OFF and preserves Visura pre
   assert.equal(report.gates_presence.cf_present, true);
   assert.equal(report.gates_presence.pec_present, true);
   assert.equal(report.gates_presence.ateco_secondary_count, 6);
+  assert.equal(report.gates_presence.aa9_12_option, "2");
+  assert.equal(report.gates_presence.aa9_12_declared_by_owner, true);
+  assert.equal(report.gates_presence.regime_fiscale_confirmed, false);
+  assert.equal(report.gates_presence.natura_policy_confirmed, false);
+  assert.equal(report.gates_presence.bollo_policy_confirmed, false);
   assert.equal(report.gates_presence.digits_exposed, false);
+  assert.equal(report.operator_defaults_presence.aa9_12_owner_declared, true);
   assert.equal(report.operator_defaults_presence.digits_exposed, false);
   const dumped = JSON.stringify(report);
   assert.equal(dumped.includes(String(OPERATOR_DEFAULTS.partitaIva)), false);
@@ -70,6 +90,16 @@ test("HAS-71 readiness keeps tax/SdI/Ads hard locks OFF and preserves Visura pre
   );
   assert.equal(report.issuance_evaluation.can_issue_tax_invoice, false);
   assert.equal(REGIME_FORFETTARIO_CANDIDATE.status, "candidate_not_accountant_confirmed");
+  assert.equal(REGIME_FORFETTARIO_CANDIDATE.aa9_12_option, "2");
+  assert.equal(
+    REGIME_FORFETTARIO_CANDIDATE.aa9_12_status,
+    "owner_declared_not_accountant_confirmed"
+  );
+  assert.equal(OPERATOR_DEFAULTS.aa912Declaration.option, "2");
+  assert.ok(
+    report.completed.includes("aa9_12_option2_owner_declared_not_accountant_confirmed")
+  );
+  assert.ok(report.completed.includes("visura_registry_dates_synced"));
   assert.ok(
     report.needs_legal_confirm.some((x) => x.id === "regime_fiscale_rf19")
   );
