@@ -603,7 +603,34 @@
             outline-offset:2px;
         }
 
-    </style>
+    
+/* HAS-74 contrast: language dark readability */
+html[data-theme="dark"] .info-card{
+  background:var(--hk-surface,#14231a) !important;
+  color:var(--hk-text,#f0f5f1) !important;
+  border-color:var(--hk-border,rgba(184,210,190,.18)) !important;
+}
+html[data-theme="dark"] .info-title,
+html[data-theme="dark"] .info-title span{
+  color:var(--hk-text,#f0f5f1) !important;
+}
+html[data-theme="dark"] .info-title i{
+  color:var(--hk-brand,#3d9a4a) !important;
+}
+html[data-theme="dark"] .info-text,
+html[data-theme="dark"] .section-title{
+  color:var(--hk-text-muted,#c5d6ca) !important;
+  opacity:1 !important;
+}
+html[data-theme="dark"] .info-text label,
+html[data-theme="dark"] .info-text span{
+  color:var(--hk-text-secondary,#cddad0) !important;
+}
+html[data-theme="dark"] .status.loading{
+  background:var(--hk-brand-soft,#173222) !important;
+  color:var(--hk-text,#f0f5f1) !important;
+}
+</style>
     <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>

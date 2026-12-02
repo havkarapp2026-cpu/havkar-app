@@ -66,8 +66,8 @@ html[data-theme="dark"] {
 
   /* Contrast polish (HAS-74): dark muted/secondary raised for WCAG AA readability */
   --hk-text: #f0f5f1;
-  --hk-text-secondary: #c9d8cd;
-  --hk-text-muted: #bccfbf;
+  --hk-text-secondary: #cddad0;
+  --hk-text-muted: #c5d6ca;
   --hk-text-inverse: #0b1610;
 
   --hk-border: rgba(184, 210, 190, 0.16);
@@ -83,7 +83,7 @@ html[data-theme="dark"] {
   --hk-input-bg: #122018;
   --hk-input-border: #2d4a38;
   --hk-nav-bg: rgba(11, 22, 16, 0.96);
-  --hk-nav-fg: #c5d6ca;
+  --hk-nav-fg: #d0ddd4;
   --hk-nav-fg-active: #9ad4a3;
   --hk-header-bg: linear-gradient(135deg, #0a2920 0%, #14532d 55%, #1b5e20 100%);
   --hk-header-fg: #eef6ef;
@@ -169,6 +169,7 @@ html[data-theme="dark"] .setting-description,
 html[data-theme="dark"] .settings-panel-text,
 html[data-theme="dark"] .action-subtitle,
 html[data-theme="dark"] .info-label,
+html[data-theme="dark"] .info-text,
 html[data-theme="dark"] .profile-email,
 html[data-theme="dark"] .subtitle,
 html[data-theme="dark"] .meta,
@@ -179,8 +180,28 @@ html[data-theme="dark"] .secondary-text,
 html[data-theme="dark"] .hk-appearance-hint,
 html[data-theme="dark"] p.sub,
 html[data-theme="dark"] small,
-html[data-theme="dark"] .hk-filter-note {
+html[data-theme="dark"] .hk-filter-note,
+html[data-theme="dark"] .section-title {
   color: var(--hk-text-muted) !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="dark"] .info-title,
+html[data-theme="dark"] .card-title,
+html[data-theme="dark"] .panel-title,
+html[data-theme="dark"] .settings-header h2,
+html[data-theme="dark"] .language-name,
+html[data-theme="dark"] .language-group-title {
+  color: var(--hk-text) !important;
+}
+html[data-theme="dark"] .info-title i,
+html[data-theme="dark"] .info-card i {
+  color: var(--hk-brand) !important;
+}
+html[data-theme="dark"] .info-card label,
+html[data-theme="dark"] .info-text label,
+html[data-theme="dark"] .info-text span {
+  color: var(--hk-text-secondary) !important;
 }
 
 html[data-theme="dark"] .label,

@@ -85,6 +85,10 @@ test("dark text tokens meet WCAG AA on bg and surface", () => {
     relativeLuminance(muted) > relativeLuminance("#8fa398"),
     "muted token should be brighter than pre-polish #8fa398"
   );
+  assert.ok(
+    relativeLuminance(muted) >= relativeLuminance("#bccfbf"),
+    "muted token should stay at least as bright as #bccfbf"
+  );
 });
 
 test("light mode text tokens remain unchanged", () => {
@@ -110,7 +114,9 @@ test("dark overrides cover bottom-nav, hints, placeholders, links", () => {
   assert.match(themeCss, /::placeholder/);
   assert.match(themeCss, /\.btn-secondary/);
   assert.match(themeBoot, /DOMContentLoaded/);
-  assert.match(filtersCss, /--hk-filter-muted:\s*#bccfbf/);
+  assert.match(filtersCss, /--hk-filter-muted:\s*#c5d6ca/);
+  assert.match(themeCss, /\.info-title/);
+  assert.match(themeCss, /\.info-text/);
 });
 
 test("theme architecture files still present (no rebuild)", () => {
