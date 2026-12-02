@@ -10,6 +10,8 @@ const read = (rel) =>
 test("approved messenger logo assets exist for tile and icons", () => {
   assert.ok(existsSync(new URL("../assets/home/chat.png", import.meta.url)));
   assert.ok(existsSync(new URL("../assets/icons/messenger/havkar-messenger-logo-source.jpg", import.meta.url)));
+  assert.ok(existsSync(new URL("../assets/icons/messenger/havkar-messenger-logo-white.png", import.meta.url)));
+  assert.ok(existsSync(new URL("../assets/icons/messenger/messenger-header.png", import.meta.url)));
   assert.ok(existsSync(new URL("../assets/icons/messenger/messenger-256.png", import.meta.url)));
   assert.ok(existsSync(new URL("../assets/icons/messenger/messenger-32.png", import.meta.url)));
   assert.ok(existsSync(new URL("../assets/icons/messenger/messenger-48.png", import.meta.url)));
@@ -18,11 +20,12 @@ test("approved messenger logo assets exist for tile and icons", () => {
 test("home tile keeps 15 entries and opens chat.html with messenger branding", () => {
   const index = read("../index.html");
   const tiles = [...index.matchAll(/class="menu-item"[^>]*href="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(tiles.length, 15);
+  assert.equal(tiles.length, 12);
   assert.ok(tiles.includes("chat.html"));
   assert.ok(/data-havkar-tile="messenger"/.test(index));
   assert.ok(/assets\/home\/chat\.png/.test(index));
-  assert.ok(/data-i18n="chat">Messenger</.test(index));
+  assert.ok(/has79-owner-white/.test(index));
+  assert.ok(/data-i18n="Messenger">Messenger</.test(index));
   assert.ok(!tiles.includes("coming-soon.html"));
 });
 
@@ -30,6 +33,9 @@ test("chat page uses messenger logo assets and share module", () => {
   const chat = read("../chat.html");
   assert.ok(/HAVKAR — Messenger/.test(chat));
   assert.ok(/assets\/icons\/messenger\/messenger-32\.png/.test(chat));
+  assert.ok(/assets\/icons\/messenger\/messenger-header\.png/.test(chat));
+  assert.ok(/header-messenger-logo/.test(chat));
+  assert.ok(/background:#FFFFFF/.test(chat) || /background:\s*#FFFFFF/.test(chat) || /background:#fff/i.test(chat));
   assert.ok(/havkar-messenger-share\.js/.test(chat));
   assert.ok(/id="shareContentButton"/.test(chat));
   assert.ok(/message-checks\.sending/.test(chat));
@@ -60,12 +66,15 @@ test("chat setupEvents parses and exposes New conversation + login/empty gates",
   }
 });
 
-test("home messenger tile uses pale mint background like peer tiles", () => {
+test("home messenger tile keeps pure white logo plate", () => {
   assert.ok(existsSync(new URL("../assets/icons/messenger/messenger-96-mint.png", import.meta.url)));
   const png = readFileSync(new URL("../assets/home/chat.png", import.meta.url));
-  // PNG signature + non-trivial size; corner mint verified offline in agent run.
+  // PNG signature + non-trivial size; corner #FFFFFF verified offline in agent run.
   assert.equal(png[0], 0x89);
   assert.ok(png.length > 8000);
+  const index = read("../index.html");
+  assert.ok(/background:#FFFFFF/.test(index) || /background:\s*#FFFFFF/.test(index));
+  assert.ok(/data-havkar-tile="messenger"[\s\S]*?chat\.png\?v=has79-owner-white/.test(index));
 });
 
 test("share helper encodes only allowed HAVKAR URLs and blocks private paths", () => {

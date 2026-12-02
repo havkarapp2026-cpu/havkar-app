@@ -98,6 +98,26 @@ select:focus-visible{
     min-width:0;
 }
 
+.header-messenger-logo{
+    width:40px;
+    height:40px;
+    min-width:40px;
+    border-radius:10px;
+    background:#FFFFFF;
+    object-fit:contain;
+    display:block;
+    box-shadow:0 1px 4px rgba(0,0,0,.12);
+}
+
+@media (min-width:768px){
+    .header-messenger-logo{
+        width:48px;
+        height:48px;
+        min-width:48px;
+        border-radius:12px;
+    }
+}
+
 .back-btn,
 .icon-btn{
     width:43px;
@@ -1729,6 +1749,14 @@ select:focus-visible{
 
             </button>
 
+            <img
+                class="header-messenger-logo"
+                src="/assets/icons/messenger/messenger-header.png?v=has79-owner-white-20260302"
+                alt=""
+                width="40"
+                height="40"
+                decoding="async">
+
             <h1 data-i18n="messengerTitle">Messenger</h1>
 
         </div>
@@ -1851,7 +1879,7 @@ select:focus-visible{
 
     <div id="noResults" class="no-results">
 
-        <img src="/assets/icons/messenger/messenger-96-mint.png" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px">
+        <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
         <h3 data-i18n="noConversationsFound">No conversations found</h3>
 
@@ -3718,7 +3746,7 @@ function showLoginGate(title, text){
 
     list.innerHTML = `
         <div class="empty-state">
-            <img src="/assets/icons/messenger/messenger-96-mint.png" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px">
+            <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(text)}</p>
             <div class="messenger-cta-row">
@@ -4427,7 +4455,7 @@ function showEmptyState(
     list.innerHTML = `
         <div class="empty-state">
 
-            <img src="/assets/icons/messenger/messenger-96-mint.png" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px">
+            <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
             <h3>${escapeHtml(title)}</h3>
 

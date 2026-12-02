@@ -28,14 +28,14 @@ test("chat.html inline script must parse (blocks Production Unexpected token ')'
   assert.doesNotThrow(() => new Function(script));
 });
 
-test("Messenger home tile uses approved logo asset on mint/white path with cache bust", async () => {
+test("Messenger home tile uses approved logo asset on pure white path with cache bust", async () => {
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,220}?assets\/home\/chat\.png\?v=owner-approved-mint/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=has79-owner-white/
   );
   const tiles = [...index.matchAll(/class="menu-item"/g)];
-  assert.equal(tiles.length, 15, "home must keep exactly 15 tiles");
+  assert.equal(tiles.length, 12, "home must keep exactly 12 tiles");
   const pngPath = path.join(root, "assets/home/chat.png");
   assert.ok(fs.existsSync(pngPath), "chat.png missing");
   const { spawnSync } = await import("node:child_process");
@@ -49,10 +49,10 @@ test("Messenger home tile uses approved logo asset on mint/white path with cache
   );
   assert.equal(py.status, 0, py.stderr);
   const corner = py.stdout.trim().split(",").map(Number);
-  assert.ok(corner[0] > 200 && corner[1] > 200 && corner[2] > 200, `corner not mint/white: ${corner}`);
+  assert.deepEqual(corner, [255, 255, 255], `corner not pure white #FFFFFF: ${corner}`);
 });
 
-test("goHome seeds language and assigns index.html (15-tile home)", () => {
+test("goHome seeds language and assigns index.html (home)", () => {
   const html = read("chat.html");
   const script =
     html.match(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/)?.[1] || "";

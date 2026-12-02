@@ -272,6 +272,11 @@ h1 {
         drop-shadow(0 8px 14px rgba(46, 125, 50, 0.12));
 }
 
+/* HAS-79: Messenger logo artwork plate stays pure white in light and dark modes. */
+.menu-item[data-havkar-tile="messenger"] img {
+    background: #FFFFFF;
+}
+
 .visually-hidden {
     position: absolute;
     width: 1px;
@@ -849,6 +854,10 @@ html[data-theme="dark"] .menu-item {
         0 1px 0 rgba(255, 255, 255, 0.05) inset;
 }
 
+html[data-theme="dark"] .menu-item[data-havkar-tile="messenger"] img {
+    background: #FFFFFF;
+}
+
 /* Tile PNGs keep a light artwork plate — labels stay deep green for AA contrast. */
 html[data-theme="dark"] .menu-item .tile-label {
     color: #063216 !important;
@@ -1051,7 +1060,7 @@ html[data-theme="dark"] .login a {
         </a>
 
         <a class="menu-item" href="chat.html" data-havkar-tile="messenger">
-            <img src="assets/home/chat.png?v=owner-approved-mint-20261119" alt="HAVKAR Messenger" width="252" height="236">
+            <img src="assets/home/chat.png?v=has79-owner-white-20260302" alt="HAVKAR Messenger" width="248" height="236" style="background:#FFFFFF">
             <span class="tile-label" data-i18n="Messenger">Messenger</span>
         </a>
 
