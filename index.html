@@ -164,15 +164,15 @@ body {
     overflow: visible;
 }
 
-/* Soft-cut header (1120×551): size by max-height with width:auto so
-   aspect ratio stays intact — avoid width:100% + max-height crop/stretch. */
+/* Healthy header (791×444 from git 477302d): full HAVKAR letterforms.
+   Size by max bounds with width:auto so aspect stays intact — no CSS crop. */
 .home-header {
     display: block;
     width: auto;
-    max-width: min(100%, 440px);
+    max-width: min(100%, 480px);
     height: auto;
-    max-height: min(20vh, 200px);
-    margin: 0 auto;
+    max-height: min(24vh, 220px);
+    margin: 0 auto 2px;
     object-fit: contain;
     object-position: center center;
     background: transparent;
@@ -236,7 +236,10 @@ h1 {
 }
 
 .menu-item {
+    /* Identical white-frame bounds for all 12 tiles (source PNGs differ 248–268×236). */
+    aspect-ratio: 248 / 236;
     min-height: 0;
+    width: 100%;
 
     display: block;
 
@@ -276,7 +279,9 @@ h1 {
 .menu-item img {
     display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
+    object-fit: contain;
+    object-position: center center;
     filter:
         drop-shadow(0 8px 14px rgba(46, 125, 50, 0.12));
 }
@@ -359,16 +364,23 @@ h1 {
 
 .menu-item .tile-label {
     position: absolute;
-    left: 4%;
-    right: 4%;
-    bottom: 7%;
+    left: 5%;
+    right: 5%;
+    bottom: 6%;
     margin: 0;
     color: #063216;
     font-weight: 800;
-    font-size: 8.4cqw;
-    line-height: 1.05;
+    font-size: clamp(0.62rem, 7.6cqw, 0.95rem);
+    line-height: 1.12;
     letter-spacing: -0.02em;
     text-align: center;
+    max-height: 26%;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    word-break: break-word;
+    hyphens: auto;
 }
 
 .icon-buy,
@@ -1011,10 +1023,10 @@ html[data-theme="dark"] .login a {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=has80-header-fit-nocrop"
+            src="assets/home/header.png?v=has81-healthy-header-477302d"
             alt="HAVKAR. Connect • Trade • Work • Help"
-            width="1120"
-            height="551"
+            width="791"
+            height="444"
         >
     </header>
 
