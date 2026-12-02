@@ -456,6 +456,8 @@ function isCurrencyMatrixRequest(req) {
       action === "events_commission_quote" ||
       action === "events_has75_readiness" ||
       action === "events_has76_live_activation" ||
+      action === "events_has77_finalization" ||
+      action === "events_tax_invoice_honesty" ||
       action === "events_ticket_qr_verify" ||
       action === "delivery_global_completion" ||
       action === "delivery_payment_methods" ||
@@ -499,6 +501,8 @@ function isGlobalPaymentsRequest(req) {
       action === "events_commission_quote" ||
       action === "events_has75_readiness" ||
       action === "events_has76_live_activation" ||
+      action === "events_has77_finalization" ||
+      action === "events_tax_invoice_honesty" ||
       action === "events_ticket_qr_verify" ||
       action === "events_connect_onboard" ||
       action === "events_connect_status" ||
@@ -2498,6 +2502,48 @@ export default async function handler(req, res) {
           })
         );
       }
+      if (action === "events_tax_invoice_honesty") {
+        const {
+          eventsTaxInvoiceHonesty
+        } = require("../lib/events-tax-invoice-honesty.cjs");
+        return res.status(200).json(eventsTaxInvoiceHonesty(process.env));
+      }
+      if (action === "events_has77_finalization") {
+        const {
+          eventsHas77Finalization
+        } = require("../lib/havkar-events-has77-finalization.cjs");
+        let eligible = [];
+        try {
+          const admin = getSupabaseAdmin();
+          const ready = await admin
+            .from("marketplace_seller_connect_accounts")
+            .select(
+              "user_id,stripe_account_id,charges_enabled,payouts_enabled,details_submitted,onboarding_status"
+            )
+            .eq("charges_enabled", true)
+            .eq("payouts_enabled", true);
+          if (!ready.error && Array.isArray(ready.data)) {
+            eligible = ready.data.map(function (row) {
+              return {
+                user_id: row.user_id,
+                stripe_account_id: row.stripe_account_id,
+                charges_enabled: row.charges_enabled === true,
+                payouts_enabled: row.payouts_enabled === true,
+                details_submitted: row.details_submitted === true,
+                onboarding_status: row.onboarding_status || null,
+                connect_country: "IT"
+              };
+            });
+          }
+        } catch (_e) {
+          eligible = [];
+        }
+        return res.status(200).json(
+          eventsHas77Finalization(process.env, {
+            eligible_organizers: eligible
+          })
+        );
+      }
       if (action === "events_ticket_qr_verify") {
         const {
           verifyTicketQrPayload,
@@ -3187,6 +3233,48 @@ export default async function handler(req, res) {
         }
         return res.status(200).json(
           eventsHas76LiveActivation(process.env, {
+            eligible_organizers: eligible
+          })
+        );
+      }
+      if (action === "events_tax_invoice_honesty") {
+        const {
+          eventsTaxInvoiceHonesty
+        } = require("../lib/events-tax-invoice-honesty.cjs");
+        return res.status(200).json(eventsTaxInvoiceHonesty(process.env));
+      }
+      if (action === "events_has77_finalization") {
+        const {
+          eventsHas77Finalization
+        } = require("../lib/havkar-events-has77-finalization.cjs");
+        let eligible = [];
+        try {
+          const admin = getSupabaseAdmin();
+          const ready = await admin
+            .from("marketplace_seller_connect_accounts")
+            .select(
+              "user_id,stripe_account_id,charges_enabled,payouts_enabled,details_submitted,onboarding_status"
+            )
+            .eq("charges_enabled", true)
+            .eq("payouts_enabled", true);
+          if (!ready.error && Array.isArray(ready.data)) {
+            eligible = ready.data.map(function (row) {
+              return {
+                user_id: row.user_id,
+                stripe_account_id: row.stripe_account_id,
+                charges_enabled: row.charges_enabled === true,
+                payouts_enabled: row.payouts_enabled === true,
+                details_submitted: row.details_submitted === true,
+                onboarding_status: row.onboarding_status || null,
+                connect_country: "IT"
+              };
+            });
+          }
+        } catch (_e) {
+          eligible = [];
+        }
+        return res.status(200).json(
+          eventsHas77Finalization(process.env, {
             eligible_organizers: eligible
           })
         );

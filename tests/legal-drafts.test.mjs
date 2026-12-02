@@ -57,5 +57,14 @@ assert.match(terms, /0% separate buyer fee/);
 assert.match(terms, /event_refund_requests/);
 assert.match(terms, /Still blank for counsel/);
 assert.match(terms, /Merchant-of-record/);
+assert.match(terms, /Limited Live/);
+assert.match(terms, /Directive 2011\/83\/EU/);
+assert.match(terms, /Regulation \(EU\) 2022\/2065/);
+assert.match(terms, /04086440791/);
+assert.match(terms, /ticket GMV|Ticket GMV/i);
+const eventsSec = terms.slice(terms.indexOf('id="events-ticketing"'));
+assert.doesNotMatch(eventsSec, /settlement not armed/i);
+assert.doesNotMatch(eventsSec, /امروز شارژ زنده نمی‌شود/);
+assert.doesNotMatch(eventsSec, /when later armed/i);
 
 console.log("LEGAL_DRAFTS_TEST_OK");

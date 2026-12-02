@@ -36,8 +36,8 @@ h2{font-size:1.15rem;margin:0 0 8px}
 </section>
 <section class="card">
 <h2>The free public beta</h2>
-<p>HAVKAR lets you create an account and use the features that are actually switched on. Real payments stay off until the owner turns them on. That includes card checkout, Pi payments, Stellar mainnet, money transfer, currency trade, paid tickets, paid subscriptions, and paid AI. A button that is paused must not be treated as a way to pay.</p>
-<p class="fa" lang="fa" dir="rtl">HAVKAR امکان ساخت حساب و استفاده از قابلیت‌هایی را می‌دهد که واقعاً روشن هستند. پرداخت واقعی تا وقتی مالک آن را روشن کند بسته می‌ماند. این شامل کارت، Pi، شبکه اصلی Stellar، انتقال پول، معامله ارز، بلیت پولی، اشتراک پولی و هوش مصنوعی پولی است.</p>
+<p>HAVKAR lets you create an account and use the features that are actually switched on. Real payments stay off until the owner turns them on for that rail. That includes Pi payments, Stellar mainnet, money transfer, currency trade, paid subscriptions, and paid AI unless a module-specific Limited Live path is documented (see <a href="#events-ticketing">Events &amp; Ticketing</a> for conditional EUR ticket sales). A button that is paused must not be treated as a way to pay.</p>
+<p class="fa" lang="fa" dir="rtl">HAVKAR امکان ساخت حساب و استفاده از قابلیت‌هایی را می‌دهد که واقعاً روشن هستند. پرداخت واقعی تا روشن‌شدن همان ریل توسط مالک بسته می‌ماند (Pi، شبکه اصلی Stellar، انتقال پول، معامله ارز، اشتراک پولی و هوش مصنوعی پولی)، مگر مسیر Limited Live جدا برای همان ماژول مستند شده باشد (برای بلیت رویداد EUR مشروط → <a href="#events-ticketing">رویداد و بلیت</a>). دکمهٔ متوقف‌شده راه پرداخت نیست.</p>
 </section>
 <section class="card">
 <h2>Your account</h2>
@@ -146,44 +146,98 @@ h2{font-size:1.15rem;margin:0 0 8px}
 </ul>
 </section>
 <section class="card" id="events-ticketing">
-<h2>Events &amp; Ticketing (draft for counsel)</h2>
-<p><strong>Draft for the HAVKAR owner and legal counsel.</strong> Not a final contract and not a certification. HAS-76: Owner authorized <em>conditional / limited</em> Live ticket sales only for organizers with proven Stripe Connect <code>charges_enabled</code>+<code>payouts_enabled</code> in armed markets (EUR / IT Connect). Counsel blanks below remain unsigned — full commercial closure is not claimed. Auto Stripe refunds and XLM Mainnet stay OFF.</p>
-<p class="fa" lang="fa" dir="rtl"><strong>پیش‌نویس برای مالک HAVKAR و مشاور حقوقی.</strong> قرارداد نهایی نیست. HAS-76: مالک فروش زندهٔ <em>مشروط/محدود</em> را فقط برای برگزارکنندگان با Connect واقعی (<code>charges_enabled</code>+<code>payouts_enabled</code>) و بازارهای مسلح (EUR/IT) مجاز کرده است. موارد باز وکیل امضا نشده‌اند — بستن کامل تجاری ادعا نمی‌شود. بازپرداخت خودکار Stripe و XLM Mainnet خاموش‌اند.</p>
-<p>HAVKAR acts as an intermediary platform for event discovery, organizer tools, and gated ticket checkout. Organizers remain responsible for the event, venue permissions, attendee safety, local event licensing, taxes, and the consumer-facing ticket contract unless a separate written agreement says otherwise. HAVKAR is not the event producer unless a separate written agreement says otherwise.</p>
-<h3>Fees (Owner-confirmed — settlement not armed)</h3>
-<p>Owner officially confirmed: <strong>5% organizer commission / 0% separate buyer fee</strong>. Rates are registered server-side for <strong>eligible future paid tickets only</strong> (not retroactive; double commission blocked). Platform fee is intended via Stripe Connect destination <code>application_fee</code> when later armed. Do not confuse with Buy&amp;Sell 2%+3% or Hotels 10%/0%. Displayable presentment currencies (133 fiat + XLM selector) are <strong>not</strong> automatically payable.</p>
-<h3>Consumer / cancellation / refund (draft — not armed)</h3>
+<h2>Events &amp; Ticketing — operational contract (Limited Live)</h2>
+<p><strong>Status:</strong> This section is the public Events contract for HAVKAR’s <em>Limited Live</em> ticket sales (Owner HAS-76 authorization). It is <strong>not</strong> legal advice, <strong>not</strong> a counsel-signed closure pack, and <strong>not</strong> a claim that every counsel blank below is closed. Auto Stripe refunds and XLM Mainnet stay OFF. Full commercial counsel closure still requires a signed counsel artifact.</p>
+<p class="fa" lang="fa" dir="rtl"><strong>وضعیت:</strong> این بخش قرارداد عمومی رویدادهای HAVKAR برای فروش بلیت <em>Limited Live</em> (مجوز مالک HAS-76) است. مشاوره حقوقی، بستهٔ امضاشدهٔ وکیل، یا بستن همهٔ موارد باز وکیل نیست. بازپرداخت خودکار Stripe و XLM Mainnet خاموش‌اند. بستن کامل تجاری همچنان به آرتیفکت امضای وکیل نیاز دارد.</p>
+
+<h3>1. Operator identity (registered — not invented)</h3>
+<p>Platform operator: <strong>HAVKAR DI JALILNIA AMIR</strong> — impresa individuale, Italy. Registered address: VIA FRANCESCO ANTONIO LUCIFERO 40, 88900 CROTONE (KR), ITALIA. Partita IVA <strong>04086440791</strong> · REA <strong>KR-234170</strong> · PEC <strong>amirjalilnia@pec.it</strong> · ATECO primary <strong>63.91.00</strong> (Visura Camerale / public operator config). Support: support@havkar.online.</p>
+<p class="fa" lang="fa" dir="rtl">بهره‌بردار: <strong>HAVKAR DI JALILNIA AMIR</strong> — بنگاه فردی، ایتالیا. آدرس ثبت‌شده، Partita IVA، REA، PEC و ATECO مطابق Visura/پیکربندی عمومی اپراتور (بدون اختراع).</p>
+
+<h3>2. HAVKAR as intermediary · organizer responsibility</h3>
+<p><strong>Contractual role (Owner decision for Limited Live):</strong> HAVKAR provides intermediary platform services — discovery, organizer tools, gated Stripe Connect checkout, ticket records, and QR/check-in tooling. Organizers remain responsible for producing the event, venue/rights, attendee safety, local entertainment/public-event licensing, their own taxes, and the consumer-facing performance of the event. HAVKAR is <strong>not</strong> the event producer unless a separate written agreement says otherwise.</p>
+<p><strong>Definitive law (platform duties / hosting):</strong> Online intermediary / hosting-provider duties and notice-and-action expectations for illegal content are framed by Regulation (EU) 2022/2065 (Digital Services Act / DSA), Official Journal L 277, 27.10.2022. HAVKAR does not claim a DSA counsel audit is complete.</p>
+<p class="fa" lang="fa" dir="rtl">نقش قراردادی: HAVKAR واسطه است نه برگزارکننده. برگزارکننده مسئول رویداد، مجوزها، ایمنی و مالیات خودش است. وظایف میزبانی محتوا ذیل DSA (مقرره اتحادیه اروپا ۲۰۲۲/۲۰۶۵) است؛ ممیزی وکیل DSA ادعا نمی‌شود.</p>
+
+<h3>3. Limited Live payment reality (must match code)</h3>
 <ul>
-<li>Free tickets: issued without a card charge when the user is authenticated; organizer/event rules still apply.</li>
-<li>Paid tickets before payment: soft holds may expire; no Stripe charge means no Stripe refund.</li>
-<li>Paid tickets after successful charge: refunds are request-based (<code>event_refund_requests</code>) in current software — <strong>no automatic Stripe refund execution</strong> is armed.</li>
-<li>Chargebacks/disputes follow Stripe’s process when card rails are later armed; allocation of liability remains for counsel.</li>
-<li>Cooling-off / withdrawal windows for leisure event tickets under Italian Consumer Code / Directive 2011/83/EU remain for counsel (many leisure-dated services have exceptions — not asserted here).</li>
+<li><strong>Armed now (Limited Live):</strong> Card checkout via Stripe Live destination charges for organizers with proven Connect <code>charges_enabled</code> + <code>payouts_enabled</code>, currency <strong>EUR</strong>, organizer Connect country <strong>IT</strong>.</li>
+<li><strong>Fees (Owner-confirmed):</strong> <strong>5% organizer commission / 0% separate buyer fee</strong>. Taken as Stripe Connect <code>application_fee</code> on the ticket amount. Not retroactive. Double commission / stacking Buy&amp;Sell 2%+3% or Hotels 10%/0% is blocked in software.</li>
+<li><strong>Not automatically payable:</strong> Display catalog of 133 fiat codes + XLM selector ≠ Live sell everywhere. Non-EUR Live sell stays OFF. Events XLM payable = 0.</li>
+<li>Failed or abandoned payment → no paid ticket / no entry QR for that paid path. Free tickets may issue without card charge when the user is authenticated.</li>
 </ul>
-<h3>Tax &amp; invoicing (draft)</h3>
+<p class="fa" lang="fa" dir="rtl"><strong>واقعیت پرداخت Limited Live:</strong> فروش کارتی زنده فقط برای برگزارکنندهٔ واجد شرایط Connect + EUR/IT مسلح است. کمیسیون ۵٪ برگزارکننده / ۰٪ کارمزد جداگانه خریدار. کاتالوگ ۱۳۳ ارز ≠ فروش Live همه بازارها. پرداخت ناموفق = بدون بلیت پولی/QR ورود.</p>
+
+<h3>4. Ticket purchase · cancel / postpone / non-performance · refunds / disputes</h3>
 <ul>
-<li>Operator identity elsewhere in HAVKAR drafts: HAVKAR DI JALILNIA AMIR, Italy (Crotone). This draft does <strong>not</strong> invent a VAT ruling, OSS election, or invoice template.</li>
-<li>Organizer may be consumer or business; B2C vs B2B and Partita IVA obligations for organizers remain for counsel.</li>
-<li>VAT on the 5% platform commission; who invoices the ticket buyer; e-ticket digital-service classification — blank for counsel.</li>
-<li>Stripe Tax is not asserted as enabled for Events Checkout in current code.</li>
+<li><strong>Purchase:</strong> A paid ticket is created only after confirmed Stripe payment (webhook-confirmed). Soft holds before pay may expire without charge.</li>
+<li><strong>Organizer cancel / postpone / non-performance:</strong> The organizer is primarily responsible toward attendees for the event’s performance, postponement, or cancellation. Platform tools may record status; they do not replace the organizer’s duty to communicate and remedy.</li>
+<li><strong>Refunds (contractual / software control):</strong> After a successful charge, refunds are <strong>request-based</strong> via <code>event_refund_requests</code>. <strong>No automatic Stripe refund execution</strong> is armed. A refund money movement requires separate valid authorization/controls (Owner/ops + Stripe capabilities) — never a silent auto-refund and never an Owner paid test refund.</li>
+<li><strong>Disputes / chargebacks:</strong> Card disputes follow Stripe’s process. Liability allocation between HAVKAR and the organizer for chargebacks remains <strong>counsel-needed</strong> (not invented here).</li>
 </ul>
-<h3>Identity &amp; KYC (existing infra — no bypass)</h3>
-<p>Organizers reuse Supabase Auth + Stripe Connect Express KYC started from the Events organizer dashboard (same Connect account row as Buy&amp;Sell/Hotels). HAVKAR badges are display signals only and are <strong>not</strong> legal organizer KYC. Only Stripe provider-verified Connect status (<code>details_submitted</code> + <code>charges_enabled</code> for destination settlement) counts as the technical KYC signal. Code must never complete KYC on behalf of an organizer or invent fake organizers.</p>
-<h3>XLM (separate rail)</h3>
-<p>XLM is not a Stripe currency. Events XLM payable remains 0 in current honesty APIs. Mainnet transfers require separate Owner authorization and counsel treatment (MiCA / CASP questions) — not asserted here.</p>
-<p><strong>Still blank for counsel (FULL commercial closure blocked until signed; limited Live may run only under Owner HAS-76 conditions above — never treat blanks as counsel-confirmed):</strong></p>
+
+<h3>5. Consumer rights &amp; withdrawal exceptions (definitive law + honesty)</h3>
+<p><strong>Definitive EU law:</strong> Directive 2011/83/EU on consumer rights (OJ L 304, 22.11.2011), Article 16(l), provides that the right of withdrawal does <strong>not</strong> apply to contracts for services related to leisure activities if the contract provides for a specific date or period of performance. Italian transposition: Codice del Consumo, D.Lgs. 206/2005 (as amended). Many dated leisure/entertainment tickets therefore fall outside the ordinary 14-day withdrawal — <strong>but</strong> this page does <strong>not</strong> assert a counsel-mapped exception for every HAVKAR event type, nor invent a cooling-off window where the law excludes it.</p>
+<p><strong>Counsel-needed:</strong> Exact per-event-category mapping (sports, concerts, workshops, online events, etc.) and Italian Consumer Code article citations for each listing type remain for counsel sign-off.</p>
+<p class="fa" lang="fa" dir="rtl"><strong>حقوق مصرف‌کننده:</strong> دستورالعمل ۲۰۱۱/۸۳/EU ماده ۱۶(ل) و Codice del Consumo ایتالیا برای خدمات تفریحی با تاریخ مشخص معمولاً حق انصراف ۱۴روزه را مستثنی می‌کنند. نگاشت دقیق هر نوع رویداد همچنان نیازمند وکیل است و اینجا جعل نمی‌شود.</p>
+
+<h3>6. Event licensing</h3>
+<p><strong>Contractual:</strong> Organizers must hold all local permits/licenses required for their public entertainment or gathering (venue capacity, safety, SIAE/rights where applicable, municipal authorizations). HAVKAR listing tools are not a substitute for those permits and do not bypass external-permit features.</p>
+<p><strong>Counsel-needed:</strong> Country-by-country licensing matrix beyond IT Limited Live; platform vs organizer duty split after counsel review.</p>
+
+<h3>7. Personal data · QR · check-in</h3>
+<p><strong>Definitive law:</strong> Regulation (EU) 2016/679 (GDPR). Ticket codes, QR payloads (<code>HAVKAR:CODE[:SIG]</code>), check-in logs, and attendee account data are processed to perform the ticketing contract and entry control. Entry validation is server-side; QR alone is not proof without a valid/paid ticket record.</p>
+<p><strong>Contractual / technical:</strong> Paid-path QR issues only after confirmed payment. Free-path may issue immediately after auth. Staff check-in uses organizer-assigned ACL. Double check-in is blocked server-side.</p>
+<p><strong>Counsel-needed:</strong> Full DPIA specifics for long retention of QR/check-in logs beyond current RLS draft remain for counsel.</p>
+<p class="fa" lang="fa" dir="rtl">داده و QR تحت GDPR. QR بلیت پولی فقط پس از پرداخت تأییدشده. ورود فقط با رکورد معتبر سرور؛ چک‌این تکراری مسدود است. DPIA کامل هنوز برای وکیل باز است.</p>
+
+<h3>8. Organizer authentication &amp; security</h3>
+<p>Organizers use Supabase Auth + Stripe Connect Express KYC from the Events organizer dashboard (same Connect row as Buy&amp;Sell/Hotels). HAVKAR badges are display-only and are <strong>not</strong> legal KYC. Only Stripe-verified Connect status counts as the technical settlement KYC signal. Code must never complete KYC on behalf of an organizer, invent organizers, or allow paid Live sell without Connect eligibility.</p>
+
+<h3>9. Illegal content reporting</h3>
+<p>Report illegal event listings, fraud, or abusive content via Support (<a href="support.html">support.html</a> / support@havkar.online). DSA notice-and-action expectations apply at EU level (Regulation (EU) 2022/2065). Age-restricted / minors-related events: organizers must not list unlawful content involving minors; platform may remove or restrict listings. Detailed DSA process counsel pack remains open.</p>
+
+<h3>10. Tax &amp; invoices (honesty — no invented VAT/OSS · no fake SdI)</h3>
 <ul>
-<li>Merchant-of-record vs disclosed-agent classification for paid event tickets</li>
-<li>Consumer cooling-off mapping for dated leisure / entertainment tickets (IT Consumer Code / Directive 2011/83/EU)</li>
-<li>Refund / no-show / postponement / force-majeure matrix and who funds chargebacks</li>
-<li>VAT / e-invoicing on tickets and on the 5% platform commission; who invoices whom</li>
-<li>Local entertainment / public-event licensing duties of organizers vs platform</li>
-<li>DSA / illegal content reporting for event listings; minors / age-restricted events</li>
+<li><strong>Ticket GMV:</strong> The ticket price paid by the buyer is <strong>not</strong> HAVKAR revenue. In finance ledgers it is organizer payable / flow-through. The commercial invoice (or receipt) for the ticket supply to the buyer is the <strong>organizer’s</strong> responsibility unless a separate written agreement says otherwise.</li>
+<li><strong>HAVKAR 5% commission:</strong> Only the platform <code>application_fee</code> (5%) is HAVKAR revenue. When tax invoicing is later armed with valid gates, HAVKAR may issue documents for that commission to the organizer — never inventing ticket GMV as HAVKAR turnover.</li>
+<li><strong>Italian regime / FatturaPA / SdI:</strong> Infrastructure for FatturaPA drafts may exist in Owner Finance. <strong>SdI live submit is OFF</strong> until a valid transmitter/connection and accountant/Owner gates are proven. This page does <strong>not</strong> invent RegimeFiscale confirmation, Natura, Bollo policy, OSS enrollment, or VIES live claims.</li>
+<li>Stripe Tax is <strong>not</strong> asserted as enabled for Events Checkout in current code.</li>
+<li>Existing Owner Finance / Ads / tax reports and hard-off gates are preserved; Events does not disable working finance modules.</li>
+</ul>
+<p class="fa" lang="fa" dir="rtl"><strong>مالیات:</strong> مبلغ بلیت (GMV) درآمد HAVKAR نیست — مسئولیت فاکتور بلیت با برگزارکننده است. فقط ۵٪ کمیسیون درآمد پلتفرم است. ارسال زنده SdI خاموش است تا اتصال معتبر. VAT/OSS اختراع نمی‌شود.</p>
+
+<h3>11. Governing law · dispute venue (layered honesty)</h3>
+<p><strong>Definitive conflict-of-laws frame:</strong> Contractual obligations in civil and commercial matters are generally governed under Regulation (EC) No 593/2008 (Rome I). Consumer protective mandatory rules may still apply where the consumer habitually resides (Rome I Arts. 6 and related). Italian Codice del Consumo may supply mandatory consumer protections for B2C contracts directed to Italy.</p>
+<p><strong>Contractual choice for platform–organizer B2B tooling (Owner decision, counsel not signed):</strong> Italian law; courts of Crotone (KR), Italy — without prejudice to mandatory consumer venues.</p>
+<p><strong>Counsel-needed:</strong> Final signed limitation of liability, indemnity matrix, and consumer venue wording after counsel review.</p>
+
+<h3>12. Official sources cited (non-exhaustive)</h3>
+<ul>
+<li>Regulation (EU) 2022/2065 — Digital Services Act (OJ L 277, 27.10.2022)</li>
+<li>Directive 2011/83/EU — Consumer Rights, Art. 16(l) leisure-dated services (OJ L 304, 22.11.2011)</li>
+<li>D.Lgs. 206/2005 — Codice del Consumo (Italy)</li>
+<li>Regulation (EU) 2016/679 — GDPR</li>
+<li>Regulation (EC) No 593/2008 — Rome I</li>
+<li>Council Directive 2006/112/EC — common VAT system (no OSS claim invented here)</li>
+<li>DPR 633/1972 — Italian IVA framework (reference only; no invented ruling)</li>
+<li>D.Lgs. 127/2015 — electronic invoicing / related AdE FatturaPA·SdI rules (SdI live OFF here)</li>
+<li>Visura Camerale / public <code>havkar-operator-config.js</code> — HAVKAR DI JALILNIA AMIR identity fields above</li>
+</ul>
+
+<p><strong>Still blank for counsel (FULL commercial closure blocked until signed; Limited Live may run only under Owner HAS-76 conditions — never treat blanks as counsel-confirmed; Merchant-of-record vs disclosed-agent classification for paid event tickets remains counsel-needed):</strong></p>
+<ul>
+<li>Merchant-of-record vs disclosed-agent classification for paid event tickets (platform contractual intermediary wording above is Owner decision, not counsel attestation)</li>
+<li>Consumer cooling-off mapping for each dated leisure / entertainment ticket category (IT Consumer Code / Directive 2011/83/EU Art. 16(l) — law cited; per-category counsel map open)</li>
+<li>Refund / no-show / postponement / force-majeure money matrix and who funds chargebacks</li>
+<li>VAT / e-invoicing detail on tickets and on the 5% platform commission; accountant confirmation of RegimeFiscale / Natura / Bollo; OSS/VIES</li>
+<li>Local entertainment / public-event licensing duties matrix beyond organizer contractual duty</li>
+<li>DSA / illegal content reporting process pack; minors / age-restricted events counsel pack</li>
 <li>Privacy DPIA specifics for ticket QR, check-in logs, and attendee data beyond current RLS draft</li>
 <li>Crypto-payment (XLM) treatment for ticketing / MiCA</li>
-<li>Governing law, venue, and final limitation of liability after live arming</li>
+<li>Governing law, venue, and final limitation of liability after counsel-signed arming</li>
 </ul>
-<p class="fa" lang="fa" dir="rtl">HAVKAR واسطهٔ کشف رویداد و ابزار برگزارکننده است؛ برگزارکننده مسئول رویداد، مجوز محل، ایمنی و مالیات است. کمیسیون تأییدشدهٔ مالک ۵٪ برگزارکننده / ۰٪ کارمزد جداگانه خریدار فقط برای بلیت‌های واجد شرایط آینده ثبت شده و امروز شارژ زنده نمی‌شود. موارد حقوقی باز (انصراف مصرف‌کننده، VAT، مسئولیت، MiCA، قانون حاکم) عمداً اینجا حکم‌سازی نشده‌اند.</p>
+<p class="fa" lang="fa" dir="rtl">HAVKAR واسطهٔ کشف رویداد و ابزار برگزارکننده است؛ برگزارکننده مسئول رویداد، مجوز محل، ایمنی و مالیات است. کمیسیون مالک ۵٪ برگزارکننده / ۰٪ کارمزد جداگانه خریدار برای بلیت‌های واجد شرایط Limited Live (EUR/IT + Connect) اعمال می‌شود. موارد حقوقی باز برای بستن کامل (MoR وکیل، نگاشت انصراف هر دسته، VAT حسابدار، مسئولیت، MiCA، قانون حاکم امضاشده) عمداً اینجا به‌عنوان تأیید وکیل ادعا نمی‌شوند.</p>
 </section>
 <section class="card">
 <h2>Contact</h2>
