@@ -27,7 +27,7 @@ const PRICE_ENV = {
   HAVKAR_ADS_AUTOMATIC_TAX: "false"
 };
 
-test("HAS-72 bridge posts ledger+receipt and honestly blocks FatturaPA without Giovanni", async () => {
+test("HAS-72 bridge posts ledger+receipt and honestly blocks FatturaPA without RF19 confirm", async () => {
   const docs = [];
   const journals = [];
   const store = {
@@ -110,7 +110,8 @@ test("HAS-72 bridge posts ledger+receipt and honestly blocks FatturaPA without G
     docs.some(
       (d) =>
         d.document_kind === "tax_invoice" &&
-        d.status === "blocked_pending_accountant" &&
+        (d.status === "blocked_pending_legal_preconditions" ||
+          d.status === "blocked_pending_accountant") &&
         d.metadata &&
         d.metadata.sdi_accepted === false
     )
@@ -120,18 +121,24 @@ test("HAS-72 bridge posts ledger+receipt and honestly blocks FatturaPA without G
 test("HAS-72 armed gates report partial IT/EU B2B commercial arm", () => {
   const prereq = billing.ownerPrerequisites(PRICE_ENV);
   assert.equal(prereq.ready_for_owner_arm, true);
-  assert.equal(prereq.checkout_arm_decision, "PARTIAL_IT_EU_B2B_ARMED");
+  assert.equal(
+    prereq.checkout_arm_decision,
+    "PARTIAL_IT_EU_B2B_EU_B2C_THRESHOLD_US_ARMED"
+  );
   assert.equal(prereq.commercial_checkout_armed, true);
   assert.equal(prereq.tax_invoice_sdi_armed, false);
   assert.equal(prereq.safe_commercial_launch, true);
   assert.equal(prereq.has72.fake_sdi_forbidden, true);
 
   const report = launch.adsCommercialLaunchReadiness(PRICE_ENV);
-  assert.equal(report.checkout_arm_decision, "PARTIAL_IT_EU_B2B_ARMED");
+  assert.equal(
+    report.checkout_arm_decision,
+    "PARTIAL_IT_EU_B2B_EU_B2C_THRESHOLD_US_ARMED"
+  );
   assert.equal(report.public_payment.armed, true);
   assert.equal(report.tax_invoice.italian_sdi_einvoice, false);
-  assert.equal(report.tax_invoice.eu_b2c, "OFF");
-  assert.equal(report.tax_invoice.non_eu, "OFF");
+  assert.equal(report.tax_invoice.eu_b2c, "ARMED_ORIGIN_THRESHOLD");
+  assert.equal(report.tax_invoice.non_eu, "US_ONLY");
 });
 
 test("HAS-72 webhook + migration wire bridge without arming SdI", () => {

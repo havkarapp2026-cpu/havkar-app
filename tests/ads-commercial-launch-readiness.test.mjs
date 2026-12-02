@@ -29,7 +29,7 @@ const PRICE_ENV = {
 test("HAS-60/72 commercial readiness preserves HAS-59 evidence; unarmed env is READY_TO_ARM", () => {
   const report = launch.adsCommercialLaunchReadiness(PRICE_ENV);
   assert.equal(report.ok, true);
-  assert.equal(report.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B");
+  assert.equal(report.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B_EU_B2C_THRESHOLD_US");
   assert.equal(report.safe_commercial_launch, false);
   assert.equal(report.has59_live_evidence_preserved, true);
   assert.equal(
@@ -42,8 +42,8 @@ test("HAS-60/72 commercial readiness preserves HAS-59 evidence; unarmed env is R
   );
   assert.equal(report.italy.sellable_when_armed, true);
   assert.equal(report.eu_b2b.sellable_when_armed, true);
-  assert.equal(report.tax_invoice.eu_b2c, "OFF");
-  assert.equal(report.tax_invoice.non_eu, "OFF");
+  assert.equal(report.tax_invoice.eu_b2c, "ARMED_ORIGIN_THRESHOLD");
+  assert.equal(report.tax_invoice.non_eu, "US_ONLY");
   assert.equal(report.tax_invoice.xlm, "OFF");
   assert.equal(report.tax_invoice.italian_sdi_einvoice, false);
   assert.equal(report.tax_invoice.legal_invoice_provider_connected, false);

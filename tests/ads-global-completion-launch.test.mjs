@@ -47,7 +47,7 @@ test("HAS-72 ready-to-arm when Prices bound; tax/SdI still Giovanni-gated", () =
   };
   const prereq = billing.ownerPrerequisites(env);
   assert.equal(prereq.ready_for_owner_arm, true);
-  assert.equal(prereq.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B");
+  assert.equal(prereq.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B_EU_B2C_THRESHOLD_US");
   assert.equal(prereq.safe_commercial_launch, false);
   assert.equal(prereq.tax_policy.forfettario_equals_stripe_tax_on, false);
   assert.equal(prereq.tax_policy.forfettario_equals_global_tax_exemption, false);
@@ -60,7 +60,7 @@ test("HAS-72 ready-to-arm when Prices bound; tax/SdI still Giovanni-gated", () =
     )
   );
   assert.ok(
-    prereq.blockers_for_safe_arm.includes(
+    prereq.cleared_blockers.includes(
       "eu_b2c_digital_ads_off_until_oss_and_tax_collection"
     )
   );
@@ -71,7 +71,7 @@ test("HAS-72 ready-to-arm when Prices bound; tax/SdI still Giovanni-gated", () =
   );
   assert.ok(
     prereq.blockers_for_safe_arm.includes(
-      "fatturapa_tax_invoice_awaiting_giovanni_rf19_natura_bollo"
+      "fatturapa_awaiting_ade_forfettario_protocol_natura_bollo_footer"
     )
   );
   assert.ok(
@@ -81,7 +81,7 @@ test("HAS-72 ready-to-arm when Prices bound; tax/SdI still Giovanni-gated", () =
   );
 
   const matrix = completion.adsGlobalCompletion(env);
-  assert.equal(matrix.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B");
+  assert.equal(matrix.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B_EU_B2C_THRESHOLD_US");
   assert.equal(matrix.safe_commercial_launch, false);
   assert.equal(matrix.live_charge_arming_this_release, false);
   assert.equal(matrix.owner_items_18.length, 18);
