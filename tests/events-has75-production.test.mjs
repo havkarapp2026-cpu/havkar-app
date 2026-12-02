@@ -81,7 +81,7 @@ test("QR helpers: parse HAVKAR payload and optional HMAC", () => {
   assert.equal(bad.ok, false);
 });
 
-test("Commission 5/0 preserved and live path stays unarmed without counsel/connect", () => {
+test("Commission 5/0 preserved and live path stays unarmed without connect", () => {
   const quote = calculateEventsCommission({ ticketPriceEur: 100, quantity: 1 });
   assert.equal(quote.ok, true);
   assert.equal(quote.breakdown.organizer_commission_eur, 5);
@@ -99,7 +99,7 @@ test("Commission 5/0 preserved and live path stays unarmed without counsel/conne
   assert.ok(blocked.blockers.includes("event_ticketing_commercial_legal_review_open"));
 });
 
-test("HAS-75 readiness honesty: LIVE unarmed · Ads/tax/XLM preserve flags", () => {
+test("HAS-75 readiness honesty: LIVE unarmed without Connect · Ads/tax/XLM preserve flags", () => {
   const ready = eventsHas75Readiness(
     {
       HAVKAR_REAL_PAYMENTS_ENABLED: "true",
@@ -117,7 +117,7 @@ test("HAS-75 readiness honesty: LIVE unarmed · Ads/tax/XLM preserve flags", () 
   assert.equal(ready.preserve.tax_sdi_status_preserved, true);
   assert.equal(ready.preserve.xlm_not_armed_without_ok, true);
   assert.equal(ready.preserve.no_owner_paid_charge_test, true);
-  assert.ok(ready.external_blockers.some((b) => b.id === "COUNSEL_EVENTS_TICKETING_CLOSED"));
+  assert.equal(ready.owner_money_ok, true);
   assert.ok(
     ready.external_blockers.some((b) => b.id === "ORGANIZER_CONNECT_CHARGES_ENABLED")
   );

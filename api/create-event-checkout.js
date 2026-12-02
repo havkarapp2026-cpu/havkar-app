@@ -455,6 +455,7 @@ function isCurrencyMatrixRequest(req) {
       action === "events_payment_activation" ||
       action === "events_commission_quote" ||
       action === "events_has75_readiness" ||
+      action === "events_has76_live_activation" ||
       action === "events_ticket_qr_verify" ||
       action === "delivery_global_completion" ||
       action === "delivery_payment_methods" ||
@@ -497,6 +498,7 @@ function isGlobalPaymentsRequest(req) {
       action === "events_payment_activation" ||
       action === "events_commission_quote" ||
       action === "events_has75_readiness" ||
+      action === "events_has76_live_activation" ||
       action === "events_ticket_qr_verify" ||
       action === "events_connect_onboard" ||
       action === "events_connect_status" ||
@@ -2443,16 +2445,56 @@ export default async function handler(req, res) {
           const admin = getSupabaseAdmin();
           const ready = await admin
             .from("marketplace_seller_connect_accounts")
-            .select("id")
+            .select("stripe_account_id")
             .eq("charges_enabled", true)
+            .eq("payouts_enabled", true)
             .limit(1);
-          organizerReady = Array.isArray(ready.data) && ready.data.length > 0;
+          organizerReady =
+            !ready.error &&
+            Array.isArray(ready.data) &&
+            ready.data.length > 0;
         } catch (_e) {
           organizerReady = false;
         }
         return res.status(200).json(
           eventsHas75Readiness(process.env, {
             organizer_destination_ready: organizerReady
+          })
+        );
+      }
+      if (action === "events_has76_live_activation") {
+        const {
+          eventsHas76LiveActivation
+        } = require("../lib/havkar-events-live-activation.cjs");
+        let eligible = [];
+        try {
+          const admin = getSupabaseAdmin();
+          const ready = await admin
+            .from("marketplace_seller_connect_accounts")
+            .select(
+              "user_id,stripe_account_id,charges_enabled,payouts_enabled,details_submitted,onboarding_status"
+            )
+            .eq("charges_enabled", true)
+            .eq("payouts_enabled", true);
+          if (!ready.error && Array.isArray(ready.data)) {
+            eligible = ready.data.map(function (row) {
+              return {
+                user_id: row.user_id,
+                stripe_account_id: row.stripe_account_id,
+                charges_enabled: row.charges_enabled === true,
+                payouts_enabled: row.payouts_enabled === true,
+                details_submitted: row.details_submitted === true,
+                onboarding_status: row.onboarding_status || null,
+                connect_country: "IT"
+              };
+            });
+          }
+        } catch (_e) {
+          eligible = [];
+        }
+        return res.status(200).json(
+          eventsHas76LiveActivation(process.env, {
+            eligible_organizers: eligible
           })
         );
       }
@@ -3096,16 +3138,56 @@ export default async function handler(req, res) {
           const admin = getSupabaseAdmin();
           const ready = await admin
             .from("marketplace_seller_connect_accounts")
-            .select("id")
+            .select("stripe_account_id")
             .eq("charges_enabled", true)
+            .eq("payouts_enabled", true)
             .limit(1);
-          organizerReady = Array.isArray(ready.data) && ready.data.length > 0;
+          organizerReady =
+            !ready.error &&
+            Array.isArray(ready.data) &&
+            ready.data.length > 0;
         } catch (_e) {
           organizerReady = false;
         }
         return res.status(200).json(
           eventsHas75Readiness(process.env, {
             organizer_destination_ready: organizerReady
+          })
+        );
+      }
+      if (action === "events_has76_live_activation") {
+        const {
+          eventsHas76LiveActivation
+        } = require("../lib/havkar-events-live-activation.cjs");
+        let eligible = [];
+        try {
+          const admin = getSupabaseAdmin();
+          const ready = await admin
+            .from("marketplace_seller_connect_accounts")
+            .select(
+              "user_id,stripe_account_id,charges_enabled,payouts_enabled,details_submitted,onboarding_status"
+            )
+            .eq("charges_enabled", true)
+            .eq("payouts_enabled", true);
+          if (!ready.error && Array.isArray(ready.data)) {
+            eligible = ready.data.map(function (row) {
+              return {
+                user_id: row.user_id,
+                stripe_account_id: row.stripe_account_id,
+                charges_enabled: row.charges_enabled === true,
+                payouts_enabled: row.payouts_enabled === true,
+                details_submitted: row.details_submitted === true,
+                onboarding_status: row.onboarding_status || null,
+                connect_country: "IT"
+              };
+            });
+          }
+        } catch (_e) {
+          eligible = [];
+        }
+        return res.status(200).json(
+          eventsHas76LiveActivation(process.env, {
+            eligible_organizers: eligible
           })
         );
       }
@@ -9131,8 +9213,15 @@ export default async function handler(req, res) {
     const {
       summarizeOrganizerConnectRow,
       buildEventsDestinationCheckoutParams,
-      eventsPaidPathDecision
+      eventsPaidPathDecision,
+      eventsMarketEligible
     } = require("../lib/events-organizer-connect.cjs");
+    const {
+      eventsLegalReviewState
+    } = require("../lib/events-legal-review.cjs");
+    const {
+      eventsOwnerMoneyOk
+    } = require("../lib/events-owner-authorization.cjs");
 
     const organizerConnectLoad = await getSupabaseAdmin()
       .from("marketplace_seller_connect_accounts")
@@ -9145,17 +9234,25 @@ export default async function handler(req, res) {
       organizerConnectLoad.data
     );
 
-    // Honesty: commercial legal review still open; live arming requires ALL conditions.
+    // HAS-76: limited Live for eligible Connect organizers + armed markets.
+    // Counsel blanks remain open for FULL closure — never faked.
     const {
       provenPayableFromCommitted
     } = require("../lib/events-stripe-price-probe.cjs");
     const provenPay = provenPayableFromCommitted();
     const provenCount = Number(provenPay.proven_payable_fiat_count) || 0;
+    const legal = eventsLegalReviewState(process.env);
+    const market = eventsMarketEligible({
+      currency: fiat.currency,
+      organizerConnectCountry: "IT"
+    });
     const pathDecision = eventsPaidPathDecision({
       cardGateAllowed: cardGate.allowed,
       organizerConnect,
       provenPayableCurrencyCount: provenCount,
-      legalReviewOpen: true
+      legalReviewOpen: legal.legal_review_open,
+      ownerMoneyOk: eventsOwnerMoneyOk(process.env),
+      marketEligible: market.ok
     });
 
     if (cardGate.mode !== "stripe_test" && !pathDecision.arm_live_charge) {
@@ -9163,11 +9260,13 @@ export default async function handler(req, res) {
         ok: false,
         code: "EVENTS_LIVE_CHARGE_NOT_ARMED",
         error:
-          "Paid Events live charges are not armed until organizer Connect (charges_enabled), proven payable currencies, legal review closure, and Owner money OK.",
+          "Paid Events live charges require organizer Connect (charges_enabled+payouts_enabled), proven payable currency, Owner money OK, and an armed market (EUR).",
         blockers: pathDecision.blockers,
+        live_mode: pathDecision.live_mode,
         charge_allowed_now: false,
         payable_currency_count: provenCount,
         proven_payable_currency_codes: provenPay.proven_payable_currency_codes,
+        counsel_missing_artifact: legal.missing_artifact,
         commission: {
           organizer_percent: 5,
           buyer_separate_fee_percent: 0,
@@ -9255,6 +9354,8 @@ export default async function handler(req, res) {
         havkar_flow: "events",
         organizer_commission_bps: "500",
         buyer_fee_bps: "0",
+        events_live_mode: String(pathDecision.live_mode || "off"),
+        events_limited_live: pathDecision.limited_live ? "true" : "false",
         ...(cardGate.mode === "stripe_test"
           ? { test_mode: "true", havkar_test_mode: "true" }
           : {})

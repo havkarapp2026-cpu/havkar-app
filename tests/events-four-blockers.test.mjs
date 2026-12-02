@@ -122,15 +122,19 @@ test("Blocker4: keep 5%/0%; arm only when all conditions; displayable≠payable"
   assert.equal(methods.refundable_currency_count, 0);
   assert.equal(methods.settleable_currency_count, 0);
 
-  const blocked = eventsPaidPathDecision({
+  // HAS-76: limited Live may arm while counsel open; FULL needs counsel closed.
+  const limited = eventsPaidPathDecision({
     cardGateAllowed: true,
     organizerConnect: { destination_ready: true },
     provenPayableCurrencyCount: proven.proven_payable_fiat_count,
     legalReviewOpen: true
   });
-  assert.equal(blocked.arm_live_charge, false);
+  assert.equal(limited.arm_live_charge, true);
+  assert.equal(limited.limited_live, true);
   assert.ok(
-    blocked.blockers.includes("event_ticketing_commercial_legal_review_open")
+    limited.blockers.includes(
+      "limited_live_counsel_artifact_still_required_for_full_closure"
+    )
   );
 
   const armed = eventsPaidPathDecision({
@@ -140,6 +144,7 @@ test("Blocker4: keep 5%/0%; arm only when all conditions; displayable≠payable"
     legalReviewOpen: false
   });
   assert.equal(armed.arm_live_charge, true);
+  assert.equal(armed.full_live, true);
 
   const snap = loadCommittedProbeResults();
   assert.equal(typeof snap.accepted.length, "number");
