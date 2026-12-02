@@ -64,9 +64,10 @@ html[data-theme="dark"] {
   --hk-surface-2: #182a20;
   --hk-surface-muted: #1c3226;
 
-  --hk-text: #e8efe9;
-  --hk-text-secondary: #b7c9bc;
-  --hk-text-muted: #8fa398;
+  /* Contrast polish (HAS-74): dark muted/secondary raised for WCAG AA readability */
+  --hk-text: #f0f5f1;
+  --hk-text-secondary: #c9d8cd;
+  --hk-text-muted: #bccfbf;
   --hk-text-inverse: #0b1610;
 
   --hk-border: rgba(184, 210, 190, 0.16);
@@ -77,18 +78,20 @@ html[data-theme="dark"] {
   --hk-danger: #ef9a9a;
   --hk-warning: #e6c36a;
   --hk-success: #81c784;
-  --hk-link: #9ad4a3;
+  --hk-link: #a8dbb0;
 
   --hk-input-bg: #122018;
   --hk-input-border: #2d4a38;
   --hk-nav-bg: rgba(11, 22, 16, 0.96);
+  --hk-nav-fg: #c5d6ca;
+  --hk-nav-fg-active: #9ad4a3;
   --hk-header-bg: linear-gradient(135deg, #0a2920 0%, #14532d 55%, #1b5e20 100%);
   --hk-header-fg: #eef6ef;
   --hk-overlay: rgba(0, 0, 0, 0.62);
   --hk-focus: #81c784;
 
-  --hk-legal-fg: #c9d8ce;
-  --hk-legal-muted: #9aafa2;
+  --hk-legal-fg: #d2e0d6;
+  --hk-legal-muted: #bdcfc3;
   --hk-legal-link: #a8d5b0;
   --hk-legal-border: rgba(184, 210, 190, 0.22);
 }
@@ -115,7 +118,30 @@ html[data-theme="dark"] .bottom-nav,
 html[data-theme="dark"] nav.bottom-nav {
   background: var(--hk-nav-bg) !important;
   border-color: var(--hk-border);
-  color: var(--hk-text-secondary);
+  color: var(--hk-nav-fg, var(--hk-text-secondary));
+}
+
+/* Bottom nav icons + labels: override hardcoded light-mode grays (#929292/#999) */
+html[data-theme="dark"] .bottom-nav .nav-item,
+html[data-theme="dark"] nav.bottom-nav .nav-item,
+html[data-theme="dark"] .bottom-nav a,
+html[data-theme="dark"] .nav-item {
+  color: var(--hk-nav-fg, var(--hk-text-secondary)) !important;
+  opacity: 1 !important;
+}
+html[data-theme="dark"] .bottom-nav .nav-item i,
+html[data-theme="dark"] nav.bottom-nav .nav-item i,
+html[data-theme="dark"] .nav-item i,
+html[data-theme="dark"] .nav-item svg {
+  color: inherit !important;
+  opacity: 1 !important;
+  fill: currentColor;
+}
+html[data-theme="dark"] .bottom-nav .nav-item.active,
+html[data-theme="dark"] nav.bottom-nav .nav-item.active,
+html[data-theme="dark"] .nav-item.active,
+html[data-theme="dark"] .nav-item[aria-current="page"] {
+  color: var(--hk-nav-fg-active, var(--hk-brand)) !important;
 }
 
 html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
@@ -124,6 +150,61 @@ html[data-theme="dark"] textarea {
   background-color: var(--hk-input-bg);
   color: var(--hk-text);
   border-color: var(--hk-input-border);
+}
+
+html[data-theme="dark"] ::placeholder {
+  color: var(--hk-text-muted) !important;
+  opacity: 1;
+}
+
+/* Form hints, settings copy, muted labels — readable on dark surfaces */
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] .hint,
+html[data-theme="dark"] .help,
+html[data-theme="dark"] .help-text,
+html[data-theme="dark"] .helper,
+html[data-theme="dark"] .form-hint,
+html[data-theme="dark"] .field-hint,
+html[data-theme="dark"] .setting-description,
+html[data-theme="dark"] .settings-panel-text,
+html[data-theme="dark"] .action-subtitle,
+html[data-theme="dark"] .info-label,
+html[data-theme="dark"] .profile-email,
+html[data-theme="dark"] .subtitle,
+html[data-theme="dark"] .meta,
+html[data-theme="dark"] .desc,
+html[data-theme="dark"] .note,
+html[data-theme="dark"] .text-muted,
+html[data-theme="dark"] .secondary-text,
+html[data-theme="dark"] .hk-appearance-hint,
+html[data-theme="dark"] p.sub,
+html[data-theme="dark"] small,
+html[data-theme="dark"] .hk-filter-note {
+  color: var(--hk-text-muted) !important;
+}
+
+html[data-theme="dark"] .label,
+html[data-theme="dark"] .field-label,
+html[data-theme="dark"] .setting-label,
+html[data-theme="dark"] .setting-title,
+html[data-theme="dark"] .action-title,
+html[data-theme="dark"] .menu-label,
+html[data-theme="dark"] .form-label {
+  color: var(--hk-text-secondary) !important;
+}
+
+html[data-theme="dark"] .btn-secondary,
+html[data-theme="dark"] button.secondary,
+html[data-theme="dark"] .secondary-btn,
+html[data-theme="dark"] .photo-btn.secondary {
+  color: var(--hk-text) !important;
+  border-color: var(--hk-border-strong) !important;
+  background-color: var(--hk-surface-2) !important;
+}
+html[data-theme="dark"] a.back,
+html[data-theme="dark"] .back-link,
+html[data-theme="dark"] .link-btn {
+  color: var(--hk-link) !important;
 }
 
 /* Broad night-mode rescue for pages with hardcoded light shells */
@@ -194,8 +275,12 @@ html[data-theme="dark"] .primary-btn {
   border-color: transparent !important;
 }
 
-html[data-theme="dark"] a:not(.menu-item):not(.nav-item) {
+html[data-theme="dark"] a:not(.menu-item):not(.nav-item):not(.btn):not(.btn-primary):not(.primary-btn) {
   color: var(--hk-link);
+}
+html[data-theme="dark"] a:not(.menu-item):not(.nav-item):not(.btn):not(.btn-primary):not(.primary-btn):hover,
+html[data-theme="dark"] a:not(.menu-item):not(.nav-item):not(.btn):not(.btn-primary):not(.primary-btn):focus-visible {
+  color: var(--hk-success);
 }
 
 html[data-theme="dark"] .modal,

@@ -1826,7 +1826,7 @@ body.dark-mode .setting-description,
 body.dark-mode .profile-email,
 body.dark-mode .action-subtitle,
 body.dark-mode .settings-panel-text{
-    color:#a9afa9;
+    color:var(--hk-text-muted,#bccfbf);
 }
 
 body.dark-mode .section-title,
@@ -1853,10 +1853,18 @@ body.dark-mode .photo-btn.secondary{
 }
 
 body.dark-mode .bottom-nav{
-    background:#191e19;
+    background:var(--hk-nav-bg,#191e19);
 
     box-shadow:
         0 -3px 14px rgba(0,0,0,.35);
+}
+
+body.dark-mode .nav-item{
+    color:var(--hk-nav-fg,#c5d6ca);
+}
+
+body.dark-mode .nav-item.active{
+    color:var(--hk-nav-fg-active,#9ad4a3);
 }
 
 body.dark-mode .security-info{

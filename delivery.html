@@ -967,12 +967,13 @@
 /* HAS-74 delivery tokens */
 
 html[data-theme="dark"]{
-  --background:#0b1610;
-  --surface:#14231a;
-  --text:#e8efe9;
-  --text-muted:#9aafa2;
+  --background:var(--hk-bg,#0b1610);
+  --surface:var(--hk-surface,#14231a);
+  --text:var(--hk-text,#f0f5f1);
+  --text-muted:var(--hk-text-muted,#bccfbf);
+  --muted:var(--hk-text-muted,#bccfbf);
   --border:rgba(184,210,190,.18);
-  --card:#14231a;
+  --card:var(--hk-surface,#14231a);
 }
 
 /* HAS-74 appearance: night mode for Delivery shell */

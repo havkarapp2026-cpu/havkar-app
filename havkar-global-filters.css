@@ -197,8 +197,8 @@ html[data-theme="dark"] {
   --hk-filter-green: #3d9a4a;
   --hk-filter-green-soft: #173222;
   --hk-filter-border: rgba(184, 210, 190, 0.22);
-  --hk-filter-text: #e8efe9;
-  --hk-filter-muted: #9aafa2;
+  --hk-filter-text: #f0f5f1;
+  --hk-filter-muted: #bccfbf;
   --hk-filter-bg: #14231a;
   --hk-filter-panel: #182a20;
 }

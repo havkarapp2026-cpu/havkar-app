@@ -82,6 +82,12 @@
   function boot() {
     var pref = readPreference();
     applyResolved(resolveTheme(pref));
+    /* Body may be missing when this runs in <head>; re-apply for body.dark-mode sync. */
+    if (!root.document.body && root.document.addEventListener) {
+      root.document.addEventListener("DOMContentLoaded", function () {
+        applyResolved(resolveTheme(readPreference()));
+      });
+    }
   }
 
   boot();
