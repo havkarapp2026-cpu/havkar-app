@@ -409,6 +409,33 @@
 
         .create-step { display: none; }
         .create-step.active { display: block; }
+        #eventsCalendarPanel { padding: 8px 0 16px; }
+        .events-calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .events-calendar-head, .events-calendar-cell {
+            border: 1px solid color-mix(in srgb, var(--hk-border, #d7e3db) 80%, transparent);
+            border-radius: 10px;
+            min-height: 64px;
+            padding: 6px;
+            background: color-mix(in srgb, var(--hk-surface, #fff) 92%, transparent);
+        }
+        .events-calendar-head {
+            min-height: 0;
+            text-align: center;
+            font-size: .75rem;
+            font-weight: 700;
+            color: var(--hk-text-muted, #5f7266);
+        }
+        .events-calendar-cell strong { display:block; font-size:.8rem; margin-bottom:4px; }
+        .events-calendar-cell button {
+            display:block; width:100%; text-align:left; border:0; background:transparent;
+            color: var(--hk-text, #14251a); font-size:.72rem; padding:2px 0; cursor:pointer;
+        }
+        .events-calendar-nav { display:flex; gap:8px; align-items:center; margin:0 0 10px; }
+
 
         @media (min-width: 900px) {
             .content { max-width: 980px; margin: 0 auto; }
@@ -2068,7 +2095,7 @@
 
     <div id="eventsHonestyBanner" class="events-honesty-banner" role="status">
         <strong data-i18n-events="honestyTitle">HAVKAR Events</strong>
-        <span data-i18n-events="honestyBody"> — Browse real organizer listings. Card payments stay unavailable until live checkout is enabled by HAVKAR. Organizer platform fee 5% · buyer fee 0% when live payments open.</span>
+        <span data-i18n-events="honestyBody"> — Browse real organizer listings. Card payments stay unavailable until live checkout is enabled by HAVKAR. Organizer platform fee 5% · buyer separate fee 0% when live payments open.</span>
         <span class="sr-only" id="eventsPayableCount" hidden>0</span>
     </div>
 
@@ -2097,9 +2124,10 @@
 
     <div class="toolbar">
         <div class="result-count" id="resultCount">Loading events...</div>
-        <div class="view-toggle" role="group" aria-label="List or map view">
+        <div class="view-toggle" role="group" aria-label="List map or calendar view">
             <button type="button" class="active" id="viewListBtn" onclick="setEventsViewMode('list')">List</button>
             <button type="button" id="viewMapBtn" onclick="setEventsViewMode('map')">Map</button>
+            <button type="button" id="viewCalendarBtn" onclick="setEventsViewMode('calendar')">Calendar</button>
         </div>
         <button class="sort-btn" type="button" onclick="toggleSort()">
             <i class="fas fa-arrow-down-wide-short"></i>
@@ -2116,6 +2144,9 @@
                 Map shows only events with real coordinates. No invented locations.
             </div>
             <div id="eventsMapFrameHost"></div>
+        </div>
+        <div id="eventsCalendarPanel" class="events-map-panel" aria-label="Events calendar" hidden>
+            <div id="eventsCalendarHost"></div>
         </div>
         <div id="eventsContainer"></div>
         <div id="emptyState" class="empty-state">
@@ -2171,6 +2202,7 @@
 
             <div class="modal-body">
                 <form id="createEventForm">
+                    <input type="hidden" id="editingEventId" value="">
                     <div class="create-stepper" id="createStepper" aria-label="Create event steps">
                         <div class="step-pill active" data-step="1">1 Basics</div>
                         <div class="step-pill" data-step="2">2 Venue</div>
@@ -2316,7 +2348,12 @@
                             <textarea id="eventSeatLabels" class="form-control" maxlength="4000" placeholder="A1&#10;A2&#10;B1&#10;Leave empty for general admission capacity only."></textarea>
                             <p class="policy-note">Labeled seats only — not a fake venue floor plan. Atomic holds use server RPC after migration is applied.</p>
                         </div>
-                        <div class="fee-honesty">Paid tickets: organizer platform fee 5% · buyer fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.</div>
+                        <div class="form-group">
+                            <label class="form-label">Extra ticket types (independent capacity)</label>
+                            <textarea id="eventExtraTicketTypes" class="form-control" maxlength="2000" placeholder="vip|VIP|49.00|20&#10;early|Early bird|15.00|50&#10;Format: type|label|price_eur|capacity (one per line). Primary type above is always included."></textarea>
+                            <p class="policy-note">Each type has its own capacity. Oversell is blocked server-side after HAS-75 migration.</p>
+                        </div>
+                        <div class="fee-honesty">Paid tickets: organizer platform fee 5% · buyer separate fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.</div>
                     </div>
 
                     <div class="create-step" data-step="4">
@@ -2335,7 +2372,7 @@
                         <button class="btn btn-secondary" type="button" id="createStepBack" onclick="createEventStep(-1)">Back</button>
                         <button class="btn btn-secondary" type="button" id="createStepNext" onclick="createEventStep(1)">Next</button>
                         <button class="btn btn-primary" id="createEventSubmit" type="submit" style="display:none">
-                            <i class="fas fa-calendar-plus"></i> Create Event
+                            <i class="fas fa-calendar-plus"></i> <span id="createEventSubmitLabel">Create Event</span>
                         </button>
                     </div>
 
@@ -2544,7 +2581,7 @@
                 </button>
             </div>
             <div class="modal-body">
-                <p class="policy-note">Manage your events, pause sales, and check in tickets by code or camera QR when the browser supports it. Paid tickets need Stripe Connect (organizer 5% / buyer fee 0%) — badges alone are not KYC.</p>
+                <p class="policy-note">Manage your events, pause sales, export finance CSV, assign check-in staff, and check in tickets by code or camera QR when the browser supports it. Paid tickets need Stripe Connect (organizer 5% / buyer fee 0%) — badges alone are not KYC. Live card sales stay OFF until Owner conditions are proven.</p>
                 <div id="organizerConnectPanel" class="fee-honesty" style="margin-bottom:12px" role="status">
                     <div id="organizerConnectStatus">Connect status: sign in to load.</div>
                     <div class="form-actions" style="margin-top:8px">
@@ -2623,7 +2660,7 @@
             "No events registered yet.":"هنوز رویدادی ثبت نشده است.",
             "When organizers publish events, they will appear here.":"وقتی برگزارکنندگان رویداد منتشر کنند، اینجا نمایش داده می‌شود.",
             "Create event":"ایجاد رویداد",
-            "Paid tickets: organizer platform fee 5% · buyer fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.":"بلیت پولی: کارمزد پلتفرم برگزارکننده ۵٪ · کارمزد خریدار ۰٪. پرداخت کارت هنوز برای رویدادها فعال نیست.",
+            "Paid tickets: organizer platform fee 5% · buyer separate fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.":"بلیت پولی: کارمزد پلتفرم برگزارکننده ۵٪ · کارمزد خریدار ۰٪. پرداخت کارت هنوز برای رویدادها فعال نیست.",
             "Prices may show in your selected display currency. Card checkout is not live yet for Events.":"قیمت‌ها ممکن است با ارز نمایشی شما نشان داده شوند. پرداخت کارت برای رویدادها هنوز فعال نیست.",
             "About HAVKAR":"درباره هاوکار",
             "HAVKAR Events":"رویدادهای هاوکار",
@@ -2650,7 +2687,7 @@
             "No verified coordinates for this venue — map hidden to avoid fake pins.":"Inga verifierade koordinater — kartan döljs för att undvika falska nålar.",
             "Organizer has not published a cancellation policy yet. Ask before purchasing.":"Arrangören har inte publicerat avbokningspolicy ännu. Fråga före köp.",
             "Access link is shown only after a valid ticket is issued.":"Åtkomstlänk visas först efter giltig biljett.",
-            "Paid tickets: organizer platform fee 5% · buyer fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.":"Betalda biljetter: arrangörsavgift 5% · köparavgift 0%. Kortbetalning är inte aktiverad för evenemang ännu.",
+            "Paid tickets: organizer platform fee 5% · buyer separate fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.":"Betalda biljetter: arrangörsavgift 5% · köparavgift 0%. Kortbetalning är inte aktiverad för evenemang ännu.",
             "Prices may show in your selected display currency. Card checkout is not live yet for Events.":"Priser kan visas i din valda visningsvaluta. Kortbetalning är inte live för evenemang ännu.",
             "About HAVKAR":"Om HAVKAR",
             "No events registered yet.":"Inga evenemang har registrerats ännu.",
@@ -2831,19 +2868,114 @@
         let eventsViewMode = "list";
         let filteredEventsCache = [];
 
+        let calendarCursor = new Date();
+        calendarCursor.setDate(1);
+
         function setEventsViewMode(mode) {
-            eventsViewMode = mode === "map" ? "map" : "list";
+            eventsViewMode =
+                mode === "map" ? "map" : mode === "calendar" ? "calendar" : "list";
             const listBtn = document.getElementById("viewListBtn");
             const mapBtn = document.getElementById("viewMapBtn");
+            const calBtn = document.getElementById("viewCalendarBtn");
             const mapPanel = document.getElementById("eventsMapPanel");
+            const calPanel = document.getElementById("eventsCalendarPanel");
             const container = document.getElementById("eventsContainer");
             if (listBtn) listBtn.classList.toggle("active", eventsViewMode === "list");
             if (mapBtn) mapBtn.classList.toggle("active", eventsViewMode === "map");
-            if (mapPanel) mapPanel.classList.toggle("show", eventsViewMode === "map");
-            if (container) container.style.display = eventsViewMode === "map" ? "none" : "";
+            if (calBtn) calBtn.classList.toggle("active", eventsViewMode === "calendar");
+            if (mapPanel) {
+                mapPanel.classList.toggle("show", eventsViewMode === "map");
+                mapPanel.hidden = eventsViewMode !== "map";
+            }
+            if (calPanel) {
+                calPanel.hidden = eventsViewMode !== "calendar";
+                calPanel.classList.toggle("show", eventsViewMode === "calendar");
+            }
+            if (container) {
+                container.style.display =
+                    eventsViewMode === "list" ? "" : "none";
+            }
             if (eventsViewMode === "map") renderEventsMap(filteredEventsCache || []);
+            if (eventsViewMode === "calendar") renderEventsCalendar(filteredEventsCache || []);
         }
         window.setEventsViewMode = setEventsViewMode;
+
+        function shiftEventsCalendar(deltaMonths) {
+            calendarCursor = new Date(
+                calendarCursor.getFullYear(),
+                calendarCursor.getMonth() + Number(deltaMonths || 0),
+                1
+            );
+            renderEventsCalendar(filteredEventsCache || []);
+        }
+        window.shiftEventsCalendar = shiftEventsCalendar;
+
+        function renderEventsCalendar(events) {
+            const host = document.getElementById("eventsCalendarHost");
+            if (!host) return;
+            const year = calendarCursor.getFullYear();
+            const month = calendarCursor.getMonth();
+            const first = new Date(year, month, 1);
+            const startPad = first.getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const title = first.toLocaleString(undefined, { month: "long", year: "numeric" });
+            const byDay = {};
+            (events || []).forEach((ev) => {
+                const raw = String(ev.event_date || ev.date || "");
+                if (!raw) return;
+                const d = new Date(raw + "T00:00:00");
+                if (d.getFullYear() !== year || d.getMonth() !== month) return;
+                const key = d.getDate();
+                if (!byDay[key]) byDay[key] = [];
+                byDay[key].push(ev);
+            });
+            const heads = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"]
+                .map((h) => '<div class="events-calendar-head">' + h + "</div>")
+                .join("");
+            let cells = "";
+            for (let i = 0; i < startPad; i++) {
+                cells += '<div class="events-calendar-cell" aria-hidden="true"></div>';
+            }
+            for (let day = 1; day <= daysInMonth; day++) {
+                const list = byDay[day] || [];
+                const buttons = list.slice(0, 3).map((ev) => {
+                    const id = String(ev.id);
+                    const label = escapeHtml(String(ev.title || "Event").slice(0, 28));
+                    return (
+                        '<button type="button" onclick="openEventDetails(\'' +
+                        escapeHtml(id) +
+                        '\')">' +
+                        label +
+                        "</button>"
+                    );
+                }).join("");
+                const more =
+                    list.length > 3
+                        ? '<div style="font-size:.7rem;opacity:.7">+' +
+                          (list.length - 3) +
+                          " more</div>"
+                        : "";
+                cells +=
+                    '<div class="events-calendar-cell"><strong>' +
+                    day +
+                    "</strong>" +
+                    buttons +
+                    more +
+                    "</div>";
+            }
+            host.innerHTML =
+                '<div class="events-calendar-nav">' +
+                '<button class="btn btn-secondary" type="button" onclick="shiftEventsCalendar(-1)">Prev</button>' +
+                "<strong>" +
+                escapeHtml(title) +
+                "</strong>" +
+                '<button class="btn btn-secondary" type="button" onclick="shiftEventsCalendar(1)">Next</button>' +
+                "</div>" +
+                '<div class="events-calendar-grid">' +
+                heads +
+                cells +
+                "</div>";
+        }
 
         function hasValidCoords(event) {
             // Reject null/undefined/"" — Number(null)===0 would invent Null Island pins.
@@ -4059,7 +4191,7 @@
                     }
 
                     <div class="fee-honesty">
-                        ${et("Paid tickets: organizer platform fee 5% · buyer fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.")}
+                        ${et("Paid tickets: organizer platform fee 5% · buyer separate fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.")}
                     </div>
 
                     <div class="detail-row">
@@ -4191,6 +4323,42 @@
                                 >
                                     <i class="fas fa-pause"></i>
                                     ${event.sales_paused ? et("Resume sales") : et("Pause sales")}
+                                </button>
+                                <button
+                                    class="btn btn-secondary"
+                                    style="width:100%;margin-top:10px;"
+                                    type="button"
+                                    onclick="openEditEvent('${escapeHtml(String(event.id))}')"
+                                >
+                                    <i class="fas fa-pen"></i>
+                                    ${et("Edit event")}
+                                </button>
+                                <button
+                                    class="btn btn-secondary"
+                                    style="width:100%;margin-top:10px;"
+                                    type="button"
+                                    onclick="exportOrganizerEventFinance('${escapeHtml(String(event.id))}')"
+                                >
+                                    <i class="fas fa-file-csv"></i>
+                                    ${et("Export finance CSV")}
+                                </button>
+                                <button
+                                    class="btn btn-secondary"
+                                    style="width:100%;margin-top:10px;"
+                                    type="button"
+                                    onclick="manageEventStaff('${escapeHtml(String(event.id))}')"
+                                >
+                                    <i class="fas fa-user-shield"></i>
+                                    ${et("Add check-in staff (user UUID)")}
+                                </button>
+                                <button
+                                    class="btn btn-secondary"
+                                    style="width:100%;margin-top:10px;"
+                                    type="button"
+                                    onclick="softCancelEvent('${escapeHtml(String(event.id))}')"
+                                >
+                                    <i class="fas fa-ban"></i>
+                                    ${et("Cancel event (keep record)")}
                                 </button>
                                 <button
                                     class="btn"
@@ -4433,22 +4601,51 @@
                             city: cityRaw || null
                         };
 
+                        const editingId = String(
+                            document.getElementById("editingEventId")?.value || ""
+                        ).trim();
                         let inserted = null;
                         let error = null;
-                        ({ data: inserted, error } = await supabase
-                            .from("events")
-                            .insert(extendedPayload)
-                            .select("id")
-                            .single());
 
-                        if (error && /column|schema cache|venue_lat|cancellation_policy|is_online|country_code|city/i.test(String(error.message || error))) {
+                        if (editingId) {
+                            const updatePayload = Object.assign({}, extendedPayload);
+                            delete updatePayload.user_id;
+                            delete updatePayload.interested;
                             ({ data: inserted, error } = await supabase
                                 .from("events")
-                                .insert(basePayload)
+                                .update(updatePayload)
+                                .eq("id", Number(editingId))
+                                .eq("user_id", currentUser.id)
                                 .select("id")
                                 .single());
-                            if (!error) {
-                                showToast("Event created. Extended venue fields need Owner-applied migration.", "info");
+                            if (error && /column|schema cache|venue_lat|cancellation_policy|is_online|country_code|city/i.test(String(error.message || error))) {
+                                const baseUpdate = Object.assign({}, basePayload);
+                                delete baseUpdate.user_id;
+                                delete baseUpdate.interested;
+                                ({ data: inserted, error } = await supabase
+                                    .from("events")
+                                    .update(baseUpdate)
+                                    .eq("id", Number(editingId))
+                                    .eq("user_id", currentUser.id)
+                                    .select("id")
+                                    .single());
+                            }
+                        } else {
+                            ({ data: inserted, error } = await supabase
+                                .from("events")
+                                .insert(extendedPayload)
+                                .select("id")
+                                .single());
+
+                            if (error && /column|schema cache|venue_lat|cancellation_policy|is_online|country_code|city/i.test(String(error.message || error))) {
+                                ({ data: inserted, error } = await supabase
+                                    .from("events")
+                                    .insert(basePayload)
+                                    .select("id")
+                                    .single());
+                                if (!error) {
+                                    showToast("Event created. Extended venue fields need Owner-applied migration.", "info");
+                                }
                             }
                         }
 
@@ -4462,7 +4659,7 @@
                             .map((s) => s.trim())
                             .filter(Boolean)
                             .slice(0, 500);
-                        if (inserted?.id && seatLabels.length) {
+                        if (!editingId && inserted?.id && seatLabels.length) {
                             const seatRows = seatLabels.map((label) => ({
                                 event_id: inserted.id,
                                 seat_label: label.slice(0, 40),
@@ -4475,7 +4672,19 @@
                             }
                         }
 
+                        await upsertEventTicketTypes(
+                            inserted?.id,
+                            ticketType,
+                            price,
+                            attendees,
+                            document.getElementById("eventExtraTicketTypes")?.value || ""
+                        );
+
                         this.reset();
+                        const editField = document.getElementById("editingEventId");
+                        if (editField) editField.value = "";
+                        const submitLabel = document.getElementById("createEventSubmitLabel");
+                        if (submitLabel) submitLabel.textContent = "Create Event";
 
                         closeModal("createModal");
 
@@ -4494,9 +4703,12 @@
                         await refreshEvents();
 
                         showToast(
-                            "Your event was created successfully.",
+                            editingId
+                                ? "Event updated successfully."
+                                : "Your event was created successfully.",
                             "success"
                         );
+
                     } catch (error) {
                         console.error(
                             "HAVKAR Create Event:",
@@ -4514,6 +4726,246 @@
                 }
 
             );
+
+
+        function parseExtraTicketTypeLines(raw, fallbackCapacity) {
+            const lines = String(raw || "")
+                .split(/\r?\n/)
+                .map((s) => s.trim())
+                .filter(Boolean)
+                .slice(0, 8);
+            const rows = [];
+            for (const line of lines) {
+                const parts = line.split("|").map((p) => p.trim());
+                if (parts.length < 4) continue;
+                const ticketType = String(parts[0] || "").toLowerCase();
+                if (!["general", "vip", "free", "early"].includes(ticketType)) continue;
+                const label = String(parts[1] || ticketType).slice(0, 80);
+                const price = Number(parts[2]);
+                const capacity = Number(parts[3]);
+                if (!Number.isFinite(price) || price < 0) continue;
+                if (!Number.isSafeInteger(capacity) || capacity < 0) continue;
+                rows.push({
+                    ticket_type: ticketType,
+                    label,
+                    price_eur: price,
+                    capacity,
+                    currency: "EUR",
+                    is_active: true
+                });
+            }
+            return rows;
+        }
+
+        async function upsertEventTicketTypes(eventId, primaryType, primaryPrice, primaryCapacity, extraRaw) {
+            if (!eventId || !currentUser) return;
+            const rows = [];
+            const primary = {
+                event_id: Number(eventId),
+                ticket_type: primaryType || "general",
+                label: primaryType || "general",
+                price_eur:
+                    primaryPrice === "Free" || primaryPrice == null
+                        ? 0
+                        : Number(primaryPrice) || 0,
+                capacity: Number(primaryCapacity) || 0,
+                currency: "EUR",
+                is_active: true,
+                updated_at: new Date().toISOString()
+            };
+            rows.push(primary);
+            parseExtraTicketTypeLines(extraRaw, primaryCapacity).forEach((row) => {
+                if (row.ticket_type === primary.ticket_type) return;
+                rows.push(Object.assign({ event_id: Number(eventId), updated_at: new Date().toISOString() }, row));
+            });
+            if (!rows.length) return;
+            const { error } = await supabase
+                .from("event_ticket_types")
+                .upsert(rows, { onConflict: "event_id,ticket_type" });
+            if (error) {
+                console.warn("HAS-75 event_ticket_types:", error);
+                showToast(
+                    et("Event saved. Ticket-type capacity table needs HAS-75 migration if missing."),
+                    "info"
+                );
+            }
+        }
+
+        window.openEditEvent = async function(id) {
+            if (!currentUser) {
+                showToast("Please sign in.", "error");
+                return;
+            }
+            const event = allEvents.find((item) => String(item.id) === String(id));
+            if (!event || event.user_id !== currentUser.id) {
+                showToast("You can only edit your own event.", "error");
+                return;
+            }
+            const editId = document.getElementById("editingEventId");
+            if (editId) editId.value = String(event.id);
+            const label = document.getElementById("createEventSubmitLabel");
+            if (label) label.textContent = "Save changes";
+            const setVal = (i, v) => {
+                const el = document.getElementById(i);
+                if (el) el.value = v == null ? "" : String(v);
+            };
+            setVal("eventTitle", event.title || "");
+            setVal("eventCategory", event.category || "other");
+            setVal("eventOrganizer", event.organizer || "");
+            setVal("eventDescription", event.description || "");
+            setVal("eventImageUrl", event.image_url || "");
+            setVal("eventDate", event.event_date || event.date || "");
+            setVal("eventTime", String(event.event_time || event.time || "").slice(0, 5));
+            setVal("eventLocation", event.location || "");
+            setVal("eventCountryCode", event.country_code || "");
+            setVal("eventCity", event.city || "");
+            setVal("eventVenueLat", event.venue_lat == null ? "" : event.venue_lat);
+            setVal("eventVenueLng", event.venue_lng == null ? "" : event.venue_lng);
+            setVal("eventTimezone", event.timezone || "");
+            setVal("eventAgeRestriction", event.age_restriction || "");
+            setVal("eventIsOnline", event.is_online ? "yes" : "no");
+            setVal("eventOnlineUrl", event.online_access_url || "");
+            setVal("eventAttendees", event.max_attendees || "");
+            setVal("eventCancelPolicy", event.cancellation_policy || "");
+            setVal("eventAccessibility", event.accessibility_notes || "");
+            const priceRaw = String(event.price || "").trim();
+            const isFree = !priceRaw || /^free$/i.test(priceRaw) || Number(priceRaw) === 0;
+            setVal("eventPricingMode", isFree ? "free" : "paid");
+            setVal("eventPrice", isFree ? "0" : priceRaw);
+            closeModal("detailModal");
+            openModal("createModal");
+            showToast(et("Editing mode — review steps and save."), "info");
+        };
+
+        window.softCancelEvent = async function(id) {
+            if (!currentUser) {
+                showToast("Please sign in.", "error");
+                return;
+            }
+            if (!window.confirm(et("Cancel this event? It will leave public listings but keep the record for tickets/refunds."))) {
+                return;
+            }
+            const { data, error } = await supabase.rpc("havkar_soft_cancel_event", {
+                p_event_id: Number(id),
+                p_reason: "organizer_cancel"
+            });
+            if (error || !(data && data.ok)) {
+                const upd = await supabase
+                    .from("events")
+                    .update({
+                        status: "cancelled",
+                        sales_paused: true,
+                        is_public: false,
+                        updated_at: new Date().toISOString()
+                    })
+                    .eq("id", Number(id))
+                    .eq("user_id", currentUser.id);
+                if (upd.error) {
+                    showToast((error && error.message) || upd.error.message || "Cancel failed.", "error");
+                    return;
+                }
+            }
+            closeModal("detailModal");
+            await refreshEvents();
+            showToast(et("Event cancelled."), "success");
+        };
+
+        window.exportOrganizerEventFinance = async function(eventId) {
+            if (!currentUser) {
+                showToast("Please sign in.", "error");
+                return;
+            }
+            let rows = [];
+            const rpc = await supabase.rpc("havkar_list_event_finance_for_organizer", {
+                p_event_id: Number(eventId)
+            });
+            if (!rpc.error && Array.isArray(rpc.data)) {
+                rows = rpc.data;
+            } else {
+                const listed = await supabase.rpc("havkar_list_event_tickets_for_organizer", {
+                    p_event_id: Number(eventId)
+                });
+                if (listed.error) {
+                    showToast(
+                        listed.error.message ||
+                            (rpc.error && rpc.error.message) ||
+                            "Finance export needs HAS-75 migration.",
+                        "error"
+                    );
+                    return;
+                }
+                rows = listed.data || [];
+            }
+            const header = [
+                "ticket_id","ticket_code","ticket_type","quantity","unit_price","total_amount","currency",
+                "payment_status","ticket_status","paid_at","checked_in_at","cancelled_at",
+                "organizer_commission_eur_5pct","organizer_receives_eur_95pct"
+            ];
+            const lines = [header.join(",")];
+            rows.forEach((row) => {
+                const total = Number(row.total_amount != null ? row.total_amount : 0) || 0;
+                const paid = String(row.payment_status || "") === "paid" && total > 0;
+                const commission =
+                    row.organizer_commission_eur != null
+                        ? row.organizer_commission_eur
+                        : paid ? (total * 0.05).toFixed(2) : "0";
+                const receives =
+                    row.organizer_receives_eur != null
+                        ? row.organizer_receives_eur
+                        : paid ? (total * 0.95).toFixed(2) : "0";
+                const vals = [
+                    row.ticket_id || row.id || "", row.ticket_code || "", row.ticket_type || "",
+                    row.quantity || "", row.unit_price || "", row.total_amount || "", row.currency || "",
+                    row.payment_status || "", row.ticket_status || "", row.paid_at || "",
+                    row.checked_in_at || "", row.cancelled_at || "", commission, receives
+                ].map((v) => '"' + String(v).replace(/"/g, '""') + '"');
+                lines.push(vals.join(","));
+            });
+            const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "havkar-event-" + String(eventId) + "-finance.csv";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast(et("Finance CSV downloaded. Stripe PSP fees are separate from the 5% HAVKAR fee."), "success");
+        };
+
+        window.manageEventStaff = async function(eventId) {
+            if (!currentUser) {
+                showToast("Please sign in.", "error");
+                return;
+            }
+            const userId = window.prompt(
+                et("Enter the staff member HAVKAR user UUID (auth user id) for check-in access:")
+            );
+            if (userId == null) return;
+            const trimmed = String(userId).trim();
+            if (!/^[0-9a-fA-F-]{36}$/.test(trimmed)) {
+                showToast("Invalid UUID.", "error");
+                return;
+            }
+            const { error } = await supabase.from("event_staff").upsert(
+                {
+                    event_id: Number(eventId),
+                    user_id: trimmed,
+                    role: "checkin",
+                    invited_by: currentUser.id
+                },
+                { onConflict: "event_id,user_id" }
+            );
+            if (error) {
+                showToast(
+                    error.message ||
+                        "Could not add staff. HAS-75 event_staff migration may be pending.",
+                    "error"
+                );
+                return;
+            }
+            showToast(et("Staff check-in access granted."), "success");
+        };
 
         window.deleteCreatedEvent = async function(id) {
             if (!currentUser) {
@@ -5200,18 +5652,33 @@
         }
 
 
+        function parseEventsTicketQrInput(raw) {
+            const text = String(raw || "").trim();
+            if (!text) return "";
+            const upper = text.toUpperCase();
+            if (upper.indexOf("HAVKAR:") === 0) {
+                const parts = text.split(":");
+                return String(parts[1] || "").replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+            }
+            return text.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+        }
+
         window.checkInEventTicket = async function(eventId) {
             const input = document.getElementById("organizerCheckInCode");
-            const code = String(input?.value || "").trim();
+            const code = parseEventsTicketQrInput(input?.value || "");
 
             if (!code) {
                 showToast("Enter a ticket code.", "error");
                 return;
             }
 
+            const rpcArgs = { p_ticket_code: code };
+            if (eventId != null && String(eventId).trim() !== "") {
+                rpcArgs.p_event_id = Number(eventId);
+            }
             const { data, error } = await supabase.rpc(
                 "havkar_check_in_event_ticket",
-                { p_ticket_code: code }
+                rpcArgs
             );
 
             if (error) {
@@ -5836,6 +6303,12 @@
                         "'); openEventDetails('" +
                         escapeHtml(id) +
                         "')\"><i class=\"fas fa-list\"></i> Tickets</button>" +
+                        '<button class="event-action-btn" type="button" onclick="exportOrganizerEventFinance(\'' +
+                        escapeHtml(id) +
+                        "')\"><i class=\"fas fa-file-csv\"></i> Export</button>" +
+                        '<button class="event-action-btn" type="button" onclick="openEditEvent(\'' +
+                        escapeHtml(id) +
+                        "')\"><i class=\"fas fa-pen\"></i> Edit</button>" +
                         "</div></div>"
                     );
                 })
@@ -5845,13 +6318,13 @@
         window.dashboardCheckInTicket = async function() {
             const input = document.getElementById("dashboardCheckInCode");
             const status = document.getElementById("dashboardCheckInStatus");
-            const code = String((input && input.value) || "").trim();
+            const code = parseEventsTicketQrInput((input && input.value) || "");
             if (!code) {
                 if (status) status.textContent = "Enter a ticket code first.";
                 return;
             }
             if (!currentUser) {
-                showToast("Please sign in as the event organizer to check tickets in.", "error");
+                showToast("Please sign in as the event organizer or staff to check tickets in.", "error");
                 return;
             }
             if (status) status.textContent = "Checking in…";
@@ -5905,7 +6378,7 @@
                         ).trim();
                         if (!raw) return;
                         const input = document.getElementById("dashboardCheckInCode");
-                        if (input) input.value = raw.slice(0, 32);
+                        if (input) input.value = raw.slice(0, 96);
                         stopDashboardQrScan();
                         await window.dashboardCheckInTicket();
                     } catch (_scanErr) {}
