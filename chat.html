@@ -94,8 +94,30 @@ select:focus-visible{
 .header-left{
     display:flex;
     align-items:center;
-    gap:14px;
+    gap:10px;
     min-width:0;
+    flex:1 1 auto;
+}
+
+.header-messenger-logo{
+    width:40px;
+    height:40px;
+    min-width:40px;
+    border-radius:10px;
+    background:#FFFFFF;
+    object-fit:contain;
+    display:block;
+    box-shadow:0 1px 4px rgba(0,0,0,.12);
+    flex-shrink:0;
+}
+
+@media (min-width:768px){
+    .header-messenger-logo{
+        width:48px;
+        height:48px;
+        min-width:48px;
+        border-radius:12px;
+    }
 }
 
 .back-btn,
@@ -136,6 +158,8 @@ select:focus-visible{
     font-size:.82rem;
     cursor:pointer;
     white-space:nowrap;
+    flex-shrink:0;
+    margin-inline-start:8px;
 }
 .header-text-cta i{font-size:.95rem}
 .messenger-action-strip{
@@ -176,6 +200,9 @@ select:focus-visible{
     font-size:21px;
     font-weight:800;
     white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    min-width:0;
 }
 
 /* =========================================================
@@ -1596,7 +1623,45 @@ select:focus-visible{
 @media(max-width:480px){
 
     .header{
-        padding:0 14px;
+        padding:0 12px;
+        gap:6px;
+    }
+
+    .header-left{
+        gap:8px;
+    }
+
+    .header-messenger-logo{
+        width:34px;
+        height:34px;
+        min-width:34px;
+        border-radius:8px;
+    }
+
+    .header h1{
+        font-size:17px;
+    }
+
+    /* Keep New conversation reachable without overlapping the title+logo. */
+    .header-text-cta{
+        max-width:none;
+        width:40px;
+        min-width:40px;
+        padding:0;
+        justify-content:center;
+        margin-inline-start:4px;
+    }
+
+    .header-text-cta span{
+        position:absolute;
+        width:1px;
+        height:1px;
+        padding:0;
+        margin:-1px;
+        overflow:hidden;
+        clip:rect(0,0,0,0);
+        white-space:nowrap;
+        border:0;
     }
 
     .search-bar{
@@ -1729,6 +1794,14 @@ select:focus-visible{
 
             </button>
 
+            <img
+                class="header-messenger-logo"
+                src="/assets/icons/messenger/messenger-header.png?v=has79-owner-white-20260302"
+                alt=""
+                width="40"
+                height="40"
+                decoding="async">
+
             <h1 data-i18n="messengerTitle">Messenger</h1>
 
         </div>
@@ -1851,7 +1924,7 @@ select:focus-visible{
 
     <div id="noResults" class="no-results">
 
-        <img src="/assets/icons/messenger/messenger-96-mint.png" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px">
+        <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
         <h3 data-i18n="noConversationsFound">No conversations found</h3>
 
@@ -3718,7 +3791,7 @@ function showLoginGate(title, text){
 
     list.innerHTML = `
         <div class="empty-state">
-            <img src="/assets/icons/messenger/messenger-96-mint.png" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px">
+            <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(text)}</p>
             <div class="messenger-cta-row">
@@ -4427,7 +4500,7 @@ function showEmptyState(
     list.innerHTML = `
         <div class="empty-state">
 
-            <img src="/assets/icons/messenger/messenger-96-mint.png" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px">
+            <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
             <h3>${escapeHtml(title)}</h3>
 
