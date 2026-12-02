@@ -420,10 +420,15 @@
       <div id="searchResults" style="margin-top:12px"></div>
     </div>
     <div class="card">
-      <h2>FatturaPA / SdI</h2>
+      <h2>FatturaPA / SdI (HAS-78)</h2>
       <p id="gatesNote" class="note"></p>
       <span class="badge" id="gatesBadge"></span>
-      <p class="note">XML تولید/دانلود وقتی Partita و دروازه‌ها اجازه دهند · ارسال رسمی SdI خاموش · پذیرش جعلی ممنوع · مرکز مالی به SdI وابسته نیست.</p>
+      <p id="pecPathNote" class="note"></p>
+      <p class="note">وضعیت‌های واقعی SdI: ready · pending_send · sent · accepted · rejected · needs_correction · XML وقتی Partita+دروازه اجازه دهند · ارسال زنده فقط از PEC مالک پس از تأیید فاکتور · پذیرش جعلی ممنوع · تفکیک درآمد Ads / کمیسیون Events ۵٪ / GMV برگزارکننده.</p>
+      <div class="toolbar" style="margin-top:8px">
+        <button type="button" id="has78Btn" class="secondary">وضعیت HAS-78 FatturaPA/PEC</button>
+      </div>
+      <pre class="out" id="has78Out" style="margin-top:8px"></pre>
     </div>
   </section>
 
@@ -1077,6 +1082,11 @@
       "ارسال زنده SdI: " + (gates.sdi_live_submit_available ? "روشن" : "خاموش");
     document.getElementById("gatesBadge").className =
       "badge" + (gates.sdi_live_submit_available ? "" : " off");
+    var pecEl = document.getElementById("pecPathNote");
+    if (pecEl) {
+      pecEl.textContent =
+        "مسیر رایگان اولویت HAS-78: PEC مالک amirjalilnia@pec.it ←→ مقصد رسمی SdI sdi01@pec.fatturapa.it (منبع AdE) · بدون API خودکار · Portale AdE مسیر ثانویه";
+    }
 
     document.getElementById("reportOut").textContent = body.copy_summary || "";
     document.getElementById("giovanniOut").textContent =
@@ -1240,6 +1250,30 @@
         message.className = "message ok";
         message.textContent = "JSON بسته حسابدار بارگذاری شد.";
         showSection("accountant");
+      } catch (err) {
+        message.className = "message err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("has78Btn").onclick = async function () {
+      try {
+        var body = await api("has78_fatturapa_sdi_pec");
+        var a = body.answers || {};
+        document.getElementById("has78Out").textContent =
+          "FatturaPA LIVE=" + (a.invoice_generation_live ? "بله" : "خیر") +
+          " · PEC path ready=" + (a.pec_path_ready ? "بله" : "خیر") +
+          " · ارسال واقعی SdI توسط agent=" + (a.real_sdi_send_possible ? "بله" : "خیر") +
+          " · هزینه جدید€=" + (a.any_new_cost_eur != null ? a.any_new_cost_eur : 0) +
+          "\nمقصد رسمی: sdi01@pec.fatturapa.it · از: amirjalilnia@pec.it" +
+          "\n" + (a.real_sdi_send_blocker || "") +
+          "\n\n" + JSON.stringify({
+            marks: body.marks,
+            gates: body.gates_snapshot,
+            owner_actions: a.exact_owner_actions
+          }, null, 2);
+        message.className = "message ok";
+        message.textContent = "گزارش HAS-78 بارگذاری شد (بدون ارسال واقعی SdI).";
+        showSection("invoices");
       } catch (err) {
         message.className = "message err";
         message.textContent = err.message;

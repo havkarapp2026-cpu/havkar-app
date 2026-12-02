@@ -133,7 +133,8 @@ const euB2cAds = classifyTransactionTax({
   customer_type: "b2c",
   revenue_stream: "ads"
 });
-assert.equal(euB2cAds.classification, "oss_required_blocked");
+/* HAS-73: under proven €10k origin threshold → origin forfettario (not OSS block). */
+assert.equal(euB2cAds.classification, "eu_b2c_origin_under_10k_forfettario");
 assert.equal(euB2cAds.ten_k_threshold_applicable, true);
 
 const unclear = classifyTransactionTax({
