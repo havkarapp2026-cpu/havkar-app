@@ -189,10 +189,15 @@ html[data-theme="dark"] .section-title {
 html[data-theme="dark"] .info-title,
 html[data-theme="dark"] .card-title,
 html[data-theme="dark"] .panel-title,
-html[data-theme="dark"] .settings-header h2,
-html[data-theme="dark"] .language-name,
-html[data-theme="dark"] .language-group-title {
+html[data-theme="dark"] .settings-header h2 {
   color: var(--hk-text) !important;
+}
+/* Keep language picker rows dark-on-light (list stays white for readability) */
+html[data-theme="dark"] .language-list .language-name,
+html[data-theme="dark"] .language-list .language-group-title,
+html[data-theme="dark"] .language-item,
+html[data-theme="dark"] .language-group-header {
+  color: #14251a !important;
 }
 html[data-theme="dark"] .info-title i,
 html[data-theme="dark"] .info-card i {
