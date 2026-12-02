@@ -454,6 +454,8 @@ function isCurrencyMatrixRequest(req) {
       action === "events_final_completion" ||
       action === "events_payment_activation" ||
       action === "events_commission_quote" ||
+      action === "events_has75_readiness" ||
+      action === "events_ticket_qr_verify" ||
       action === "delivery_global_completion" ||
       action === "delivery_payment_methods" ||
       action === "external_integrations_status"
@@ -494,6 +496,8 @@ function isGlobalPaymentsRequest(req) {
       action === "events_final_completion" ||
       action === "events_payment_activation" ||
       action === "events_commission_quote" ||
+      action === "events_has75_readiness" ||
+      action === "events_ticket_qr_verify" ||
       action === "events_connect_onboard" ||
       action === "events_connect_status" ||
       action === "events_stripe_price_probe" ||
@@ -2429,6 +2433,48 @@ export default async function handler(req, res) {
         } = require("../lib/havkar-events-final-completion.cjs");
         return res.status(200).json(eventsPaymentActivation(process.env));
       }
+
+      if (action === "events_has75_readiness") {
+        const {
+          eventsHas75Readiness
+        } = require("../lib/havkar-events-has75-readiness.cjs");
+        let organizerReady = false;
+        try {
+          const admin = getSupabaseAdmin();
+          const ready = await admin
+            .from("marketplace_seller_connect_accounts")
+            .select("id")
+            .eq("charges_enabled", true)
+            .limit(1);
+          organizerReady = Array.isArray(ready.data) && ready.data.length > 0;
+        } catch (_e) {
+          organizerReady = false;
+        }
+        return res.status(200).json(
+          eventsHas75Readiness(process.env, {
+            organizer_destination_ready: organizerReady
+          })
+        );
+      }
+      if (action === "events_ticket_qr_verify") {
+        const {
+          verifyTicketQrPayload,
+          parseTicketQrPayload
+        } = require("../lib/events-ticket-qr.cjs");
+        const raw =
+          (req.body && (req.body.payload || req.body.qr || req.body.ticket_code)) ||
+          "";
+        const verified = verifyTicketQrPayload(
+          raw,
+          process.env.EVENTS_TICKET_QR_HMAC_SECRET
+        );
+        const parsed = parseTicketQrPayload(raw);
+        return res.status(verified.ok ? 200 : 400).json({
+          action: "events_ticket_qr_verify",
+          ...verified,
+          parsed
+        });
+      }
       if (action === "events_commission_quote") {
         const {
           calculateEventsCommission
@@ -3039,6 +3085,48 @@ export default async function handler(req, res) {
           eventsPaymentActivation
         } = require("../lib/havkar-events-final-completion.cjs");
         return res.status(200).json(eventsPaymentActivation(process.env));
+      }
+
+      if (action === "events_has75_readiness") {
+        const {
+          eventsHas75Readiness
+        } = require("../lib/havkar-events-has75-readiness.cjs");
+        let organizerReady = false;
+        try {
+          const admin = getSupabaseAdmin();
+          const ready = await admin
+            .from("marketplace_seller_connect_accounts")
+            .select("id")
+            .eq("charges_enabled", true)
+            .limit(1);
+          organizerReady = Array.isArray(ready.data) && ready.data.length > 0;
+        } catch (_e) {
+          organizerReady = false;
+        }
+        return res.status(200).json(
+          eventsHas75Readiness(process.env, {
+            organizer_destination_ready: organizerReady
+          })
+        );
+      }
+      if (action === "events_ticket_qr_verify") {
+        const {
+          verifyTicketQrPayload,
+          parseTicketQrPayload
+        } = require("../lib/events-ticket-qr.cjs");
+        const raw =
+          (req.body && (req.body.payload || req.body.qr || req.body.ticket_code)) ||
+          "";
+        const verified = verifyTicketQrPayload(
+          raw,
+          process.env.EVENTS_TICKET_QR_HMAC_SECRET
+        );
+        const parsed = parseTicketQrPayload(raw);
+        return res.status(verified.ok ? 200 : 400).json({
+          action: "events_ticket_qr_verify",
+          ...verified,
+          parsed
+        });
       }
       if (action === "events_commission_quote") {
         const {
@@ -8805,7 +8893,7 @@ export default async function handler(req, res) {
     } = await getSupabaseAdmin()
       .from("events")
       .select(
-        "id,user_id,title,price,max_attendees,is_public,status,event_date,event_time,location"
+        "id,user_id,title,price,max_attendees,is_public,status,event_date,event_time,location,sales_paused"
       )
       .eq("id", eventId)
       .maybeSingle();
@@ -8838,6 +8926,14 @@ export default async function handler(req, res) {
         res,
         409,
         "This event is not active"
+      );
+    }
+
+    if (event.sales_paused === true) {
+      return sendError(
+        res,
+        409,
+        "Ticket sales are paused for this event"
       );
     }
 
@@ -8892,6 +8988,56 @@ export default async function handler(req, res) {
           "Not enough tickets are available"
         );
       }
+    }
+
+    // Independent ticket-type capacity (HAS-75) when organizer configured types.
+    const requestedTypePreview = normalizeTicketType(
+      req.body?.ticket_type,
+      unitPrice
+    );
+    try {
+      const typeRows = await getSupabaseAdmin()
+        .from("event_ticket_types")
+        .select("ticket_type,capacity,is_active,price_eur")
+        .eq("event_id", eventId)
+        .eq("is_active", true);
+      const types = Array.isArray(typeRows.data) ? typeRows.data : [];
+      if (types.length) {
+        const match = types.find(
+          (row) => String(row.ticket_type) === String(requestedTypePreview)
+        );
+        if (!match) {
+          return sendError(
+            res,
+            409,
+            "Selected ticket type is not available for this event"
+          );
+        }
+        const typeCap = Number(match.capacity);
+        if (Number.isFinite(typeCap) && typeCap >= 0) {
+          const occupiedType = await getSupabaseAdmin().rpc(
+            "havkar_event_occupied_by_type",
+            {
+              p_event_id: eventId,
+              p_ticket_type: requestedTypePreview
+            }
+          );
+          const used = Number(
+            occupiedType && occupiedType.data != null
+              ? occupiedType.data
+              : 0
+          );
+          if (Number.isFinite(used) && used + quantity > typeCap) {
+            return sendError(
+              res,
+              409,
+              "Not enough tickets remain for this ticket type"
+            );
+          }
+        }
+      }
+    } catch (typeCapErr) {
+      console.warn("HAS-75 ticket-type capacity check skipped:", typeCapErr);
     }
 
     const totalAmount =
