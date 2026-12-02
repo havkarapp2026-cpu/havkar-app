@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><link rel="manifest" href="/manifest.json">
+<head>
+<script src="/havkar-theme-boot.js"></script>
+<link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/havkar-icon-16-20261022-v3.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
@@ -108,4 +110,5 @@ else{show(window.HAVKAR_AUTH_UI?window.HAVKAR_AUTH_UI.signupResult(data).text:'A
 await paint();
 });
 googleBtn.addEventListener('click',async()=>{saveLanguage();googleBtn.disabled=true;show('');try{const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:authRedirect('login.html'),queryParams:{prompt:'select_account'}}});if(error)throw error;}catch(err){console.error('HAVKAR Google OAuth Error:',err);show('Google sign-in could not be started. Please try again.','error');googleBtn.disabled=false;await paint();}});
-</script></body></html>
+</script><script src="/havkar-theme.js"></script>
+</body></html>

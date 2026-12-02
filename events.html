@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><link rel="manifest" href="/manifest.json">
+<head>
+<script src="/havkar-theme-boot.js"></script>
+<link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/havkar-icon-16-20261022-v3.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
@@ -8,36 +10,76 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="HAVKAR Events - Discover, create and join local events.">
-    <meta name="theme-color" content="#0d3b2e">
+    <meta name="theme-color" content="#eef8ec">
     <title>HAVKAR - Events</title>
 
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="/havkar-global-filters.css">
 
     <style>
-        :root {
-            --primary: #1b5e20;
-            --primary-light: #2e7d32;
-            --primary-dark: #0d3b2e;
-            --primary-soft: rgba(27, 94, 32, 0.14);
-            --emerald: #0a2920;
-            --emerald-mid: #14532d;
-            --gold-soft: #c5a46a;
-            --text: #e8efe9;
-            --text-secondary: #a8c0b0;
-            --text-muted: #7a9485;
-            --background: #071a14;
-            --surface: #0f2a21;
-            --surface-elevated: #14352a;
-            --border: rgba(197, 164, 106, 0.22);
-            --danger: #e57373;
-            --warning: #f0c36a;
-            --shadow-sm: 0 2px 10px rgba(0,0,0,.28);
-            --shadow-md: 0 10px 28px rgba(0,0,0,.38);
+        :root,
+        html[data-theme="light"] {
+            --primary: var(--hk-brand, #1b5e20);
+            --primary-light: var(--hk-brand-mid, #2e7d32);
+            --primary-dark: var(--hk-brand-deep, #0d3b2e);
+            --primary-soft: var(--hk-brand-tint, rgba(27, 94, 32, 0.14));
+            --emerald: #e8f5e9;
+            --emerald-mid: #c8e6c9;
+            --gold-soft: #8a6a2f;
+            --text: var(--hk-text, #14251a);
+            --text-secondary: var(--hk-text-secondary, #3d5345);
+            --text-muted: var(--hk-text-muted, #5f7266);
+            --background: var(--hk-bg, #eef8ec);
+            --surface: var(--hk-surface, #ffffff);
+            --surface-elevated: var(--hk-surface-2, #f3faf4);
+            --border: var(--hk-border, rgba(20, 45, 28, 0.14));
+            --danger: var(--hk-danger, #c62828);
+            --warning: var(--hk-warning, #b28600);
+            --shadow-sm: var(--hk-shadow-sm, 0 2px 10px rgba(15,61,28,.07));
+            --shadow-md: var(--hk-shadow-md, 0 10px 24px rgba(15,61,28,.1));
             --radius-sm: 10px;
             --radius-md: 15px;
             --radius-lg: 20px;
             --nav-height: 72px;
+            --events-header-bg: var(--hk-header-bg, linear-gradient(135deg, #0d3b2e 0%, #1b5e20 55%, #2e7d32 100%));
+            --events-input-bg: var(--hk-input-bg, #ffffff);
+            --events-input-border: var(--hk-input-border, #c8d6c4);
+            --events-modal-bg: var(--hk-surface, #ffffff);
+            --events-modal-header: var(--hk-surface-2, #f3faf4);
+            --events-nav-bg: var(--hk-nav-bg, rgba(255,255,255,.96));
+            --events-banner-bg: #f4f8f2;
+            --events-banner-border: rgba(27, 94, 32, 0.22);
+            --events-banner-text: #31453a;
+        }
+
+        html[data-theme="dark"] {
+            --primary: #3d9a4a;
+            --primary-light: #2e7d32;
+            --primary-dark: #0a2920;
+            --primary-soft: rgba(61, 154, 74, 0.18);
+            --emerald: #0a2920;
+            --emerald-mid: #14532d;
+            --gold-soft: #c5a46a;
+            --text: #e8efe9;
+            --text-secondary: #b7c9bc;
+            --text-muted: #8fa398;
+            --background: #0b1610;
+            --surface: #14231a;
+            --surface-elevated: #1a2e24;
+            --border: rgba(184, 210, 190, 0.18);
+            --danger: #ef9a9a;
+            --warning: #e6c36a;
+            --shadow-sm: 0 2px 10px rgba(0,0,0,.35);
+            --shadow-md: 0 12px 28px rgba(0,0,0,.45);
+            --events-header-bg: linear-gradient(135deg, #0a2920 0%, #14532d 55%, #1b5e20 100%);
+            --events-input-bg: #122018;
+            --events-input-border: #2d4a38;
+            --events-modal-bg: #14231a;
+            --events-modal-header: #182a20;
+            --events-nav-bg: rgba(11, 22, 16, 0.96);
+            --events-banner-bg: #173222;
+            --events-banner-border: rgba(61, 154, 74, 0.35);
+            --events-banner-text: #d5e6da;
         }
 
 
@@ -49,17 +91,25 @@
         }
 
 
-        html { scroll-behavior: smooth; }
+        html { scroll-behavior: smooth; overflow-x: hidden; }
 
         body {
             font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
             background:
-                radial-gradient(1200px 500px at 10% -10%, rgba(46, 125, 50, 0.28), transparent 55%),
-                radial-gradient(900px 420px at 90% 0%, rgba(197, 164, 106, 0.12), transparent 50%),
-                linear-gradient(180deg, #0a2920 0%, #071a14 42%, #050f0c 100%);
+                radial-gradient(1200px 500px at 10% -10%, rgba(46, 125, 50, 0.12), transparent 55%),
+                radial-gradient(900px 420px at 90% 0%, rgba(27, 94, 32, 0.08), transparent 50%),
+                linear-gradient(180deg, var(--background) 0%, var(--hk-bg-elevated, #f7fbf6) 100%);
             color: var(--text);
             min-height: 100vh;
             padding-bottom: calc(var(--nav-height) + 20px);
+            overflow-x: hidden;
+        }
+
+        html[data-theme="dark"] body {
+            background:
+                radial-gradient(1200px 500px at 10% -10%, rgba(46, 125, 50, 0.2), transparent 55%),
+                radial-gradient(900px 420px at 90% 0%, rgba(197, 164, 106, 0.08), transparent 50%),
+                linear-gradient(180deg, #0f2219 0%, #0b1610 42%, #080f0c 100%);
         }
 
 
@@ -71,14 +121,14 @@
             position: sticky;
             top: 0;
             z-index: 100;
-            background: linear-gradient(135deg, #0a2920 0%, #14532d 55%, #1b5e20 100%);
-            color: white;
+            background: var(--events-header-bg);
+            color: var(--hk-header-fg, #ffffff);
             padding: calc(12px + env(safe-area-inset-top)) 16px 12px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            box-shadow: 0 8px 24px rgba(0,0,0,.35);
-            border-bottom: 1px solid rgba(197, 164, 106, 0.28);
+            box-shadow: var(--shadow-md);
+            border-bottom: 1px solid rgba(255,255,255,0.12);
         }
 
 
@@ -134,7 +184,7 @@
 
 
         .search-section {
-            background: rgba(15, 42, 33, 0.92);
+            background: var(--surface);
             padding: 14px 16px 12px;
             border-bottom: 1px solid var(--border);
             backdrop-filter: blur(10px);
@@ -148,8 +198,13 @@
             left: 16px;
             top: 50%;
             transform: translateY(-50%);
-            color: #999;
+            color: var(--text-muted);
             pointer-events: none;
+        }
+
+        html[dir="rtl"] .search-icon {
+            left: auto;
+            right: 16px;
         }
 
 
@@ -157,9 +212,9 @@
             width: 100%;
             height: 48px;
             padding: 0 44px;
-            border: 1.5px solid rgba(197, 164, 106, 0.28);
+            border: 1.5px solid var(--events-input-border);
             border-radius: 25px;
-            background: rgba(7, 26, 20, 0.85);
+            background: var(--events-input-bg);
             color: var(--text);
             outline: none;
             transition: .2s;
@@ -167,9 +222,9 @@
 
 
         .search-input:focus {
-            border-color: var(--gold-soft);
-            background: rgba(10, 41, 32, 0.95);
-            box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.25);
+            border-color: var(--primary);
+            background: var(--surface-elevated);
+            box-shadow: 0 0 0 3px var(--primary-soft);
         }
 
         .search-input::placeholder { color: var(--text-muted); }
@@ -184,11 +239,16 @@
             height: 32px;
             border: 0;
             border-radius: 50%;
-            background: #eee;
-            color: #666;
+            background: var(--surface-muted, #e8f3e8);
+            color: var(--text-secondary);
             display: none;
             align-items: center;
             justify-content: center;
+        }
+
+        html[dir="rtl"] .clear-search {
+            right: auto;
+            left: 10px;
         }
 
 
@@ -202,7 +262,7 @@
         }
 
         .discovery-section {
-            background: linear-gradient(165deg, rgba(20, 53, 42, 0.95) 0%, rgba(10, 41, 32, 0.98) 100%);
+            background: var(--surface);
             border: 1px solid var(--border);
             border-radius: var(--radius-lg);
             padding: 14px 14px 10px;
@@ -212,7 +272,7 @@
         .discovery-section h2 {
             font-size: 1.02rem;
             font-weight: 750;
-            color: #dceee2;
+            color: var(--text);
             margin-bottom: 10px;
             display: flex;
             align-items: center;
@@ -229,7 +289,7 @@
         .view-toggle {
             display: inline-flex;
             gap: 6px;
-            background: rgba(20, 53, 42, 0.9);
+            background: var(--surface-elevated);
             border: 1px solid var(--border);
             border-radius: 999px;
             padding: 4px;
@@ -257,7 +317,7 @@
             border-radius: var(--radius-lg);
             overflow: hidden;
             border: 1px solid var(--border);
-            background: #0f2a21;
+            background: var(--surface);
         }
 
         .events-map-panel.show { display: block; }
@@ -296,9 +356,9 @@
             margin: 10px 0;
             padding: 10px 12px;
             border-radius: var(--radius-sm);
-            background: rgba(7, 26, 20, 0.7);
-            border: 1px dashed rgba(197, 164, 106, 0.35);
-            color: var(--text-secondary);
+            background: var(--events-banner-bg);
+            border: 1px solid var(--events-banner-border);
+            color: var(--events-banner-text);
             font-size: .84rem;
             line-height: 1.45;
         }
@@ -307,14 +367,14 @@
             margin: 10px 16px 0;
             padding: 12px 14px;
             border-radius: var(--radius-md);
-            background: linear-gradient(135deg, rgba(20, 53, 42, 0.95), rgba(10, 41, 32, 0.98));
-            border: 1px solid var(--border);
-            color: var(--text-secondary);
+            background: var(--events-banner-bg);
+            border: 1px solid var(--events-banner-border);
+            color: var(--events-banner-text);
             font-size: .86rem;
             line-height: 1.45;
         }
 
-        .events-honesty-banner strong { color: #e8efe9; }
+        .events-honesty-banner strong { color: var(--text); }
 
         .create-stepper {
             display: flex;
@@ -330,7 +390,7 @@
             padding: 8px 6px;
             border-radius: 999px;
             border: 1px solid var(--border);
-            background: rgba(7, 26, 20, 0.7);
+            background: var(--surface-elevated);
             color: var(--text-muted);
             font-size: .72rem;
             font-weight: 700;
@@ -379,10 +439,10 @@
 
         .tab {
             flex: 0 0 auto;
-            border: 1px solid transparent;
+            border: 1px solid var(--border);
             border-radius: 22px;
             padding: 9px 16px;
-            background: rgba(7, 26, 20, 0.75);
+            background: var(--surface-elevated);
             color: var(--text-secondary);
             font-size: .82rem;
             font-weight: 650;
@@ -394,8 +454,8 @@
         .tab.active {
             background: linear-gradient(135deg, #1b5e20, #2e7d32);
             color: white;
-            box-shadow: 0 3px 10px rgba(27, 94, 32, 0.35);
-            border-color: rgba(197, 164, 106, 0.25);
+            box-shadow: 0 3px 10px rgba(27, 94, 32, 0.28);
+            border-color: transparent;
         }
 
 
@@ -417,7 +477,7 @@
 
         .sort-btn {
             border: 1px solid var(--border);
-            background: rgba(15, 42, 33, 0.95);
+            background: var(--surface);
             color: var(--text-secondary);
             padding: 8px 11px;
             border-radius: 10px;
@@ -434,13 +494,14 @@
 
         .event-card {
             position: relative;
-            background: linear-gradient(165deg, rgba(20, 53, 42, 0.98), rgba(10, 41, 32, 0.98));
+            background: var(--surface);
             border: 1px solid var(--border);
             border-radius: var(--radius-md);
             overflow: hidden;
             margin-bottom: 16px;
             box-shadow: var(--shadow-sm);
             transition: transform .2s, box-shadow .2s;
+            color: var(--text);
         }
 
 
@@ -471,9 +532,9 @@
             top: 12px;
             padding: 6px 10px;
             border-radius: 20px;
-            background: rgba(7, 26, 20, 0.88);
-            color: #dceee2;
-            border: 1px solid rgba(197, 164, 106, 0.35);
+            background: rgba(13, 59, 46, 0.88);
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.18);
             font-size: .7rem;
             font-weight: 750;
             box-shadow: 0 2px 8px rgba(0,0,0,.25);
@@ -529,7 +590,7 @@
         .event-title {
             font-size: 1.1rem;
             font-weight: 750;
-            color: #f2f7f3;
+            color: var(--text);
             line-height: 1.3;
             margin-bottom: 6px;
         }
@@ -571,7 +632,7 @@
             align-items: center;
             justify-content: space-between;
             padding-top: 12px;
-            border-top: 1px solid rgba(197, 164, 106, 0.18);
+            border-top: 1px solid var(--border);
         }
 
 
@@ -580,7 +641,7 @@
         .event-price {
             font-size: 1rem;
             font-weight: 800;
-            color: var(--gold-soft);
+            color: var(--primary);
         }
 
 
@@ -594,7 +655,7 @@
         .event-action-btn {
             flex: 1;
             border: 1px solid var(--border);
-            background: rgba(7, 26, 20, 0.75);
+            background: var(--surface-elevated);
             border-radius: 10px;
             padding: 9px;
             font-size: .78rem;
@@ -612,15 +673,21 @@
 
         .event-action-btn.interested.active {
             background: var(--primary-soft);
-            border-color: rgba(197, 164, 106, 0.45);
-            color: var(--gold-soft);
+            border-color: var(--primary);
+            color: var(--primary-dark);
         }
 
 
         .empty-state {
             display: none;
             text-align: center;
-            padding: 55px 20px;
+            padding: 48px 20px 36px;
+            max-width: 420px;
+            margin: 12px auto 0;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
         }
 
 
@@ -640,8 +707,17 @@
         }
 
 
-        .empty-state h3 { font-size: 1.05rem; margin-bottom: 7px; color: #e8efe9; }
-        .empty-state p { color: var(--text-muted); font-size: .85rem; line-height: 1.5; }
+        .empty-state h3 { font-size: 1.08rem; margin-bottom: 7px; color: var(--text); }
+        .empty-state p { color: var(--text-muted); font-size: .88rem; line-height: 1.5; margin-bottom: 16px; }
+        .empty-state .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 180px;
+            margin: 0 auto;
+        }
+        .empty-state .empty-create-cta[hidden] { display: none !important; }
 
         .fab-button {
             position: fixed;
@@ -649,12 +725,12 @@
             bottom: calc(var(--nav-height) + 18px);
             width: 62px;
             height: 62px;
-            border: 1px solid rgba(197, 164, 106, 0.35);
+            border: 1px solid transparent;
             border-radius: 50%;
             background: linear-gradient(135deg,#0d3b2e,#1b5e20 55%,#2e7d32);
             color: white;
             font-size: 1.5rem;
-            box-shadow: 0 10px 28px rgba(0,0,0,.45);
+            box-shadow: var(--shadow-md);
             z-index: 90;
             display: flex;
             align-items: center;
@@ -671,13 +747,17 @@
             left: 0;
             right: 0;
             height: var(--nav-height);
-            background: rgba(7, 26, 20, 0.96);
+            background: var(--events-nav-bg);
             display: flex;
             justify-content: space-around;
             align-items: center;
             padding-bottom: env(safe-area-inset-bottom);
-            box-shadow: 0 -4px 18px rgba(0,0,0,.35);
+            box-shadow: 0 -4px 18px rgba(15,61,28,.08);
             border-top: 1px solid var(--border);
+        }
+
+        html[data-theme="dark"] .bottom-nav {
+            box-shadow: 0 -4px 18px rgba(0,0,0,.35);
         }
 
 
@@ -698,7 +778,19 @@
 
 
         .nav-item i { font-size: 1.25rem; }
-        .nav-item.active { color: var(--gold-soft); }
+        .nav-item.active { color: var(--primary); font-weight: 750; }
+
+        .sr-only {
+            position: absolute !important;
+            width: 1px !important;
+            height: 1px !important;
+            padding: 0 !important;
+            margin: -1px !important;
+            overflow: hidden !important;
+            clip: rect(0, 0, 0, 0) !important;
+            white-space: nowrap !important;
+            border: 0 !important;
+        }
 
         .modal-backdrop {
             position: fixed;
@@ -719,11 +811,12 @@
             max-width: 620px;
             max-height: 92vh;
             overflow-y: auto;
-            background: linear-gradient(180deg, #14352a 0%, #0f2a21 100%);
+            background: var(--events-modal-bg);
             color: var(--text);
             border: 1px solid var(--border);
             border-radius: 22px 22px 0 0;
             animation: slideUp .25s ease;
+            box-shadow: var(--shadow-md);
         }
 
 
@@ -737,7 +830,7 @@
             position: sticky;
             top: 0;
             z-index: 2;
-            background: rgba(15, 42, 33, 0.98);
+            background: var(--events-modal-header);
             padding: 16px 18px;
             display: flex;
             align-items: center;
@@ -746,14 +839,14 @@
         }
 
 
-        .modal-title { font-size: 1.05rem; font-weight: 750; color: #f2f7f3; }
+        .modal-title { font-size: 1.05rem; font-weight: 750; color: var(--text); }
 
         .modal-close {
             width: 36px;
             height: 36px;
             border: 0;
             border-radius: 50%;
-            background: rgba(7, 26, 20, 0.9);
+            background: var(--surface-elevated);
             color: var(--text-secondary);
             display: flex;
             align-items: center;
@@ -779,10 +872,10 @@
             width: 100%;
             min-height: 46px;
             padding: 11px 13px;
-            border: 1.5px solid rgba(197, 164, 106, 0.28);
+            border: 1.5px solid var(--events-input-border);
             border-radius: 11px;
-            background: rgba(7, 26, 20, 0.85);
-            color: #e8efe9;
+            background: var(--events-input-bg);
+            color: var(--text);
             outline: none;
             transition: .2s;
         }
@@ -791,11 +884,11 @@
         textarea.form-control { min-height: 100px; resize: vertical; }
 
         .form-control:focus {
-            border-color: var(--gold-soft);
-            box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.22);
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-soft);
         }
 
-        .form-control option { background: #0f2a21; color: #e8efe9; }
+        .form-control option { background: var(--surface); color: var(--text); }
 
 
         .form-grid {
@@ -822,7 +915,7 @@
         }
 
 
-        .btn-secondary { flex: 1; background: rgba(7, 26, 20, 0.9); color: var(--text-secondary); border: 1px solid var(--border); }
+        .btn-secondary { flex: 1; background: var(--surface-elevated); color: var(--text-secondary); border: 1px solid var(--border); }
 
         .btn-primary {
             flex: 1.5;
@@ -861,7 +954,7 @@
             align-items: flex-start;
             gap: 12px;
             padding: 12px 0;
-            border-bottom: 1px solid rgba(197, 164, 106, 0.18);
+            border-bottom: 1px solid var(--border);
         }
 
 
@@ -902,38 +995,40 @@
             align-items: center;
             justify-content: space-between;
             padding: 14px 0;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid var(--border);
+            color: var(--text);
         }
 
 
         .filter-option:last-child { border-bottom: 0; }
-        .filter-option label { font-size: .9rem; font-weight: 600; }
+        .filter-option label { font-size: .9rem; font-weight: 600; color: var(--text); }
 
         .filter-option input, .filter-option select {
             padding: 8px 10px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--events-input-border);
             border-radius: 9px;
-            background: white;
+            background: var(--events-input-bg);
+            color: var(--text);
         }
 
-        /* Global filter modal: light/white professional panel (Owner mandate) */
+        /* Global filter modal follows active appearance */
         #filterModal .modal.hk-filter-modal {
-            background: #ffffff;
-            color: #1a2e1c;
-            border: 1px solid #cfd8d0;
+            background: var(--events-modal-bg);
+            color: var(--text);
+            border: 1px solid var(--border);
         }
         #filterModal .modal.hk-filter-modal .modal-header {
-            background: #f7fbf7;
-            border-bottom: 1px solid #cfd8d0;
+            background: var(--events-modal-header);
+            border-bottom: 1px solid var(--border);
         }
         #filterModal .modal.hk-filter-modal .modal-title {
-            color: #1b5e20;
+            color: var(--primary);
         }
         #filterModal .modal.hk-filter-modal .modal-close {
-            background: #e8f5e9;
-            color: #1b5e20;
+            background: var(--primary-soft);
+            color: var(--primary);
         }
-        #filterModal .hk-filter-field label { color: #1a2e1c; }
+        #filterModal .hk-filter-field label { color: var(--text); }
         .events-filter-chip-host {
             margin: 0 16px 8px;
         }
@@ -1972,10 +2067,9 @@
     </div>
 
     <div id="eventsHonestyBanner" class="events-honesty-banner" role="status">
-        <strong>HAVKAR Events</strong> — explore real organizer listings only (no fake public events / organizers).
-        Display: 133 fiat presentment + separate XLM rail.
-        Payable / refundable / settleable currencies now: <strong id="eventsPayableCount">0</strong> until Price-probe evidence.
-        Owner commission FINAL: organizer <strong>5%</strong> · buyer separate fee <strong>0%</strong> (registered; live pay not armed).
+        <strong data-i18n-events="honestyTitle">HAVKAR Events</strong>
+        <span data-i18n-events="honestyBody"> — Browse real organizer listings. Card payments stay unavailable until live checkout is enabled by HAVKAR. Organizer platform fee 5% · buyer fee 0% when live payments open.</span>
+        <span class="sr-only" id="eventsPayableCount" hidden>0</span>
     </div>
 
     <div class="tabs" id="categoryTabs" role="tablist" aria-label="Event categories">
@@ -2025,9 +2119,18 @@
         </div>
         <div id="eventsContainer"></div>
         <div id="emptyState" class="empty-state">
-            <div class="empty-icon"><i class="fas fa-calendar-xmark"></i></div>
-            <h3>No events found</h3>
-            <p>Try another search, category or date. HAVKAR never invents fake events to fill this space.</p>
+            <div class="empty-icon"><i class="fas fa-calendar-xmark" aria-hidden="true"></i></div>
+            <h3 id="emptyStateTitle">No events registered yet.</h3>
+            <p id="emptyStateHint">Try another search, category or date. HAVKAR never invents fake events to fill this space.</p>
+            <button
+                id="emptyCreateEventBtn"
+                class="btn btn-primary empty-create-cta"
+                type="button"
+                hidden
+                onclick="openCreateEventModal()">
+                <i class="fas fa-plus" aria-hidden="true"></i>
+                <span>Create event</span>
+            </button>
         </div>
 
     </main>
@@ -2213,7 +2316,7 @@
                             <textarea id="eventSeatLabels" class="form-control" maxlength="4000" placeholder="A1&#10;A2&#10;B1&#10;Leave empty for general admission capacity only."></textarea>
                             <p class="policy-note">Labeled seats only — not a fake venue floor plan. Atomic holds use server RPC after migration is applied.</p>
                         </div>
-                        <div class="fee-honesty">Owner FINAL commission: organizer 5% (Connect application_fee) · buyer separate fee 0%. Paid settlement requires organizer Stripe Connect with charges_enabled. Payable currencies stay 0 until Price-probe. Not marketplace 2%+3% / not Hotels 10%/0%.</div>
+                        <div class="fee-honesty">Paid tickets: organizer platform fee 5% · buyer fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.</div>
                     </div>
 
                     <div class="create-step" data-step="4">
@@ -2516,6 +2619,15 @@
             "Price ↑":"قیمت ↑","Price ↓":"قیمت ↓","Capacity":"ظرفیت","Filter":"فیلتر","Calendar":"تقویم",
             "City / country / address...":"شهر / کشور / آدرس...","Search events...":"جستجوی رویدادها...",
             "No events found":"رویدادی یافت نشد","Try another search, category or date.":"جستجو، دسته یا تاریخ دیگری را امتحان کنید.",
+            "Try another search, category or date. HAVKAR never invents fake events to fill this space.":"جستجو، دسته یا تاریخ دیگری را امتحان کنید. هاوکار رویداد جعلی نمی‌سازد.",
+            "No events registered yet.":"هنوز رویدادی ثبت نشده است.",
+            "When organizers publish events, they will appear here.":"وقتی برگزارکنندگان رویداد منتشر کنند، اینجا نمایش داده می‌شود.",
+            "Create event":"ایجاد رویداد",
+            "Paid tickets: organizer platform fee 5% · buyer fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.":"بلیت پولی: کارمزد پلتفرم برگزارکننده ۵٪ · کارمزد خریدار ۰٪. پرداخت کارت هنوز برای رویدادها فعال نیست.",
+            "Prices may show in your selected display currency. Card checkout is not live yet for Events.":"قیمت‌ها ممکن است با ارز نمایشی شما نشان داده شوند. پرداخت کارت برای رویدادها هنوز فعال نیست.",
+            "About HAVKAR":"درباره هاوکار",
+            "HAVKAR Events":"رویدادهای هاوکار",
+            " — Browse real organizer listings. Card payments stay unavailable until live checkout is enabled by HAVKAR. Organizer platform fee 5% · buyer fee 0% when live payments open.":" — فقط فهرست واقعی برگزارکنندگان. پرداخت کارت تا فعال‌سازی تسویه‌حساب زنده توسط هاوکار در دسترس نیست. کارمزد برگزارکننده ۵٪ · کارمزد خریدار ۰٪ پس از فعال‌سازی.",
             "All countries":"همه کشورها"
         };
         const sv = {
@@ -2538,7 +2650,12 @@
             "No verified coordinates for this venue — map hidden to avoid fake pins.":"Inga verifierade koordinater — kartan döljs för att undvika falska nålar.",
             "Organizer has not published a cancellation policy yet. Ask before purchasing.":"Arrangören har inte publicerat avbokningspolicy ännu. Fråga före köp.",
             "Access link is shown only after a valid ticket is issued.":"Åtkomstlänk visas först efter giltig biljett.",
-            "Paid tickets: organizer 5% platform fee via Stripe Connect · buyer separate fee 0%. Live charges stay OFF until Connect charges_enabled + proven payable currencies + legal closure + Owner money OK. Payable now: 0.":"Betalda biljetter: arrangör 5% plattformsavgift via Stripe Connect · köparens separata avgift 0%. Livebetalning avstängd tills Connect charges_enabled + bevisade valutor + juridisk stängning + ägarens penga-OK. Betalbara nu: 0.",
+            "Paid tickets: organizer platform fee 5% · buyer fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.":"Betalda biljetter: arrangörsavgift 5% · köparavgift 0%. Kortbetalning är inte aktiverad för evenemang ännu.",
+            "Prices may show in your selected display currency. Card checkout is not live yet for Events.":"Priser kan visas i din valda visningsvaluta. Kortbetalning är inte live för evenemang ännu.",
+            "About HAVKAR":"Om HAVKAR",
+            "No events registered yet.":"Inga evenemang har registrerats ännu.",
+            "When organizers publish events, they will appear here.":"När arrangörer publicerar evenemang visas de här.",
+            "Create event":"Skapa evenemang",
             "Sales paused":"Försäljning pausad","Sales resumed":"Försäljning återupptagen","Pause sales":"Pausa försäljning","Resume sales":"Återuppta försäljning",
             "Refund request recorded. No automatic payout was executed.":"Återbetalningsbegäran registrerad. Ingen automatisk utbetalning utfördes.",
             "Describe why you request a refund (no money moves until Owner-approved payment ops).":"Beskriv varför du begär återbetalning (inga pengar flyttas förrän ägargodkänd betalningsdrift).",
@@ -3389,7 +3506,22 @@
             syncEventsFilterChips();
 
             filteredEventsCache = events;
-            renderDiscoveryRail(events);
+            const catalogEmpty = !Array.isArray(allEvents) || allEvents.length === 0;
+            const showEmpty =
+                events.length === 0 && eventsViewMode === "list";
+            const discovery = document.getElementById("discoveryRail");
+            if (discovery) {
+                discovery.hidden = showEmpty;
+                discovery.style.display = showEmpty ? "none" : "";
+            }
+            if (showEmpty) {
+                // Avoid large empty discovery sections competing with the empty-state card.
+                if (typeof renderDiscoveryRail === "function" && !catalogEmpty) {
+                    /* keep discovery hidden above */
+                }
+            } else {
+                renderDiscoveryRail(events);
+            }
             if (eventsViewMode === "map") {
                 container.innerHTML = "";
                 renderEventsMap(events);
@@ -3409,10 +3541,28 @@
                             : et("events")
                     }`;
 
-            empty.classList.toggle(
-                "show",
-                events.length === 0 && eventsViewMode === "list"
-            );
+            empty.classList.toggle("show", showEmpty);
+            if (showEmpty) {
+                const titleEl = document.getElementById("emptyStateTitle");
+                const hintEl = document.getElementById("emptyStateHint");
+                const createBtn = document.getElementById("emptyCreateEventBtn");
+                if (titleEl) {
+                    titleEl.textContent = catalogEmpty
+                        ? et("No events registered yet.")
+                        : et("No events found");
+                }
+                if (hintEl) {
+                    hintEl.textContent = catalogEmpty
+                        ? et("When organizers publish events, they will appear here.")
+                        : et("Try another search, category or date. HAVKAR never invents fake events to fill this space.");
+                }
+                if (createBtn) {
+                    const canCreate = !!(currentUser && currentUser.id);
+                    createBtn.hidden = !canCreate;
+                    const label = createBtn.querySelector("span");
+                    if (label) label.textContent = et("Create event");
+                }
+            }
         }
 
 
@@ -3909,7 +4059,7 @@
                     }
 
                     <div class="fee-honesty">
-                        ${et("Paid tickets: organizer 5% platform fee via Stripe Connect · buyer separate fee 0%. Live charges stay OFF until Connect charges_enabled + proven payable currencies + legal closure + Owner money OK. Payable now: 0.")}
+                        ${et("Paid tickets: organizer platform fee 5% · buyer fee 0%. Card checkout stays unavailable until HAVKAR enables live payments for Events.")}
                     </div>
 
                     <div class="detail-row">
@@ -3958,12 +4108,9 @@
                     </div>
 
 
-                    <p style="margin:10px 0;font-size:.85rem;color:#567;line-height:1.4">
-                        <strong>Display</strong> uses the verified 133 Stripe presentment currencies (+ separate XLM crypto rail).
-                        <strong>Card charge</strong> follows real Stripe capability when Owner arms live payments — showing 133 ≠ chargeable for all.
-                        <strong>Settlement</strong> for cards stays EUR on the HAVKAR Italian Stripe account. XLM settles on-ledger only.
-                        Converted display amounts appear only with a valid FX rate and timestamp — never estimated.
-                        <a href="checkout-currency.html">Currency matrix</a> · <a href="about.html">About HAVKAR</a>
+                    <p style="margin:10px 0;font-size:.85rem;color:var(--text-secondary);line-height:1.4">
+                        ${et("Prices may show in your selected display currency. Card checkout is not live yet for Events.")}
+                        <a href="about.html">${et("About HAVKAR")}</a>
                     </p>
                     <div id="eventCurrencyMount" style="margin:8px 0 12px"></div>
                     <p id="eventCurrencyHonesty" class="pending-note" style="margin:0 0 10px;font-size:.85rem;color:#567" role="status"></p>
@@ -5588,21 +5735,16 @@
                         : " · DB/snapshot";
                 if (!c.has_account) {
                     statusEl.textContent =
-                        "Connect: not started · paid tickets need charges_enabled (organizer 5% / buyer 0%). Badges≠KYC · Live pay still OFF.";
+                        "Payouts: not connected yet. Card ticket sales stay unavailable until HAVKAR enables live Events payments (organizer fee 5% · buyer fee 0%).";
                 } else {
+                    const ready = c.charges_enabled === true;
                     statusEl.textContent =
-                        "Connect: " +
-                        (c.stripe_account_id || "account") +
-                        " · charges_enabled=" +
-                        String(c.charges_enabled === true) +
-                        " · payouts_enabled=" +
-                        String(c.payouts_enabled === true) +
-                        " · details_submitted=" +
-                        String(c.details_submitted === true) +
-                        " · destination_ready=" +
-                        String(c.destination_ready === true) +
-                        syncMark +
-                        " · badges≠KYC · live Events charges OFF until Owner conditions.";
+                        (ready
+                            ? "Payout account connected and charge-ready."
+                            : "Payout account connected — still finishing verification.") +
+                        " Live Events card checkout remains unavailable until HAVKAR enables it." +
+                        " Organizer fee 5% · buyer fee 0%." +
+                        syncMark;
                 }
             } catch (err) {
                 statusEl.textContent =
@@ -6134,17 +6276,17 @@
         window.__havkarEventsCurrencySel = sel;
         if(honesty){
           if(sel.method==="xlm_mainnet"){
-            honesty.textContent="XLM selected: independent Stellar crypto rail (not banking fiat). Use the XLM button only on the gated path with explicit amount confirmation. Live Mainnet stays Owner-gated. No private keys stored.";
+            honesty.textContent="XLM selected: separate crypto option (not a bank card). Live transfer stays unavailable until HAVKAR enables it.";
           }else{
             var code=String(sel.currency||"eur").toUpperCase();
             var region=(sel.meta&&sel.meta.region)||"";
             honesty.textContent=
-              "Display "+code+(region?" ("+region+")":"")+
-              ". Card settlement remains EUR when armed. Live multi-currency Stripe charge requires Price-probe + Owner activation — display alone is not payment. Events commission: organizer 5% / buyer 0% (not marketplace 2+3, not Hotels 10/0).";
+              "Showing "+code+(region?" ("+region+")":"")+
+              ". Card checkout for Events is not live yet. Organizer fee 5% · buyer fee 0% when payments open.";
           }
         }
         if(sel.method==="xlm_mainnet" && window.showToast){
-          showToast("XLM is a separate crypto rail. Live Mainnet stays Owner-gated.", "info");
+          showToast("XLM is a separate crypto option. Live transfer stays Owner-gated.", "info");
         }
         try{
           if(typeof window.__havkarRefreshEventPriceDisplay==="function"){
@@ -6172,5 +6314,6 @@
 <p class="havkar-contextual-help" style="margin:10px 0;font-size:.85rem">
   <a href="support.html?tile=events#tile-events">Help for this section</a>
 </p>
+<script src="/havkar-theme.js"></script>
 </body>
 </html>

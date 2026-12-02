@@ -1,7 +1,9 @@
 
 <!DOCTYPE html>
 <html lang="en">
-<head><link rel="manifest" href="/manifest.json">
+<head>
+<script src="/havkar-theme-boot.js"></script>
+<link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/havkar-icon-16-20261022-v3.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
@@ -349,11 +351,19 @@ let channel = null;
 let loading = false;
 
 try {
-  const settings = JSON.parse(
-    localStorage.getItem("havkar_profile_settings") || "{}"
-  );
-  if (settings.darkMode === true) {
-    document.body.classList.add("dark-mode");
+  if (window.HAVKAR_THEME && typeof window.HAVKAR_THEME.apply === "function") {
+    window.HAVKAR_THEME.apply(window.HAVKAR_THEME.getPreference());
+  } else {
+    const settings = JSON.parse(
+      localStorage.getItem("havkar_profile_settings") || "{}"
+    );
+    const appearance = settings.appearance || (settings.darkMode === true ? "dark" : "system");
+    const dark =
+      appearance === "dark" ||
+      (appearance === "system" &&
+        window.matchMedia &&
+        window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.body.classList.toggle("dark-mode", !!dark);
   }
 } catch (_) {}
 
@@ -764,5 +774,6 @@ initialize();
 <script src="/havkar-ui-i18n21-generated.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
+<script src="/havkar-theme.js"></script>
 </body>
 </html>

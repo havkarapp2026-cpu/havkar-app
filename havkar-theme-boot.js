@@ -1,0 +1,98 @@
+/**
+ * HAVKAR theme boot — sync, first in <head>, prevents FOUC.
+ * Preference: light | dark | system (default). Stored locally.
+ * No account sync for appearance exists yet; local-only by design.
+ */
+(function (root) {
+  "use strict";
+
+  var STORAGE_KEY = "havkar_appearance";
+  var PROFILE_SETTINGS_KEY = "havkar_profile_settings";
+  var THEME_COLORS = { light: "#eef8ec", dark: "#0b1610" };
+
+  function normalizePref(value) {
+    var v = String(value || "").trim().toLowerCase();
+    if (v === "light" || v === "dark" || v === "system") return v;
+    return "";
+  }
+
+  function readLegacyDarkMode() {
+    try {
+      var raw = root.localStorage.getItem(PROFILE_SETTINGS_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.appearance === "string") {
+        var fromProfile = normalizePref(parsed.appearance);
+        if (fromProfile) return fromProfile;
+      }
+      if (parsed && parsed.darkMode === true) return "dark";
+      if (parsed && parsed.darkMode === false) return "light";
+    } catch (_) {}
+    return null;
+  }
+
+  function readPreference() {
+    try {
+      var direct = normalizePref(root.localStorage.getItem(STORAGE_KEY));
+      if (direct) return direct;
+    } catch (_) {}
+    var legacy = readLegacyDarkMode();
+    if (legacy) return legacy;
+    return "system";
+  }
+
+  function systemIsDark() {
+    try {
+      return !!(
+        root.matchMedia &&
+        root.matchMedia("(prefers-color-scheme: dark)").matches
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function resolveTheme(pref) {
+    var p = normalizePref(pref) || "system";
+    if (p === "light") return "light";
+    if (p === "dark") return "dark";
+    return systemIsDark() ? "dark" : "light";
+  }
+
+  function applyResolved(theme) {
+    var html = root.document && root.document.documentElement;
+    if (!html) return;
+    var resolved = theme === "dark" ? "dark" : "light";
+    html.setAttribute("data-theme", resolved);
+    html.setAttribute("data-appearance", readPreference());
+    html.classList.toggle("hk-theme-dark", resolved === "dark");
+    html.classList.toggle("hk-theme-light", resolved === "light");
+    html.style.colorScheme = resolved;
+    try {
+      var meta = root.document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", THEME_COLORS[resolved]);
+    } catch (_) {}
+    var body = root.document.body;
+    if (body) {
+      body.classList.toggle("dark-mode", resolved === "dark");
+      body.setAttribute("data-theme", resolved);
+    }
+  }
+
+  function boot() {
+    var pref = readPreference();
+    applyResolved(resolveTheme(pref));
+  }
+
+  boot();
+
+  root.HAVKAR_THEME_BOOT = {
+    STORAGE_KEY: STORAGE_KEY,
+    PROFILE_SETTINGS_KEY: PROFILE_SETTINGS_KEY,
+    readPreference: readPreference,
+    resolveTheme: resolveTheme,
+    applyResolved: applyResolved,
+    systemIsDark: systemIsDark,
+    boot: boot
+  };
+})(typeof window !== "undefined" ? window : this);

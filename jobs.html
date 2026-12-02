@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><link rel="manifest" href="/manifest.json">
+<head>
+<script src="/havkar-theme-boot.js"></script>
+<link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/havkar-icon-16-20261022-v3.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
@@ -1295,6 +1297,53 @@ body.jobs-rtl .section-header{direction:rtl;text-align:right}
   .jobs-filter-row{grid-template-columns:1fr}
   .plans{grid-template-columns:1fr !important}
   .modal-box{max-width:100%;width:100%;margin:0;border-radius:16px 16px 0 0}
+}
+
+
+
+html[data-theme="dark"]{
+  --text:#e8efe9;
+  --muted:#9aafa2;
+  --border:rgba(184,210,190,.18);
+  --white:#14231a;
+  --background:#0b1610;
+  --green-light:#173222;
+  --green-soft:#122018;
+  --shadow:0 6px 22px rgba(0,0,0,.35);
+}
+
+/* HAS-74 appearance: night mode for Jobs surfaces */
+html[data-theme="dark"] body{
+  background:var(--hk-bg,#0b1610) !important;
+  color:var(--hk-text,#e8efe9) !important;
+}
+html[data-theme="dark"] .hero,
+html[data-theme="dark"] .hero-inner,
+html[data-theme="dark"] .filters,
+html[data-theme="dark"] .filter-chip-bar,
+html[data-theme="dark"] .jobs-list,
+html[data-theme="dark"] .job-card,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .modal,
+html[data-theme="dark"] .sheet,
+html[data-theme="dark"] .toolbar,
+html[data-theme="dark"] .search,
+html[data-theme="dark"] .search-wrap,
+html[data-theme="dark"] .info-banner,
+html[data-theme="dark"] .notice{
+  background:var(--hk-surface,#14231a) !important;
+  color:var(--hk-text,#e8efe9) !important;
+  border-color:var(--hk-border,rgba(184,210,190,.18)) !important;
+}
+html[data-theme="dark"] .hero h2,
+html[data-theme="dark"] .hero p,
+html[data-theme="dark"] .job-card h2,
+html[data-theme="dark"] .job-card h3,
+html[data-theme="dark"] .job-card p,
+html[data-theme="dark"] label,
+html[data-theme="dark"] .muted{
+  color:var(--hk-text,#e8efe9) !important;
 }
 
 </style>
@@ -5694,5 +5743,6 @@ if(document.readyState === "loading"){
 <p class="havkar-contextual-help" style="margin:10px 0;font-size:.85rem">
   <a href="support.html?tile=jobs#tile-jobs">Help for this section</a>
 </p>
+<script src="/havkar-theme.js"></script>
 </body>
   </html>
