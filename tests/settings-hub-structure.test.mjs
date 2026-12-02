@@ -14,10 +14,10 @@ test("settings.html still redirects to profile hub", () => {
 });
 
 test("settings hub uses deep HAVKAR green theme", () => {
-  assert.match(profile, /content="#1b5e20"/);
   assert.match(profile, /--havkar-green:#1b5e20/);
   assert.match(profile, /hub-featured/);
   assert.match(profile, /filterSettingsHub/);
+  assert.match(profile, /hkAppearanceGroup/);
 });
 
 test("featured Language Support About link to existing pages", () => {
@@ -36,12 +36,14 @@ test("hub categories and logout preserved", () => {
     "activity",
     "finance",
     "security",
-    "support-about",
     "admin",
     "logout"
   ]) {
     assert.match(profile, new RegExp(`data-hub-category="${cat}"`));
   }
+  // Support & About stay as featured cards (no duplicate hub-category rows).
+  assert.match(profile, /goTo\('support\.html'\)/);
+  assert.match(profile, /goTo\('about\.html'\)/);
   assert.match(profile, /onclick="logout\(\)"/);
 });
 

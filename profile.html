@@ -1,7 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 
-<head><link rel="manifest" href="/manifest.json">
+<head>
+<script src="/havkar-theme-boot.js"></script>
+<link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/havkar-icon-16-20261022-v3.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
@@ -2261,11 +2263,11 @@ input:focus-visible{
     <div class="hub-category" data-hub-category="personalize">
         <div class="section-title" data-i18n="hubPersonalize">Settings &amp; personalization</div>
         <div class="action-card">
-            <button class="action" type="button" data-hub-search="language dark mode location preferences notifications messenger privacy" onclick="openSettings()">
+            <button class="action" type="button" data-hub-search="language appearance dark mode light theme location preferences notifications messenger privacy" onclick="openSettings()">
                 <div class="action-icon"><i class="fas fa-sliders"></i></div>
                 <div class="action-content">
                     <div class="action-title" data-i18n="Preferences">Preferences</div>
-                    <div class="action-subtitle" data-i18n="preferencesHint">Dark mode, location, notifications, and privacy</div>
+                    <div class="action-subtitle" data-i18n="preferencesHint">Appearance, location, notifications, and privacy</div>
                 </div>
                 <div class="action-arrow"><i class="fas fa-chevron-right"></i></div>
             </button>
@@ -2672,40 +2674,75 @@ input:focus-visible{
         </div>
 
 
-        <!-- DARK MODE -->
+        <!-- APPEARANCE -->
 
-        <div class="setting-row">
+        <div class="setting-row setting-row-appearance">
 
             <div class="setting-icon">
 
-                <i class="fas fa-moon"></i>
+                <i class="fas fa-palette"></i>
 
             </div>
 
 
-            <div class="setting-content">
+            <div class="setting-content" style="flex:1;min-width:0">
 
-                <div class="setting-title">
-                    Dark Mode
+                <div class="setting-title" data-i18n="appearance">
+                    Appearance
                 </div>
 
-                <div class="setting-description">
-                    Use a darker interface on this device where the page supports it.
+                <div class="setting-description" data-i18n="appearanceHint">
+                    Light, dark, or follow this device. Saved on this browser.
+                </div>
+
+                <div
+                    id="hkAppearanceGroup"
+                    class="hk-appearance"
+                    role="radiogroup"
+                    aria-label="Appearance"
+                    style="margin-top:10px;width:100%">
+
+                    <div class="hk-appearance-options">
+
+                        <button
+                            type="button"
+                            class="hk-appearance-option"
+                            role="radio"
+                            data-hk-appearance="light"
+                            aria-checked="false">
+                            <span class="hk-appearance-emoji" aria-hidden="true">☀️</span>
+                            <span data-i18n="appearanceLight">Light</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            class="hk-appearance-option"
+                            role="radio"
+                            data-hk-appearance="dark"
+                            aria-checked="false">
+                            <span class="hk-appearance-emoji" aria-hidden="true">🌙</span>
+                            <span data-i18n="appearanceDark">Dark</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            class="hk-appearance-option"
+                            role="radio"
+                            data-hk-appearance="system"
+                            aria-checked="false">
+                            <span class="hk-appearance-emoji" aria-hidden="true">⚙️</span>
+                            <span data-i18n="appearanceSystem">Follow device</span>
+                        </button>
+
+                    </div>
+
+                    <p class="hk-appearance-hint" data-i18n="appearanceSyncNote">
+                        Preference is stored on this device. Cross-device account sync for appearance is not available yet.
+                    </p>
+
                 </div>
 
             </div>
-
-
-            <label class="switch">
-
-                <input
-                    id="darkModeToggle"
-                    type="checkbox"
-                    onchange="toggleDarkMode(this.checked)">
-
-                <span class="slider"></span>
-
-            </label>
 
         </div>
 
@@ -3590,6 +3627,37 @@ input:focus-visible{
         </button>
     </div>
 
+    <div class="settings-card" style="margin:0 18px 16px">
+        <div class="setting-row setting-row-appearance">
+            <div class="setting-icon"><i class="fas fa-palette"></i></div>
+            <div class="setting-content" style="flex:1;min-width:0">
+                <div class="setting-title" data-i18n="appearance">Appearance</div>
+                <div class="setting-description" data-i18n="appearanceHint">
+                    Light, dark, or follow this device. Saved on this browser.
+                </div>
+                <div class="hk-appearance" role="radiogroup" aria-label="Appearance" style="margin-top:10px;width:100%">
+                    <div class="hk-appearance-options">
+                        <button type="button" class="hk-appearance-option" role="radio" data-hk-appearance="light" aria-checked="false">
+                            <span class="hk-appearance-emoji" aria-hidden="true">☀️</span>
+                            <span data-i18n="appearanceLight">Light</span>
+                        </button>
+                        <button type="button" class="hk-appearance-option" role="radio" data-hk-appearance="dark" aria-checked="false">
+                            <span class="hk-appearance-emoji" aria-hidden="true">🌙</span>
+                            <span data-i18n="appearanceDark">Dark</span>
+                        </button>
+                        <button type="button" class="hk-appearance-option" role="radio" data-hk-appearance="system" aria-checked="false">
+                            <span class="hk-appearance-emoji" aria-hidden="true">⚙️</span>
+                            <span data-i18n="appearanceSystem">Follow device</span>
+                        </button>
+                    </div>
+                    <p class="hk-appearance-hint" data-i18n="appearanceSyncNote">
+                        Preference is stored on this device. Cross-device account sync for appearance is not available yet.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="login-card">
 
         <div class="login-icon">
@@ -3717,6 +3785,8 @@ function defaultSettings(){
 
         darkMode:false,
 
+        appearance:"system",
+
         language:"en",
 
         appLock:false,
@@ -3830,12 +3900,6 @@ function applySettings(){
         );
 
 
-    const darkMode =
-        document.getElementById(
-            "darkModeToggle"
-        );
-
-
     const languageButton =
         document.getElementById(
             "selectedLanguageName"
@@ -3866,14 +3930,6 @@ function applySettings(){
     }
 
 
-    if(darkMode){
-
-        darkMode.checked =
-            settings.darkMode === true;
-
-    }
-
-
     if(languageButton){
 
         const centralLanguage =
@@ -3898,10 +3954,40 @@ function applySettings(){
     }
 
 
-    document.body.classList.toggle(
-        "dark-mode",
-        settings.darkMode === true
-    );
+    if(window.HAVKAR_THEME && typeof window.HAVKAR_THEME.apply === "function"){
+
+        window.HAVKAR_THEME.apply(
+            window.HAVKAR_THEME.getPreference()
+        );
+
+    }
+    else{
+
+        const appearance =
+            settings.appearance ||
+            (settings.darkMode === true ? "dark" : "system");
+
+        const resolvedDark =
+            appearance === "dark" ||
+            (
+                appearance === "system" &&
+                window.matchMedia &&
+                window.matchMedia("(prefers-color-scheme: dark)").matches
+            );
+
+        document.body.classList.toggle(
+            "dark-mode",
+            Boolean(resolvedDark)
+        );
+
+    }
+
+
+    if(window.HAVKAR_THEME && typeof window.HAVKAR_THEME.bindAppearanceControls === "function"){
+
+        window.HAVKAR_THEME.bindAppearanceControls();
+
+    }
 
 
     updateAppLockUI();
@@ -5761,7 +5847,7 @@ function(
 
 
 /* =========================================================
-   DARK MODE
+   APPEARANCE / THEME
 ========================================================= */
 
 window.toggleDarkMode =
@@ -5769,12 +5855,25 @@ function(
     enabled
 ){
 
+    if(window.HAVKAR_THEME && typeof window.HAVKAR_THEME.setPreference === "function"){
+
+        window.HAVKAR_THEME.setPreference(
+            enabled ? "dark" : "light"
+        );
+
+        return;
+
+    }
+
     const settings =
         getSettings();
 
 
     settings.darkMode =
         Boolean(enabled);
+
+    settings.appearance =
+        enabled ? "dark" : "light";
 
 
     saveSettings(
@@ -5786,6 +5885,42 @@ function(
         "dark-mode",
         Boolean(enabled)
     );
+
+};
+
+
+window.setHavkarAppearance =
+function(
+    preference
+){
+
+    if(window.HAVKAR_THEME && typeof window.HAVKAR_THEME.setPreference === "function"){
+
+        return window.HAVKAR_THEME.setPreference(
+            preference
+        );
+
+    }
+
+    const settings =
+        getSettings();
+
+    const next =
+        String(preference || "system").toLowerCase();
+
+    settings.appearance =
+        next === "light" || next === "dark" || next === "system"
+        ? next
+        : "system";
+
+    settings.darkMode =
+        settings.appearance === "dark";
+
+    saveSettings(
+        settings
+    );
+
+    applySettings();
 
 };
 
@@ -6759,7 +6894,7 @@ function(){
 
         <br><br>
 
-        Language and dark mode are stored in this browser on this device.
+        Language and appearance are stored in this browser on this device. Cross-device theme sync is not available yet.
 
     `;
 
@@ -8631,6 +8766,7 @@ loadProfile();
 
 
 <script src="/havkar-page-back.js"></script>
+<script src="/havkar-theme.js"></script>
 </body>
 
       </html>

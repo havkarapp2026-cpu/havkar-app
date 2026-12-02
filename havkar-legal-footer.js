@@ -29,10 +29,13 @@
       var style = document.createElement("style");
       style.id = "havkar-legal-footer-style";
       style.textContent =
-        ".havkar-legal-footer{margin:24px auto 12px;max-width:920px;padding:14px 16px;border-top:1px solid rgba(20,35,26,.12);font:500 .86rem/1.45 Georgia,'Times New Roman',serif;color:#31453a}" +
+        ".havkar-legal-footer{margin:24px auto 12px;max-width:920px;padding:14px 16px;border-top:1px solid var(--hk-legal-border,rgba(20,35,26,.12));font:500 .86rem/1.45 Georgia,'Times New Roman',serif;color:var(--hk-legal-fg,#31453a)}" +
         ".havkar-legal-footer strong{font-weight:700}" +
-        ".havkar-legal-footer a{color:#1b4332;text-decoration:underline}" +
-        ".havkar-legal-footer .muted{color:#5f6f66;font-size:.8rem;margin-top:6px}";
+        ".havkar-legal-footer a{color:var(--hk-legal-link,#1b4332);text-decoration:underline}" +
+        ".havkar-legal-footer .muted{color:var(--hk-legal-muted,#5f6f66);font-size:.8rem;margin-top:6px}" +
+        "html[data-theme='dark'] .havkar-legal-footer{color:var(--hk-legal-fg,#c9d8ce);border-top-color:var(--hk-legal-border,rgba(184,210,190,.22))}" +
+        "html[data-theme='dark'] .havkar-legal-footer a{color:var(--hk-legal-link,#a8d5b0)}" +
+        "html[data-theme='dark'] .havkar-legal-footer .muted{color:var(--hk-legal-muted,#9aafa2)}";
       document.head.appendChild(style);
     }
 

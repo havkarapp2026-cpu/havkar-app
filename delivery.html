@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
-<head><link rel="manifest" href="/manifest.json">
+<head>
+<script src="/havkar-theme-boot.js"></script>
+<link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/havkar-icon-16-20261022-v3.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
@@ -961,7 +963,47 @@
         html[dir="rtl"] .bottom-nav { direction: ltr; }
         html[dir="rtl"] .bottom-nav .nav-item { direction: rtl; }
         html[dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
-    </style>
+    
+/* HAS-74 delivery tokens */
+
+html[data-theme="dark"]{
+  --background:#0b1610;
+  --surface:#14231a;
+  --text:#e8efe9;
+  --text-muted:#9aafa2;
+  --border:rgba(184,210,190,.18);
+  --card:#14231a;
+}
+
+/* HAS-74 appearance: night mode for Delivery shell */
+html[data-theme="dark"] body{
+  background:var(--hk-bg,#0b1610) !important;
+  color:var(--hk-text,#e8efe9) !important;
+}
+html[data-theme="dark"] .delivery-shell,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .hub,
+html[data-theme="dark"] .hub-tile,
+html[data-theme="dark"] .banner,
+html[data-theme="dark"] .info,
+html[data-theme="dark"] .form-card,
+html[data-theme="dark"] .modal,
+html[data-theme="dark"] .sheet{
+  background:var(--hk-surface,#14231a) !important;
+  color:var(--hk-text,#e8efe9) !important;
+  border-color:var(--hk-border,rgba(184,210,190,.18)) !important;
+}
+html[data-theme="dark"] label,
+html[data-theme="dark"] .help,
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] h1,
+html[data-theme="dark"] h2,
+html[data-theme="dark"] h3{
+  color:var(--hk-text,#e8efe9) !important;
+}
+
+</style>
 </head>
 
 <body>
@@ -3725,5 +3767,6 @@
 <p class="havkar-contextual-help" style="margin:10px 0;font-size:.85rem">
   <a href="support.html?tile=delivery#tile-delivery">Help for this section</a>
 </p>
+<script src="/havkar-theme.js"></script>
 </body>
     </html>

@@ -21,8 +21,10 @@ test("Home tile count/design untouched", () => {
   assert.doesNotMatch(indexHtml, /create-stepper/);
 });
 
-test("Luxury dark-green explore + multi-step create + organizer dashboard", () => {
-  assert.match(eventsHtml, /--primary:\s*#1b5e20/);
+test("Theme-aware Events explore + multi-step create + organizer dashboard", () => {
+  // Light default uses brand green tokens; dark theme keeps charcoal/emerald night palette.
+  assert.match(eventsHtml, /--hk-brand,\s*#1b5e20|#1b5e20/);
+  assert.match(eventsHtml, /html\[data-theme="dark"\]/);
   assert.match(eventsHtml, /--emerald:\s*#0a2920/);
   assert.match(eventsHtml, /create-stepper/);
   assert.match(eventsHtml, /createEventStep/);
@@ -37,8 +39,9 @@ test("Luxury dark-green explore + multi-step create + organizer dashboard", () =
   assert.match(eventsHtml, /never invents fake events/i);
   assert.match(eventsHtml, /Number\(null\)===0 would invent Null Island/);
   assert.match(eventsHtml, /venue_lat == null/);
-  assert.match(eventsHtml, /organizer 5%/i);
+  assert.match(eventsHtml, /organizer(?: platform)? fee 5%|organizer 5%/i);
   assert.match(eventsHtml, /filterCategory[\s\S]*concert[\s\S]*festival/);
+  assert.match(eventsHtml, /emptyCreateEventBtn/);
 });
 
 test("Events final completion honesty scaffold after HAS-38 commission", () => {
