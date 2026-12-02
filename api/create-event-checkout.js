@@ -413,6 +413,7 @@ function isAdsBillingRequest(req) {
       action === "ads_evaluate_sellability" ||
       action === "ads_commercial_launch_readiness" ||
       action === "ads_invoicing_tax_compliance" ||
+      action === "ads_has73_international_sales" ||
       action === "ads_live_payment_verify_status" ||
       action === "ads_live_payment_verify_prepare" ||
       action === "ads_live_payment_verify_refund" ||
@@ -479,6 +480,7 @@ function isGlobalPaymentsRequest(req) {
       action === "ads_evaluate_sellability" ||
       action === "ads_commercial_launch_readiness" ||
       action === "ads_invoicing_tax_compliance" ||
+      action === "ads_has73_international_sales" ||
       action === "ads_live_payment_verify_status" ||
       action === "ads_live_payment_verify_prepare" ||
       action === "ads_live_payment_verify_refund" ||
@@ -2349,6 +2351,7 @@ export default async function handler(req, res) {
         action === "ads_evaluate_sellability" ||
         action === "ads_commercial_launch_readiness" ||
         action === "ads_invoicing_tax_compliance" ||
+        action === "ads_has73_international_sales" ||
         action === "ads_live_payment_verify_status" ||
         action === "ads_live_payment_verify_prepare" ||
         action === "ads_live_payment_verify_refund" ||

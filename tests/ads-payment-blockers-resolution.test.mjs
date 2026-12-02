@@ -67,15 +67,15 @@ test("VAT format validation + sellability matrix paths", () => {
     customer_type: "b2c",
     env: PRICE_ENV
   });
-  assert.equal(deB2c.sellable_when_armed, false);
-  assert.equal(deB2c.checkout_path, "OFF");
+  assert.equal(deB2c.sellable_when_armed, true);
+  assert.equal(deB2c.checkout_path, "READY_WHEN_OWNER_ARMS");
 
   const us = tax.evaluateSellability({
     country: "US",
     customer_type: "b2c",
     env: PRICE_ENV
   });
-  assert.equal(us.sellable_when_armed, false);
+  assert.equal(us.sellable_when_armed, true);
 
   const matrix = tax.buildSellabilityMatrix(PRICE_ENV);
   assert.equal(matrix.currency_honesty.displayable_fiat_count, 133);
@@ -86,7 +86,7 @@ test("VAT format validation + sellability matrix paths", () => {
   );
 });
 
-test("Checkout builder refuses EU B2C and missing country; allows IT + EU B2B", () => {
+test("Checkout builder refuses missing country; allows IT + EU B2B + EU B2C threshold + blocks GB", () => {
   const armed = {
     ...PRICE_ENV,
     HAVKAR_ADS_SALES_ENABLED: "true",
@@ -115,8 +115,21 @@ test("Checkout builder refuses EU B2C and missing country; allows IT + EU B2B", 
     customerCountry: "FR",
     customerType: "b2c"
   });
-  assert.equal(euB2c.ok, false);
-  assert.equal(euB2c.error, "ADS_PATH_NOT_SELLABLE");
+  assert.equal(euB2c.ok, true);
+  assert.equal(euB2c.security.automatic_tax, false);
+
+  const gbB2c = billing.buildCheckoutSessionParams({
+    env: armed,
+    origin: "https://havkar.online",
+    userId: "u",
+    packageId: "basic",
+    adId: 1,
+    paymentIntentId: 1,
+    customerCountry: "GB",
+    customerType: "b2c"
+  });
+  assert.equal(gbB2c.ok, false);
+  assert.equal(gbB2c.error, "ADS_PATH_NOT_SELLABLE");
 
   const euB2bMissingCompany = billing.buildCheckoutSessionParams({
     env: armed,
@@ -176,9 +189,11 @@ test("sk_test checkout proofs pass without live arming", async () => {
   assert.ok(outcome.proven_ids.includes("refund_unpublish"));
   assert.ok(outcome.proven_ids.includes("payment_failed"));
   assert.ok(outcome.proven_ids.includes("webhook_signature_hmac"));
-  assert.ok(outcome.proven_ids.includes("eu_b2c_stays_off"));
+  assert.ok(outcome.proven_ids.includes("eu_b2c_threshold_origin_allowed"));
+  assert.ok(outcome.proven_ids.includes("gb_b2c_stays_off"));
   assert.ok(outcome.proven_ids.includes("webhook_country_mismatch_refused"));
-  assert.ok(outcome.proven_ids.includes("webhook_eu_b2c_refused"));
+  assert.ok(outcome.proven_ids.includes("webhook_eu_b2c_threshold_allowed"));
+  assert.ok(outcome.proven_ids.includes("webhook_gb_b2c_refused"));
 });
 
 test("ads_checkout_test_proof API requires Owner outside Preview", () => {
@@ -201,7 +216,7 @@ test("payment blockers resolution keeps Checkout OFF and Home 12", () => {
     HAVKAR_ADS_AUTOMATIC_TAX: "false"
   };
   const report = blockers.adsPaymentBlockersResolution(env);
-  assert.equal(report.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B");
+  assert.equal(report.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B_EU_B2C_THRESHOLD_US");
   assert.equal(report.safe_commercial_launch, false);
   assert.equal(report.live_charge_arming_this_release, false);
   assert.equal(report.has56_catalog_preserved, true);

@@ -30,7 +30,7 @@ const PRICE_ENV = {
 test("HAS-61/72 inventory preserves HAS-59; unarmed env READY_TO_ARM; SdI still OFF", () => {
   const report = compliance.adsInvoicingTaxCompliance(PRICE_ENV);
   assert.equal(report.ok, true);
-  assert.equal(report.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B");
+  assert.equal(report.checkout_arm_decision, "READY_TO_ARM_IT_EU_B2B_EU_B2C_THRESHOLD_US");
   assert.equal(report.safe_commercial_launch, false);
   assert.equal(report.live_charges_this_release, false);
   assert.equal(report.has59_live_evidence_preserved, true);
