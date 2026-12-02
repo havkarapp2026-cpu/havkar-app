@@ -916,10 +916,53 @@ export default async function handler(req, res) {
           event
         });
       }
+      /* HAS-72: ledger + payment_receipt + honest FatturaPA attempt (no fake SdI). */
+      let adsFinance = null;
+      try {
+        const {
+          postAdsPackageFinanceBridge
+        } = require("../lib/havkar-ads-finance-bridge.cjs");
+        const {
+          OPERATOR_DEFAULTS
+        } = require("../lib/havkar-finance-documents.cjs");
+        let financeGates = null;
+        try {
+          const gates = await supabaseRuntime.client
+            .from("havkar_finance_issuance_gates")
+            .select("*")
+            .eq("id", true)
+            .maybeSingle();
+          financeGates = gates.data || null;
+        } catch (_gatesErr) {
+          financeGates = null;
+        }
+        adsFinance = await postAdsPackageFinanceBridge({
+          store: createWebhookStore(
+            supabaseRuntime.client,
+            stripeRuntime && stripeRuntime.client ? stripeRuntime.client : null
+          ),
+          event,
+          session: event.data.object,
+          adsOutcome,
+          financeGates,
+          operator: OPERATOR_DEFAULTS
+        });
+      } catch (bridgeErr) {
+        console.error(
+          "ads finance bridge skipped:",
+          bridgeErr && bridgeErr.message
+        );
+        adsFinance = {
+          ok: false,
+          error: "bridge_exception",
+          detail: bridgeErr && bridgeErr.message
+        };
+      }
       return res.status(200).json({
         received: true,
         ads_package: true,
         auto_renew: false,
+        finance_bridge: adsFinance,
         ...adsOutcome
       });
     }

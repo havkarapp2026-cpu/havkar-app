@@ -253,7 +253,7 @@ assert.equal(validateFatturaPaXml(xmlOk.xml).sdi_accepted, false);
 // --- Features / periods / invoice statuses ---
 assert.equal(DEFAULT_FEATURES.dashboard.enabled, true);
 assert.equal(DEFAULT_FEATURES.sdi_live_submit.enabled, false);
-assert.equal(DEFAULT_FEATURES.ads_public_checkout.enabled, false);
+assert.equal(DEFAULT_FEATURES.ads_public_checkout.enabled, true);
 assert.equal(DEFAULT_FEATURES.auto_email_accountant.enabled, false);
 assert.ok(INVOICE_STATUSES.includes("DRAFT"));
 assert.ok(INVOICE_STATUSES.includes("CANCELLED_OR_CORRECTED"));
