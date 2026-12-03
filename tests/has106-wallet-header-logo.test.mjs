@@ -1,7 +1,7 @@
 /**
  * HAS-106: Wallet Persian «پ» visibility + header logo integrity gates.
  * Wallet: i18n already «کیف پول» (U+067E); Vazirmatn scoped to wallet tile only.
- * Logo: do NOT ship Owner soft-cut f6b80fb (MD5 67dd211c…) — letter feet cropped in-file.
+ * Logo: Owner-approved final header (01-header-ready.png) — full HAVKAR + slogan; not soft-cut crop.
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +17,7 @@ const md5 = (rel) =>
   createHash("md5").update(fs.readFileSync(path.join(root, rel))).digest("hex");
 
 const SOFTCUT_CROPPED_MD5 = "67dd211cbba25d574932bc26d459fc74";
-const CURRENT_HEALTHY_MD5 = "bf37642e7dcc5869fd06fd88c59dd2cc";
+const OWNER_FINAL_HEADER_MD5 = "e21f4eecdb42fb00a407ced06dafccb6";
 
 test("HAS-106 wallet i18n uses exact پول with peh U+067E", () => {
   const i18n = read("havkar-ui-i18n21.js");
@@ -44,13 +44,16 @@ test("HAS-106 wallet tile gets scoped Vazirmatn peh rule; image untouched", () =
   assert.equal(md5("assets/home/wallet.png"), "91533c28dd8c12290e6e4939f95f6d21");
 });
 
-test("HAS-106 does not ship soft-cut header with baked letter crop", () => {
+test("HAS-106 ships Owner-approved final header; rejects soft-cut crop", () => {
   const headerMd5 = md5("assets/home/header.png");
   assert.notEqual(
     headerMd5,
     SOFTCUT_CROPPED_MD5,
     "soft-cut f6b80fb crops HAVKAR letter feet inside PNG pixels"
   );
-  // Until Owner provides a full-letter Owner-composition header asset, keep healthy letters.
-  assert.equal(headerMd5, CURRENT_HEALTHY_MD5);
+  assert.equal(headerMd5, OWNER_FINAL_HEADER_MD5);
+  assert.match(
+    read("index.html"),
+    /src="assets\/home\/header\.png\?v=has-header-final-e21f4ee"/
+  );
 });
