@@ -86,7 +86,7 @@
       var cfg = typeof HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
         ? HAVKAR_RESOLVE_SUPABASE_CONFIG()
         : { env: "unknown", url: "" };
-      var chatPath = "chat.html?havkar_db=staging";
+      var chatPath = "/chat.html?havkar_db=staging";
       var loginPath = "login.html?havkar_db=staging&next=" + encodeURIComponent(chatPath);
       document.getElementById("envOut").textContent =
         "env=" + cfg.env + "\nhost=" + location.host + "\nsupabase=" + cfg.url;

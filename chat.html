@@ -3993,7 +3993,7 @@ function redirectToLogin(){
             window.location.href =
                 "login.html?next=" +
                 encodeURIComponent(
-                    "chat.html" +
+                    "/chat.html" +
                     (location.search || "")
                 );
         },
@@ -4030,7 +4030,7 @@ function showLoginGate(title, text){
                 window.location.href =
                     "login.html?next=" +
                     encodeURIComponent(
-                        "chat.html" +
+                        "/chat.html" +
                         (location.search || "")
                     );
             }
@@ -10410,7 +10410,8 @@ function setupEvents(){
                 window.location.href =
                     "login.html?next=" +
                     encodeURIComponent(
-                        "chat.html"
+                        "/chat.html" +
+                        (location.search || "")
                     );
             }
         );
