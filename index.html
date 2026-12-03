@@ -163,11 +163,17 @@ body {
    LOGO
    ========================= */
 
+/* HAS header white bleed: solid white plate spans full header band width so
+   green page/card background cannot show as side strips beside the logo.
+   Logo img stays object-fit:contain (no stretch); empty space is white only. */
 .logo-section {
     text-align: center;
-    margin-bottom: 0;
-    padding-top: 4px;
+    margin: 0 -6px 0;
+    padding: 4px 6px 0;
+    width: calc(100% + 12px);
+    box-sizing: border-box;
     overflow: visible;
+    background: #ffffff;
 }
 
 /* Healthy letterform header (791×444 from git 477302d): full HAVKAR letters +
@@ -183,7 +189,7 @@ body {
     margin: 0 auto 4px;
     object-fit: contain;
     object-position: center center;
-    background: transparent;
+    background: #ffffff;
 }
 
 .globe-image {
@@ -882,6 +888,12 @@ html[data-theme="dark"] body {
         ),
         url("assets/home/home-mint-map-bg.png");
     color: #e8efe9;
+}
+
+/* Keep Owner white header plate in dark theme (no dark side bars). */
+html[data-theme="dark"] .logo-section,
+html[data-theme="dark"] .home-header {
+    background: #ffffff;
 }
 
 html[data-theme="dark"] .container {
