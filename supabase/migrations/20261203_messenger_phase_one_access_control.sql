@@ -329,7 +329,12 @@ $$;
 REVOKE ALL ON FUNCTION public.havkar_mark_messages_read(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.havkar_mark_messages_read(uuid) TO authenticated;
 
--- 4) Messages RLS: allow conversation members (groups), not only buyer/seller columns.
+-- 4) Messages RLS: membership-based SELECT; client INSERT revoked so block
+-- enforcement inside havkar_send_chat_message cannot be bypassed via PostgREST.
+-- SECURITY DEFINER send RPC still inserts (bypasses RLS / table privileges of caller).
+REVOKE INSERT, DELETE ON TABLE public.messages FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON TABLE public.messages TO authenticated;
+
 DROP POLICY IF EXISTS "Users can send messages" ON public.messages;
 CREATE POLICY "Users can send messages"
   ON public.messages
@@ -338,6 +343,29 @@ CREATE POLICY "Users can send messages"
   WITH CHECK (
     auth.uid() = sender_id
     AND public.havkar_is_conversation_member(conversation_id)
+    AND NOT EXISTS (
+      SELECT 1
+      FROM (
+        SELECT c.buyer_id AS other_id
+        FROM public.conversations c
+        WHERE c.id = messages.conversation_id
+        UNION
+        SELECT c.seller_id
+        FROM public.conversations c
+        WHERE c.id = messages.conversation_id
+        UNION
+        SELECT p.user_id
+        FROM public.conversation_participants p
+        WHERE p.conversation_id = messages.conversation_id
+      ) parties
+      JOIN public.user_blocks b
+        ON (
+          (b.blocker_id = auth.uid() AND b.blocked_id = parties.other_id)
+          OR (b.blocker_id = parties.other_id AND b.blocked_id = auth.uid())
+        )
+      WHERE parties.other_id IS NOT NULL
+        AND parties.other_id <> auth.uid()
+    )
   );
 
 DROP POLICY IF EXISTS "Users can update messages" ON public.messages;
@@ -398,6 +426,7 @@ CREATE POLICY "Users can view reactions in their conversations"
 -- 6) Chat media SELECT: require conversation_id folder + membership.
 -- New client path: {uid}/chat/{conversation_id}/{file}
 -- Legacy {uid}/chat/{file} remains readable only by the uploader via marketplace_media_select_own_or_active.
+-- No public/open SELECT for legacy chat paths without conversation_id.
 DROP POLICY IF EXISTS marketplace_media_select_chat ON storage.objects;
 CREATE POLICY marketplace_media_select_chat
   ON storage.objects
@@ -410,4 +439,30 @@ CREATE POLICY marketplace_media_select_chat
     AND (storage.foldername(name))[2] = 'chat'
     AND (storage.foldername(name))[3] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     AND public.havkar_is_conversation_member(((storage.foldername(name))[3])::uuid)
+  );
+
+-- 7) Chat media INSERT: non-members must not plant files under another conversation_id.
+-- Non-chat marketplace paths keep uid-prefix ownership only.
+DROP POLICY IF EXISTS marketplace_media_insert_own ON storage.objects;
+CREATE POLICY marketplace_media_insert_own
+  ON storage.objects
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    bucket_id = 'marketplace-media'
+    AND (SELECT auth.uid()) IS NOT NULL
+    AND name LIKE ((SELECT auth.uid())::text || '/%')
+    AND POSITION('..' IN name) = 0
+    AND (
+      NOT (
+        cardinality(storage.foldername(name)) >= 2
+        AND (storage.foldername(name))[2] = 'chat'
+      )
+      OR (
+        cardinality(storage.foldername(name)) >= 3
+        AND (storage.foldername(name))[2] = 'chat'
+        AND (storage.foldername(name))[3] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        AND public.havkar_is_conversation_member(((storage.foldername(name))[3])::uuid)
+      )
+    )
   );

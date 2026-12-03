@@ -26,7 +26,12 @@ test("migration enforces membership + blocks + abuse report RPC", () => {
     migration,
     /GRANT EXECUTE ON FUNCTION public\.havkar_is_conversation_member\(uuid\) TO anon, authenticated, service_role/
   );
+  assert.match(
+    migration,
+    /REVOKE INSERT, DELETE ON TABLE public\.messages FROM PUBLIC, anon, authenticated/
+  );
   assert.match(migration, /marketplace_media_select_chat/);
+  assert.match(migration, /marketplace_media_insert_own/);
   assert.match(
     migration,
     /havkar_is_conversation_member\(\(\(storage\.foldername\(name\)\)\[3\]\)::uuid\)/
