@@ -110,7 +110,8 @@ body {
     max-width: 560px;
     flex: 0 1 auto;
 
-    padding: 8px 6px 28px;
+    /* Extra top padding so the header map/ring clears the rounded-card clip. */
+    padding: 14px 6px 28px;
 
     background:
         linear-gradient(
@@ -128,7 +129,8 @@ body {
         0 18px 40px rgba(27, 94, 32, 0.08),
         inset 0 1px 0 rgba(255, 255, 255, 0.85);
 
-    overflow: hidden;
+    /* visible: overflow:hidden was clipping the header map at the card radius. */
+    overflow: visible;
 }
 
 .container::before {
@@ -161,18 +163,21 @@ body {
 .logo-section {
     text-align: center;
     margin-bottom: 0;
+    padding-top: 4px;
     overflow: visible;
 }
 
-/* Healthy header (791×444 from git 477302d): full HAVKAR letterforms.
-   Size by max bounds with width:auto so aspect stays intact — no CSS crop. */
+/* Healthy letterform header (791×444 from git 477302d): full HAVKAR letters +
+   tagline. Size by max bounds with width:auto so aspect stays intact — no CSS
+   crop/stretch. Pair with container overflow:visible + top padding so the map
+   crown is not clipped by the rounded card. */
 .home-header {
     display: block;
     width: auto;
-    max-width: min(100%, 480px);
+    max-width: min(100%, 520px);
     height: auto;
-    max-height: min(24vh, 220px);
-    margin: 0 auto 2px;
+    max-height: min(28vh, 260px);
+    margin: 0 auto 4px;
     object-fit: contain;
     object-position: center center;
     background: transparent;
@@ -807,7 +812,7 @@ h1 {
     .container {
         width: min(100%, 720px);
         max-width: 720px;
-        padding: 14px 14px 36px;
+        padding: 18px 14px 36px;
         border-radius: 32px;
     }
 
@@ -1023,7 +1028,7 @@ html[data-theme="dark"] .login a {
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
         <img
             class="home-header"
-            src="assets/home/header.png?v=has81-healthy-header-477302d"
+            src="assets/home/header.png?v=has82-header-nocrop-477302d"
             alt="HAVKAR. Connect • Trade • Work • Help"
             width="791"
             height="444"
@@ -1051,7 +1056,7 @@ html[data-theme="dark"] .login a {
         </a>
 
         <a class="menu-item" href="services.html">
-            <img src="assets/home/services.png" alt="" width="268" height="236">
+            <img src="assets/home/services.png?v=has82-tile-248" alt="" width="248" height="236">
             <span class="tile-label" data-i18n="services">Services</span>
         </a>
 
@@ -1066,7 +1071,7 @@ html[data-theme="dark"] .login a {
         </a>
 
         <a class="menu-item" href="accommodation.html">
-            <img src="assets/home/accommodation.png" alt="" width="268" height="236">
+            <img src="assets/home/accommodation.png?v=has82-tile-248" alt="" width="248" height="236">
             <span class="tile-label" data-i18n="accommodation">Accommodation</span>
         </a>
 
@@ -1081,7 +1086,7 @@ html[data-theme="dark"] .login a {
         </a>
 
         <a class="menu-item" href="events.html">
-            <img src="assets/home/events.png" alt="" width="268" height="236">
+            <img src="assets/home/events.png?v=has82-tile-248" alt="" width="248" height="236">
             <span class="tile-label" data-i18n="events">Events</span>
         </a>
 
