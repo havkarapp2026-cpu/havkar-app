@@ -301,11 +301,15 @@ h1 {
     background: transparent;
 }
 
-/* HAS-83: Keep Persian «پ» dots visible on these two titles (RTL + font). */
+/* HAS-83 / HAS-106: Keep Persian «پ» dots visible on fa/rtl tile titles.
+   Wallet uses the same Vazirmatn stack so «پول» shows three dots (not «یول»).
+   Do not change font-size / color / position — only family + overflow for peh. */
 html[lang="fa"] .menu-item[data-havkar-tile="messenger"] .tile-label,
 html[lang="fa"] .menu-item[data-havkar-tile="health"] .tile-label,
+html[lang="fa"] .menu-item[data-havkar-tile="wallet"] .tile-label,
 html[dir="rtl"] .menu-item[data-havkar-tile="messenger"] .tile-label,
-html[dir="rtl"] .menu-item[data-havkar-tile="health"] .tile-label {
+html[dir="rtl"] .menu-item[data-havkar-tile="health"] .tile-label,
+html[dir="rtl"] .menu-item[data-havkar-tile="wallet"] .tile-label {
     font-family:
         "Vazirmatn",
         "Noto Sans Arabic",
@@ -1083,7 +1087,7 @@ html[data-theme="dark"] .login a {
             <span class="tile-label" data-i18n="services">Services</span>
         </a>
 
-        <a class="menu-item" href="wallet.html">
+        <a class="menu-item" href="wallet.html" data-havkar-tile="wallet">
             <img src="assets/home/wallet.png" alt="" width="252" height="236">
             <span class="tile-label" data-i18n="wallet">Wallet</span>
         </a>
