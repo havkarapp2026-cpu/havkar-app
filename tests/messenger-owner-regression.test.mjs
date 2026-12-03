@@ -28,11 +28,15 @@ test("chat.html inline script must parse (blocks Production Unexpected token ')'
   assert.doesNotThrow(() => new Function(script));
 });
 
-test("Messenger home tile uses approved logo asset on pure white path with cache bust", async () => {
+test("Messenger home tile uses approved logo on mint frame with green top bar (HAS-83)", async () => {
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=has79-owner-white/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=has83-frame-mint-bar/
+  );
+  assert.doesNotMatch(
+    index,
+    /data-havkar-tile="messenger"[\s\S]{0,320}?background:#FFFFFF/
   );
   const tiles = [...index.matchAll(/class="menu-item"/g)];
   assert.equal(tiles.length, 12, "home must keep exactly 12 tiles");
@@ -43,13 +47,17 @@ test("Messenger home tile uses approved logo asset on pure white path with cache
     "python3",
     [
       "-c",
-      "from PIL import Image; im=Image.open('assets/home/chat.png').convert('RGB'); print(','.join(map(str, im.getpixel((0,0)))))"
+      "from PIL import Image\nim=Image.open('assets/home/chat.png').convert('RGBA')\ng=0\nfor y in range(20):\n\n for x in range(im.width):\n  r,gg,b,a=im.getpixel((x,y))\n  if gg>r+15 and gg>b+5 and gg>140 and r<230: g+=1\nc=im.getpixel((8,8))[:3]\nprint(im.size[0],im.size[1],g,c[0],c[1],c[2])",
     ],
     { cwd: root, encoding: "utf8" }
   );
   assert.equal(py.status, 0, py.stderr);
-  const corner = py.stdout.trim().split(",").map(Number);
-  assert.deepEqual(corner, [255, 255, 255], `corner not pure white #FFFFFF: ${corner}`);
+  const parts = py.stdout.trim().split(/\s+/).map(Number);
+  const [w, h, greenish, cr, cg, cb] = parts;
+  assert.equal(w, 248);
+  assert.equal(h, 236);
+  assert.ok(greenish > 2000, `missing baked green top bar (greenish=${greenish})`);
+  assert.notDeepEqual([cr, cg, cb], [255, 255, 255], `corner still pure white: ${[cr, cg, cb]}`);
 });
 
 test("goHome seeds language and assigns index.html (home)", () => {
