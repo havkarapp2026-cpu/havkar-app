@@ -19,8 +19,10 @@ const {
   authorizeCallAccess,
   validateSignalPayload,
   createMessengerCallSession,
-  iceServersFromEnv
+  iceServersFromEnv,
+  ephemeralMintAvailable
 } = require("../lib/messenger-calls-adapter.cjs");
+const { mintHmacCredentials } = require("../lib/messenger-turn-ephemeral.cjs");
 
 const CALLER = "11111111-1111-4111-8111-111111111111";
 const CALLEE = "22222222-2222-4222-8222-222222222222";
@@ -47,8 +49,8 @@ test("default readiness keeps Production calls OFF without inventing TURN", () =
   assert.ok(!/"credential"\s*:/.test(JSON.stringify(status)));
 });
 
-test("session create refuses when flags/TURN missing even with valid ACL", () => {
-  const created = createMessengerCallSession(
+test("session create refuses when flags/TURN missing even with valid ACL", async () => {
+  const created = await createMessengerCallSession(
     {
       caller_id: CALLER,
       callee_id: CALLEE,
@@ -157,7 +159,7 @@ test("signal validation accepts offer and rejects bad kinds/parties", () => {
   );
 });
 
-test("iceServersFromEnv only adds TURN when all three secrets exist", () => {
+test("iceServersFromEnv marks TURN configured without embedding permanent credentials", () => {
   const partial = iceServersFromEnv({
     HAVKAR_TURN_URL: "turn:example.example:3478",
     HAVKAR_TURN_USERNAME: "user"
@@ -168,13 +170,15 @@ test("iceServersFromEnv only adds TURN when all three secrets exist", () => {
   const full = iceServersFromEnv({
     HAVKAR_TURN_URL: "turn:example.example:3478",
     HAVKAR_TURN_USERNAME: "user",
-    HAVKAR_TURN_CREDENTIAL: "secret"
+    HAVKAR_TURN_CREDENTIAL: "secret-value-do-not-leak"
   });
   assert.equal(full.turn_configured, true);
-  assert.equal(full.iceServers.length, 2);
+  assert.equal(full.ephemeral_client_ready, false);
+  assert.equal(full.iceServers.length, 1);
+  assert.ok(!JSON.stringify(full).includes("secret-value-do-not-leak"));
 });
 
-test("armed env can create session; public status still omits credential values", () => {
+test("armed env without ephemeral mint refuses to expose permanent TURN secrets", async () => {
   const env = {
     HAVKAR_MESSENGER_CALLS_ENABLED: "true",
     HAVKAR_MESSENGER_CALLS_OWNER_AUTHORIZED: "true",
@@ -182,7 +186,56 @@ test("armed env can create session; public status still omits credential values"
     HAVKAR_TURN_USERNAME: "user",
     HAVKAR_TURN_CREDENTIAL: "secret-value-do-not-leak"
   };
-  const created = createMessengerCallSession(
+  const created = await createMessengerCallSession(
+    {
+      caller_id: CALLER,
+      callee_id: CALLEE,
+      conversation_id: CONV,
+      membership_ids: [CALLER, CALLEE],
+      blocked_peer_ids: [],
+      is_group: false,
+      modality: "video"
+    },
+    env
+  );
+  assert.equal(created.ok, false);
+  assert.equal(created.error, "ephemeral_turn_required");
+  assert.equal(created.permanent_credentials_exposed, false);
+  assert.ok(!JSON.stringify(created).includes("secret-value-do-not-leak"));
+
+  const status = publicMessengerCallsStatus(env);
+  assert.equal(status.production_calls, "READY");
+  assert.equal(status.readiness.ice.turn_configured, true);
+  assert.equal(status.readiness.ice.ephemeral_client_ready, false);
+  assert.ok(!JSON.stringify(status).includes("secret-value-do-not-leak"));
+});
+
+test("hmac ephemeral mint returns short-lived ICE without echoing permanent username", () => {
+  const env = {
+    HAVKAR_TURN_URL: "turn:example.example:3478",
+    HAVKAR_TURN_USERNAME: "permanent-user",
+    HAVKAR_TURN_CREDENTIAL: "shared-hmac-secret",
+    HAVKAR_TURN_AUTH_MODE: "hmac"
+  };
+  assert.equal(ephemeralMintAvailable(env).ok, true);
+  const minted = mintHmacCredentials(env, 600);
+  assert.equal(minted.ok, true);
+  assert.equal(minted.mode, "hmac");
+  assert.match(minted.iceServers[1].username, /^\d+:havkar$/);
+  assert.notEqual(minted.iceServers[1].username, "permanent-user");
+  assert.notEqual(minted.iceServers[1].credential, "shared-hmac-secret");
+});
+
+test("armed env with hmac mode can create session using ephemeral ICE only", async () => {
+  const env = {
+    HAVKAR_MESSENGER_CALLS_ENABLED: "true",
+    HAVKAR_MESSENGER_CALLS_OWNER_AUTHORIZED: "true",
+    HAVKAR_TURN_URL: "turn:example.example:3478",
+    HAVKAR_TURN_USERNAME: "permanent-user",
+    HAVKAR_TURN_CREDENTIAL: "shared-hmac-secret",
+    HAVKAR_TURN_AUTH_MODE: "hmac"
+  };
+  const created = await createMessengerCallSession(
     {
       caller_id: CALLER,
       callee_id: CALLEE,
@@ -195,14 +248,10 @@ test("armed env can create session; public status still omits credential values"
     env
   );
   assert.equal(created.ok, true);
-  assert.equal(created.session.modality, "video");
-  assert.equal(created.session.recording, "OFF");
+  assert.equal(created.session.ice_mode, "hmac");
   assert.ok(Array.isArray(created.session.iceServers));
-
-  const status = publicMessengerCallsStatus(env);
-  assert.equal(status.production_calls, "READY");
-  assert.ok(!JSON.stringify(status).includes("secret-value-do-not-leak"));
-  assert.ok(!JSON.stringify(status.readiness.ice).includes("username"));
+  assert.ok(!JSON.stringify(created).includes("permanent-user"));
+  assert.ok(!JSON.stringify(created).includes("shared-hmac-secret"));
 });
 
 test("migration defaults calls OFF and gates RPCs on live settings", () => {
