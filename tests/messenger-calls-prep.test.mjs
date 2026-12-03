@@ -1,0 +1,265 @@
+/**
+ * Messenger calls preparation — gates OFF, no fake live calls, no TURN fiction.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import vm from "node:vm";
+
+const require = createRequire(import.meta.url);
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
+
+const {
+  publicMessengerCallsStatus,
+  messengerCallsReadiness,
+  authorizeCallAccess,
+  validateSignalPayload,
+  createMessengerCallSession,
+  iceServersFromEnv
+} = require("../lib/messenger-calls-adapter.cjs");
+
+const CALLER = "11111111-1111-4111-8111-111111111111";
+const CALLEE = "22222222-2222-4222-8222-222222222222";
+const CONV = "33333333-3333-4333-8333-333333333333";
+
+test("default readiness keeps Production calls OFF without inventing TURN", () => {
+  const env = {};
+  const ready = messengerCallsReadiness(env);
+  assert.equal(ready.production_calls, "OFF");
+  assert.equal(ready.voice, "BLOCKED");
+  assert.equal(ready.video, "BLOCKED");
+  assert.equal(ready.live_sessions_allowed, false);
+  assert.equal(ready.ice.turn_configured, false);
+  assert.ok(ready.missing_requirements.includes("HAVKAR_MESSENGER_CALLS_ENABLED"));
+  assert.ok(ready.external_secrets_required.includes("HAVKAR_TURN_URL"));
+
+  const status = publicMessengerCallsStatus(env);
+  assert.equal(status.production_calls, "OFF");
+  assert.equal(status.live_sessions_allowed, false);
+  assert.equal(status.readiness.ice.turn_configured, false);
+  // Public status may name HAVKAR_TURN_CREDENTIAL as a required secret key,
+  // but must never embed an iceServers credential value object.
+  assert.equal(Object.prototype.hasOwnProperty.call(status.readiness.ice, "iceServers"), false);
+  assert.ok(!/"credential"\s*:/.test(JSON.stringify(status)));
+});
+
+test("session create refuses when flags/TURN missing even with valid ACL", () => {
+  const created = createMessengerCallSession(
+    {
+      caller_id: CALLER,
+      callee_id: CALLEE,
+      conversation_id: CONV,
+      membership_ids: [CALLER, CALLEE],
+      blocked_peer_ids: [],
+      is_group: false,
+      modality: "voice"
+    },
+    {}
+  );
+  assert.equal(created.ok, false);
+  assert.equal(created.error, "messenger_calls_blocked");
+  assert.equal(created.status, "BLOCKED");
+  assert.ok(!created.session);
+});
+
+test("ACL rejects non-members, self-calls, blocks, and group calls", () => {
+  assert.equal(
+    authorizeCallAccess({
+      callerId: CALLER,
+      calleeId: CALLEE,
+      conversationId: CONV,
+      membershipIds: [CALLER],
+      blockedPeerIds: []
+    }).error,
+    "not_conversation_party"
+  );
+  assert.equal(
+    authorizeCallAccess({
+      callerId: CALLER,
+      calleeId: CALLER,
+      conversationId: CONV,
+      membershipIds: [CALLER],
+      blockedPeerIds: []
+    }).error,
+    "cannot_call_self"
+  );
+  assert.equal(
+    authorizeCallAccess({
+      callerId: CALLER,
+      calleeId: CALLEE,
+      conversationId: CONV,
+      membershipIds: [CALLER, CALLEE],
+      blockedPeerIds: [CALLEE]
+    }).error,
+    "blocked_by_user"
+  );
+  assert.equal(
+    authorizeCallAccess({
+      callerId: CALLER,
+      calleeId: CALLEE,
+      conversationId: CONV,
+      membershipIds: [CALLER, CALLEE],
+      blockedPeerIds: [],
+      isGroup: true
+    }).error,
+    "group_calls_deferred"
+  );
+  assert.equal(
+    authorizeCallAccess({
+      callerId: CALLER,
+      calleeId: CALLEE,
+      conversationId: CONV,
+      membershipIds: [CALLER, CALLEE],
+      blockedPeerIds: [],
+      isGroup: false
+    }).ok,
+    true
+  );
+});
+
+test("signal validation accepts offer and rejects bad kinds/parties", () => {
+  const ok = validateSignalPayload({
+    kind: "offer",
+    call_id: CONV,
+    conversation_id: CONV,
+    from_user_id: CALLER,
+    to_user_id: CALLEE,
+    payload: { type: "offer", sdp: "v=0" }
+  });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.signal.kind, "offer");
+
+  assert.equal(
+    validateSignalPayload({
+      kind: "bogus",
+      call_id: CONV,
+      conversation_id: CONV,
+      from_user_id: CALLER,
+      to_user_id: CALLEE,
+      payload: {}
+    }).error,
+    "invalid_signal_kind"
+  );
+  assert.equal(
+    validateSignalPayload({
+      kind: "offer",
+      call_id: CONV,
+      conversation_id: CONV,
+      from_user_id: CALLER,
+      to_user_id: CALLER,
+      payload: { type: "offer", sdp: "v=0" }
+    }).error,
+    "invalid_signal_party"
+  );
+});
+
+test("iceServersFromEnv only adds TURN when all three secrets exist", () => {
+  const partial = iceServersFromEnv({
+    HAVKAR_TURN_URL: "turn:example.example:3478",
+    HAVKAR_TURN_USERNAME: "user"
+  });
+  assert.equal(partial.turn_configured, false);
+  assert.equal(partial.iceServers.length, 1);
+
+  const full = iceServersFromEnv({
+    HAVKAR_TURN_URL: "turn:example.example:3478",
+    HAVKAR_TURN_USERNAME: "user",
+    HAVKAR_TURN_CREDENTIAL: "secret"
+  });
+  assert.equal(full.turn_configured, true);
+  assert.equal(full.iceServers.length, 2);
+});
+
+test("armed env can create session; public status still omits credential values", () => {
+  const env = {
+    HAVKAR_MESSENGER_CALLS_ENABLED: "true",
+    HAVKAR_MESSENGER_CALLS_OWNER_AUTHORIZED: "true",
+    HAVKAR_TURN_URL: "turn:example.example:3478",
+    HAVKAR_TURN_USERNAME: "user",
+    HAVKAR_TURN_CREDENTIAL: "secret-value-do-not-leak"
+  };
+  const created = createMessengerCallSession(
+    {
+      caller_id: CALLER,
+      callee_id: CALLEE,
+      conversation_id: CONV,
+      membership_ids: [CALLER, CALLEE],
+      blocked_peer_ids: [],
+      is_group: false,
+      modality: "video"
+    },
+    env
+  );
+  assert.equal(created.ok, true);
+  assert.equal(created.session.modality, "video");
+  assert.equal(created.session.recording, "OFF");
+  assert.ok(Array.isArray(created.session.iceServers));
+
+  const status = publicMessengerCallsStatus(env);
+  assert.equal(status.production_calls, "READY");
+  assert.ok(!JSON.stringify(status).includes("secret-value-do-not-leak"));
+  assert.ok(!JSON.stringify(status.readiness.ice).includes("username"));
+});
+
+test("migration defaults calls OFF and gates RPCs on live settings", () => {
+  const sql = read("supabase/migrations/20261203_messenger_calls_signaling_prep.sql");
+  assert.match(sql, /live_enabled boolean NOT NULL DEFAULT false/);
+  assert.match(sql, /owner_authorized boolean NOT NULL DEFAULT false/);
+  assert.match(sql, /havkar_messenger_calls_live_allowed/);
+  assert.match(sql, /messenger_calls_blocked/);
+  assert.match(sql, /havkar_is_conversation_member/);
+  assert.match(sql, /group_calls_deferred/);
+  assert.match(sql, /REVOKE ALL ON FUNCTION public\.havkar_create_messenger_call_session/);
+  assert.doesNotMatch(sql, /live_enabled\s*=\s*true/);
+});
+
+test("chat stays without RTCPeerConnection; client library is gated separately", () => {
+  const chat = read("chat.html");
+  const calls = read("calls.html");
+  const client = read("havkar-messenger-calls.js");
+  assert.doesNotMatch(chat, /RTCPeerConnection/);
+  assert.doesNotMatch(calls, /RTCPeerConnection/);
+  assert.doesNotMatch(calls, /havkar-messenger-calls\.js/);
+  assert.match(client, /RTCPeerConnection/);
+  assert.match(client, /assertAuthorizedSession/);
+  assert.match(client, /session_not_authorized/);
+
+  const sandbox = { window: {}, console, navigator: {}, MediaStream: function () {} };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(client, sandbox);
+  assert.throws(
+    () => sandbox.HAVKAR_MESSENGER_CALLS.assertAuthorizedSession(null),
+    /session_required/
+  );
+  assert.throws(
+    () =>
+      sandbox.HAVKAR_MESSENGER_CALLS.assertAuthorizedSession({
+        id: "x",
+        iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+        mode: "blocked"
+      }),
+    /session_not_authorized/
+  );
+});
+
+test("API route + vercel rewrite are wired; Dual-Inbox artifacts untouched in this suite", () => {
+  const vercel = JSON.parse(read("vercel.json"));
+  assert.ok(
+    vercel.rewrites.some(
+      (r) =>
+        r.source === "/api/messenger-calls" &&
+        String(r.destination).includes("messengerCalls")
+    )
+  );
+  const api = read("api/create-event-checkout.js");
+  assert.match(api, /isMessengerCallsRequest/);
+  assert.match(api, /havkar-messenger-calls-api/);
+  assert.match(read("calls.html"), /messenger_calls_status/);
+  assert.match(read("calls.html"), /disabled/);
+  assert.match(read("calls.html"), /BLOCKED/);
+});

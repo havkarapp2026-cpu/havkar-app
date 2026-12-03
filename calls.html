@@ -97,6 +97,8 @@ body{
         <div class="row"><span>Call permissions</span><strong>Not requested yet</strong></div>
         <div class="row"><span>Privacy controls</span><strong>Active (calls off)</strong></div>
         <div class="row"><span>TURN / signaling</span><strong id="turnState">Not configured</strong></div>
+        <div class="row"><span>Messenger calls flag</span><strong id="messengerCallsFlag">OFF</strong></div>
+        <div class="row"><span>Signaling prep</span><strong id="signalingPrep">Prepared / gated</strong></div>
       </div>
     </section>
   </main>
@@ -114,25 +116,58 @@ body{
   (async function () {
     var statusEl = document.getElementById("callsStatus");
     var turnEl = document.getElementById("turnState");
+    var flagEl = document.getElementById("messengerCallsFlag");
+    var signalingEl = document.getElementById("signalingPrep");
     try {
-      var res = await fetch("/api/health", {
+      var res = await fetch("/api/messenger-calls", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "health_telehealth_status" })
+        body: JSON.stringify({ action: "messenger_calls_status" })
       });
       var body = await res.json();
       var ice = body && body.readiness && body.readiness.ice;
+      var flags = body && body.readiness && body.readiness.flags;
       if (ice && ice.turn_configured) {
         turnEl.textContent = "TURN configured (calls still Owner-gated)";
       } else {
         turnEl.textContent = "Public STUN only — TURN secrets not bound";
       }
-      var voice = body && body.voice && body.voice.status;
-      if (voice === "BLOCKED" || !body || body.public_clinical_sessions_allowed !== true) {
+      if (flagEl) {
+        flagEl.textContent =
+          flags && flags.HAVKAR_MESSENGER_CALLS_ENABLED === true ? "ENABLED (still gated)" : "OFF";
+      }
+      if (signalingEl) {
+        var kinds =
+          body &&
+          body.readiness &&
+          body.readiness.signaling &&
+          body.readiness.signaling.kinds;
+        signalingEl.textContent = Array.isArray(kinds)
+          ? "Prepared / gated (" + kinds.length + " signal kinds)"
+          : "Prepared / gated";
+      }
+      if (!body || body.live_sessions_allowed !== true || body.production_calls !== "READY") {
         statusEl.innerHTML = '<i class="fas fa-lock"></i> <span>BLOCKED — awaiting Owner authorization &amp; E2E verification</span>';
       }
     } catch (_e) {
       turnEl.textContent = "Status unavailable";
+      try {
+        var legacy = await fetch("/api/health", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "health_telehealth_status" })
+        });
+        var legacyBody = await legacy.json();
+        var legacyIce = legacyBody && legacyBody.readiness && legacyBody.readiness.ice;
+        if (legacyIce && legacyIce.turn_configured) {
+          turnEl.textContent = "TURN configured (calls still Owner-gated)";
+        } else {
+          turnEl.textContent = "Public STUN only — TURN secrets not bound";
+        }
+        statusEl.innerHTML = '<i class="fas fa-lock"></i> <span>BLOCKED — awaiting Owner authorization &amp; E2E verification</span>';
+      } catch (_e2) {
+        turnEl.textContent = "Status unavailable";
+      }
     }
   })();
   </script>

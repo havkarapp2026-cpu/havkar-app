@@ -329,6 +329,17 @@ function isChatNotifyRequest(req) {
   );
 }
 
+function isMessengerCallsRequest(req) {
+  const url = String((req && req.url) || "");
+  const action = String((req && req.body && req.body.action) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "messengerCalls") ||
+      url.indexOf("havkarAction=messengerCalls") !== -1 ||
+      url.indexOf("/api/messenger-calls") !== -1 ||
+      action.indexOf("messenger_calls_") === 0
+  );
+}
+
 function isHealthRequest(req) {
   const action = String((req && req.body && req.body.action) || "");
   const url = String((req && req.url) || "");
@@ -2200,6 +2211,22 @@ export default async function handler(req, res) {
     } catch (error) {
       console.error("HAVKAR chat notify API error:", error && error.message);
       return sendError(res, 500, "Chat notify API failed");
+    }
+  }
+
+  if (isMessengerCallsRequest(req)) {
+    if (req.method !== "GET" && req.method !== "POST") {
+      res.setHeader("Allow", "GET, POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const {
+        handler: messengerCallsHandler
+      } = require("../lib/havkar-messenger-calls-api.cjs");
+      return await messengerCallsHandler(req, res);
+    } catch (error) {
+      console.error("HAVKAR messenger calls API error:", error && error.message);
+      return sendError(res, 500, "Messenger calls API failed");
     }
   }
 
