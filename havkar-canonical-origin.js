@@ -84,7 +84,16 @@
   function safeNextPath(raw) {
     var text = String(raw || "").trim();
     if (!text) return "";
-    if (text.charAt(0) !== "/") return "";
+    /* Accept relative HTML next targets used by Messenger/login
+       (e.g. chat.html?havkar_db=staging) by normalizing a leading slash.
+       Keep rejecting protocol-relative / absolute / opaque URLs. */
+    if (text.charAt(0) !== "/") {
+      if (/^[A-Za-z0-9._~-]+\.html([?#][\s\S]*)?$/.test(text)) {
+        text = "/" + text;
+      } else {
+        return "";
+      }
+    }
     if (text.indexOf("//") !== -1) return "";
     if (text.indexOf("\\") !== -1) return "";
     if (text.indexOf(":") !== -1) return "";

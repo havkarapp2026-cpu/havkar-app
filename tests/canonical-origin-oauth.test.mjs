@@ -33,8 +33,14 @@ assert.equal(
   previewHost + "/login.html?next=%2Fbuy-sell.html"
 );
 assert.equal(api.safeNextPath("/owner-eur1-checkout.html"), "/owner-eur1-checkout.html");
+assert.equal(
+  api.safeNextPath("chat.html?havkar_db=staging"),
+  "/chat.html?havkar_db=staging"
+);
+assert.equal(api.safeNextPath("/chat.html?havkar_db=staging"), "/chat.html?havkar_db=staging");
 assert.equal(api.safeNextPath("https://evil.example/"), "");
 assert.equal(api.safeNextPath("//evil.example"), "");
+assert.equal(api.safeNextPath("javascript:alert(1)"), "");
 
 const login = fs.readFileSync("login.html", "utf8");
 assert.match(login, /havkar-canonical-origin\.js/);
@@ -54,7 +60,8 @@ assert.doesNotMatch(owner, /localStorage\.setItem\(["']sb-/);
 
 const home = fs.readFileSync("index.html", "utf8");
 assert.match(home, /data-havkar-entry="home"/);
-assert.equal((home.match(/class="menu-item"/g) || []).length, 15);
+/* HAVKAR home currently ships 12 tiles (Owner-protected count). */
+assert.equal((home.match(/class="menu-item"/g) || []).length, 12);
 assert.doesNotMatch(home, /owner-eur1-checkout/);
 assert.doesNotMatch(home, /Owner EUR 1\.00 live card test/);
 

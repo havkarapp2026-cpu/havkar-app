@@ -289,6 +289,166 @@ select:focus-visible{
 }
 
 /* =========================================================
+   DUAL INBOX SWITCH (personal | market)
+========================================================= */
+
+.inbox-switch{
+    display:flex;
+    gap:8px;
+    padding:10px 16px 0;
+    background:#fff;
+}
+
+.inbox-tab{
+    flex:1;
+    min-height:42px;
+    border:1px solid #d7ddd8;
+    border-radius:12px;
+    background:#f7f8f7;
+    color:#445048;
+    font-weight:800;
+    font-size:14px;
+    cursor:pointer;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+}
+
+.inbox-tab.on{
+    background:#e8f5e9;
+    border-color:#7cb342;
+    color:#2e7d32;
+    box-shadow:0 0 0 2px rgba(124,179,66,.12);
+}
+
+.inbox-tab .count{
+    min-width:22px;
+    height:22px;
+    padding:0 7px;
+    border-radius:999px;
+    background:#fff;
+    border:1px solid #cfe3c8;
+    font-size:12px;
+    line-height:20px;
+    font-weight:800;
+}
+
+.inbox-hint{
+    margin:8px 16px 0;
+    padding:8px 12px;
+    border-radius:10px;
+    background:#f3f7f3;
+    color:#4d5b52;
+    font-size:12px;
+    line-height:1.45;
+}
+
+.market-category-strip{
+    display:none;
+    gap:8px;
+    padding:10px 16px 0;
+    overflow-x:auto;
+    background:#fff;
+}
+
+.market-category-strip.show{
+    display:flex;
+}
+
+.market-chip{
+    flex:none;
+    border:1px solid #d7ddd8;
+    background:#fff;
+    color:#445048;
+    border-radius:999px;
+    padding:7px 12px;
+    font-size:12px;
+    font-weight:700;
+    cursor:pointer;
+    white-space:nowrap;
+}
+
+.market-chip.on{
+    background:#e8f5e9;
+    border-color:#7cb342;
+    color:#2e7d32;
+}
+
+.dual-inbox-build-chip{
+    margin:0;
+    padding:8px 14px;
+    background:#0f172a;
+    color:#e2e8f0;
+    font-size:12px;
+    font-weight:800;
+    text-align:center;
+    letter-spacing:.01em;
+}
+
+.staging-banner{
+    display:none;
+    margin:0;
+    padding:8px 14px;
+    background:#14532d;
+    color:#dcfce7;
+    font-size:12px;
+    font-weight:700;
+    text-align:center;
+}
+
+.staging-banner.show{
+    display:block;
+}
+
+.contacts-consent-card{
+    margin:10px 16px 0;
+    padding:12px;
+    border:1px solid #d7ddd8;
+    border-radius:12px;
+    background:#fff;
+}
+
+.contacts-consent-card p{
+    font-size:13px;
+    color:#556057;
+    line-height:1.45;
+    margin:0 0 10px;
+}
+
+.contacts-consent-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+}
+
+.call-off-pill{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    margin-inline-start:4px;
+    padding:1px 6px;
+    border-radius:999px;
+    background:#fdecea;
+    color:#b71c1c;
+    font-size:10px;
+    font-weight:800;
+    letter-spacing:.02em;
+}
+
+@media (min-width:900px){
+    .inbox-switch{
+        padding:12px 20px 0;
+    }
+    .inbox-hint,
+    .market-category-strip,
+    .contacts-consent-card{
+        margin-left:20px;
+        margin-right:20px;
+    }
+}
+
+/* =========================================================
    CONVERSATIONS
 ========================================================= */
 
@@ -1848,6 +2008,42 @@ select:focus-visible{
 
     </header>
 
+    <div id="dualInboxBuildChip" class="dual-inbox-build-chip" role="status" hidden>
+        Dual-Inbox · Personal | Market
+    </div>
+    <div id="stagingBanner" class="staging-banner" role="status">
+        Dual-Inbox staging / experimental preview — Production unchanged
+    </div>
+
+    <div class="inbox-switch" role="tablist" aria-label="Messenger inboxes">
+        <button type="button" id="inboxTabPersonal" class="inbox-tab on" role="tab" aria-selected="true" data-inbox="personal">
+            Personal <span class="count" id="personalInboxCount">0</span>
+        </button>
+        <button type="button" id="inboxTabMarket" class="inbox-tab" role="tab" aria-selected="false" data-inbox="market">
+            Market <span class="count" id="marketInboxCount">0</span>
+        </button>
+    </div>
+
+    <div id="inboxHint" class="inbox-hint">
+        Friends, family, contacts, and HAVKAR users — kept separate from Market.
+    </div>
+
+    <div id="marketCategoryStrip" class="market-category-strip" aria-label="Market categories">
+        <button type="button" class="market-chip on" data-market-category="all">All market</button>
+        <button type="button" class="market-chip" data-market-category="listing">Buy &amp; sell</button>
+        <button type="button" class="market-chip" data-market-category="jobs">Jobs &amp; hiring</button>
+    </div>
+
+    <div id="contactsConsentCard" class="contacts-consent-card" hidden>
+        <p id="contactsConsentText">
+            Contact sync needs your explicit opt-in. Browser web usually cannot read the full address book; mobile apps can after permission.
+        </p>
+        <div class="contacts-consent-actions">
+            <button type="button" class="messenger-cta" id="contactsConsentAllow">Allow contact help</button>
+            <button type="button" class="messenger-cta secondary" id="contactsConsentDeny">Not now</button>
+        </div>
+    </div>
+
     <div class="search-bar">
 
         <div class="search-box">
@@ -1880,20 +2076,24 @@ select:focus-visible{
             <i class="fas fa-user-group" aria-hidden="true"></i>
             <span>Group</span>
         </button>
+        <button type="button" id="actionContacts" class="messenger-action-btn">
+            <i class="fas fa-address-book" aria-hidden="true"></i>
+            <span>Contacts</span>
+        </button>
         <button type="button" id="actionVoice" class="messenger-action-btn">
             <i class="fas fa-phone" aria-hidden="true"></i>
-            <span data-i18n="voiceCall">Voice call</span>
+            <span data-i18n="voiceCall">Voice call</span><span class="call-off-pill">OFF</span>
         </button>
         <button type="button" id="actionVideo" class="messenger-action-btn">
             <i class="fas fa-video" aria-hidden="true"></i>
-            <span data-i18n="videoCall">Video call</span>
+            <span data-i18n="videoCall">Video call</span><span class="call-off-pill">OFF</span>
         </button>
     </div>
 
     <div class="section-header">
 
-        <div class="section-title" data-i18n="conversations">
-            Conversations
+        <div class="section-title" id="inboxSectionTitle" data-i18n="conversations">
+            Personal inbox
         </div>
 
         <div
@@ -2226,7 +2426,7 @@ select:focus-visible{
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 
-<script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script>
 "use strict";
 
@@ -2236,7 +2436,16 @@ select:focus-visible{
 ========================================================= */
 
 const HAVKAR_CHAT_BUILD =
-    "2026-11-13-emoji-sticky-tabs-v6";
+    "2026-12-03-dual-inbox-preview-fix-2";
+
+const HAVKAR_ACTIVE_SUPABASE =
+    typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+        ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+        : {
+            url: window.HAVKAR_SUPABASE_CONFIG.url,
+            publishableKey: window.HAVKAR_SUPABASE_CONFIG.publishableKey,
+            env: "production"
+          };
 
 function loadEmojiCatalogDeferred(){
     if(window.HAVKAR_EMOJI_CATALOG){
@@ -2266,10 +2475,13 @@ function loadEmojiCatalogDeferred(){
 }
 
 const SUPABASE_URL =
-    window.HAVKAR_SUPABASE_CONFIG.url;
+    HAVKAR_ACTIVE_SUPABASE.url;
 
 const SUPABASE_KEY =
-    window.HAVKAR_SUPABASE_CONFIG.publishableKey;
+    HAVKAR_ACTIVE_SUPABASE.publishableKey;
+
+const HAVKAR_DB_ENV =
+    HAVKAR_ACTIVE_SUPABASE.env || "production";
 
 const TRANSLATION_API_URL =
     "/api/translate";
@@ -2392,6 +2604,8 @@ const state = {
 
     conversations:[],
 
+    allConversations:[],
+
     currentConversation:null,
 
     currentConversationId:null,
@@ -2417,6 +2631,14 @@ const state = {
     translating:false,
 
     inboxChannel:null,
+
+    activeInbox:"personal",
+
+    marketCategory:"all",
+
+    contactsConsent:null,
+
+    dualInboxServer:false,
 
     pendingDraft:"",
 
@@ -3771,7 +3993,7 @@ function redirectToLogin(){
             window.location.href =
                 "login.html?next=" +
                 encodeURIComponent(
-                    "chat.html" +
+                    "/chat.html" +
                     (location.search || "")
                 );
         },
@@ -3808,13 +4030,231 @@ function showLoginGate(title, text){
                 window.location.href =
                     "login.html?next=" +
                     encodeURIComponent(
-                        "chat.html"
+                        "/chat.html" +
+                        (location.search || "")
                     );
             }
         );
 
 }
 
+
+/* =========================================================
+   DUAL INBOX HELPERS
+========================================================= */
+
+function conversationInboxKind(conversation){
+    if(!conversation){
+        return "personal";
+    }
+    if(
+        conversation.inbox_kind === "personal" ||
+        conversation.inbox_kind === "market"
+    ){
+        return conversation.inbox_kind;
+    }
+    if(
+        conversation.ad_id !== null &&
+        conversation.ad_id !== undefined &&
+        String(conversation.ad_id).trim() !== ""
+    ){
+        return "market";
+    }
+    if(conversation.market_listing_id){
+        return "market";
+    }
+    if(conversation.market_category === "jobs"){
+        return "market";
+    }
+    return "personal";
+}
+
+function conversationMarketCategory(conversation){
+    if(conversation && conversation.market_category){
+        return conversation.market_category;
+    }
+    if(
+        conversation &&
+        conversation.ad_id !== null &&
+        conversation.ad_id !== undefined
+    ){
+        return "listing";
+    }
+    return "listing";
+}
+
+function syncInboxChrome(){
+    const personalTab = $("inboxTabPersonal");
+    const marketTab = $("inboxTabMarket");
+    const hint = $("inboxHint");
+    const strip = $("marketCategoryStrip");
+    const title = $("inboxSectionTitle");
+    const banner = $("stagingBanner");
+    const personalCount = $("personalInboxCount");
+    const marketCount = $("marketInboxCount");
+    const all = Array.isArray(state.allConversations)
+        ? state.allConversations
+        : state.conversations;
+
+    const personalN =
+        all.filter(function(row){
+            return conversationInboxKind(row) === "personal";
+        }).length;
+    const marketN =
+        all.filter(function(row){
+            return conversationInboxKind(row) === "market";
+        }).length;
+
+    if(personalCount){
+        personalCount.textContent = String(personalN);
+    }
+    if(marketCount){
+        marketCount.textContent = String(marketN);
+    }
+
+    if(personalTab){
+        personalTab.classList.toggle("on", state.activeInbox === "personal");
+        personalTab.setAttribute(
+            "aria-selected",
+            state.activeInbox === "personal" ? "true" : "false"
+        );
+    }
+    if(marketTab){
+        marketTab.classList.toggle("on", state.activeInbox === "market");
+        marketTab.setAttribute(
+            "aria-selected",
+            state.activeInbox === "market" ? "true" : "false"
+        );
+    }
+    if(strip){
+        strip.classList.toggle("show", state.activeInbox === "market");
+        strip.querySelectorAll("[data-market-category]").forEach(function(btn){
+            btn.classList.toggle(
+                "on",
+                btn.getAttribute("data-market-category") === state.marketCategory
+            );
+        });
+    }
+    if(hint){
+        hint.textContent =
+            state.activeInbox === "market"
+                ? "Buy & sell plus Jobs & hiring — kept separate from Personal."
+                : "Friends, family, contacts, and HAVKAR users — kept separate from Market.";
+    }
+    if(title){
+        title.textContent =
+            state.activeInbox === "market"
+                ? "Market inbox"
+                : "Personal inbox";
+    }
+    if(banner){
+        banner.classList.toggle("show", HAVKAR_DB_ENV === "staging");
+    }
+    const chip = $("dualInboxBuildChip");
+    if(chip){
+        const isStaging = HAVKAR_DB_ENV === "staging";
+        chip.hidden = !isStaging;
+        chip.textContent = isStaging
+            ? "Dual-Inbox staging · Personal | Market · experimental"
+            : "Dual-Inbox · Personal | Market";
+    }
+}
+
+function conversationsForActiveInbox(){
+    const source = Array.isArray(state.allConversations)
+        ? state.allConversations
+        : state.conversations;
+    return source.filter(function(conversation){
+        if(conversationInboxKind(conversation) !== state.activeInbox){
+            return false;
+        }
+        if(state.activeInbox !== "market"){
+            return true;
+        }
+        if(state.marketCategory === "all"){
+            return true;
+        }
+        return conversationMarketCategory(conversation) === state.marketCategory;
+    });
+}
+
+function readContactsConsent(){
+    try{
+        return localStorage.getItem("havkar_contacts_consent_v1");
+    }catch(_e){
+        return null;
+    }
+}
+
+function writeContactsConsent(value){
+    try{
+        localStorage.setItem("havkar_contacts_consent_v1", value);
+    }catch(_e){}
+    state.contactsConsent = value;
+}
+
+function refreshContactsConsentCard(){
+    const card = $("contactsConsentCard");
+    if(!card){
+        return;
+    }
+    const consent = state.contactsConsent || readContactsConsent();
+    state.contactsConsent = consent;
+    const show =
+        state.activeInbox === "personal" &&
+        consent !== "allow" &&
+        consent !== "deny";
+    card.hidden = !show;
+}
+
+function probeContactsCapability(){
+    const navContacts =
+        typeof navigator !== "undefined" &&
+        navigator.contacts &&
+        typeof navigator.contacts.select === "function";
+    const isLikelyMobileApp =
+        /HAVKAR|Capacitor|Cordova/i.test(
+            String(navigator.userAgent || "")
+        );
+    return {
+        browserContactsApi: !!navContacts,
+        mobileAppShell: isLikelyMobileApp,
+        note: navContacts
+            ? "Browser Contacts API available after explicit permission."
+            : isLikelyMobileApp
+                ? "Mobile shell may expose native contacts after OS permission."
+                : "Browser web typically cannot read the device address book; use HAVKAR user search."
+    };
+}
+
+async function requestContactsHelp(){
+    const capability = probeContactsCapability();
+    if(!capability.browserContactsApi){
+        showToast(capability.note, "info");
+        writeContactsConsent("allow");
+        refreshContactsConsentCard();
+        return;
+    }
+    try{
+        const picked = await navigator.contacts.select(
+            ["name", "tel"],
+            { multiple: true }
+        );
+        writeContactsConsent("allow");
+        refreshContactsConsentCard();
+        showToast(
+            "Contact help enabled (" +
+            (Array.isArray(picked) ? picked.length : 0) +
+            " selected). Numbers stay on-device unless you choose to match.",
+            "info"
+        );
+    }catch(_err){
+        showToast(
+            "Contact permission was not granted. You can still search HAVKAR users.",
+            "info"
+        );
+    }
+}
 
 /* =========================================================
    LOAD CONVERSATIONS
@@ -3876,36 +4316,100 @@ async function loadConversations(){
                 state.currentUser.id
             );
 
-        const result =
-            await withTimeout(
-                supabaseClient
-                    .from("conversations")
-                    .select(
-                        "id,ad_id,buyer_id,seller_id,created_at,updated_at,is_group,title"
-                    )
-                    .or(
-                        "buyer_id.eq." +
-                        userId +
-                        ",seller_id.eq." +
-                        userId
-                    )
-                    .order(
-                        "updated_at",
+        let loaded = [];
+        let usedServerInbox = false;
+
+        try{
+            const personalRpc =
+                await withTimeout(
+                    supabaseClient.rpc(
+                        "havkar_list_inbox_conversations",
                         {
-                            ascending:false,
-                            nullsFirst:false
+                            p_inbox_kind: "personal",
+                            p_market_category: null
                         }
                     )
-            );
-
-        if(result.error){
-            throw result.error;
+                );
+            const marketRpc =
+                await withTimeout(
+                    supabaseClient.rpc(
+                        "havkar_list_inbox_conversations",
+                        {
+                            p_inbox_kind: "market",
+                            p_market_category: null
+                        }
+                    )
+                );
+            if(
+                !personalRpc.error &&
+                !marketRpc.error &&
+                Array.isArray(personalRpc.data) &&
+                Array.isArray(marketRpc.data)
+            ){
+                loaded = personalRpc.data.concat(marketRpc.data);
+                usedServerInbox = true;
+            }
+        }catch(_rpcErr){
+            usedServerInbox = false;
         }
 
-        state.conversations =
-            Array.isArray(result.data)
-                ? result.data
-                : [];
+        if(!usedServerInbox){
+            const result =
+                await withTimeout(
+                    supabaseClient
+                        .from("conversations")
+                        .select(
+                            "id,ad_id,buyer_id,seller_id,created_at,updated_at,is_group,title,inbox_kind,market_listing_id,market_deal_id,market_category"
+                        )
+                        .or(
+                            "buyer_id.eq." +
+                            userId +
+                            ",seller_id.eq." +
+                            userId
+                        )
+                        .order(
+                            "updated_at",
+                            {
+                                ascending:false,
+                                nullsFirst:false
+                            }
+                        )
+                );
+
+            if(result.error){
+                const legacy =
+                    await withTimeout(
+                        supabaseClient
+                            .from("conversations")
+                            .select(
+                                "id,ad_id,buyer_id,seller_id,created_at,updated_at,is_group,title"
+                            )
+                            .or(
+                                "buyer_id.eq." +
+                                userId +
+                                ",seller_id.eq." +
+                                userId
+                            )
+                            .order(
+                                "updated_at",
+                                {
+                                    ascending:false,
+                                    nullsFirst:false
+                                }
+                            )
+                    );
+                if(legacy.error){
+                    throw legacy.error;
+                }
+                loaded = Array.isArray(legacy.data) ? legacy.data : [];
+            }else{
+                loaded = Array.isArray(result.data) ? result.data : [];
+            }
+        }
+
+        state.dualInboxServer = usedServerInbox;
+        state.allConversations = loaded;
+        state.conversations = loaded;
 
         /* Also include group rooms where the user is only a participant. */
         try{
@@ -3952,7 +4456,7 @@ async function loadConversations(){
                                     "conversations"
                                 )
                                 .select(
-                                    "id,ad_id,buyer_id,seller_id,created_at,updated_at,is_group,title"
+                                    "id,ad_id,buyer_id,seller_id,created_at,updated_at,is_group,title,inbox_kind,market_listing_id,market_deal_id,market_category"
                                 )
                                 .in(
                                     "id",
@@ -3969,6 +4473,8 @@ async function loadConversations(){
                             state.conversations.concat(
                                 extra.data
                             );
+                        state.allConversations =
+                            state.conversations;
                     }
                 }
             }
@@ -4017,6 +4523,8 @@ async function loadConversations(){
                             return !blockedIds[other];
                         }
                     );
+                state.allConversations =
+                    state.conversations;
             }
         }catch(blockError){
             // Table may be undeployed; keep conversations visible.
@@ -4039,6 +4547,9 @@ async function loadConversations(){
             }
         );
 
+        state.allConversations = state.conversations;
+        syncInboxChrome();
+        refreshContactsConsentCard();
         renderConversationList();
 
         enrichConversations()
@@ -4378,8 +4889,13 @@ function renderConversationList(){
         return;
     }
 
+    syncInboxChrome();
+
+    const inboxRows =
+        conversationsForActiveInbox();
+
     const filtered =
-        state.conversations.filter(
+        inboxRows.filter(
             conversation => {
 
                 if(!state.searchTerm){
@@ -4397,6 +4913,10 @@ function renderConversationList(){
                     getConversationRole(
                         conversation
                     ),
+
+                    conversation.inbox_kind || "",
+
+                    conversation.market_category || "",
 
                     ad?.title || "",
 
@@ -4430,7 +4950,7 @@ function renderConversationList(){
 
     }
 
-    if(!state.conversations.length){
+    if(!inboxRows.length){
 
         if(noResults){
             noResults.style.display =
@@ -4438,8 +4958,12 @@ function renderConversationList(){
         }
 
         showEmptyState(
-            "No conversations yet",
-            "Your HAVKAR conversations will appear here."
+            state.activeInbox === "market"
+                ? "No market conversations yet"
+                : "No personal conversations yet",
+            state.activeInbox === "market"
+                ? "Buy & sell and Jobs threads appear here — never mixed with Personal."
+                : "Friends, family, contacts, and groups appear here — never mixed with Market."
         );
 
         return;
@@ -4538,6 +5062,9 @@ function openNewConversationModal(){
         existing.remove();
     }
 
+    const isMarket =
+        state.activeInbox === "market";
+
     const backdrop =
         document.createElement(
             "div"
@@ -4547,11 +5074,23 @@ function openNewConversationModal(){
         "messengerNewModalBackdrop";
     backdrop.className =
         "messenger-new-modal-backdrop";
-    backdrop.innerHTML = `
-        <div class="messenger-new-modal" role="dialog" aria-modal="true" aria-label="New conversation">
-            <h3>New conversation</h3>
-            <p>Find HAVKAR members through their public listings, then start a secure chat. Private emails are never shown.</p>
+    backdrop.innerHTML = isMarket
+        ? `
+        <div class="messenger-new-modal" role="dialog" aria-modal="true" aria-label="New market conversation">
+            <h3>New market conversation</h3>
+            <p>Start from a public listing (buy &amp; sell). Jobs threads open from job applications. Personal chats stay in the Personal inbox.</p>
             <input id="messengerUserSearch" type="search" placeholder="Search public listings or sellers..." autocomplete="off">
+            <div id="messengerUserHits" aria-live="polite"></div>
+            <div class="messenger-cta-row">
+                <button type="button" class="messenger-cta secondary" id="messengerNewClose">Close</button>
+            </div>
+        </div>
+    `
+        : `
+        <div class="messenger-new-modal" role="dialog" aria-modal="true" aria-label="New personal conversation">
+            <h3>New personal conversation</h3>
+            <p>Search HAVKAR users by public name. Private emails and phone numbers are never shown. Market chats stay in Market.</p>
+            <input id="messengerUserSearch" type="search" placeholder="Search HAVKAR users..." autocomplete="off">
             <div id="messengerUserHits" aria-live="polite"></div>
             <div class="messenger-cta-row">
                 <button type="button" class="messenger-cta secondary" id="messengerNewClose">Close</button>
@@ -4603,7 +5142,9 @@ function openNewConversationModal(){
 
         if(term.length < 2){
             hits.innerHTML =
-                "<p style=\"color:#567;font-size:.9rem\">Type at least 2 characters to search public listings.</p>";
+                isMarket
+                    ? "<p style=\"color:#567;font-size:.9rem\">Type at least 2 characters to search public listings.</p>"
+                    : "<p style=\"color:#567;font-size:.9rem\">Type at least 2 characters to search HAVKAR users.</p>";
             return;
         }
 
@@ -4611,6 +5152,85 @@ function openNewConversationModal(){
             "<p style=\"color:#567;font-size:.9rem\">Searching...</p>";
 
         try{
+
+            if(!isMarket){
+                const users =
+                    await withTimeout(
+                        supabaseClient.rpc(
+                            "havkar_search_messenger_users",
+                            {
+                                p_query: term,
+                                p_limit: 20
+                            }
+                        )
+                    );
+                if(users.error){
+                    throw users.error;
+                }
+                const people =
+                    Array.isArray(users.data)
+                        ? users.data
+                        : [];
+                if(!people.length){
+                    hits.innerHTML =
+                        "<p style=\"color:#567;font-size:.9rem\">No HAVKAR users matched. Ask them to set a public name in Profile.</p>";
+                    return;
+                }
+                hits.innerHTML = "";
+                people.forEach(function(row){
+                    const btn =
+                        document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "messenger-user-hit";
+                    btn.innerHTML =
+                        "<strong>" +
+                        escapeHtml(row.full_name || "HAVKAR user") +
+                        "</strong><span>" +
+                        escapeHtml(
+                            [row.city, row.country]
+                                .filter(Boolean)
+                                .join(" · ")
+                        ) +
+                        "</span>";
+                    btn.addEventListener("click", async function(){
+                        btn.disabled = true;
+                        try{
+                            const created =
+                                await withTimeout(
+                                    supabaseClient.rpc(
+                                        "havkar_get_or_create_personal_dm",
+                                        {
+                                            p_peer_id: row.id
+                                        }
+                                    )
+                                );
+                            if(created.error){
+                                throw created.error;
+                            }
+                            const rowOut =
+                                Array.isArray(created.data)
+                                    ? created.data[0]
+                                    : created.data;
+                            close();
+                            state.activeInbox = "personal";
+                            if(rowOut && rowOut.id){
+                                await openConversation(rowOut);
+                            }else{
+                                await loadConversations();
+                            }
+                        }catch(err){
+                            showToast(
+                                err?.message ||
+                                "Could not start personal chat.",
+                                "error"
+                            );
+                            btn.disabled = false;
+                        }
+                    });
+                    hits.appendChild(btn);
+                });
+                return;
+            }
 
             const result =
                 await withTimeout(
@@ -4739,6 +5359,8 @@ function openNewConversationModal(){
                                         : created.data;
 
                                 close();
+                                state.activeInbox = "market";
+                                state.marketCategory = "listing";
 
                                 if(
                                     rowOut &&
@@ -4929,6 +5551,20 @@ function createConversationElement(
 
     info.appendChild(header);
     info.appendChild(preview);
+
+    if(conversationInboxKind(conversation) === "market"){
+        const kindLabel =
+            document.createElement("div");
+        kindLabel.className = "message-preview";
+        kindLabel.style.color = "#2e7d32";
+        kindLabel.style.fontWeight = "700";
+        kindLabel.style.fontSize = "12px";
+        kindLabel.textContent =
+            conversationMarketCategory(conversation) === "jobs"
+                ? "Market · Jobs & hiring"
+                : "Market · Buy & sell";
+        info.appendChild(kindLabel);
+    }
 
     if(conversation.ad){
 
@@ -7536,8 +8172,9 @@ function applyMessageChecks(element, message){
     }else if(receipt === "delivered"){
         element.classList.add("delivered");
         element.textContent = "";
-        element.setAttribute("aria-label", "Delivered to recipient device");
-        element.title = "Delivered";
+        /* delivered_at = peer marked via RPC; not proof of device push delivery */
+        element.setAttribute("aria-label", "Delivered (recipient session marked)");
+        element.title = "Delivered (marked)";
     }else if(receipt === "sending"){
         element.classList.add("sending");
         element.textContent = "…";
@@ -9692,6 +10329,89 @@ function setupEvents(){
             openNewConversationModal
         );
 
+    $("inboxTabPersonal")
+        ?.addEventListener(
+            "click",
+            function(){
+                state.activeInbox = "personal";
+                syncInboxChrome();
+                refreshContactsConsentCard();
+                renderConversationList();
+            }
+        );
+
+    $("inboxTabMarket")
+        ?.addEventListener(
+            "click",
+            function(){
+                state.activeInbox = "market";
+                syncInboxChrome();
+                refreshContactsConsentCard();
+                renderConversationList();
+            }
+        );
+
+    $("marketCategoryStrip")
+        ?.addEventListener(
+            "click",
+            function(ev){
+                const btn =
+                    ev.target &&
+                    ev.target.closest
+                        ? ev.target.closest("[data-market-category]")
+                        : null;
+                if(!btn){
+                    return;
+                }
+                state.marketCategory =
+                    btn.getAttribute("data-market-category") ||
+                    "all";
+                syncInboxChrome();
+                renderConversationList();
+            }
+        );
+
+    $("actionContacts")
+        ?.addEventListener(
+            "click",
+            function(){
+                state.activeInbox = "personal";
+                syncInboxChrome();
+                const card = $("contactsConsentCard");
+                if(card){
+                    card.hidden = false;
+                }
+                const capability = probeContactsCapability();
+                const text = $("contactsConsentText");
+                if(text){
+                    text.textContent =
+                        "Contact sync needs your explicit opt-in. " +
+                        capability.note;
+                }
+            }
+        );
+
+    $("contactsConsentAllow")
+        ?.addEventListener(
+            "click",
+            function(){
+                requestContactsHelp();
+            }
+        );
+
+    $("contactsConsentDeny")
+        ?.addEventListener(
+            "click",
+            function(){
+                writeContactsConsent("deny");
+                refreshContactsConsentCard();
+                showToast(
+                    "Contact sync stays off. You can still search HAVKAR users.",
+                    "info"
+                );
+            }
+        );
+
     $("bootLoginBtn")
         ?.addEventListener(
             "click",
@@ -9699,7 +10419,8 @@ function setupEvents(){
                 window.location.href =
                     "login.html?next=" +
                     encodeURIComponent(
-                        "chat.html"
+                        "/chat.html" +
+                        (location.search || "")
                     );
             }
         );
@@ -10426,6 +11147,9 @@ async function startPage(){
     updateTranslationUI();
 
     setupEvents();
+
+    syncInboxChrome();
+    refreshContactsConsentCard();
 
     setupAuthListener();
 
