@@ -2008,8 +2008,8 @@ select:focus-visible{
 
     </header>
 
-    <div id="dualInboxBuildChip" class="dual-inbox-build-chip" role="status">
-        Dual-Inbox build active · Personal | Market · not Production
+    <div id="dualInboxBuildChip" class="dual-inbox-build-chip" role="status" hidden>
+        Dual-Inbox · Personal | Market
     </div>
     <div id="stagingBanner" class="staging-banner" role="status">
         Dual-Inbox staging / experimental preview — Production unchanged
@@ -4149,6 +4149,14 @@ function syncInboxChrome(){
     }
     if(banner){
         banner.classList.toggle("show", HAVKAR_DB_ENV === "staging");
+    }
+    const chip = $("dualInboxBuildChip");
+    if(chip){
+        const isStaging = HAVKAR_DB_ENV === "staging";
+        chip.hidden = !isStaging;
+        chip.textContent = isStaging
+            ? "Dual-Inbox staging · Personal | Market · experimental"
+            : "Dual-Inbox · Personal | Market";
     }
 }
 
@@ -8164,8 +8172,9 @@ function applyMessageChecks(element, message){
     }else if(receipt === "delivered"){
         element.classList.add("delivered");
         element.textContent = "";
-        element.setAttribute("aria-label", "Delivered to recipient device");
-        element.title = "Delivered";
+        /* delivered_at = peer marked via RPC; not proof of device push delivery */
+        element.setAttribute("aria-label", "Delivered (recipient session marked)");
+        element.title = "Delivered (marked)";
     }else if(receipt === "sending"){
         element.classList.add("sending");
         element.textContent = "…";
