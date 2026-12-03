@@ -22,7 +22,13 @@ const {
   iceServersFromEnv,
   ephemeralMintAvailable
 } = require("../lib/messenger-calls-adapter.cjs");
-const { mintHmacCredentials } = require("../lib/messenger-turn-ephemeral.cjs");
+const {
+  mintHmacCredentials,
+  resolveMeteredApiBase,
+  mintMeteredCredentials,
+  publicIceMintResult,
+  ephemeralMintAvailable: ephemeralFromTurn
+} = require("../lib/messenger-turn-ephemeral.cjs");
 
 const CALLER = "11111111-1111-4111-8111-111111111111";
 const CALLEE = "22222222-2222-4222-8222-222222222222";
@@ -308,7 +314,111 @@ test("API route + vercel rewrite are wired; Dual-Inbox artifacts untouched in th
   const api = read("api/create-event-checkout.js");
   assert.match(api, /isMessengerCallsRequest/);
   assert.match(api, /havkar-messenger-calls-api/);
+  const callsApi = read("lib/havkar-messenger-calls-api.cjs");
+  assert.match(callsApi, /messenger_calls_ephemeral_ice/);
+  assert.match(callsApi, /messenger_calls_metered_selfcheck/);
+  assert.match(callsApi, /rate_limited/);
   assert.match(read("calls.html"), /messenger_calls_status/);
   assert.match(read("calls.html"), /disabled/);
   assert.match(read("calls.html"), /BLOCKED/);
+});
+
+test("Metered API base resolves only from explicit env or *.metered.live TURN host", () => {
+  assert.equal(resolveMeteredApiBase({}).ok, false);
+  assert.equal(resolveMeteredApiBase({}).error, "metered_api_base_missing");
+
+  const fromBase = resolveMeteredApiBase({
+    HAVKAR_TURN_API_BASE: "https://demoapp.metered.live"
+  });
+  assert.equal(fromBase.ok, true);
+  assert.equal(fromBase.base, "https://demoapp.metered.live");
+
+  const fromTurn = resolveMeteredApiBase({
+    HAVKAR_TURN_URL: "turn:demoapp.metered.live:80"
+  });
+  assert.equal(fromTurn.ok, true);
+  assert.equal(fromTurn.base, "https://demoapp.metered.live");
+
+  const relayOnly = resolveMeteredApiBase({
+    HAVKAR_TURN_URL: "turn:a.relay.metered.ca:80"
+  });
+  assert.equal(relayOnly.ok, false);
+  assert.equal(relayOnly.error, "metered_api_base_missing");
+});
+
+test("Metered mint uses official JSON body and never echoes secretKey or static password", async () => {
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    if (String(url).includes("/api/v1/turn/credential?")) {
+      assert.equal(init.method, "POST");
+      assert.match(String(init.headers && init.headers["Content-Type"]), /application\/json/);
+      const payload = JSON.parse(init.body);
+      assert.equal(payload.expiryInSeconds, 3600);
+      assert.ok(payload.label);
+      assert.ok(!String(url).includes("expiryInSeconds="));
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          username: "ephemeral-user",
+          password: "ephemeral-pass",
+          expiryInSeconds: 3600,
+          label: payload.label,
+          apiKey: "cred-scoped-api-key"
+        })
+      };
+    }
+    if (String(url).includes("/api/v1/turn/credentials?apiKey=")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [
+          { urls: "stun:stun.l.google.com:19302" },
+          {
+            urls: "turn:demoapp.metered.live:80",
+            username: "ephemeral-user",
+            credential: "ephemeral-pass"
+          }
+        ]
+      };
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  };
+
+  try {
+    const env = {
+      HAVKAR_TURN_URL: "turn:demoapp.metered.live:80",
+      HAVKAR_TURN_USERNAME: "permanent-user",
+      HAVKAR_TURN_CREDENTIAL: "static-turn-password",
+      HAVKAR_TURN_API_SECRET: "metered-dashboard-secret-key",
+      HAVKAR_TURN_API_BASE: "https://demoapp.metered.live"
+    };
+    assert.equal(ephemeralFromTurn(env).ok, true);
+    assert.equal(ephemeralFromTurn(env).mode, "metered_api");
+
+    const minted = await mintMeteredCredentials(env, 3600, { label: "unit-test" });
+    assert.equal(minted.ok, true);
+    assert.equal(minted.mode, "metered_api");
+    assert.equal(minted.expires_in_sec, 3600);
+    assert.ok(Array.isArray(minted.iceServers));
+    assert.ok(!JSON.stringify(publicIceMintResult(minted)).includes("metered-dashboard-secret-key"));
+    assert.ok(!JSON.stringify(publicIceMintResult(minted)).includes("static-turn-password"));
+    assert.ok(!JSON.stringify(publicIceMintResult(minted)).includes("permanent-user"));
+    assert.ok(!JSON.stringify(publicIceMintResult(minted)).includes("cred-scoped-api-key"));
+    assert.equal(calls.length >= 2, true);
+
+    const confused = await mintMeteredCredentials(
+      {
+        ...env,
+        HAVKAR_TURN_API_SECRET: "static-turn-password"
+      },
+      3600
+    );
+    assert.equal(confused.ok, false);
+    assert.equal(confused.error, "metered_secret_looks_like_turn_password");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
