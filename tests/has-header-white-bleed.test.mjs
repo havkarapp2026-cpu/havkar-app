@@ -48,11 +48,23 @@ test("logo-section full-bleed white + home-header contain", () => {
   );
   assert.match(
     index,
-    /html\[data-theme="dark"\] \.logo-section,\s*html\[data-theme="dark"\] \.home-header\s*\{[^}]*background:\s*#ffffff/s
+    /html\[data-theme="dark"\] \.logo-section,\s*html\[data-theme="dark"\] \.home-header\s*\{[^}]*background:\s*#ffffff\s*!important/s
   );
   assert.doesNotMatch(
     index,
     /\.home-header\s*\{[^}]*object-fit:\s*(cover|fill)/s
+  );
+});
+
+test("theme dark header rescue excludes .logo-section", () => {
+  const theme = read("havkar-theme.css");
+  assert.match(
+    theme,
+    /html\[data-theme="dark"\]\s+header:not\(\.logo-section\)/
+  );
+  assert.doesNotMatch(
+    theme,
+    /html\[data-theme="dark"\]\s+header\s*,/
   );
 });
 
