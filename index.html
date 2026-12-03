@@ -48,6 +48,9 @@
 
 <link rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@700;800&display=swap" rel="stylesheet">
 
 <style>
 
@@ -291,9 +294,28 @@ h1 {
         drop-shadow(0 8px 14px rgba(46, 125, 50, 0.12));
 }
 
-/* HAS-79: Messenger logo artwork plate stays pure white in light and dark modes. */
-.menu-item[data-havkar-tile="messenger"] img {
-    background: #FFFFFF;
+/* HAS-83: Messenger/doctors tiles share the same PNG frame as healthy tiles
+   (baked mint plate + thin green top bar). Do not force a pure-white plate. */
+.menu-item[data-havkar-tile="messenger"] img,
+.menu-item[data-havkar-tile="health"] img {
+    background: transparent;
+}
+
+/* HAS-83: Keep Persian «پ» dots visible on these two titles (RTL + font). */
+html[lang="fa"] .menu-item[data-havkar-tile="messenger"] .tile-label,
+html[lang="fa"] .menu-item[data-havkar-tile="health"] .tile-label,
+html[dir="rtl"] .menu-item[data-havkar-tile="messenger"] .tile-label,
+html[dir="rtl"] .menu-item[data-havkar-tile="health"] .tile-label {
+    font-family:
+        "Vazirmatn",
+        "Noto Sans Arabic",
+        "Segoe UI",
+        Tahoma,
+        sans-serif;
+    letter-spacing: 0;
+    overflow: visible;
+    padding-bottom: 0.18em;
+    line-height: 1.25;
 }
 
 .visually-hidden {
@@ -885,8 +907,9 @@ html[data-theme="dark"] .menu-item {
         0 1px 0 rgba(255, 255, 255, 0.05) inset;
 }
 
-html[data-theme="dark"] .menu-item[data-havkar-tile="messenger"] img {
-    background: #FFFFFF;
+html[data-theme="dark"] .menu-item[data-havkar-tile="messenger"] img,
+html[data-theme="dark"] .menu-item[data-havkar-tile="health"] img {
+    background: transparent;
 }
 
 /* Tile PNGs keep a light artwork plate — labels stay deep green for AA contrast. */
@@ -1091,7 +1114,7 @@ html[data-theme="dark"] .login a {
         </a>
 
         <a class="menu-item" href="chat.html" data-havkar-tile="messenger">
-            <img src="assets/home/chat.png?v=has79-owner-white-20260302" alt="HAVKAR Messenger" width="248" height="236" style="background:#FFFFFF">
+            <img src="assets/home/chat.png?v=has83-frame-mint-bar" alt="HAVKAR Messenger" width="248" height="236">
             <span class="tile-label" data-i18n="Messenger">Messenger</span>
         </a>
 
@@ -1104,7 +1127,7 @@ html[data-theme="dark"] .login a {
         </a>
 
         <a class="menu-item" href="health.html" data-havkar-tile="health">
-            <img src="assets/home/doctors-pharmacies.png" alt="" width="268" height="236">
+            <img src="assets/home/doctors-pharmacies.png?v=has83-frame-mint-bar" alt="" width="248" height="236">
             <span class="tile-label" data-i18n="doctorsPharmacies">Doctors &amp; Pharmacies</span>
         </a>
 
