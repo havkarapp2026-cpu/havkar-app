@@ -324,12 +324,24 @@
     if (application.conversation_id) {
       return { ok: true, conversationId: application.conversation_id, row: application };
     }
+    /* Prefer Dual-Inbox jobs RPC (market_category=jobs). Fallback keeps older DBs working. */
+    if (client.rpc) {
+      const viaRpc = await client.rpc("havkar_get_or_create_jobs_conversation", {
+        p_job_application_id: application.id
+      });
+      if (!viaRpc.error && viaRpc.data && viaRpc.data.id) {
+        return { ok: true, conversationId: viaRpc.data.id, row: application };
+      }
+    }
     const created = await client
       .from("conversations")
       .insert({
         ad_id: null,
         buyer_id: applicantId,
-        seller_id: employerId
+        seller_id: employerId,
+        inbox_kind: "market",
+        market_category: "jobs",
+        market_listing_id: application.job_id || null
       })
       .select("id")
       .single();
