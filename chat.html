@@ -7383,6 +7383,17 @@ async function sendMessage(
                 "Timed out. Retry send."
             );
 
+        }else if(
+            /blocked_by_user/i.test(
+                message
+            )
+        ){
+
+            showToast(
+                "Message blocked: this user block prevents sending.",
+                "error"
+            );
+
         }else{
 
             showToast(
@@ -9495,10 +9506,16 @@ async function pickAndSendMedia(file, kindHint){
             ? "audio"
             : "file");
     try{
-        /* marketplace-media RLS requires `{auth.uid()}/...` prefix. */
+        if(!state.currentConversationId){
+            showToast("Open a conversation first.", "error");
+            return;
+        }
+        /* marketplace-media RLS: `{auth.uid()}/chat/{conversation_id}/...` + membership SELECT. */
         const path =
             String(state.currentUser.id) +
             "/chat/" +
+            String(state.currentConversationId) +
+            "/" +
             Date.now() +
             "-" +
             String(file.name || "file")
@@ -9881,36 +9898,36 @@ function setupEvents(){
                     return;
                 }
                 try{
-                    const inserted =
+                    if(
+                        !state.currentConversationId
+                    ){
+                        showToast(
+                            "Open a conversation before reporting.",
+                            "error"
+                        );
+                        return;
+                    }
+                    const reported =
                         await withTimeout(
-                            supabaseClient
-                                .from(
-                                    "notifications"
-                                )
-                                .insert({
-                                    user_id:
-                                        state.currentUser.id,
-                                    type:
-                                        "moderation_report",
-                                    title:
-                                        "Messenger report submitted",
-                                    message:
+                            supabaseClient.rpc(
+                                "havkar_report_messenger_conversation",
+                                {
+                                    p_conversation_id:
+                                        state.currentConversationId,
+                                    p_reason:
                                         String(
                                             reason
                                         ).slice(
                                             0,
-                                            500
-                                        ),
-                                    is_read:
-                                        false,
-                                    action_url:
-                                        "support.html?tile=chat#account-messenger-help"
-                                })
+                                            2000
+                                        )
+                                }
+                            )
                         );
                     if(
-                        inserted.error
+                        reported.error
                     ){
-                        throw inserted.error;
+                        throw reported.error;
                     }
                     showToast(
                         "Report recorded. Support can follow up via support@havkar.online.",
