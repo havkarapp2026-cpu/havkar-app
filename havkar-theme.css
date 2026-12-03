@@ -233,8 +233,11 @@ html[data-theme="dark"] .link-btn {
   color: var(--hk-link) !important;
 }
 
-/* Broad night-mode rescue for pages with hardcoded light shells */
-html[data-theme="dark"] header,
+/* Broad night-mode rescue for pages with hardcoded light shells.
+   Exclude .logo-section: Home uses <header class="logo-section"> as the
+   Owner white logo plate; painting it with --hk-header-bg shows dark green
+   side bars beside the contained header.png on tablet/dark. */
+html[data-theme="dark"] header:not(.logo-section),
 html[data-theme="dark"] .header,
 html[data-theme="dark"] .topbar,
 html[data-theme="dark"] .app-header {

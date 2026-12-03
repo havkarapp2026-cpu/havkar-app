@@ -890,10 +890,12 @@ html[data-theme="dark"] body {
     color: #e8efe9;
 }
 
-/* Keep Owner white header plate in dark theme (no dark side bars). */
+/* Keep Owner white header plate in dark theme (no dark side bars).
+   !important required: havkar-theme.css paints generic dark `header` with
+   --hk-header-bg !important; without this, green side strips reappear. */
 html[data-theme="dark"] .logo-section,
 html[data-theme="dark"] .home-header {
-    background: #ffffff;
+    background: #ffffff !important;
 }
 
 html[data-theme="dark"] .container {
