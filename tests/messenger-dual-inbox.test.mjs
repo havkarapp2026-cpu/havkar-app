@@ -74,6 +74,8 @@ test("supabase config defaults to production; staging opt-in only", () => {
   assert.match(config, /keglioewbkgdabsizvys/);
   assert.match(config, /havkar_db=staging/);
   assert.match(config, /staging\.havkar\.online/);
+  assert.match(config, /\.vercel\.app/);
+  assert.match(config, /havkar-app\.vercel\.app/);
 });
 
 test("jobs conversation prefers market jobs RPC", () => {

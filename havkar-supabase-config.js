@@ -3,7 +3,7 @@ window.HAVKAR_SUPABASE_CONFIG = {
   publishableKey: "sb_publishable_KD8yd063Xik2oMyjevwWYg_tJK2jEKq"
 };
 
-/* Staging project — Dual-Inbox experimental only. Never the default. */
+/* Staging project — Dual-Inbox experimental only. Never the default on Production hosts. */
 window.HAVKAR_SUPABASE_STAGING_CONFIG = {
   url: "https://keglioewbkgdabsizvys.supabase.co",
   publishableKey: "sb_publishable_a7paZ5jrvFIGYABCY05w3g_c16W9hz8"
@@ -11,10 +11,11 @@ window.HAVKAR_SUPABASE_STAGING_CONFIG = {
 
 /**
  * Resolve which Supabase project the page should use.
- * Production remains default. Staging only when explicitly requested:
+ * Production remains default on Production hosts.
+ * Staging activates when:
  * - hostname staging.havkar.online
- * - ?havkar_db=staging
- * - sessionStorage havkar_db=staging
+ * - ?havkar_db=staging (or sessionStorage)
+ * - Vercel Preview host (*.vercel.app except production alias havkar-app.vercel.app)
  */
 window.HAVKAR_RESOLVE_SUPABASE_CONFIG = function HAVKAR_RESOLVE_SUPABASE_CONFIG() {
   var prod = window.HAVKAR_SUPABASE_CONFIG;
@@ -32,10 +33,14 @@ window.HAVKAR_RESOLVE_SUPABASE_CONFIG = function HAVKAR_RESOLVE_SUPABASE_CONFIG(
         sessionStorage.setItem("havkar_db", fromQuery);
       } catch (_e2) {}
     }
+    var isVercelPreview =
+      host.endsWith(".vercel.app") &&
+      host !== "havkar-app.vercel.app";
     var wantStaging =
       host === "staging.havkar.online" ||
       fromQuery === "staging" ||
-      fromStore === "staging";
+      fromStore === "staging" ||
+      (isVercelPreview && fromQuery !== "production" && fromStore !== "production");
     if (wantStaging && staging && staging.url && staging.publishableKey) {
       return {
         url: staging.url,

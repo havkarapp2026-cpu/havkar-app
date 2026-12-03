@@ -375,6 +375,17 @@ select:focus-visible{
     color:#2e7d32;
 }
 
+.dual-inbox-build-chip{
+    margin:0;
+    padding:8px 14px;
+    background:#0f172a;
+    color:#e2e8f0;
+    font-size:12px;
+    font-weight:800;
+    text-align:center;
+    letter-spacing:.01em;
+}
+
 .staging-banner{
     display:none;
     margin:0;
@@ -1997,6 +2008,9 @@ select:focus-visible{
 
     </header>
 
+    <div id="dualInboxBuildChip" class="dual-inbox-build-chip" role="status">
+        Dual-Inbox build active · Personal | Market · not Production
+    </div>
     <div id="stagingBanner" class="staging-banner" role="status">
         Dual-Inbox staging / experimental preview — Production unchanged
     </div>
@@ -2412,7 +2426,7 @@ select:focus-visible{
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 
-<script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script>
 "use strict";
 
@@ -2422,7 +2436,7 @@ select:focus-visible{
 ========================================================= */
 
 const HAVKAR_CHAT_BUILD =
-    "2026-12-03-dual-inbox-staging-v1";
+    "2026-12-03-dual-inbox-preview-fix-2";
 
 const HAVKAR_ACTIVE_SUPABASE =
     typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
@@ -4016,7 +4030,8 @@ function showLoginGate(title, text){
                 window.location.href =
                     "login.html?next=" +
                     encodeURIComponent(
-                        "chat.html"
+                        "chat.html" +
+                        (location.search || "")
                     );
             }
         );

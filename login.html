@@ -415,6 +415,9 @@ button:disabled {
 
 <body>
 
+<div id="stagingLoginBanner" style="display:none;max-width:600px;width:100%;margin:0 auto 14px;padding:10px 14px;border-radius:14px;background:#14532d;color:#dcfce7;font-weight:700;text-align:center;font-size:13px">
+  Dual-Inbox Staging login — Production auth is not used on this Preview
+</div>
 <div class="login-box">
 
     <div class="logo-container">
@@ -650,7 +653,7 @@ button:disabled {
 </div>
 
 
-<script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script src="/havkar-canonical-origin.js"></script>
 <script src="/havkar-auth-ui.js"></script>
 <script type="module">
@@ -665,11 +668,23 @@ import {
    CORRECT PROJECT
 ========================================================= */
 
+const HAVKAR_ACTIVE_SUPABASE =
+    typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+        ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+        : {
+            url: window.HAVKAR_SUPABASE_CONFIG.url,
+            publishableKey: window.HAVKAR_SUPABASE_CONFIG.publishableKey,
+            env: "production"
+          };
+
 const SUPABASE_URL =
-    window.HAVKAR_SUPABASE_CONFIG.url;
+    HAVKAR_ACTIVE_SUPABASE.url;
 
 const SUPABASE_KEY =
-    window.HAVKAR_SUPABASE_CONFIG.publishableKey;
+    HAVKAR_ACTIVE_SUPABASE.publishableKey;
+
+const HAVKAR_DB_ENV =
+    HAVKAR_ACTIVE_SUPABASE.env || "production";
 
 
 /* =========================================================
@@ -1969,5 +1984,15 @@ function authCallbackMessage(){
 </script>
 
 <script src="/havkar-theme.js"></script>
+
+<script>
+(function(){
+  try {
+    var cfg = typeof HAVKAR_RESOLVE_SUPABASE_CONFIG === "function" ? HAVKAR_RESOLVE_SUPABASE_CONFIG() : null;
+    var el = document.getElementById("stagingLoginBanner");
+    if (el && cfg && cfg.env === "staging") el.style.display = "block";
+  } catch (_e) {}
+})();
+</script>
 </body>
 </html>
