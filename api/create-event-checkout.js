@@ -2117,6 +2117,11 @@ async function fulfillSettledXlmIntent(admin, userId, intentId) {
   };
 }
 
+// Allow Preview Metered TURN selfcheck to wait for official ~2 min credential propagation.
+export const config = {
+  maxDuration: 300
+};
+
 export default async function handler(req, res) {
   if (isMapLayersRequest(req)) {
     const kind = mapLayersAction(req);
