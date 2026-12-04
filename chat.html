@@ -3,7 +3,7 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-screens-20261204b">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-v2-20261204c">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -2204,10 +2204,47 @@ select:focus-visible{
   </div>
   <div class="hm-settings-card">
     <label class="hm-settings-toggle"><span>قفل برنامه (یادآور محلی)</span><input type="checkbox" id="hmSetAppLock"></label>
-    <div class="hm-settings-row" style="cursor:default"><div><strong>حریم خصوصی و امنیت</strong><span>مسدودسازی و گزارش از منوی گفت‌وگو</span></div></div>
+    <button type="button" class="hm-settings-row" data-hm-nav="privacy" id="hmOpenPrivacy"><div><strong>حریم خصوصی و امنیت</strong><span>مسدودها · آخرین بازدید · قفل</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
+    <button type="button" class="hm-settings-row" data-hm-nav="notifications" id="hmOpenNotifs"><div><strong>اعلان‌ها</strong><span>پیام · تماس · گروه</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <div class="hm-settings-row" style="cursor:default"><div><strong>زبان</strong><span>فارسی · RTL</span></div></div>
     <div class="hm-settings-row" style="cursor:default"><div><strong>پوسته</strong><span>سبز زمردی تیره HAVKAR</span></div></div>
-    <a class="hm-settings-row" href="calls.html" style="text-decoration:none"><div><strong>تماس‌ها</strong><span>وضعیت Preview / Production OFF</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
+    <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار (Dual-Inbox)</strong><span>خرید و فروش · Jobs</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
+    <a class="hm-settings-row" href="calls.html" style="text-decoration:none"><div><strong>تماس‌ها</strong><span>وضعیت Preview</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
+    <a class="hm-settings-row" href="messenger-welcome.html" style="text-decoration:none"><div><strong>صفحه خوشامد Messenger</strong><span>ورود / ساخت حساب</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
+  </div>
+</section>
+
+<!-- NOTIFICATIONS -->
+<section id="hmNotificationsScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" data-hm-nav="settings" aria-label="بازگشت"><i class="fas fa-arrow-right"></i></button>
+    <h1>اعلان‌ها</h1>
+    <button type="button" class="hm-icon-btn" id="hmNotifRefresh" aria-label="تازه‌سازی"><i class="fas fa-rotate"></i></button>
+  </div>
+  <div id="hmNotificationsList"></div>
+  <div id="hmNotificationsEmpty" class="hm-empty-block" hidden>
+    <i class="fas fa-bell"></i>
+    <p>اعلانی نیست</p>
+  </div>
+</section>
+
+<!-- PRIVACY -->
+<section id="hmPrivacyScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" data-hm-nav="settings" aria-label="بازگشت"><i class="fas fa-arrow-right"></i></button>
+    <h1>حریم خصوصی</h1>
+    <span style="width:42px"></span>
+  </div>
+  <div class="hm-settings-card">
+    <label class="hm-settings-toggle"><span>آخرین بازدید (محلی)</span><input type="checkbox" id="hmPrivLastSeen" checked></label>
+    <label class="hm-settings-toggle"><span>عکس پروفایل برای مخاطبان</span><input type="checkbox" id="hmPrivPhoto" checked></label>
+    <label class="hm-settings-toggle"><span>دانلود خودکار رسانه روی Wi‑Fi</span><input type="checkbox" id="hmPrivAutodl" checked></label>
+  </div>
+  <h2 style="color:var(--hm-accent);font-size:1rem">کاربران مسدود</h2>
+  <div id="hmBlockedList"></div>
+  <div id="hmBlockedEmpty" class="hm-empty-block" hidden>
+    <i class="fas fa-user-slash"></i>
+    <p>مسدودی ثبت نشده</p>
   </div>
 </section>
 
@@ -2234,10 +2271,18 @@ select:focus-visible{
   <div id="hmCallHistoryList"></div>
 </section>
 
-<nav class="bottom-nav hm-main-nav" aria-label="ناوبری پیام‌رسان">
+<button type="button" id="hmFabNewChat" class="hm-fab" aria-label="گفت‌وگوی جدید" title="گفت‌وگوی جدید">
+  <i class="fas fa-pen-to-square"></i>
+</button>
+
+<nav class="bottom-nav hm-main-nav hm-nav-6" aria-label="ناوبری پیام‌رسان">
   <button id="hmNavChats" class="nav-item hm-nav-item active" type="button" data-hm-nav="chats" aria-current="page">
     <i class="fas fa-comments"></i>
     <span>گفت‌وگو</span>
+  </button>
+  <button id="hmNavMarket" class="nav-item hm-nav-item" type="button" data-hm-nav="market">
+    <i class="fas fa-store"></i>
+    <span>بازار</span>
   </button>
   <button id="hmNavCalls" class="nav-item hm-nav-item" type="button" data-hm-nav="calls">
     <i class="fas fa-phone"></i>
@@ -2521,8 +2566,10 @@ select:focus-visible{
       <button type="button" id="hmSheetVoiceRec" class="hm-c-voice"><i class="fas fa-microphone"></i>ضبط صدا</button>
       <button type="button" id="hmSheetLoc" class="hm-c-loc"><i class="fas fa-location-dot"></i>مکان</button>
       <button type="button" id="hmSheetLive" class="hm-c-live"><i class="fas fa-broadcast-tower"></i>مکان زنده</button>
-      <button type="button" class="hm-c-contact" onclick="document.getElementById('hmNavContacts').click()"><i class="fas fa-user"></i>مخاطب</button>
-      <button type="button" class="hm-c-video" onclick="document.getElementById('hmNavCalls').click()"><i class="fas fa-video"></i>تماس</button>
+      <button type="button" class="hm-c-contact" id="hmSheetContact"><i class="fas fa-user"></i>مخاطب</button>
+      <button type="button" class="hm-c-video" id="hmSheetCall"><i class="fas fa-video"></i>تماس</button>
+      <button type="button" class="hm-c-gallery" id="hmSheetPoll" style="grid-column:span 1"><i class="fas fa-chart-simple" style="background:#fdd835;color:#04140a"></i>نظرسنجی</button>
+      <button type="button" class="hm-c-live" id="hmSheetPay"><i class="fas fa-wallet"></i>پرداخت</button>
     </div>
   </div>
 </div>
@@ -10487,7 +10534,14 @@ function setupEvents(){
 
                 closeHeaderMenu();
 
-                goNotifications();
+                if (window.HAVKAR_MESSENGER_SCREENS) {
+                    HAVKAR_MESSENGER_SCREENS.showPanel(
+                        "hmNotificationsScreen",
+                        "hmNavSettings"
+                    );
+                } else {
+                    goNotifications();
+                }
 
             }
         );
@@ -11784,7 +11838,7 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-screens.js?v=hm-screens-20261204b"></script>
+<script src="/havkar-messenger-screens.js?v=hm-v2-20261204c"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

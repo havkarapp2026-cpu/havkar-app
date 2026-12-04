@@ -3,7 +3,7 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-screens-20261204b">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-v2-20261204c">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/favicon-48.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/messenger/apple-touch-messenger.png">
@@ -63,11 +63,13 @@ body{margin:0;min-height:100vh;padding-bottom:calc(88px + env(safe-area-inset-bo
     </section>
   </main>
 
-  <nav class="bottom-nav hm-main-nav" aria-label="ناوبری">
+  <nav class="bottom-nav hm-main-nav hm-nav-6" aria-label="ناوبری">
     <a class="nav-item hm-nav-item" href="chat.html"><i class="fas fa-comments"></i><span>گفت‌وگو</span></a>
+    <a class="nav-item hm-nav-item" href="chat.html?panel=market"><i class="fas fa-store"></i><span>بازار</span></a>
     <a class="nav-item hm-nav-item active" href="calls.html" aria-current="page"><i class="fas fa-phone"></i><span>تماس‌ها</span></a>
-    <a class="nav-item hm-nav-item" href="chat.html#contacts" id="navToContacts"><i class="fas fa-address-book"></i><span>مخاطبان</span></a>
-    <a class="nav-item hm-nav-item" href="chat.html#settings" id="navToSettings"><i class="fas fa-gear"></i><span>تنظیمات</span></a>
+    <a class="nav-item hm-nav-item" href="chat.html?panel=contacts" id="navToContacts"><i class="fas fa-address-book"></i><span>مخاطبان</span></a>
+    <a class="nav-item hm-nav-item" href="chat.html?panel=channels"><i class="fas fa-bullhorn"></i><span>کانال‌ها</span></a>
+    <a class="nav-item hm-nav-item" href="chat.html?panel=settings" id="navToSettings"><i class="fas fa-gear"></i><span>تنظیمات</span></a>
   </nav>
 
   <div id="hmCallShell" hidden>
@@ -94,7 +96,7 @@ body{margin:0;min-height:100vh;padding-bottom:calc(88px + env(safe-area-inset-bo
     window.supabaseClient = window.supabase.createClient(cfg.url, cfg.publishableKey);
   })();
   </script>
-  <script src="/havkar-messenger-screens.js?v=hm-screens-20261204b"></script>
+  <script src="/havkar-messenger-screens.js?v=hm-v2-20261204c"></script>
   <script src="/havkar-operator-config.js"></script>
   <script src="/havkar-i18n-key-map.js"></script>
   <script src="/havkar-ui-i18n21.js"></script>
