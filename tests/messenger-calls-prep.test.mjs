@@ -493,3 +493,23 @@ test("Preview TEST_MODE with two allowlisted accounts arms authorized_test only"
   assert.equal(ok.session.mode, "authorized_test");
   assert.equal(ok.session.recording, "OFF");
 });
+
+test("classifyStun438 marks challenge-then-438 as non-definitive outage", () => {
+  const { classifyStun438 } = require("../lib/messenger-turn-ephemeral.cjs");
+  const d = classifyStun438({
+    allocate: {
+      stun_error_code: 438,
+      challenge_response_type: 0x0113,
+      challenge_attr_types: ["0x0009", "0x0015", "0x0014", "0x8022"],
+      turn_host: "global.relay.metered.ca"
+    },
+    permanentProbe: { stun_error_code: 438, turn_host: "global.relay.metered.ca" },
+    waitedPropagation: true,
+    usedRetained: false
+  });
+  assert.equal(d.code, "auth_challenge_then_438");
+  assert.equal(d.auth_challenge_seen, true);
+  assert.equal(d.vercel_udp_unreachable, false);
+  assert.equal(d.definitive_metered_outage, false);
+  assert.equal(d.permanent_also_438, true);
+});
