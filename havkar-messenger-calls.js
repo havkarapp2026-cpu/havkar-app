@@ -155,6 +155,45 @@
     return setCameraOff(!state.cameraOff);
   }
 
+  async function switchCamera() {
+    if (!state.pc || !state.localStream) throw new Error("peer_not_started");
+    var modality = String((state.session && state.session.modality) || "voice");
+    if (modality !== "video") throw new Error("video_only");
+    await listVideoDevices();
+    if (!state.videoDevices.length) throw new Error("no_video_devices");
+    var ids = state.videoDevices.map(function (d) {
+      return d.deviceId;
+    });
+    var current =
+      state.currentVideoDeviceId ||
+      (state.localStream.getVideoTracks()[0] &&
+        state.localStream.getVideoTracks()[0].getSettings &&
+        state.localStream.getVideoTracks()[0].getSettings().deviceId) ||
+      ids[0];
+    var idx = ids.indexOf(current);
+    var nextId = ids[(idx + 1) % ids.length];
+    state.currentVideoDeviceId = nextId;
+    var nextStream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { deviceId: { exact: nextId } }
+    });
+    var nextTrack = nextStream.getVideoTracks()[0];
+    var sender = state.pc.getSenders().find(function (s) {
+      return s.track && s.track.kind === "video";
+    });
+    if (sender && nextTrack) await sender.replaceTrack(nextTrack);
+    state.localStream.getVideoTracks().forEach(function (t) {
+      t.stop();
+      state.localStream.removeTrack(t);
+    });
+    if (nextTrack) state.localStream.addTrack(nextTrack);
+    nextStream.getAudioTracks().forEach(function (t) {
+      t.stop();
+    });
+    if (state.cameraOff) nextTrack.enabled = false;
+    return state.localStream;
+  }
+
   async function endCall() {
     if (state.localStream) {
       state.localStream.getTracks().forEach(function (t) {
@@ -196,6 +235,7 @@
     setMuted: setMuted,
     toggleCamera: toggleCamera,
     setCameraOff: setCameraOff,
+    switchCamera: switchCamera,
     listVideoDevices: listVideoDevices,
     endCall: endCall,
     fetchStatus: fetchStatus,

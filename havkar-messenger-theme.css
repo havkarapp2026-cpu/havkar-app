@@ -680,6 +680,27 @@ body.hm-chat-open .hm-fab,
   background:rgba(46,229,77,.15); color:var(--hm-accent); flex:0 0 auto;
 }
 .hm-call-live-note{ color:#a5ffb4; font-size:.8rem; margin-top:8px; text-align:center; }
+.hm-call-remote-video{
+  width:min(92vw,420px); height:min(52vh,360px); margin:12px auto 0; display:block;
+  object-fit:cover; border-radius:16px; background:#0b1a12;
+}
+.hm-incoming-call{
+  position:fixed; inset:0; z-index:9500; display:flex; align-items:center; justify-content:center;
+  background:rgba(0,0,0,.55); padding:20px;
+}
+.hm-incoming-call[hidden]{ display:none !important; }
+.hm-incoming-card{
+  width:min(92vw,360px); background:#10261a; color:#e8f5e9; border-radius:18px;
+  padding:22px 18px; text-align:center; border:1px solid rgba(46,229,77,.35);
+}
+.hm-incoming-card h3{ margin:0 0 6px; font-size:1.15rem; }
+.hm-incoming-card p{ margin:0 0 16px; color:var(--hm-muted); font-size:.9rem; }
+.hm-incoming-actions{ display:flex; gap:12px; justify-content:center; }
+.hm-incoming-actions button{
+  flex:1; border:0; border-radius:999px; padding:12px 10px; font-weight:700; cursor:pointer;
+}
+.hm-incoming-accept{ background:#2ee54d; color:#06210f; }
+.hm-incoming-reject{ background:#c62828; color:#fff; }
 
 /* Final refs — communities */
 .hm-community-grid{

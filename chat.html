@@ -21,7 +21,7 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-unified-20261204a">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-calls-live-20261204a">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204e"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
@@ -2639,17 +2639,34 @@ select:focus-visible{
   </div>
 </div>
 
-<!-- Call UI shell -->
+<!-- Incoming call banner (Preview allowlist only) -->
+<div id="hmIncomingCall" class="hm-incoming-call" hidden>
+  <div class="hm-incoming-card">
+    <h3 id="hmIncomingCallTitle">تماس ورودی</h3>
+    <p id="hmIncomingCallSub">قبول یا رد</p>
+    <div class="hm-incoming-actions">
+      <button type="button" id="hmIncomingReject" class="hm-incoming-reject" aria-label="رد">
+        <i class="fas fa-phone-slash"></i> رد
+      </button>
+      <button type="button" id="hmIncomingAccept" class="hm-incoming-accept" aria-label="قبول">
+        <i class="fas fa-phone"></i> قبول
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Call UI shell — real WebRTC when Preview authorized_test -->
 <div id="hmCallShell" hidden>
   <div class="hm-call-shell-top">
     <h2 id="hmCallShellTitle">تماس</h2>
-    <p id="hmCallShellNote">پوسته UI</p>
+    <p id="hmCallShellNote">در انتظار جلسهٔ مجاز</p>
   </div>
   <div id="hmCallShellAvatar">H</div>
   <div id="hmCallShellPip" hidden></div>
   <div id="hmCallShellGrid" hidden></div>
   <div class="hm-call-controls">
     <button type="button" id="hmCallSpeaker" aria-label="بلندگو"><i class="fas fa-volume-high"></i></button>
+    <button type="button" id="hmCallSwitch" aria-label="تعویض دوربین"><i class="fas fa-camera-rotate"></i></button>
     <button type="button" id="hmCallCam" aria-label="دوربین"><i class="fas fa-video"></i></button>
     <button type="button" id="hmCallMute" aria-label="بی‌صدا"><i class="fas fa-microphone"></i></button>
     <button type="button" id="hmCallShellEnd" aria-label="قطع"><i class="fas fa-phone-slash"></i></button>
@@ -8956,6 +8973,7 @@ async function prepareChatRealtimeAuth(){
     return true;
 
 }
+try{ window.prepareChatRealtimeAuth = prepareChatRealtimeAuth; }catch(_e){}
 
 
 let chatRealtimeRequest =
@@ -10609,6 +10627,13 @@ function openHonestCapabilityGate(title, body){
 
 async function openMessengerCallGate(kind){
     const readiness = await probeMessengerCallReadiness();
+    // Preview authorized_test → real WebRTC shell (allowlist only; Production stays OFF).
+    if(readiness && readiness.authorizedTest === true){
+        if(window.HAVKAR_MESSENGER_SCREENS && typeof HAVKAR_MESSENGER_SCREENS.openCallShell === "function"){
+            HAVKAR_MESSENGER_SCREENS.openCallShell(kind === "video" ? "video" : "voice");
+            return;
+        }
+    }
     const title = kind === "video" ? "Video call" : "Voice call";
     const existing = document.getElementById("messengerCallGate");
     if(existing) existing.remove();
@@ -12430,7 +12455,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-screens.js?v=hm-unified-20261204a"></script>
+<script src="/havkar-messenger-calls.js?v=hm-calls-live-20261204a"></script>
+<script src="/havkar-messenger-screens.js?v=hm-calls-live-20261204a"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
