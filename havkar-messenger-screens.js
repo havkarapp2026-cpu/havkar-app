@@ -1373,7 +1373,6 @@
         attachLocalPreview(localStream, modality);
       } catch (mediaErr) {
         var classified = mediaErrorFrom(mediaErr);
-        showPermissionGuide(classified);
         setCallNote(classified.fa || classified.message);
         await sendCallSignal(
           { kind: "user", userId: callActive.peerId },
@@ -1386,7 +1385,8 @@
             reason: classified.code || "media_denied"
           }
         );
-        await closeCallShell();
+        await closeCallShell({ keepPermissionGuide: true });
+        showPermissionGuide(classified);
         return;
       }
 
@@ -1480,7 +1480,6 @@
         attachLocalPreview(localStream, modality);
       } catch (mediaErr) {
         var classified = mediaErrorFrom(mediaErr);
-        showPermissionGuide(classified);
         setCallNote(classified.fa || classified.message);
         await sendCallSignal("session", {
           kind: "reject",
@@ -1490,7 +1489,8 @@
           to_user_id: payload.from_user_id,
           reason: classified.code || "media_denied"
         });
-        await closeCallShell();
+        await closeCallShell({ keepPermissionGuide: true });
+        showPermissionGuide(classified);
         return;
       }
 
@@ -1641,7 +1641,8 @@
     }
   }
 
-  async function closeCallShell() {
+  async function closeCallShell(options) {
+    options = options || {};
     var user = await currentUser();
     if (callActive) {
       try {
@@ -1666,7 +1667,7 @@
         }
       } catch (_e) {}
     }
-    hidePermissionGuide();
+    if (!options.keepPermissionGuide) hidePermissionGuide();
     var shell = $("hmCallShell");
     if (shell) shell.hidden = true;
     await stopCallLocalMedia();
