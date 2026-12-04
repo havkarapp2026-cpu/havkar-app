@@ -84,6 +84,7 @@
   var callSpeakerOn = true;
   var callMediaConnected = false;
   var callStatsTimer = null;
+  var lastLocalOffer = null;
 
   function hideAllPanels() {
     panels.forEach(function (id) {
@@ -967,6 +968,7 @@
     }
     callActive = null;
     callPeerName = "";
+    lastLocalOffer = null;
   }
 
   async function joinCallSessionChannel(callId, handlers) {
@@ -1217,6 +1219,17 @@
       showIncomingBanner(payload);
       return;
     }
+    if (
+      callActive &&
+      payload.call_id === callActive.sessionId &&
+      (payload.kind === "accepted" ||
+        payload.kind === "answer" ||
+        payload.kind === "ice_candidate" ||
+        payload.kind === "ice_restart")
+    ) {
+      await handleSessionSignal(payload);
+      return;
+    }
     if (payload.kind === "hangup" || payload.kind === "reject") {
       if (pendingIncoming && payload.call_id === pendingIncoming.call_id) {
         hideIncomingBanner();
@@ -1233,7 +1246,13 @@
       return;
     }
     try {
-      if (payload.kind === "answer" && payload.sdp) {
+      if (payload.kind === "accepted" && callActive && callActive.role === "caller") {
+        // Callee joined late — re-send last offer on session channel
+        if (lastLocalOffer && lastLocalOffer.call_id === callActive.sessionId) {
+          await sendCallSignal("session", lastLocalOffer);
+          setCallNote("طرف مقابل قبول کرد · offer دوباره ارسال شد");
+        }
+      } else if (payload.kind === "answer" && payload.sdp) {
         await api.acceptRemoteDescription(payload.sdp);
         setCallNote("پاسخ SDP دریافت شد · در حال اتصال ICE…");
         stopRingTone();
@@ -1410,6 +1429,7 @@
         iceServers: session.iceServers,
         sdp: { type: offer.type, sdp: offer.sdp }
       };
+      lastLocalOffer = offerPayload;
       await sendCallSignal({ kind: "user", userId: callActive.peerId }, offerPayload);
       await sendCallSignal("session", offerPayload);
       startCallTimer(modality);
@@ -1498,6 +1518,25 @@
         session,
         buildPeerHandlers(modality, user),
         { existingLocalStream: localStream }
+      );
+
+      // Notify caller so they can re-push offer onto the session channel
+      await sendCallSignal("session", {
+        kind: "accepted",
+        call_id: session.id,
+        conversation_id: session.conversation_id,
+        from_user_id: user && user.id,
+        to_user_id: payload.from_user_id
+      });
+      await sendCallSignal(
+        { kind: "user", userId: payload.from_user_id },
+        {
+          kind: "accepted",
+          call_id: session.id,
+          conversation_id: session.conversation_id,
+          from_user_id: user && user.id,
+          to_user_id: payload.from_user_id
+        }
       );
 
       if (payload.sdp) {
@@ -2400,6 +2439,26 @@
         );
       }
     });
+
+    // Direct wires for incoming accept/reject (body delegation can miss overlay clicks)
+    var incomingAccept = $("hmIncomingAccept");
+    if (incomingAccept && incomingAccept.dataset.hmWired !== "1") {
+      incomingAccept.dataset.hmWired = "1";
+      incomingAccept.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        acceptIncomingCall();
+      });
+    }
+    var incomingReject = $("hmIncomingReject");
+    if (incomingReject && incomingReject.dataset.hmWired !== "1") {
+      incomingReject.dataset.hmWired = "1";
+      incomingReject.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        rejectIncomingCall();
+      });
+    }
   }
 
   async function createChannelFlow() {
@@ -2453,6 +2512,10 @@
     isChannelConversation: isChannelConversation,
     markChannelConversation: markChannelConversation,
     openCallShell: openCallShell,
+    acceptIncomingCall: acceptIncomingCall,
+    rejectIncomingCall: rejectIncomingCall,
+    reconnectActiveCall: reconnectActiveCall,
+    ensureIncomingListener: ensureIncomingListener,
     openAttachSheet: openAttachSheet,
     openVoiceRecorder: openVoiceRecorder
   };
