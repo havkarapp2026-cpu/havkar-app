@@ -4,18 +4,20 @@
  * Dual-Inbox Personal | Market chrome is preserved and restyled.
  */
 :root{
+  /* Unified redesign — WCAG-minded dark emerald (refs-final) */
   --hm-bg:#050d08;
   --hm-bg-elev:#0b1a12;
   --hm-bg-card:#102018;
-  --hm-border:#1e3a2a;
-  --hm-text:#e8f5e9;
-  --hm-muted:#9cbaa3;
+  --hm-border:#274435;
+  --hm-text:#f3faf4;          /* ~15:1 on bg */
+  --hm-muted:#c2d9c8;         /* ≥4.5:1 on bg for secondary text */
   --hm-accent:#2ee54d;
   --hm-accent-dim:#1b5e20;
   --hm-accent-glow:rgba(46,229,77,.28);
-  --hm-danger:#ef5350;
-  --hm-bubble-out:#14532d;
-  --hm-bubble-in:#1a2a20;
+  --hm-danger:#ff8a80;
+  --hm-bubble-out:#1a7a3a;     /* brighter out bubble for WhatsApp-quality */
+  --hm-bubble-in:#1c2e24;
+  --hm-on-accent:#04140a;
 }
 
 html,body{
@@ -188,19 +190,94 @@ header.header,
 
 .message.mine .bubble,
 .message.outgoing .bubble,
+.message.sent .bubble,
 .msg.mine,
-.bubble.out{
-  background:var(--hm-bubble-out) !important;
-  color:#f1fff4 !important;
-  border:1px solid rgba(46,229,77,.25) !important;
+.bubble.out,
+.message.sent{
+  background:linear-gradient(160deg,#219a45 0%,var(--hm-bubble-out) 100%) !important;
+  color:#ffffff !important;
+  border:1px solid rgba(46,229,77,.35) !important;
+  box-shadow:0 4px 14px rgba(0,0,0,.22);
 }
 
 .message .bubble,
 .message.incoming .bubble,
-.bubble.in{
+.message.received .bubble,
+.bubble.in,
+.message.received{
   background:var(--hm-bubble-in) !important;
   color:var(--hm-text) !important;
   border:1px solid var(--hm-border) !important;
+}
+
+.chat-item{
+  background:transparent !important;
+  border-bottom:1px solid var(--hm-border) !important;
+}
+.chat-item:active{
+  background:rgba(46,229,77,.06) !important;
+}
+.chat-item .avatar{
+  background:linear-gradient(145deg,#1d6b34,#0d2818) !important;
+  color:#fff !important;
+  font-weight:800;
+  font-size:1.05rem;
+}
+
+/* List row polish — ref chat list */
+.chat-item .name,
+.conversation-item .name,
+.chat-info .name{
+  color:var(--hm-text) !important;
+  font-weight:750 !important;
+  letter-spacing:.01em;
+}
+.chat-item .preview,
+.chat-item .last-message,
+.conversation-item .preview{
+  color:var(--hm-muted) !important;
+}
+.chat-item .time,
+.conversation-item .time{
+  color:var(--hm-muted) !important;
+  font-size:.75rem !important;
+}
+.chat-item .unread,
+.unread-count,
+.badge-unread{
+  background:var(--hm-accent) !important;
+  color:var(--hm-on-accent) !important;
+  font-weight:800 !important;
+  min-width:20px;
+  height:20px;
+  border-radius:999px;
+  display:inline-grid;
+  place-items:center;
+  box-shadow:0 0 10px var(--hm-accent-glow);
+}
+.avatar{
+  position:relative;
+  box-shadow:0 0 0 1px rgba(46,229,77,.2);
+}
+.avatar .hm-online-dot,
+.hm-online-dot{
+  position:absolute;
+  bottom:2px;
+  left:2px;
+  width:10px;
+  height:10px;
+  border-radius:50%;
+  background:var(--hm-accent);
+  box-shadow:0 0 0 2px var(--hm-bg);
+}
+
+/* WCAG focus rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible{
+  outline:2px solid var(--hm-accent) !important;
+  outline-offset:2px !important;
 }
 
 .composer,
