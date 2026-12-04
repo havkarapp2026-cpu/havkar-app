@@ -21,7 +21,7 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-pro-final-20261204a">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-unified-20261204a">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204e"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
@@ -1239,15 +1239,18 @@ select:focus-visible{
 }
 
 .message.sent{
-    background:#7cb342;
+    background:linear-gradient(160deg,#27ae4a 0%,#1a7a3a 100%);
     color:#fff;
-    border-bottom-right-radius:5px;
+    border:1px solid rgba(46,229,77,.35);
+    border-bottom-right-radius:6px;
+    box-shadow:0 4px 14px rgba(0,0,0,.22);
 }
 
 .message.received{
-    background:#fff;
-    color:#333;
-    border-bottom-left-radius:5px;
+    background:#1c2e24;
+    color:#f3faf4;
+    border:1px solid #274435;
+    border-bottom-left-radius:6px;
 }
 
 .message-text{
@@ -5848,8 +5851,25 @@ function createConversationElement(
     avatar.className =
         "avatar";
 
-    avatar.innerHTML =
-        '<i class="fas fa-user"></i>';
+    const peerLabel =
+        getConversationRole(
+            conversation
+        );
+    const initial =
+        String(peerLabel || "H")
+            .trim()
+            .charAt(0)
+            .toUpperCase() || "H";
+    avatar.textContent =
+        /buyer|seller|havkar member|group/i.test(
+            peerLabel
+        )
+            ? ""
+            : initial;
+    if(!avatar.textContent){
+        avatar.innerHTML =
+            '<i class="fas fa-user"></i>';
+    }
 
     const info =
         document.createElement(
@@ -5876,9 +5896,7 @@ function createConversationElement(
         "name";
 
     name.textContent =
-        getConversationRole(
-            conversation
-        );
+        peerLabel;
 
     const time =
         document.createElement(
@@ -12412,7 +12430,7 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-screens.js?v=hm-pro-final-20261204a"></script>
+<script src="/havkar-messenger-screens.js?v=hm-unified-20261204a"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
