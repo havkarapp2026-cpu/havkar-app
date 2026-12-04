@@ -422,3 +422,74 @@ test("Metered mint uses official JSON body and never echoes secretKey or static 
     globalThis.fetch = originalFetch;
   }
 });
+
+test("STUN MESSAGE-INTEGRITY self-test matches RFC 5389 key construction", () => {
+  const { stunMessageIntegritySelfTest } = require("../lib/messenger-turn-ephemeral.cjs");
+  const result = stunMessageIntegritySelfTest();
+  assert.equal(result.ok, true, JSON.stringify(result));
+});
+
+test("Preview TEST_MODE without allowlist keeps calls BLOCKED", () => {
+  const env = {
+    HAVKAR_MESSENGER_CALLS_ENABLED: "true",
+    HAVKAR_MESSENGER_CALLS_TEST_MODE: "true",
+    HAVKAR_TURN_URL: "turn:example.example:3478",
+    HAVKAR_TURN_USERNAME: "user",
+    HAVKAR_TURN_CREDENTIAL: "secret",
+    HAVKAR_TURN_API_SECRET: "x".repeat(40),
+    HAVKAR_TURN_API_BASE: "https://example.metered.live"
+  };
+  const ready = messengerCallsReadiness(env);
+  assert.equal(ready.production_calls, "OFF");
+  assert.equal(ready.authorized_test_sessions_allowed, false);
+  assert.equal(ready.voice, "BLOCKED");
+  assert.match(String(ready.blocker), /TEST_ALLOWLIST/);
+});
+
+test("Preview TEST_MODE with two allowlisted accounts arms authorized_test only", async () => {
+  const env = {
+    HAVKAR_MESSENGER_CALLS_ENABLED: "true",
+    HAVKAR_MESSENGER_CALLS_TEST_MODE: "true",
+    HAVKAR_MESSENGER_CALLS_TEST_ALLOWLIST: `${CALLER},${CALLEE}`,
+    HAVKAR_TURN_URL: "turn:example.example:3478",
+    HAVKAR_TURN_USERNAME: "permanent-user",
+    HAVKAR_TURN_CREDENTIAL: "shared-hmac-secret",
+    HAVKAR_TURN_AUTH_MODE: "hmac"
+  };
+  const ready = messengerCallsReadiness(env);
+  assert.equal(ready.production_calls, "OFF");
+  assert.equal(ready.authorized_test_sessions_allowed, true);
+  assert.equal(ready.voice, "READY");
+
+  const outsider = "99999999-9999-4999-8999-999999999999";
+  const denied = await createMessengerCallSession(
+    {
+      caller_id: CALLER,
+      callee_id: outsider,
+      conversation_id: CONV,
+      membership_ids: [CALLER, outsider],
+      blocked_peer_ids: [],
+      is_group: false,
+      modality: "voice"
+    },
+    env
+  );
+  assert.equal(denied.ok, false);
+  assert.equal(denied.error, "messenger_calls_not_on_allowlist");
+
+  const ok = await createMessengerCallSession(
+    {
+      caller_id: CALLER,
+      callee_id: CALLEE,
+      conversation_id: CONV,
+      membership_ids: [CALLER, CALLEE],
+      blocked_peer_ids: [],
+      is_group: false,
+      modality: "voice"
+    },
+    env
+  );
+  assert.equal(ok.ok, true);
+  assert.equal(ok.session.mode, "authorized_test");
+  assert.equal(ok.session.recording, "OFF");
+});
