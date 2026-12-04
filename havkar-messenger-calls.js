@@ -72,9 +72,11 @@
     handlers = handlers || {};
     assertAuthorizedSession(session);
     if (state.pc) await endCall();
-    state.session = session;
     var modality = String(session.modality || "voice");
+    // Acquire media before committing session/pc so Permission denied does not
+    // leave a half-open peer that cannot signal.
     var local = await getLocalMedia(modality);
+    state.session = session;
     if (handlers.onLocalStream) handlers.onLocalStream(local);
 
     var pc = new RTCPeerConnection(iceFromSession(session));
