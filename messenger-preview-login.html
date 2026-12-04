@@ -67,8 +67,12 @@
         HAVKAR_MESSENGER_AUTH.rememberReturn(chatPath);
       }
       document.getElementById("btnLogin").href = loginPath;
-      document.getElementById("btnChat").href = chatPath;
-      document.getElementById("btnMarket").href = marketPath;
+      // Never deep-link into chat without a verified session — that created Welcome→login→Messenger loops.
+      document.getElementById("btnChat").href = loginPath;
+      document.getElementById("btnMarket").href =
+        "login.html?havkar_db=staging&next=" + encodeURIComponent(marketPath);
+      document.getElementById("btnChat").textContent = "ورود سپس Messenger";
+      document.getElementById("btnMarket").textContent = "ورود سپس بازار";
       document.getElementById("loginUrlOut").textContent =
         location.origin + "/" + loginPath;
       var cfg =

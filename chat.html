@@ -2,9 +2,27 @@
 <html lang="en">
 <head>
 <script src="/havkar-theme-boot.js"></script>
+<script>
+(function(){
+  try {
+    var lang = String(
+      localStorage.getItem("havkar_language") ||
+      localStorage.getItem("havkar_lang") ||
+      sessionStorage.getItem("havkar_language") ||
+      ""
+    ).toLowerCase();
+    if (!lang || lang === "fa" || lang.indexOf("fa") === 0 || lang === "ar" || lang === "ckb") {
+      document.documentElement.setAttribute("dir", "rtl");
+      if (!lang || lang === "fa" || lang.indexOf("fa") === 0) {
+        document.documentElement.setAttribute("lang", "fa");
+      }
+    }
+  } catch (_e) {}
+})();
+</script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-final-20261204d">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-auth-repair-20261204e">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204e"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -2676,7 +2694,7 @@ select:focus-visible{
 ========================================================= */
 
 const HAVKAR_CHAT_BUILD =
-    "2026-12-03-dual-inbox-preview-fix-2";
+    "2026-12-04-auth-repair-e";
 
 const HAVKAR_ACTIVE_SUPABASE =
     typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
@@ -2758,6 +2776,7 @@ function initializeSupabase(){
                     }
                 }
             );
+        window.supabaseClient = supabaseClient;
 
         return true;
 
@@ -2904,6 +2923,9 @@ const state = {
     liveShare:null
 
 };
+
+/* Expose shared state to messenger screens (classic let/const is not on window). */
+window.state = state;
 
 const TRANSLATION_LANGUAGES = [
     { code:"en", english:"English", native:"English", dir:"ltr" },
@@ -4195,13 +4217,41 @@ async function loadCurrentUser(){
 
         }
 
-        return (
+        const session =
             result.data &&
-            result.data.session &&
-            result.data.session.user
-        )
-            ? result.data.session.user
-            : null;
+            result.data.session;
+
+        if(
+            !session ||
+            !session.user
+        ){
+            return null;
+        }
+
+        /*
+         * Reject hollow / expired local sessions that previously let Messenger
+         * paint while Settings showed Guest (getUser failed / token dead).
+         */
+        try{
+            const probed =
+                await withTimeout(
+                    supabaseClient.auth.getUser()
+                );
+            if(
+                probed.error ||
+                !probed.data ||
+                !probed.data.user
+            ){
+                try{
+                    await supabaseClient.auth.signOut({ scope: "local" });
+                }catch(_signOutErr){}
+                return null;
+            }
+            return probed.data.user;
+        }catch(_probeErr){
+            /* Network blip: keep local session user so we do not false-logout. */
+            return session.user;
+        }
 
     }catch(error){
 
@@ -11676,7 +11726,8 @@ window.addEventListener(
 <script>
 /* HAVKAR Messenger redesign enhancements — reply/edit/delete + list filters */
 (function () {
-  if (!window.state) window.state = {};
+  // Never replace the real Messenger state with an empty object.
+  if (window.state !== state) window.state = state;
   state.replyToMessageId = state.replyToMessageId || null;
   state.replyToPreview = state.replyToPreview || "";
   state.hmListFilter = state.hmListFilter || "all";
@@ -11861,7 +11912,7 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-screens.js?v=hm-final-20261204d"></script>
+<script src="/havkar-messenger-screens.js?v=hm-auth-repair-20261204e"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
