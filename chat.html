@@ -2,14 +2,34 @@
 <html lang="en">
 <head>
 <script src="/havkar-theme-boot.js"></script>
+<script>
+(function(){
+  try {
+    var lang = String(
+      localStorage.getItem("havkar_language") ||
+      localStorage.getItem("havkar_lang") ||
+      sessionStorage.getItem("havkar_language") ||
+      ""
+    ).toLowerCase();
+    if (!lang || lang === "fa" || lang.indexOf("fa") === 0 || lang === "ar" || lang === "ckb") {
+      document.documentElement.setAttribute("dir", "rtl");
+      if (!lang || lang === "fa" || lang.indexOf("fa") === 0) {
+        document.documentElement.setAttribute("lang", "fa");
+      }
+    }
+  } catch (_e) {}
+})();
+</script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png">
-<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-auth-repair-20261204e">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204e"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
+<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1f12">
+<meta name="theme-color" content="#050d08">
 <meta name="description" content="HAVKAR Messenger — secure conversations and content sharing">
 <title>HAVKAR — Messenger</title>
 
@@ -1936,7 +1956,7 @@ select:focus-visible{
 </style>
 </head>
 
-<body>
+<body class="messenger-theme">
 
 <div id="messageList">
 
@@ -1956,8 +1976,8 @@ select:focus-visible{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/icons/messenger/messenger-header.png?v=has79-owner-white-20260302"
-                alt=""
+                src="/assets/icons/messenger/messenger-header.png?v=hm-mark-20261204"
+                alt="HAVKAR Messenger"
                 width="40"
                 height="40"
                 decoding="async">
@@ -2063,6 +2083,13 @@ select:focus-visible{
 
     </div>
 
+    <div class="hm-filter-tabs" id="hmFilterTabs" role="tablist" aria-label="Conversation filters">
+        <button type="button" class="on" data-hm-filter="all" role="tab" aria-selected="true">همه</button>
+        <button type="button" data-hm-filter="unread" role="tab" aria-selected="false">خوانده‌نشده</button>
+        <button type="button" data-hm-filter="groups" role="tab" aria-selected="false">گروه‌ها</button>
+        <button type="button" data-hm-filter="channels" role="tab" aria-selected="false">کانال‌ها</button>
+    </div>
+
     <div class="messenger-action-strip" role="toolbar" aria-label="Messenger actions">
         <button type="button" id="actionNewDm" class="messenger-action-btn primary">
             <i class="fas fa-comments" aria-hidden="true"></i>
@@ -2124,7 +2151,7 @@ select:focus-visible{
 
     <div id="noResults" class="no-results">
 
-        <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+        <img src="/assets/icons/messenger/messenger-96-mint.png?v=hm-mark-20261204" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
         <h3 data-i18n="noConversationsFound">No conversations found</h3>
 
@@ -2132,27 +2159,189 @@ select:focus-visible{
 
     </div>
 
-    <nav class="bottom-nav" aria-label="Messaging navigation">
-
-        <button id="navHome" class="nav-item" type="button">
-            <i class="fas fa-house"></i>
-            <span data-i18n="home">Home</span>
-        </button>
-
-        <button id="navMessages" class="nav-item active" type="button">
-            <img src="/assets/icons/messenger/messenger-32.png" alt="" width="22" height="22" style="border-radius:6px">
-            <span data-i18n="messengerNav">Messenger</span>
-        </button>
-
-        <button id="navNotifications" class="nav-item" type="button">
-            <i class="fas fa-bell"></i>
-            <span data-i18n="notifications">Notifications</span>
-        </button>
-
-    </nav>
-
 </div>
 
+<!-- CONTACTS -->
+<section id="hmContactsScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" id="listBackButtonContacts" onclick="location.href='index.html'" aria-label="خانه"><i class="fas fa-house"></i></button>
+    <h1>مخاطبان</h1>
+    <button type="button" class="hm-icon-btn" id="hmNewContactBtn" aria-label="مخاطب جدید"><i class="fas fa-user-plus"></i></button>
+  </div>
+  <div class="search-bar" style="padding:0 0 10px">
+    <div class="search-box">
+      <i class="fas fa-search search-icon"></i>
+      <input id="hmContactsSearch" class="search-input" type="search" placeholder="جست‌وجوی مخاطب HAVKAR…" autocomplete="off">
+      <button type="button" id="hmContactsSearchBtn" class="hm-icon-btn" style="width:36px;height:36px;border:0;background:transparent" aria-label="جست‌وجو"><i class="fas fa-arrow-left"></i></button>
+    </div>
+  </div>
+  <div class="hm-quick-actions">
+    <button type="button" id="hmInviteFriendsBtn"><i class="fas fa-user-plus"></i><span>دعوت دوستان</span></button>
+    <button type="button" id="hmNewGroupBtn"><i class="fas fa-users"></i><span>گروه جدید</span></button>
+  </div>
+  <div id="hmContactsList"></div>
+  <div id="hmContactsEmpty" class="hm-empty-block" hidden>
+    <i class="fas fa-address-book"></i>
+    <p>مخاطبی نیست</p>
+  </div>
+</section>
+
+<!-- CHANNELS -->
+<section id="hmChannelsScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" onclick="location.href='index.html'" aria-label="خانه"><i class="fas fa-house"></i></button>
+    <h1>کانال‌ها</h1>
+    <button type="button" class="hm-icon-btn" id="hmCreateChannelBtn" aria-label="کانال جدید"><i class="fas fa-plus"></i></button>
+  </div>
+  <p style="color:var(--hm-muted);font-size:.88rem;margin:0 0 12px">کانال‌های واقعی شما + HAVKAR Official. دادهٔ نمایشی refs وارد نمی‌شود.</p>
+  <div id="hmChannelsList"></div>
+  <div id="hmChannelsEmpty" class="hm-empty-block" hidden>
+    <i class="fas fa-bullhorn"></i>
+    <p>هنوز کانالی نساخته‌اید</p>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="hmSettingsScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" onclick="location.href='index.html'" aria-label="خانه"><i class="fas fa-house"></i></button>
+    <h1>تنظیمات</h1>
+    <span style="width:42px"></span>
+  </div>
+  <div class="hm-settings-profile">
+    <div class="hm-avatar">H</div>
+    <div>
+      <strong id="hmSettingsName">کاربر</strong>
+      <span id="hmSettingsSub" style="display:block;color:var(--hm-muted);font-size:.85rem">—</span>
+    </div>
+  </div>
+  <div class="hm-settings-card">
+    <label class="hm-settings-toggle"><span>اعلان پیام جدید</span><input type="checkbox" id="hmSetMsgNotif" checked></label>
+    <label class="hm-settings-toggle"><span>اعلان تماس</span><input type="checkbox" id="hmSetCallNotif" checked></label>
+    <label class="hm-settings-toggle"><span>اعلان گروه</span><input type="checkbox" id="hmSetGroupNotif" checked></label>
+    <label class="hm-settings-toggle"><span>پیش‌نمایش متن پیام</span><input type="checkbox" id="hmSetPreview" checked></label>
+  </div>
+  <div class="hm-settings-card">
+    <label class="hm-settings-toggle"><span>قفل برنامه (یادآور محلی)</span><input type="checkbox" id="hmSetAppLock"></label>
+    <button type="button" class="hm-settings-row" data-hm-nav="privacy" id="hmOpenPrivacy"><div><strong>حریم خصوصی و امنیت</strong><span>مسدودها · آخرین بازدید · قفل</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
+    <button type="button" class="hm-settings-row" data-hm-nav="notifications" id="hmOpenNotifs"><div><strong>اعلان‌ها</strong><span>پیام · تماس · گروه</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
+    <div class="hm-settings-row" style="cursor:default"><div><strong>زبان</strong><span>فارسی · RTL</span></div></div>
+    <div class="hm-settings-row" style="cursor:default"><div><strong>پوسته</strong><span>سبز زمردی تیره HAVKAR</span></div></div>
+    <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار (Dual-Inbox)</strong><span>خرید و فروش · Jobs</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
+    <a class="hm-settings-row" href="calls.html" style="text-decoration:none"><div><strong>تماس‌ها</strong><span>وضعیت Preview</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
+    <a class="hm-settings-row" href="messenger-welcome.html" style="text-decoration:none"><div><strong>صفحه خوشامد Messenger</strong><span>ورود / ساخت حساب</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
+    <button type="button" class="hm-settings-row" id="hmLogoutBtn" style="color:#ff8a80"><div><strong>خروج از حساب</strong><span>نشست Preview پاک می‌شود</span></div><i class="fas fa-right-from-bracket" style="color:#ff8a80"></i></button>
+  </div>
+</section>
+
+<!-- COMMUNITIES (refs-final) -->
+<section id="hmCommunitiesScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" data-hm-nav="chats" aria-label="بازگشت"><i class="fas fa-arrow-right"></i></button>
+    <h1>اجتماعات</h1>
+    <span style="width:42px"></span>
+  </div>
+  <div class="hm-community-grid" id="hmCommunityGrid">
+    <button type="button" class="hm-community-tile" data-hm-community="work" style="--c:#2ee54d"><strong>کار</strong><span>گروه‌ها و فرصت‌ها</span></button>
+    <button type="button" class="hm-community-tile" data-hm-community="travel" style="--c:#2dd4bf"><strong>سفر</strong><span>همراهان سفر</span></button>
+    <button type="button" class="hm-community-tile" data-hm-community="education" style="--c:#fb923c"><strong>آموزش</strong><span>کلاس و مطالعه</span></button>
+    <button type="button" class="hm-community-tile" data-hm-community="health" style="--c:#60a5fa"><strong>سلامت</strong><span>پزشکی و تناسب</span></button>
+    <button type="button" class="hm-community-tile" data-hm-community="local" style="--c:#d6a15c"><strong>خدمات محلی</strong><span>همسایگی</span></button>
+    <button type="button" class="hm-community-tile" data-hm-community="events" style="--c:#86efac"><strong>رویدادها</strong><span>برنامه‌ها</span></button>
+  </div>
+</section>
+
+<!-- NOTIFICATIONS -->
+<section id="hmNotificationsScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" data-hm-nav="settings" aria-label="بازگشت"><i class="fas fa-arrow-right"></i></button>
+    <h1>اعلان‌ها</h1>
+    <button type="button" class="hm-icon-btn" id="hmNotifRefresh" aria-label="تازه‌سازی"><i class="fas fa-rotate"></i></button>
+  </div>
+  <div id="hmNotificationsList"></div>
+  <div id="hmNotificationsEmpty" class="hm-empty-block" hidden>
+    <i class="fas fa-bell"></i>
+    <p>اعلانی نیست</p>
+  </div>
+</section>
+
+<!-- PRIVACY -->
+<section id="hmPrivacyScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" data-hm-nav="settings" aria-label="بازگشت"><i class="fas fa-arrow-right"></i></button>
+    <h1>حریم خصوصی</h1>
+    <span style="width:42px"></span>
+  </div>
+  <div class="hm-settings-card">
+    <label class="hm-settings-toggle"><span>آخرین بازدید (محلی)</span><input type="checkbox" id="hmPrivLastSeen" checked></label>
+    <label class="hm-settings-toggle"><span>عکس پروفایل برای مخاطبان</span><input type="checkbox" id="hmPrivPhoto" checked></label>
+    <label class="hm-settings-toggle"><span>دانلود خودکار رسانه روی Wi‑Fi</span><input type="checkbox" id="hmPrivAutodl" checked></label>
+  </div>
+  <h2 style="color:var(--hm-accent);font-size:1rem">کاربران مسدود</h2>
+  <div id="hmBlockedList"></div>
+  <div id="hmBlockedEmpty" class="hm-empty-block" hidden>
+    <i class="fas fa-user-slash"></i>
+    <p>مسدودی ثبت نشده</p>
+  </div>
+</section>
+
+<!-- CALLS HUB (inside messenger) -->
+<section id="hmCallsScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" onclick="location.href='index.html'" aria-label="خانه"><i class="fas fa-house"></i></button>
+    <h1>تماس‌ها</h1>
+    <a class="hm-icon-btn" href="calls.html" aria-label="صفحه تماس"><i class="fas fa-arrow-up-right-from-square"></i></a>
+  </div>
+  <div id="hmCallsHubStatus" class="hm-call-status blocked">بررسی وضعیت…</div>
+  <div class="hm-call-actions">
+    <button type="button" data-open-call-shell="voice"><i class="fas fa-phone"></i>تماس صوتی</button>
+    <button type="button" data-open-call-shell="video"><i class="fas fa-video"></i>تماس تصویری</button>
+    <button type="button" data-open-call-shell="group"><i class="fas fa-users"></i>تماس گروهی</button>
+    <button type="button" onclick="document.getElementById('hmCallHistoryList').scrollIntoView({behavior:'smooth'})"><i class="fas fa-clock-rotate-left"></i>تاریخچه</button>
+  </div>
+  <div class="hm-call-filters" role="tablist">
+    <button type="button" class="on" data-call-filter="all">همه</button>
+    <button type="button" data-call-filter="missed">ازدست‌رفته</button>
+    <button type="button" data-call-filter="out">خروجی</button>
+    <button type="button" data-call-filter="in">ورودی</button>
+  </div>
+  <div id="hmCallHistoryList"></div>
+</section>
+
+<button type="button" id="hmFabNewChat" class="hm-fab" aria-label="گفت‌وگوی جدید" title="گفت‌وگوی جدید">
+  <i class="fas fa-pen-to-square"></i>
+</button>
+
+<nav class="bottom-nav hm-main-nav hm-nav-6" aria-label="ناوبری پیام‌رسان">
+  <button id="hmNavChats" class="nav-item hm-nav-item active" type="button" data-hm-nav="chats" aria-current="page">
+    <i class="fas fa-comments"></i>
+    <span>گفت‌وگو</span>
+  </button>
+  <button id="hmNavMarket" class="nav-item hm-nav-item" type="button" data-hm-nav="market">
+    <i class="fas fa-store"></i>
+    <span>بازار</span>
+  </button>
+  <button id="hmNavCalls" class="nav-item hm-nav-item" type="button" data-hm-nav="calls">
+    <i class="fas fa-phone"></i>
+    <span>تماس‌ها</span>
+  </button>
+  <button id="hmNavContacts" class="nav-item hm-nav-item" type="button" data-hm-nav="contacts">
+    <i class="fas fa-address-book"></i>
+    <span>مخاطبان</span>
+  </button>
+  <button id="hmNavChannels" class="nav-item hm-nav-item" type="button" data-hm-nav="channels">
+    <i class="fas fa-bullhorn"></i>
+    <span>کانال‌ها</span>
+  </button>
+  <button id="hmNavCommunities" class="nav-item hm-nav-item" type="button" data-hm-nav="communities">
+    <i class="fas fa-people-group"></i>
+    <span>اجتماعات</span>
+  </button>
+  <button id="hmNavSettings" class="nav-item hm-nav-item" type="button" data-hm-nav="settings">
+    <i class="fas fa-gear"></i>
+    <span>تنظیمات</span>
+  </button>
+</nav>
 
 <div id="chatScreen" class="chat-screen">
 
@@ -2321,6 +2510,12 @@ select:focus-visible{
         <button type="button" id="stopLiveLocationBtn">Stop sharing</button>
     </div>
 
+    <div id="hmReplyPreview" class="hm-reply-preview" aria-live="polite">
+        <button type="button" id="hmReplyCancel" aria-label="Cancel reply">×</button>
+        <strong id="hmReplyLabel">پاسخ</strong>
+        <div id="hmReplyText"></div>
+    </div>
+
     <div class="message-input-area">
 
         <button
@@ -2368,11 +2563,19 @@ select:focus-visible{
             rows="1"
             inputmode="text"
             enterkeyhint="send"
-            placeholder="Write a message..."
+            placeholder="پیام بنویسید…"
             autocomplete="off"
             autocapitalize="sentences"
             maxlength="4000"
             aria-label="Message"></textarea>
+
+        <button
+            id="hmMicButton"
+            type="button"
+            aria-label="پیام صوتی"
+            title="پیام صوتی">
+            <i class="fas fa-microphone"></i>
+        </button>
 
         <button
             id="sendButton"
@@ -2386,6 +2589,61 @@ select:focus-visible{
 
     </div>
 
+</div>
+
+<!-- Attach sheet (ref-style) -->
+<div id="hmAttachSheet" hidden>
+  <div id="hmAttachSheetBackdrop"></div>
+  <div class="hm-attach-panel" dir="rtl">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <strong>اشتراک رسانه</strong>
+      <button type="button" id="hmAttachSheetClose" class="hm-icon-btn" aria-label="بستن"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="hm-attach-grid">
+      <button type="button" id="hmSheetPhoto" class="hm-c-gallery"><i class="fas fa-images"></i>گالری</button>
+      <button type="button" id="hmSheetCamera" class="hm-c-camera"><i class="fas fa-camera"></i>دوربین</button>
+      <button type="button" id="hmSheetFile" class="hm-c-file"><i class="fas fa-file"></i>فایل</button>
+      <button type="button" id="hmSheetAudio" class="hm-c-audio"><i class="fas fa-file-audio"></i>صوت</button>
+      <button type="button" id="hmSheetVoiceRec" class="hm-c-voice"><i class="fas fa-microphone"></i>ضبط صدا</button>
+      <button type="button" id="hmSheetLoc" class="hm-c-loc"><i class="fas fa-location-dot"></i>مکان</button>
+      <button type="button" id="hmSheetLive" class="hm-c-live"><i class="fas fa-broadcast-tower"></i>مکان زنده</button>
+      <button type="button" class="hm-c-contact" id="hmSheetContact"><i class="fas fa-user"></i>مخاطب</button>
+      <button type="button" class="hm-c-video" id="hmSheetCall"><i class="fas fa-video"></i>تماس</button>
+      <button type="button" class="hm-c-gallery" id="hmSheetPoll" style="grid-column:span 1"><i class="fas fa-chart-simple" style="background:#fdd835;color:#04140a"></i>نظرسنجی</button>
+      <button type="button" class="hm-c-live" id="hmSheetPay"><i class="fas fa-wallet"></i>پرداخت</button>
+    </div>
+  </div>
+</div>
+
+<!-- Voice recorder -->
+<div id="hmVoiceRecorder" hidden dir="rtl">
+  <button type="button" id="hmVoiceRecClose" class="hm-icon-btn" style="position:absolute;top:18px;left:18px" aria-label="بستن"><i class="fas fa-xmark"></i></button>
+  <div class="hm-voice-orb"><i class="fas fa-microphone"></i></div>
+  <div class="hm-voice-wave" aria-hidden="true"></div>
+  <div id="hmVoiceTimer" style="font-size:1.4rem;font-weight:800">0:00</div>
+  <p style="color:var(--hm-muted);margin:0;text-align:center">ضبط واقعی میکروفون · ارسال به همان مسیر پیوست صوتی</p>
+  <div class="hm-voice-actions">
+    <button type="button" id="hmVoiceRecDelete" aria-label="حذف"><i class="fas fa-trash"></i></button>
+    <button type="button" id="hmVoiceRecStart" aria-label="شروع"><i class="fas fa-circle"></i></button>
+    <button type="button" id="hmVoiceRecSend" aria-label="ارسال"><i class="fas fa-paper-plane"></i></button>
+  </div>
+</div>
+
+<!-- Call UI shell -->
+<div id="hmCallShell" hidden>
+  <div class="hm-call-shell-top">
+    <h2 id="hmCallShellTitle">تماس</h2>
+    <p id="hmCallShellNote">پوسته UI</p>
+  </div>
+  <div id="hmCallShellAvatar">H</div>
+  <div id="hmCallShellPip" hidden></div>
+  <div id="hmCallShellGrid" hidden></div>
+  <div class="hm-call-controls">
+    <button type="button" id="hmCallSpeaker" aria-label="بلندگو"><i class="fas fa-volume-high"></i></button>
+    <button type="button" id="hmCallCam" aria-label="دوربین"><i class="fas fa-video"></i></button>
+    <button type="button" id="hmCallMute" aria-label="بی‌صدا"><i class="fas fa-microphone"></i></button>
+    <button type="button" id="hmCallShellEnd" aria-label="قطع"><i class="fas fa-phone-slash"></i></button>
+  </div>
 </div>
 
 
@@ -2436,7 +2694,7 @@ select:focus-visible{
 ========================================================= */
 
 const HAVKAR_CHAT_BUILD =
-    "2026-12-03-dual-inbox-preview-fix-2";
+    "2026-12-04-auth-repair-e";
 
 const HAVKAR_ACTIVE_SUPABASE =
     typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
@@ -2518,6 +2776,7 @@ function initializeSupabase(){
                     }
                 }
             );
+        window.supabaseClient = supabaseClient;
 
         return true;
 
@@ -2664,6 +2923,9 @@ const state = {
     liveShare:null
 
 };
+
+/* Expose shared state to messenger screens (classic let/const is not on window). */
+window.state = state;
 
 const TRANSLATION_LANGUAGES = [
     { code:"en", english:"English", native:"English", dir:"ltr" },
@@ -3955,13 +4217,41 @@ async function loadCurrentUser(){
 
         }
 
-        return (
+        const session =
             result.data &&
-            result.data.session &&
-            result.data.session.user
-        )
-            ? result.data.session.user
-            : null;
+            result.data.session;
+
+        if(
+            !session ||
+            !session.user
+        ){
+            return null;
+        }
+
+        /*
+         * Reject hollow / expired local sessions that previously let Messenger
+         * paint while Settings showed Guest (getUser failed / token dead).
+         */
+        try{
+            const probed =
+                await withTimeout(
+                    supabaseClient.auth.getUser()
+                );
+            if(
+                probed.error ||
+                !probed.data ||
+                !probed.data.user
+            ){
+                try{
+                    await supabaseClient.auth.signOut({ scope: "local" });
+                }catch(_signOutErr){}
+                return null;
+            }
+            return probed.data.user;
+        }catch(_probeErr){
+            /* Network blip: keep local session user so we do not false-logout. */
+            return session.user;
+        }
 
     }catch(error){
 
@@ -3981,6 +4271,21 @@ async function loadCurrentUser(){
    AUTH REDIRECT
 ========================================================= */
 
+function messengerLoginHref(){
+    const params = new URLSearchParams(location.search || "");
+    if(HAVKAR_DB_ENV === "staging" && params.get("havkar_db") !== "staging"){
+        params.set("havkar_db", "staging");
+    }
+    const qs = params.toString();
+    const next = "/chat.html" + (qs ? ("?" + qs) : "");
+    const loginParams = new URLSearchParams();
+    if(HAVKAR_DB_ENV === "staging"){
+        loginParams.set("havkar_db", "staging");
+    }
+    loginParams.set("next", next);
+    return "login.html?" + loginParams.toString();
+}
+
 function redirectToLogin(){
 
     showLoginGate(
@@ -3990,12 +4295,7 @@ function redirectToLogin(){
 
     window.setTimeout(
         function(){
-            window.location.href =
-                "login.html?next=" +
-                encodeURIComponent(
-                    "/chat.html" +
-                    (location.search || "")
-                );
+            window.location.href = messengerLoginHref();
         },
         1200
     );
@@ -4013,7 +4313,7 @@ function showLoginGate(title, text){
 
     list.innerHTML = `
         <div class="empty-state">
-            <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/messenger/messenger-96-mint.png?v=hm-mark-20261204" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(text)}</p>
             <div class="messenger-cta-row">
@@ -4027,12 +4327,7 @@ function showLoginGate(title, text){
         ?.addEventListener(
             "click",
             function(){
-                window.location.href =
-                    "login.html?next=" +
-                    encodeURIComponent(
-                        "/chat.html" +
-                        (location.search || "")
-                    );
+                window.location.href = messengerLoginHref();
             }
         );
 
@@ -5024,7 +5319,7 @@ function showEmptyState(
     list.innerHTML = `
         <div class="empty-state">
 
-            <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/messenger/messenger-96-mint.png?v=hm-mark-20261204" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
             <h3>${escapeHtml(title)}</h3>
 
@@ -7923,6 +8218,11 @@ async function sendMessage(
                 state.translationTarget || null;
         }
 
+        if(state.replyToMessageId){
+            rpcPayload.p_reply_to_message_id =
+                state.replyToMessageId;
+        }
+
         const result =
             await withTimeout(
                 supabaseClient.rpc(
@@ -7954,6 +8254,12 @@ async function sendMessage(
         input.value = "";
         state.pendingDraft = "";
         hideSendRetry();
+        if(typeof clearHmReplyTarget === "function"){
+            clearHmReplyTarget();
+        }else{
+            state.replyToMessageId = null;
+            state.replyToPreview = "";
+        }
 
         state.knownMessageIds[
             String(saved.id)
@@ -10306,7 +10612,14 @@ function setupEvents(){
 
                 closeHeaderMenu();
 
-                goNotifications();
+                if (window.HAVKAR_MESSENGER_SCREENS) {
+                    HAVKAR_MESSENGER_SCREENS.showPanel(
+                        "hmNotificationsScreen",
+                        "hmNavSettings"
+                    );
+                } else {
+                    goNotifications();
+                }
 
             }
         );
@@ -10416,12 +10729,7 @@ function setupEvents(){
         ?.addEventListener(
             "click",
             function(){
-                window.location.href =
-                    "login.html?next=" +
-                    encodeURIComponent(
-                        "/chat.html" +
-                        (location.search || "")
-                    );
+                window.location.href = messengerLoginHref();
             }
         );
 
@@ -10754,6 +11062,7 @@ function setupEvents(){
             }
         );
 
+    // Legacy nav ids kept for compatibility if present
     $("navHome")
         ?.addEventListener(
             "click",
@@ -10763,7 +11072,13 @@ function setupEvents(){
     $("navMessages")
         ?.addEventListener(
             "click",
-            goMessages
+            function(){
+                if(window.HAVKAR_MESSENGER_SCREENS){
+                    HAVKAR_MESSENGER_SCREENS.goChats();
+                }else{
+                    goMessages();
+                }
+            }
         );
 
     $("navNotifications")
@@ -11407,6 +11722,197 @@ window.addEventListener(
 <p class="havkar-contextual-help" style="margin:10px 0;font-size:.85rem">
   <a href="support.html?tile=chat#tile-chat">Help for this section</a>
 </p>
+
+<script>
+/* HAVKAR Messenger redesign enhancements — reply/edit/delete + list filters */
+(function () {
+  // Never replace the real Messenger state with an empty object.
+  if (window.state !== state) window.state = state;
+  state.replyToMessageId = state.replyToMessageId || null;
+  state.replyToPreview = state.replyToPreview || "";
+  state.hmListFilter = state.hmListFilter || "all";
+
+  function $(id) { return document.getElementById(id); }
+
+  window.clearHmReplyTarget = function clearHmReplyTarget() {
+    state.replyToMessageId = null;
+    state.replyToPreview = "";
+    var box = $("hmReplyPreview");
+    if (box) box.classList.remove("on");
+    var txt = $("hmReplyText");
+    if (txt) txt.textContent = "";
+  };
+
+  window.setHmReplyTarget = function setHmReplyTarget(messageId, preview) {
+    state.replyToMessageId = String(messageId || "") || null;
+    state.replyToPreview = String(preview || "").slice(0, 160);
+    var box = $("hmReplyPreview");
+    var txt = $("hmReplyText");
+    if (box && txt && state.replyToMessageId) {
+      txt.textContent = state.replyToPreview || state.replyToMessageId;
+      box.classList.add("on");
+    }
+  };
+
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (!t) return;
+    if (t.id === "hmReplyCancel") {
+      clearHmReplyTarget();
+      return;
+    }
+    var replyBtn = t.closest && t.closest("[data-hm-reply]");
+    if (replyBtn) {
+      setHmReplyTarget(replyBtn.getAttribute("data-hm-reply"), replyBtn.getAttribute("data-hm-preview") || "");
+      var input = $("messageInput");
+      if (input) input.focus();
+      return;
+    }
+    var editBtn = t.closest && t.closest("[data-hm-edit]");
+    if (editBtn && window.supabaseClient) {
+      var mid = editBtn.getAttribute("data-hm-edit");
+      var next = window.prompt("ویرایش پیام / Edit message", editBtn.getAttribute("data-hm-preview") || "");
+      if (next == null) return;
+      next = String(next).trim();
+      if (!next) return;
+      supabaseClient.rpc("havkar_edit_chat_message", {
+        p_message_id: mid,
+        p_message_text: next
+      }).then(function (res) {
+        if (res.error) {
+          if (typeof showToast === "function") showToast(res.error.message || "Edit failed", "error");
+          return;
+        }
+        var saved = Array.isArray(res.data) ? res.data[0] : res.data;
+        if (saved && typeof updateRenderedMessage === "function") updateRenderedMessage(saved);
+        else if (saved && typeof appendMessage === "function") appendMessage(saved, false);
+      });
+      return;
+    }
+    var delBtn = t.closest && t.closest("[data-hm-delete]");
+    if (delBtn && window.supabaseClient) {
+      if (!window.confirm("حذف این پیام؟ / Delete this message?")) return;
+      var did = delBtn.getAttribute("data-hm-delete");
+      supabaseClient.rpc("havkar_soft_delete_chat_message", {
+        p_message_id: did
+      }).then(function (res) {
+        if (res.error) {
+          if (typeof showToast === "function") showToast(res.error.message || "Delete failed", "error");
+          return;
+        }
+        var row = document.querySelector('[data-message-id="' + did + '"]');
+        if (row) {
+          var text = row.querySelector(".message-text");
+          if (text) text.textContent = "این پیام حذف شد · Message deleted";
+          row.querySelectorAll(".hm-msg-actions").forEach(function (n) { n.remove(); });
+        }
+      });
+    }
+  });
+
+  // Attach action bar after each new message bubble when possible.
+  var _append = window.appendMessage;
+  if (typeof _append === "function") {
+    window.appendMessage = function (message, scroll) {
+      _append(message, scroll);
+      try {
+        if (!message || !message.id) return;
+        if (message.deleted_at) {
+          var delRow = document.querySelector('[data-message-id="' + String(message.id) + '"] .message-text');
+          if (delRow) delRow.textContent = "این پیام حذف شد · Message deleted";
+          return;
+        }
+        var bubble = document.querySelector('[data-message-id="' + String(message.id) + '"].message') ||
+          document.querySelector('.message[data-message-id="' + String(message.id) + '"]');
+        if (!bubble || bubble.querySelector(".hm-msg-actions")) return;
+        if (message.reply_to_message_id) {
+          var q = document.createElement("div");
+          q.className = "hm-reply-quote";
+          q.textContent = "↩ پاسخ به پیام";
+          bubble.insertBefore(q, bubble.firstChild);
+        }
+        if (message.edited_at) {
+          var ed = document.createElement("span");
+          ed.className = "hm-edited-tag";
+          ed.textContent = "ویرایش‌شده";
+          bubble.appendChild(ed);
+        }
+        var actions = document.createElement("div");
+        actions.className = "hm-msg-actions";
+        var preview = String(message.message_text || "").slice(0, 120);
+        var reply = document.createElement("button");
+        reply.type = "button";
+        reply.textContent = "پاسخ";
+        reply.setAttribute("data-hm-reply", String(message.id));
+        reply.setAttribute("data-hm-preview", preview);
+        actions.appendChild(reply);
+        var mine = state.currentUser && String(message.sender_id) === String(state.currentUser.id);
+        if (mine) {
+          var edit = document.createElement("button");
+          edit.type = "button";
+          edit.textContent = "ویرایش";
+          edit.setAttribute("data-hm-edit", String(message.id));
+          edit.setAttribute("data-hm-preview", preview);
+          actions.appendChild(edit);
+          var del = document.createElement("button");
+          del.type = "button";
+          del.textContent = "حذف";
+          del.setAttribute("data-hm-delete", String(message.id));
+          actions.appendChild(del);
+        }
+        bubble.appendChild(actions);
+      } catch (_e) {}
+    };
+  }
+
+  function applyHmFilter() {
+    var filter = state.hmListFilter || "all";
+    var items = document.querySelectorAll(".conversation-item, .chat-item, [data-conversation-id]");
+    items.forEach(function (el) {
+      if (!el || !el.classList) return;
+      if (!el.classList.contains("conversation-item") && !el.classList.contains("chat-item") && !el.hasAttribute("data-conversation-id")) return;
+      var isGroup = el.getAttribute("data-is-group") === "true" || el.classList.contains("is-group") || /group/i.test(el.getAttribute("data-kind") || "");
+      var unread = Number(el.getAttribute("data-unread") || el.querySelector(".unread-count, .badge-unread") && 1 || 0) > 0 || !!el.querySelector(".unread-count, .badge-unread");
+      var convId = el.getAttribute("data-conversation-id") || el.getAttribute("data-id") || "";
+      var titleGuess = el.getAttribute("data-title") || ((el.querySelector("strong") || {}).textContent) || "";
+      var isChannel =
+        el.getAttribute("data-is-channel") === "true" ||
+        el.classList.contains("is-channel") ||
+        (window.HAVKAR_MESSENGER_SCREENS &&
+          HAVKAR_MESSENGER_SCREENS.isChannelConversation({ id: convId, title: titleGuess }));
+      if (isChannel) el.setAttribute("data-is-channel", "true");
+      var show = true;
+      if (filter === "unread") show = unread;
+      else if (filter === "groups") show = isGroup && !isChannel;
+      else if (filter === "channels") show = isChannel;
+      el.style.display = show ? "" : "none";
+    });
+  }
+
+  var tabs = document.getElementById("hmFilterTabs");
+  if (tabs) {
+    tabs.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest("[data-hm-filter]");
+      if (!btn) return;
+      tabs.querySelectorAll("[data-hm-filter]").forEach(function (b) {
+        b.classList.toggle("on", b === btn);
+        b.setAttribute("aria-selected", b === btn ? "true" : "false");
+      });
+      state.hmListFilter = btn.getAttribute("data-hm-filter") || "all";
+      applyHmFilter();
+      if (state.hmListFilter === "channels" && window.HAVKAR_MESSENGER_SCREENS) {
+        HAVKAR_MESSENGER_SCREENS.showPanel("hmChannelsScreen", "hmNavChannels");
+      }
+    });
+  }
+
+  var obs = new MutationObserver(function () { applyHmFilter(); });
+  var listRoot = document.getElementById("conversationsList") || document.getElementById("chatList") || document.body;
+  if (listRoot) obs.observe(listRoot, { childList: true, subtree: true });
+})();
+</script>
+
+<script src="/havkar-messenger-screens.js?v=hm-auth-repair-20261204e"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
