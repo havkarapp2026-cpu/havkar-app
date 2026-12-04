@@ -1,116 +1,102 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-redesign-20261204">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-screens-20261204b">
 <link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/favicon-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/messenger/apple-touch-messenger.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#050d08">
-<title>HAVKAR — Calls</title>
+<title>HAVKAR — تماس‌ها</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
-:root{
-  --bg:#eef8ec; --card:#fff; --green:#1b5e20; --muted:#5f6b60; --border:#d7e6db;
+body{margin:0;min-height:100vh;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+.calls-hero{
+  padding:max(16px,env(safe-area-inset-top)) 16px 8px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
-*{box-sizing:border-box}
-body{
-  margin:0; min-height:100vh; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
-  background:linear-gradient(180deg,#f4fbee,#d9f3d8); color:#243024;
-  padding-bottom:calc(84px + env(safe-area-inset-bottom));
-}
-.header{
-  display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding:max(14px,env(safe-area-inset-top)) 16px 14px;
-  background:linear-gradient(135deg,#2e7d32,#66bb6a); color:#fff;
-}
-.header h1{margin:0; font-size:1.25rem}
-.icon-btn{
-  width:42px; height:42px; border:0; border-radius:12px; background:rgba(255,255,255,.18); color:#fff;
-  display:grid; place-items:center; text-decoration:none; cursor:pointer;
-}
-.page{width:min(720px, calc(100% - 28px)); margin:18px auto}
-.card{
-  background:var(--card); border:1px solid var(--border); border-radius:18px; padding:18px;
-  box-shadow:0 10px 28px rgba(27,94,32,.08); margin-bottom:14px;
-}
-.card h2{margin:0 0 8px; font-size:1.05rem; color:var(--green)}
-.card p{margin:0; color:var(--muted); line-height:1.5; font-size:.95rem}
-.status{
-  display:inline-flex; align-items:center; gap:8px; margin-top:12px;
-  padding:8px 12px; border-radius:999px; background:#fff3e0; color:#e65100; font-weight:700; font-size:.85rem;
-}
-.grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:14px}
-.action{
-  border:1px solid var(--border); border-radius:14px; background:#f7fbf6; padding:14px; text-align:left;
-  color:#789; font-weight:700; cursor:not-allowed; opacity:.72;
-}
-.action i{display:block; margin-bottom:8px; color:var(--green)}
-.list{display:grid; gap:8px; margin-top:12px}
-.row{
-  display:flex; justify-content:space-between; gap:10px; align-items:center;
-  padding:12px; border:1px dashed var(--border); border-radius:12px; color:var(--muted); font-size:.92rem;
-}
-.bottom-nav{
-  position:fixed; left:0; right:0; bottom:0; height:76px; background:#fff;
-  display:flex; border-top:1px solid #e8ece9; z-index:4000;
-}
-.nav-item{
-  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
-  gap:4px; color:#929994; font-size:11px; font-weight:650; text-decoration:none;
-}
-.nav-item.active{color:var(--green)}
-@media (max-width:420px){ .grid{grid-template-columns:1fr} }
+.calls-hero h1{margin:0;font-size:1.35rem;color:#fff}
+.calls-wrap{width:min(720px,calc(100% - 28px));margin:0 auto 20px}
 </style>
 </head>
-<body>
-  <header class="header">
-    <a class="icon-btn" href="index.html" aria-label="Home"><i class="fas fa-home"></i></a>
-    <h1 data-i18n="calls">Calls</h1>
-</header>
+<body class="messenger-theme">
+  <header class="calls-hero">
+    <a class="hm-icon-btn" href="index.html" aria-label="خانه"><i class="fas fa-house"></i></a>
+    <h1>تماس‌ها</h1>
+    <img src="/assets/icons/messenger/messenger-header.png?v=hm-mark-20261204" alt="HAVKAR Messenger" width="40" height="40" style="border-radius:12px">
+  </header>
 
-  <main class="page">
-    <section class="card">
-      <h2 data-i18n="calls">Calls</h2>
-      <p>
-        Professional voice and video calling for HAVKAR. Real calls stay disabled until
-        signaling, TURN, security, and end-to-end verification pass. No fake working call buttons.
-      </p>
-      <div class="status" id="callsStatus"><i class="fas fa-lock"></i> <span>BLOCKED — infrastructure not armed</span></div>
-      <div class="grid">
-        <button class="action" type="button" disabled aria-disabled="true"><i class="fas fa-phone"></i>Voice call</button>
-        <button class="action" type="button" disabled aria-disabled="true"><i class="fas fa-video"></i>Video call</button>
-        <button class="action" type="button" disabled aria-disabled="true"><i class="fas fa-clock-rotate-left"></i>Call history</button>
-        <button class="action" type="button" disabled aria-disabled="true"><i class="fas fa-phone-slash"></i>Missed calls</button>
-      </div>
-    </section>
+  <main class="calls-wrap" dir="rtl">
+    <div id="callsStatus" class="hm-call-status blocked"><i class="fas fa-lock"></i> بررسی وضعیت…</div>
 
-    <section class="card">
-      <h2>Permissions &amp; privacy</h2>
-      <p>
-        Microphone and camera permissions are requested only after calling is Owner-authorized.
-        Medical telehealth remains gated separately under Doctors &amp; Pharmacies.
-      </p>
-      <div class="list">
-        <div class="row"><span>Call permissions</span><strong>Not requested yet</strong></div>
-        <div class="row"><span>Privacy controls</span><strong>Active (calls off)</strong></div>
-        <div class="row"><span>TURN / signaling</span><strong id="turnState">Not configured</strong></div>
-        <div class="row"><span>Messenger calls flag</span><strong id="messengerCallsFlag">OFF</strong></div>
-        <div class="row"><span>Signaling prep</span><strong id="signalingPrep">Prepared / gated</strong></div>
+    <div class="hm-call-actions">
+      <button type="button" id="btnVoice"><i class="fas fa-phone"></i>تماس صوتی</button>
+      <button type="button" id="btnVideo"><i class="fas fa-video"></i>تماس تصویری</button>
+      <button type="button" id="btnGroup"><i class="fas fa-users"></i>تماس گروهی</button>
+      <button type="button" id="btnMissed"><i class="fas fa-phone-slash"></i>ازدست‌رفته</button>
+    </div>
+
+    <div class="hm-call-filters" role="tablist" aria-label="فیلتر تاریخچه">
+      <button type="button" class="on" data-call-filter="all">همه</button>
+      <button type="button" data-call-filter="missed">ازدست‌رفته</button>
+      <button type="button" data-call-filter="out">خروجی</button>
+      <button type="button" data-call-filter="in">ورودی</button>
+    </div>
+
+    <h2 style="color:var(--hm-accent);font-size:1rem;margin:8px 0">تاریخچه تماس</h2>
+    <div id="callHistory"></div>
+
+    <section class="hm-settings-card" style="margin-top:16px;padding:14px">
+      <h2 style="margin:0 0 8px;color:var(--hm-accent);font-size:1rem">حریم خصوصی و زیرساخت</h2>
+      <div class="list" style="display:grid;gap:8px;color:var(--hm-muted);font-size:.9rem">
+        <div class="hm-call-row" style="cursor:default"><div><strong>مجوز میکروفون/دوربین</strong><span id="permState">فقط هنگام تماس واقعی درخواست می‌شود</span></div></div>
+        <div class="hm-call-row" style="cursor:default"><div><strong>TURN</strong><span id="turnState">—</span></div></div>
+        <div class="hm-call-row" style="cursor:default"><div><strong>فلگ Messenger Calls</strong><span id="messengerCallsFlag">—</span></div></div>
+        <div class="hm-call-row" style="cursor:default"><div><strong>Signaling</strong><span id="signalingPrep">—</span></div></div>
+        <div class="hm-call-row" style="cursor:default"><div><strong>Production</strong><span>OFF · بدون E2E خودکار</span></div></div>
       </div>
     </section>
   </main>
 
-  <nav class="bottom-nav" aria-label="Bottom">
-</nav>
+  <nav class="bottom-nav hm-main-nav" aria-label="ناوبری">
+    <a class="nav-item hm-nav-item" href="chat.html"><i class="fas fa-comments"></i><span>گفت‌وگو</span></a>
+    <a class="nav-item hm-nav-item active" href="calls.html" aria-current="page"><i class="fas fa-phone"></i><span>تماس‌ها</span></a>
+    <a class="nav-item hm-nav-item" href="chat.html#contacts" id="navToContacts"><i class="fas fa-address-book"></i><span>مخاطبان</span></a>
+    <a class="nav-item hm-nav-item" href="chat.html#settings" id="navToSettings"><i class="fas fa-gear"></i><span>تنظیمات</span></a>
+  </nav>
 
+  <div id="hmCallShell" hidden>
+    <div class="hm-call-shell-top">
+      <h2 id="hmCallShellTitle">تماس</h2>
+      <p id="hmCallShellNote">پوسته UI آماده · E2E زنده شروع نمی‌شود مگر Owner بگوید</p>
+    </div>
+    <div id="hmCallShellAvatar">H</div>
+    <div id="hmCallShellPip" hidden></div>
+    <div id="hmCallShellGrid" hidden></div>
+    <div class="hm-call-controls">
+      <button type="button" id="hmCallSpeaker" aria-label="بلندگو"><i class="fas fa-volume-high"></i></button>
+      <button type="button" id="hmCallCam" aria-label="دوربین"><i class="fas fa-video"></i></button>
+      <button type="button" id="hmCallMute" aria-label="بی‌صدا"><i class="fas fa-microphone"></i></button>
+      <button type="button" id="hmCallShellEnd" aria-label="قطع"><i class="fas fa-phone-slash"></i></button>
+    </div>
+  </div>
+
+  <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  (function(){
+    var cfg = window.HAVKAR_RESOLVE_SUPABASE_CONFIG ? HAVKAR_RESOLVE_SUPABASE_CONFIG() : window.HAVKAR_SUPABASE_CONFIG;
+    window.supabaseClient = window.supabase.createClient(cfg.url, cfg.publishableKey);
+  })();
+  </script>
+  <script src="/havkar-messenger-screens.js?v=hm-screens-20261204b"></script>
   <script src="/havkar-operator-config.js"></script>
   <script src="/havkar-i18n-key-map.js"></script>
-<script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+  <script src="/havkar-ui-i18n21.js"></script>
+  <script src="/havkar-ui-i18n21-generated.js"></script>
   <script src="/havkar-i18n.js"></script>
   <script src="/havkar-page-back.js"></script>
   <script>
@@ -128,51 +114,100 @@ body{
       var body = await res.json();
       var ice = body && body.readiness && body.readiness.ice;
       var flags = body && body.readiness && body.readiness.flags;
-      if (ice && ice.turn_configured) {
-        turnEl.textContent = "TURN configured (calls still Owner-gated)";
-      } else {
-        turnEl.textContent = "Public STUN only — TURN secrets not bound";
-      }
-      if (flagEl) {
-        flagEl.textContent =
-          flags && flags.HAVKAR_MESSENGER_CALLS_ENABLED === true ? "ENABLED (still gated)" : "OFF";
-      }
-      if (signalingEl) {
-        var kinds =
-          body &&
-          body.readiness &&
-          body.readiness.signaling &&
-          body.readiness.signaling.kinds;
-        signalingEl.textContent = Array.isArray(kinds)
-          ? "Prepared / gated (" + kinds.length + " signal kinds)"
-          : "Prepared / gated";
-      }
+      if (ice && ice.turn_configured) turnEl.textContent = "TURN پیکربندی شده (هنوز Owner-gated)";
+      else turnEl.textContent = "فقط STUN عمومی";
+      flagEl.textContent = flags && flags.HAVKAR_MESSENGER_CALLS_ENABLED === true ? "ENABLED (گیت‌شده)" : "OFF";
+      var kinds = body && body.readiness && body.readiness.signaling && body.readiness.signaling.kinds;
+      signalingEl.textContent = Array.isArray(kinds) ? "آماده‌سازی شده (" + kinds.length + " نوع سیگنال)" : "آماده‌سازی / gated";
       if (body && body.authorized_test_sessions_allowed === true) {
-        statusEl.innerHTML = '<i class="fas fa-vial"></i> <span>Preview limited test READY (allowlist) — Production OFF</span>';
-        statusEl.style.background = '#1b5e20'; statusEl.style.color = '#e8f5e9';
-      } else if (!body || body.live_sessions_allowed !== true || body.production_calls !== "READY") {
-        statusEl.innerHTML = '<i class="fas fa-lock"></i> <span>BLOCKED — awaiting Owner authorization &amp; E2E verification</span>';
+        statusEl.className = "hm-call-status ready";
+        statusEl.innerHTML = '<i class="fas fa-vial"></i> Preview allowlist READY — Production OFF · بدون شروع E2E خودکار';
+      } else {
+        statusEl.className = "hm-call-status blocked";
+        statusEl.innerHTML = '<i class="fas fa-lock"></i> تماس زنده مسدود تا تأیید Owner';
       }
     } catch (_e) {
-      turnEl.textContent = "Status unavailable";
+      turnEl.textContent = "نامشخص";
+      statusEl.innerHTML = '<i class="fas fa-lock"></i> وضعیت در دسترس نیست';
+    }
+
+    function open(mode){
+      if (window.HAVKAR_MESSENGER_SCREENS) HAVKAR_MESSENGER_SCREENS.openCallShell(mode);
+    }
+    document.getElementById("btnVoice").onclick = function(){ open("voice"); };
+    document.getElementById("btnVideo").onclick = function(){ open("video"); };
+    document.getElementById("btnGroup").onclick = function(){ open("group"); };
+    document.getElementById("btnMissed").onclick = function(){
+      var b = document.querySelector('[data-call-filter="missed"]');
+      if (b) b.click();
+    };
+
+    // Load history via screens helper refresh path
+    if (window.HAVKAR_MESSENGER_SCREENS) {
+      // reuse list container id expected by refreshCallsHub if present
+      var hist = document.getElementById("callHistory");
+      hist.id = "hmCallHistoryList";
+      // minimal user fetch for history
       try {
-        var legacy = await fetch("/api/health", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "health_telehealth_status" })
-        });
-        var legacyBody = await legacy.json();
-        var legacyIce = legacyBody && legacyBody.readiness && legacyBody.readiness.ice;
-        if (legacyIce && legacyIce.turn_configured) {
-          turnEl.textContent = "TURN configured (calls still Owner-gated)";
+        var u = await window.supabaseClient.auth.getUser();
+        window.state = window.state || {};
+      } catch (_e2) {}
+      // call internal refresh by showing then copying — invoke via DOM id
+      var fakeStatus = document.createElement("div");
+      fakeStatus.id = "hmCallsHubStatus";
+      fakeStatus.hidden = true;
+      document.body.appendChild(fakeStatus);
+      document.getElementById("hmNavCalls") || null;
+      // Direct query
+      try {
+        var userRes = await window.supabaseClient.auth.getUser();
+        var user = userRes && userRes.data && userRes.data.user;
+        var q = await window.supabaseClient
+          .from("messenger_call_sessions")
+          .select("id,modality,status,created_at,caller_id,callee_id")
+          .order("created_at", { ascending: false })
+          .limit(40);
+        var rows = (!q.error && q.data) || [];
+        if (!rows.length) {
+          hist.innerHTML = '<div class="hm-empty-block"><i class="fas fa-phone-slash"></i><p>تاریخچه‌ای نیست. صفحات تماس آماده‌اند؛ E2E زنده خودکار شروع نمی‌شود.</p></div>';
         } else {
-          turnEl.textContent = "Public STUN only — TURN secrets not bound";
+          hist.innerHTML = rows.map(function(r){
+            var dir = user && r.caller_id === user.id ? "out" : "in";
+            var dirFa = dir === "out" ? "خروجی" : "ورودی";
+            var mod = r.modality === "video" ? "تصویری" : "صوتی";
+            return '<div class="hm-call-row" data-filter-status="'+(r.status||'')+'" data-filter-dir="'+dir+'"><i class="fas '+(r.modality==='video'?'fa-video':'fa-phone')+'"></i><div><strong>'+mod+' · '+dirFa+'</strong><span>'+(r.status||'')+' · '+(r.created_at||'')+'</span></div></div>';
+          }).join("");
         }
-        statusEl.innerHTML = '<i class="fas fa-lock"></i> <span>BLOCKED — awaiting Owner authorization &amp; E2E verification</span>';
-      } catch (_e2) {
-        turnEl.textContent = "Status unavailable";
+      } catch (_e3) {
+        hist.innerHTML = '<div class="hm-empty-block"><p>برای تاریخچه وارد شوید</p></div>';
       }
     }
+
+    document.querySelectorAll("[data-call-filter]").forEach(function(btn){
+      btn.addEventListener("click", function(){
+        document.querySelectorAll("[data-call-filter]").forEach(function(b){ b.classList.toggle("on", b===btn); });
+        var f = btn.getAttribute("data-call-filter");
+        document.querySelectorAll(".hm-call-row").forEach(function(row){
+          var st = row.getAttribute("data-filter-status") || "";
+          var dir = row.getAttribute("data-filter-dir") || "";
+          var show = true;
+          if (f === "missed") show = /missed|rejected|failed/i.test(st);
+          else if (f === "out") show = dir === "out";
+          else if (f === "in") show = dir === "in";
+          row.hidden = !show;
+        });
+      });
+    });
+
+    // Deep links from hash on chat
+    document.getElementById("navToContacts").addEventListener("click", function(ev){
+      ev.preventDefault();
+      location.href = "chat.html?panel=contacts";
+    });
+    document.getElementById("navToSettings").addEventListener("click", function(ev){
+      ev.preventDefault();
+      location.href = "chat.html?panel=settings";
+    });
   })();
   </script>
 <script src="/havkar-theme.js"></script>

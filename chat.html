@@ -3,7 +3,7 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-redesign-20261204">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-screens-20261204b">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -2140,27 +2140,122 @@ select:focus-visible{
 
     </div>
 
-    <nav class="bottom-nav" aria-label="Messaging navigation">
-
-        <button id="navHome" class="nav-item" type="button">
-            <i class="fas fa-house"></i>
-            <span data-i18n="home">Home</span>
-        </button>
-
-        <button id="navMessages" class="nav-item active" type="button">
-            <img src="/assets/icons/messenger/messenger-32.png" alt="" width="22" height="22" style="border-radius:6px">
-            <span data-i18n="messengerNav">Messenger</span>
-        </button>
-
-        <button id="navNotifications" class="nav-item" type="button">
-            <i class="fas fa-bell"></i>
-            <span data-i18n="notifications">Notifications</span>
-        </button>
-
-    </nav>
-
 </div>
 
+<!-- CONTACTS -->
+<section id="hmContactsScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" id="listBackButtonContacts" onclick="location.href='index.html'" aria-label="خانه"><i class="fas fa-house"></i></button>
+    <h1>مخاطبان</h1>
+    <button type="button" class="hm-icon-btn" id="hmNewContactBtn" aria-label="مخاطب جدید"><i class="fas fa-user-plus"></i></button>
+  </div>
+  <div class="search-bar" style="padding:0 0 10px">
+    <div class="search-box">
+      <i class="fas fa-search search-icon"></i>
+      <input id="hmContactsSearch" class="search-input" type="search" placeholder="جست‌وجوی مخاطب HAVKAR…" autocomplete="off">
+      <button type="button" id="hmContactsSearchBtn" class="hm-icon-btn" style="width:36px;height:36px;border:0;background:transparent" aria-label="جست‌وجو"><i class="fas fa-arrow-left"></i></button>
+    </div>
+  </div>
+  <div class="hm-quick-actions">
+    <button type="button" id="hmInviteFriendsBtn"><i class="fas fa-user-plus"></i><span>دعوت دوستان</span></button>
+    <button type="button" id="hmNewGroupBtn"><i class="fas fa-users"></i><span>گروه جدید</span></button>
+  </div>
+  <div id="hmContactsList"></div>
+  <div id="hmContactsEmpty" class="hm-empty-block" hidden>
+    <i class="fas fa-address-book"></i>
+    <p>مخاطبی نیست</p>
+  </div>
+</section>
+
+<!-- CHANNELS -->
+<section id="hmChannelsScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" onclick="location.href='index.html'" aria-label="خانه"><i class="fas fa-house"></i></button>
+    <h1>کانال‌ها</h1>
+    <button type="button" class="hm-icon-btn" id="hmCreateChannelBtn" aria-label="کانال جدید"><i class="fas fa-plus"></i></button>
+  </div>
+  <p style="color:var(--hm-muted);font-size:.88rem;margin:0 0 12px">کانال‌های واقعی شما + HAVKAR Official. دادهٔ نمایشی refs وارد نمی‌شود.</p>
+  <div id="hmChannelsList"></div>
+  <div id="hmChannelsEmpty" class="hm-empty-block" hidden>
+    <i class="fas fa-bullhorn"></i>
+    <p>هنوز کانالی نساخته‌اید</p>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="hmSettingsScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" onclick="location.href='index.html'" aria-label="خانه"><i class="fas fa-house"></i></button>
+    <h1>تنظیمات</h1>
+    <span style="width:42px"></span>
+  </div>
+  <div class="hm-settings-profile">
+    <div class="hm-avatar">H</div>
+    <div>
+      <strong id="hmSettingsName">کاربر</strong>
+      <span id="hmSettingsSub" style="display:block;color:var(--hm-muted);font-size:.85rem">—</span>
+    </div>
+  </div>
+  <div class="hm-settings-card">
+    <label class="hm-settings-toggle"><span>اعلان پیام جدید</span><input type="checkbox" id="hmSetMsgNotif" checked></label>
+    <label class="hm-settings-toggle"><span>اعلان تماس</span><input type="checkbox" id="hmSetCallNotif" checked></label>
+    <label class="hm-settings-toggle"><span>اعلان گروه</span><input type="checkbox" id="hmSetGroupNotif" checked></label>
+    <label class="hm-settings-toggle"><span>پیش‌نمایش متن پیام</span><input type="checkbox" id="hmSetPreview" checked></label>
+  </div>
+  <div class="hm-settings-card">
+    <label class="hm-settings-toggle"><span>قفل برنامه (یادآور محلی)</span><input type="checkbox" id="hmSetAppLock"></label>
+    <div class="hm-settings-row" style="cursor:default"><div><strong>حریم خصوصی و امنیت</strong><span>مسدودسازی و گزارش از منوی گفت‌وگو</span></div></div>
+    <div class="hm-settings-row" style="cursor:default"><div><strong>زبان</strong><span>فارسی · RTL</span></div></div>
+    <div class="hm-settings-row" style="cursor:default"><div><strong>پوسته</strong><span>سبز زمردی تیره HAVKAR</span></div></div>
+    <a class="hm-settings-row" href="calls.html" style="text-decoration:none"><div><strong>تماس‌ها</strong><span>وضعیت Preview / Production OFF</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
+  </div>
+</section>
+
+<!-- CALLS HUB (inside messenger) -->
+<section id="hmCallsScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" onclick="location.href='index.html'" aria-label="خانه"><i class="fas fa-house"></i></button>
+    <h1>تماس‌ها</h1>
+    <a class="hm-icon-btn" href="calls.html" aria-label="صفحه تماس"><i class="fas fa-arrow-up-right-from-square"></i></a>
+  </div>
+  <div id="hmCallsHubStatus" class="hm-call-status blocked">بررسی وضعیت…</div>
+  <div class="hm-call-actions">
+    <button type="button" data-open-call-shell="voice"><i class="fas fa-phone"></i>تماس صوتی</button>
+    <button type="button" data-open-call-shell="video"><i class="fas fa-video"></i>تماس تصویری</button>
+    <button type="button" data-open-call-shell="group"><i class="fas fa-users"></i>تماس گروهی</button>
+    <button type="button" onclick="document.getElementById('hmCallHistoryList').scrollIntoView({behavior:'smooth'})"><i class="fas fa-clock-rotate-left"></i>تاریخچه</button>
+  </div>
+  <div class="hm-call-filters" role="tablist">
+    <button type="button" class="on" data-call-filter="all">همه</button>
+    <button type="button" data-call-filter="missed">ازدست‌رفته</button>
+    <button type="button" data-call-filter="out">خروجی</button>
+    <button type="button" data-call-filter="in">ورودی</button>
+  </div>
+  <div id="hmCallHistoryList"></div>
+</section>
+
+<nav class="bottom-nav hm-main-nav" aria-label="ناوبری پیام‌رسان">
+  <button id="hmNavChats" class="nav-item hm-nav-item active" type="button" data-hm-nav="chats" aria-current="page">
+    <i class="fas fa-comments"></i>
+    <span>گفت‌وگو</span>
+  </button>
+  <button id="hmNavCalls" class="nav-item hm-nav-item" type="button" data-hm-nav="calls">
+    <i class="fas fa-phone"></i>
+    <span>تماس‌ها</span>
+  </button>
+  <button id="hmNavContacts" class="nav-item hm-nav-item" type="button" data-hm-nav="contacts">
+    <i class="fas fa-address-book"></i>
+    <span>مخاطبان</span>
+  </button>
+  <button id="hmNavChannels" class="nav-item hm-nav-item" type="button" data-hm-nav="channels">
+    <i class="fas fa-bullhorn"></i>
+    <span>کانال‌ها</span>
+  </button>
+  <button id="hmNavSettings" class="nav-item hm-nav-item" type="button" data-hm-nav="settings">
+    <i class="fas fa-gear"></i>
+    <span>تنظیمات</span>
+  </button>
+</nav>
 
 <div id="chatScreen" class="chat-screen">
 
@@ -2382,11 +2477,19 @@ select:focus-visible{
             rows="1"
             inputmode="text"
             enterkeyhint="send"
-            placeholder="Write a message..."
+            placeholder="پیام بنویسید…"
             autocomplete="off"
             autocapitalize="sentences"
             maxlength="4000"
             aria-label="Message"></textarea>
+
+        <button
+            id="hmMicButton"
+            type="button"
+            aria-label="پیام صوتی"
+            title="پیام صوتی">
+            <i class="fas fa-microphone"></i>
+        </button>
 
         <button
             id="sendButton"
@@ -2400,6 +2503,59 @@ select:focus-visible{
 
     </div>
 
+</div>
+
+<!-- Attach sheet (ref-style) -->
+<div id="hmAttachSheet" hidden>
+  <div id="hmAttachSheetBackdrop"></div>
+  <div class="hm-attach-panel" dir="rtl">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <strong>اشتراک رسانه</strong>
+      <button type="button" id="hmAttachSheetClose" class="hm-icon-btn" aria-label="بستن"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="hm-attach-grid">
+      <button type="button" id="hmSheetPhoto" class="hm-c-gallery"><i class="fas fa-images"></i>گالری</button>
+      <button type="button" id="hmSheetCamera" class="hm-c-camera"><i class="fas fa-camera"></i>دوربین</button>
+      <button type="button" id="hmSheetFile" class="hm-c-file"><i class="fas fa-file"></i>فایل</button>
+      <button type="button" id="hmSheetAudio" class="hm-c-audio"><i class="fas fa-file-audio"></i>صوت</button>
+      <button type="button" id="hmSheetVoiceRec" class="hm-c-voice"><i class="fas fa-microphone"></i>ضبط صدا</button>
+      <button type="button" id="hmSheetLoc" class="hm-c-loc"><i class="fas fa-location-dot"></i>مکان</button>
+      <button type="button" id="hmSheetLive" class="hm-c-live"><i class="fas fa-broadcast-tower"></i>مکان زنده</button>
+      <button type="button" class="hm-c-contact" onclick="document.getElementById('hmNavContacts').click()"><i class="fas fa-user"></i>مخاطب</button>
+      <button type="button" class="hm-c-video" onclick="document.getElementById('hmNavCalls').click()"><i class="fas fa-video"></i>تماس</button>
+    </div>
+  </div>
+</div>
+
+<!-- Voice recorder -->
+<div id="hmVoiceRecorder" hidden dir="rtl">
+  <button type="button" id="hmVoiceRecClose" class="hm-icon-btn" style="position:absolute;top:18px;left:18px" aria-label="بستن"><i class="fas fa-xmark"></i></button>
+  <div class="hm-voice-orb"><i class="fas fa-microphone"></i></div>
+  <div class="hm-voice-wave" aria-hidden="true"></div>
+  <div id="hmVoiceTimer" style="font-size:1.4rem;font-weight:800">0:00</div>
+  <p style="color:var(--hm-muted);margin:0;text-align:center">ضبط واقعی میکروفون · ارسال به همان مسیر پیوست صوتی</p>
+  <div class="hm-voice-actions">
+    <button type="button" id="hmVoiceRecDelete" aria-label="حذف"><i class="fas fa-trash"></i></button>
+    <button type="button" id="hmVoiceRecStart" aria-label="شروع"><i class="fas fa-circle"></i></button>
+    <button type="button" id="hmVoiceRecSend" aria-label="ارسال"><i class="fas fa-paper-plane"></i></button>
+  </div>
+</div>
+
+<!-- Call UI shell -->
+<div id="hmCallShell" hidden>
+  <div class="hm-call-shell-top">
+    <h2 id="hmCallShellTitle">تماس</h2>
+    <p id="hmCallShellNote">پوسته UI</p>
+  </div>
+  <div id="hmCallShellAvatar">H</div>
+  <div id="hmCallShellPip" hidden></div>
+  <div id="hmCallShellGrid" hidden></div>
+  <div class="hm-call-controls">
+    <button type="button" id="hmCallSpeaker" aria-label="بلندگو"><i class="fas fa-volume-high"></i></button>
+    <button type="button" id="hmCallCam" aria-label="دوربین"><i class="fas fa-video"></i></button>
+    <button type="button" id="hmCallMute" aria-label="بی‌صدا"><i class="fas fa-microphone"></i></button>
+    <button type="button" id="hmCallShellEnd" aria-label="قطع"><i class="fas fa-phone-slash"></i></button>
+  </div>
 </div>
 
 
@@ -10779,6 +10935,7 @@ function setupEvents(){
             }
         );
 
+    // Legacy nav ids kept for compatibility if present
     $("navHome")
         ?.addEventListener(
             "click",
@@ -10788,7 +10945,13 @@ function setupEvents(){
     $("navMessages")
         ?.addEventListener(
             "click",
-            goMessages
+            function(){
+                if(window.HAVKAR_MESSENGER_SCREENS){
+                    HAVKAR_MESSENGER_SCREENS.goChats();
+                }else{
+                    goMessages();
+                }
+            }
         );
 
     $("navNotifications")
@@ -11582,7 +11745,14 @@ window.addEventListener(
       if (!el.classList.contains("conversation-item") && !el.classList.contains("chat-item") && !el.hasAttribute("data-conversation-id")) return;
       var isGroup = el.getAttribute("data-is-group") === "true" || el.classList.contains("is-group") || /group/i.test(el.getAttribute("data-kind") || "");
       var unread = Number(el.getAttribute("data-unread") || el.querySelector(".unread-count, .badge-unread") && 1 || 0) > 0 || !!el.querySelector(".unread-count, .badge-unread");
-      var isChannel = el.getAttribute("data-is-channel") === "true" || el.classList.contains("is-channel");
+      var convId = el.getAttribute("data-conversation-id") || el.getAttribute("data-id") || "";
+      var titleGuess = el.getAttribute("data-title") || ((el.querySelector("strong") || {}).textContent) || "";
+      var isChannel =
+        el.getAttribute("data-is-channel") === "true" ||
+        el.classList.contains("is-channel") ||
+        (window.HAVKAR_MESSENGER_SCREENS &&
+          HAVKAR_MESSENGER_SCREENS.isChannelConversation({ id: convId, title: titleGuess }));
+      if (isChannel) el.setAttribute("data-is-channel", "true");
       var show = true;
       if (filter === "unread") show = unread;
       else if (filter === "groups") show = isGroup && !isChannel;
@@ -11602,8 +11772,8 @@ window.addEventListener(
       });
       state.hmListFilter = btn.getAttribute("data-hm-filter") || "all";
       applyHmFilter();
-      if (state.hmListFilter === "channels" && typeof showToast === "function") {
-        showToast("کانال‌های رسمی هنوز به‌صورت کامل در بک‌اند فعال نشده‌اند · Channels backend not fully live", "info");
+      if (state.hmListFilter === "channels" && window.HAVKAR_MESSENGER_SCREENS) {
+        HAVKAR_MESSENGER_SCREENS.showPanel("hmChannelsScreen", "hmNavChannels");
       }
     });
   }
@@ -11614,6 +11784,7 @@ window.addEventListener(
 })();
 </script>
 
+<script src="/havkar-messenger-screens.js?v=hm-screens-20261204b"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
