@@ -3,12 +3,13 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-redesign-20261204">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#2e7d32">
+<meta name="theme-color" content="#050d08">
 <title>HAVKAR — Calls</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <style>
@@ -146,7 +147,10 @@ body{
           ? "Prepared / gated (" + kinds.length + " signal kinds)"
           : "Prepared / gated";
       }
-      if (!body || body.live_sessions_allowed !== true || body.production_calls !== "READY") {
+      if (body && body.authorized_test_sessions_allowed === true) {
+        statusEl.innerHTML = '<i class="fas fa-vial"></i> <span>Preview limited test READY (allowlist) — Production OFF</span>';
+        statusEl.style.background = '#1b5e20'; statusEl.style.color = '#e8f5e9';
+      } else if (!body || body.live_sessions_allowed !== true || body.production_calls !== "READY") {
         statusEl.innerHTML = '<i class="fas fa-lock"></i> <span>BLOCKED — awaiting Owner authorization &amp; E2E verification</span>';
       }
     } catch (_e) {

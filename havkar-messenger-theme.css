@@ -1,0 +1,317 @@
+/**
+ * HAVKAR Messenger internal visual theme (dark emerald).
+ * Scoped to messenger pages only — does not restyle home/header/payments.
+ * Dual-Inbox Personal | Market chrome is preserved and restyled.
+ */
+:root{
+  --hm-bg:#050d08;
+  --hm-bg-elev:#0b1a12;
+  --hm-bg-card:#102018;
+  --hm-border:#1e3a2a;
+  --hm-text:#e8f5e9;
+  --hm-muted:#9cbaa3;
+  --hm-accent:#2ee54d;
+  --hm-accent-dim:#1b5e20;
+  --hm-accent-glow:rgba(46,229,77,.28);
+  --hm-danger:#ef5350;
+  --hm-bubble-out:#14532d;
+  --hm-bubble-in:#1a2a20;
+}
+
+html,body{
+  background:radial-gradient(120% 80% at 50% -10%,#0f2a1a 0%,var(--hm-bg) 55%,#020605 100%) !important;
+  color:var(--hm-text) !important;
+}
+
+body.messenger-theme,
+body{
+  color:var(--hm-text);
+}
+
+header.header,
+.header{
+  background:linear-gradient(135deg,#0d2818 0%,#123524 50%,#0a1f14 100%) !important;
+  border-bottom:1px solid var(--hm-border) !important;
+  color:var(--hm-text) !important;
+  box-shadow:0 8px 28px rgba(0,0,0,.35);
+}
+
+.header h1,
+.header .header-text-cta,
+.header .icon-btn,
+.back-btn{
+  color:#fff !important;
+}
+
+.header-messenger-logo{
+  border-radius:12px !important;
+  box-shadow:0 0 0 1px rgba(46,229,77,.35),0 0 18px var(--hm-accent-glow);
+  background:#06140c !important;
+}
+
+.dual-inbox-build-chip,
+.staging-banner{
+  background:rgba(16,48,28,.92) !important;
+  color:var(--hm-muted) !important;
+  border-color:var(--hm-border) !important;
+}
+
+.inbox-switch{
+  background:var(--hm-bg-elev) !important;
+  border:1px solid var(--hm-border) !important;
+  border-radius:16px !important;
+  padding:4px !important;
+}
+
+.inbox-tab{
+  background:transparent !important;
+  color:var(--hm-muted) !important;
+  border:0 !important;
+}
+
+.inbox-tab.on,
+.inbox-tab[aria-selected="true"]{
+  background:linear-gradient(180deg,#1d6b34,#145228) !important;
+  color:#fff !important;
+  box-shadow:0 0 16px var(--hm-accent-glow);
+}
+
+.inbox-tab .count{
+  background:rgba(46,229,77,.18) !important;
+  color:var(--hm-accent) !important;
+}
+
+.inbox-hint,
+.market-category-strip{
+  color:var(--hm-muted) !important;
+}
+
+.market-chip{
+  background:var(--hm-bg-card) !important;
+  border:1px solid var(--hm-border) !important;
+  color:var(--hm-muted) !important;
+}
+
+.market-chip.on{
+  border-color:var(--hm-accent) !important;
+  color:var(--hm-accent) !important;
+  box-shadow:0 0 12px var(--hm-accent-glow);
+}
+
+.search-bar,
+.search-box,
+.search-input{
+  background:var(--hm-bg-card) !important;
+  border-color:var(--hm-border) !important;
+  color:var(--hm-text) !important;
+}
+
+.search-input::placeholder{ color:var(--hm-muted) !important; }
+.search-icon{ color:var(--hm-accent) !important; }
+
+.messenger-action-strip .messenger-action-btn,
+.messenger-cta,
+.contacts-consent-card,
+.conversation-item,
+.chat-list-item,
+.list-item,
+.card,
+.messenger-new-modal,
+.header-menu{
+  background:var(--hm-bg-card) !important;
+  border:1px solid var(--hm-border) !important;
+  color:var(--hm-text) !important;
+  box-shadow:none !important;
+}
+
+.messenger-action-btn.primary,
+.messenger-cta:not(.secondary){
+  background:linear-gradient(180deg,#2ee54d,#1b9e36) !important;
+  color:#04140a !important;
+  border:0 !important;
+  font-weight:800 !important;
+}
+
+.messenger-cta.secondary{
+  background:transparent !important;
+  border:1px solid var(--hm-accent) !important;
+  color:var(--hm-accent) !important;
+}
+
+.conversation-item strong,
+.list-item strong,
+.messenger-user-hit strong{
+  color:var(--hm-text) !important;
+}
+
+.conversation-item span,
+.list-item span,
+.unread-badge,
+.time{
+  color:var(--hm-muted) !important;
+}
+
+.unread-count,
+.badge-unread{
+  background:var(--hm-accent) !important;
+  color:#04140a !important;
+}
+
+.bottom-nav{
+  background:rgba(8,18,12,.96) !important;
+  border-top:1px solid var(--hm-border) !important;
+  backdrop-filter:blur(12px);
+}
+
+.nav-item{
+  color:var(--hm-muted) !important;
+}
+
+.nav-item.active,
+.nav-item.on{
+  color:var(--hm-accent) !important;
+  text-shadow:0 0 12px var(--hm-accent-glow);
+}
+
+.chat-header,
+#chatView .chat-header{
+  background:var(--hm-bg-elev) !important;
+  border-bottom:1px solid var(--hm-border) !important;
+  color:var(--hm-text) !important;
+}
+
+.messages,
+#messages,
+.messages-container{
+  background:transparent !important;
+}
+
+.message.mine .bubble,
+.message.outgoing .bubble,
+.msg.mine,
+.bubble.out{
+  background:var(--hm-bubble-out) !important;
+  color:#f1fff4 !important;
+  border:1px solid rgba(46,229,77,.25) !important;
+}
+
+.message .bubble,
+.message.incoming .bubble,
+.bubble.in{
+  background:var(--hm-bubble-in) !important;
+  color:var(--hm-text) !important;
+  border:1px solid var(--hm-border) !important;
+}
+
+.composer,
+.input-bar,
+.message-input-bar,
+#composer{
+  background:var(--hm-bg-elev) !important;
+  border-top:1px solid var(--hm-border) !important;
+}
+
+.composer input,
+.composer textarea,
+#messageInput{
+  background:var(--hm-bg-card) !important;
+  border:1px solid var(--hm-border) !important;
+  color:var(--hm-text) !important;
+}
+
+.send-btn,
+#sendButton{
+  background:var(--hm-accent) !important;
+  color:#04140a !important;
+}
+
+.contacts-consent-card p,
+.empty-state,
+.login-gate,
+#loginRequired,
+#emptyState{
+  color:var(--hm-muted) !important;
+}
+
+/* Filter chips inspired by refs (All / Unread / Groups / Channels) */
+.hm-filter-tabs{
+  display:flex;
+  gap:8px;
+  padding:8px 14px 4px;
+  overflow-x:auto;
+  direction:inherit;
+}
+.hm-filter-tabs button{
+  flex:0 0 auto;
+  border-radius:999px;
+  border:1px solid var(--hm-border);
+  background:var(--hm-bg-card);
+  color:var(--hm-muted);
+  padding:8px 14px;
+  font-weight:700;
+  font-size:.82rem;
+}
+.hm-filter-tabs button.on{
+  background:rgba(46,229,77,.16);
+  border-color:var(--hm-accent);
+  color:var(--hm-accent);
+  box-shadow:0 0 14px var(--hm-accent-glow);
+}
+
+.hm-msg-actions{
+  display:flex;
+  gap:6px;
+  margin-top:4px;
+  flex-wrap:wrap;
+}
+.hm-msg-actions button{
+  border:0;
+  background:transparent;
+  color:var(--hm-muted);
+  font-size:.72rem;
+  font-weight:700;
+  cursor:pointer;
+  padding:2px 4px;
+}
+.hm-msg-actions button:hover{ color:var(--hm-accent); }
+
+.hm-reply-preview{
+  display:none;
+  margin:0 12px 8px;
+  padding:8px 10px;
+  border-right:3px solid var(--hm-accent);
+  background:rgba(46,229,77,.08);
+  border-radius:10px;
+  color:var(--hm-muted);
+  font-size:.85rem;
+}
+.hm-reply-preview.on{ display:block; }
+.hm-reply-preview button{
+  float:left;
+  border:0;
+  background:transparent;
+  color:var(--hm-danger);
+  cursor:pointer;
+}
+
+.message .hm-reply-quote{
+  border-right:2px solid var(--hm-accent);
+  padding:4px 8px;
+  margin-bottom:6px;
+  font-size:.78rem;
+  color:var(--hm-muted);
+  opacity:.95;
+}
+
+.message .hm-edited-tag{
+  font-size:.68rem;
+  color:var(--hm-muted);
+  margin-inline-start:6px;
+}
+
+@media (min-width:768px){
+  .inbox-switch{ max-width:720px; margin-inline:auto; }
+  .search-bar,
+  .messenger-action-strip,
+  .hm-filter-tabs{ max-width:720px; margin-inline:auto; }
+}

@@ -3,13 +3,14 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png">
-<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-redesign-20261204">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
+<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b1f12">
+<meta name="theme-color" content="#050d08">
 <meta name="description" content="HAVKAR Messenger — secure conversations and content sharing">
 <title>HAVKAR — Messenger</title>
 
@@ -1936,7 +1937,7 @@ select:focus-visible{
 </style>
 </head>
 
-<body>
+<body class="messenger-theme">
 
 <div id="messageList">
 
@@ -1956,8 +1957,8 @@ select:focus-visible{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/icons/messenger/messenger-header.png?v=has79-owner-white-20260302"
-                alt=""
+                src="/assets/icons/messenger/messenger-header.png?v=hm-mark-20261204"
+                alt="HAVKAR Messenger"
                 width="40"
                 height="40"
                 decoding="async">
@@ -2063,6 +2064,13 @@ select:focus-visible{
 
     </div>
 
+    <div class="hm-filter-tabs" id="hmFilterTabs" role="tablist" aria-label="Conversation filters">
+        <button type="button" class="on" data-hm-filter="all" role="tab" aria-selected="true">همه</button>
+        <button type="button" data-hm-filter="unread" role="tab" aria-selected="false">خوانده‌نشده</button>
+        <button type="button" data-hm-filter="groups" role="tab" aria-selected="false">گروه‌ها</button>
+        <button type="button" data-hm-filter="channels" role="tab" aria-selected="false">کانال‌ها</button>
+    </div>
+
     <div class="messenger-action-strip" role="toolbar" aria-label="Messenger actions">
         <button type="button" id="actionNewDm" class="messenger-action-btn primary">
             <i class="fas fa-comments" aria-hidden="true"></i>
@@ -2124,7 +2132,7 @@ select:focus-visible{
 
     <div id="noResults" class="no-results">
 
-        <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+        <img src="/assets/icons/messenger/messenger-96-mint.png?v=hm-mark-20261204" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
         <h3 data-i18n="noConversationsFound">No conversations found</h3>
 
@@ -2319,6 +2327,12 @@ select:focus-visible{
     <div id="liveLocationBar" class="havkar-live-bar" hidden>
         <span id="liveLocationBarText">Live location active</span>
         <button type="button" id="stopLiveLocationBtn">Stop sharing</button>
+    </div>
+
+    <div id="hmReplyPreview" class="hm-reply-preview" aria-live="polite">
+        <button type="button" id="hmReplyCancel" aria-label="Cancel reply">×</button>
+        <strong id="hmReplyLabel">پاسخ</strong>
+        <div id="hmReplyText"></div>
     </div>
 
     <div class="message-input-area">
@@ -4013,7 +4027,7 @@ function showLoginGate(title, text){
 
     list.innerHTML = `
         <div class="empty-state">
-            <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/messenger/messenger-96-mint.png?v=hm-mark-20261204" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(text)}</p>
             <div class="messenger-cta-row">
@@ -5024,7 +5038,7 @@ function showEmptyState(
     list.innerHTML = `
         <div class="empty-state">
 
-            <img src="/assets/icons/messenger/messenger-96-mint.png?v=has79-owner-white-20260302" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/messenger/messenger-96-mint.png?v=hm-mark-20261204" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
             <h3>${escapeHtml(title)}</h3>
 
@@ -7923,6 +7937,11 @@ async function sendMessage(
                 state.translationTarget || null;
         }
 
+        if(state.replyToMessageId){
+            rpcPayload.p_reply_to_message_id =
+                state.replyToMessageId;
+        }
+
         const result =
             await withTimeout(
                 supabaseClient.rpc(
@@ -7954,6 +7973,12 @@ async function sendMessage(
         input.value = "";
         state.pendingDraft = "";
         hideSendRetry();
+        if(typeof clearHmReplyTarget === "function"){
+            clearHmReplyTarget();
+        }else{
+            state.replyToMessageId = null;
+            state.replyToPreview = "";
+        }
 
         state.knownMessageIds[
             String(saved.id)
@@ -11407,6 +11432,188 @@ window.addEventListener(
 <p class="havkar-contextual-help" style="margin:10px 0;font-size:.85rem">
   <a href="support.html?tile=chat#tile-chat">Help for this section</a>
 </p>
+
+<script>
+/* HAVKAR Messenger redesign enhancements — reply/edit/delete + list filters */
+(function () {
+  if (!window.state) window.state = {};
+  state.replyToMessageId = state.replyToMessageId || null;
+  state.replyToPreview = state.replyToPreview || "";
+  state.hmListFilter = state.hmListFilter || "all";
+
+  function $(id) { return document.getElementById(id); }
+
+  window.clearHmReplyTarget = function clearHmReplyTarget() {
+    state.replyToMessageId = null;
+    state.replyToPreview = "";
+    var box = $("hmReplyPreview");
+    if (box) box.classList.remove("on");
+    var txt = $("hmReplyText");
+    if (txt) txt.textContent = "";
+  };
+
+  window.setHmReplyTarget = function setHmReplyTarget(messageId, preview) {
+    state.replyToMessageId = String(messageId || "") || null;
+    state.replyToPreview = String(preview || "").slice(0, 160);
+    var box = $("hmReplyPreview");
+    var txt = $("hmReplyText");
+    if (box && txt && state.replyToMessageId) {
+      txt.textContent = state.replyToPreview || state.replyToMessageId;
+      box.classList.add("on");
+    }
+  };
+
+  document.addEventListener("click", function (ev) {
+    var t = ev.target;
+    if (!t) return;
+    if (t.id === "hmReplyCancel") {
+      clearHmReplyTarget();
+      return;
+    }
+    var replyBtn = t.closest && t.closest("[data-hm-reply]");
+    if (replyBtn) {
+      setHmReplyTarget(replyBtn.getAttribute("data-hm-reply"), replyBtn.getAttribute("data-hm-preview") || "");
+      var input = $("messageInput");
+      if (input) input.focus();
+      return;
+    }
+    var editBtn = t.closest && t.closest("[data-hm-edit]");
+    if (editBtn && window.supabaseClient) {
+      var mid = editBtn.getAttribute("data-hm-edit");
+      var next = window.prompt("ویرایش پیام / Edit message", editBtn.getAttribute("data-hm-preview") || "");
+      if (next == null) return;
+      next = String(next).trim();
+      if (!next) return;
+      supabaseClient.rpc("havkar_edit_chat_message", {
+        p_message_id: mid,
+        p_message_text: next
+      }).then(function (res) {
+        if (res.error) {
+          if (typeof showToast === "function") showToast(res.error.message || "Edit failed", "error");
+          return;
+        }
+        var saved = Array.isArray(res.data) ? res.data[0] : res.data;
+        if (saved && typeof updateRenderedMessage === "function") updateRenderedMessage(saved);
+        else if (saved && typeof appendMessage === "function") appendMessage(saved, false);
+      });
+      return;
+    }
+    var delBtn = t.closest && t.closest("[data-hm-delete]");
+    if (delBtn && window.supabaseClient) {
+      if (!window.confirm("حذف این پیام؟ / Delete this message?")) return;
+      var did = delBtn.getAttribute("data-hm-delete");
+      supabaseClient.rpc("havkar_soft_delete_chat_message", {
+        p_message_id: did
+      }).then(function (res) {
+        if (res.error) {
+          if (typeof showToast === "function") showToast(res.error.message || "Delete failed", "error");
+          return;
+        }
+        var row = document.querySelector('[data-message-id="' + did + '"]');
+        if (row) {
+          var text = row.querySelector(".message-text");
+          if (text) text.textContent = "این پیام حذف شد · Message deleted";
+          row.querySelectorAll(".hm-msg-actions").forEach(function (n) { n.remove(); });
+        }
+      });
+    }
+  });
+
+  // Attach action bar after each new message bubble when possible.
+  var _append = window.appendMessage;
+  if (typeof _append === "function") {
+    window.appendMessage = function (message, scroll) {
+      _append(message, scroll);
+      try {
+        if (!message || !message.id) return;
+        if (message.deleted_at) {
+          var delRow = document.querySelector('[data-message-id="' + String(message.id) + '"] .message-text');
+          if (delRow) delRow.textContent = "این پیام حذف شد · Message deleted";
+          return;
+        }
+        var bubble = document.querySelector('[data-message-id="' + String(message.id) + '"].message') ||
+          document.querySelector('.message[data-message-id="' + String(message.id) + '"]');
+        if (!bubble || bubble.querySelector(".hm-msg-actions")) return;
+        if (message.reply_to_message_id) {
+          var q = document.createElement("div");
+          q.className = "hm-reply-quote";
+          q.textContent = "↩ پاسخ به پیام";
+          bubble.insertBefore(q, bubble.firstChild);
+        }
+        if (message.edited_at) {
+          var ed = document.createElement("span");
+          ed.className = "hm-edited-tag";
+          ed.textContent = "ویرایش‌شده";
+          bubble.appendChild(ed);
+        }
+        var actions = document.createElement("div");
+        actions.className = "hm-msg-actions";
+        var preview = String(message.message_text || "").slice(0, 120);
+        var reply = document.createElement("button");
+        reply.type = "button";
+        reply.textContent = "پاسخ";
+        reply.setAttribute("data-hm-reply", String(message.id));
+        reply.setAttribute("data-hm-preview", preview);
+        actions.appendChild(reply);
+        var mine = state.currentUser && String(message.sender_id) === String(state.currentUser.id);
+        if (mine) {
+          var edit = document.createElement("button");
+          edit.type = "button";
+          edit.textContent = "ویرایش";
+          edit.setAttribute("data-hm-edit", String(message.id));
+          edit.setAttribute("data-hm-preview", preview);
+          actions.appendChild(edit);
+          var del = document.createElement("button");
+          del.type = "button";
+          del.textContent = "حذف";
+          del.setAttribute("data-hm-delete", String(message.id));
+          actions.appendChild(del);
+        }
+        bubble.appendChild(actions);
+      } catch (_e) {}
+    };
+  }
+
+  function applyHmFilter() {
+    var filter = state.hmListFilter || "all";
+    var items = document.querySelectorAll(".conversation-item, .chat-item, [data-conversation-id]");
+    items.forEach(function (el) {
+      if (!el || !el.classList) return;
+      if (!el.classList.contains("conversation-item") && !el.classList.contains("chat-item") && !el.hasAttribute("data-conversation-id")) return;
+      var isGroup = el.getAttribute("data-is-group") === "true" || el.classList.contains("is-group") || /group/i.test(el.getAttribute("data-kind") || "");
+      var unread = Number(el.getAttribute("data-unread") || el.querySelector(".unread-count, .badge-unread") && 1 || 0) > 0 || !!el.querySelector(".unread-count, .badge-unread");
+      var isChannel = el.getAttribute("data-is-channel") === "true" || el.classList.contains("is-channel");
+      var show = true;
+      if (filter === "unread") show = unread;
+      else if (filter === "groups") show = isGroup && !isChannel;
+      else if (filter === "channels") show = isChannel;
+      el.style.display = show ? "" : "none";
+    });
+  }
+
+  var tabs = document.getElementById("hmFilterTabs");
+  if (tabs) {
+    tabs.addEventListener("click", function (ev) {
+      var btn = ev.target && ev.target.closest("[data-hm-filter]");
+      if (!btn) return;
+      tabs.querySelectorAll("[data-hm-filter]").forEach(function (b) {
+        b.classList.toggle("on", b === btn);
+        b.setAttribute("aria-selected", b === btn ? "true" : "false");
+      });
+      state.hmListFilter = btn.getAttribute("data-hm-filter") || "all";
+      applyHmFilter();
+      if (state.hmListFilter === "channels" && typeof showToast === "function") {
+        showToast("کانال‌های رسمی هنوز به‌صورت کامل در بک‌اند فعال نشده‌اند · Channels backend not fully live", "info");
+      }
+    });
+  }
+
+  var obs = new MutationObserver(function () { applyHmFilter(); });
+  var listRoot = document.getElementById("conversationsList") || document.getElementById("chatList") || document.body;
+  if (listRoot) obs.observe(listRoot, { childList: true, subtree: true });
+})();
+</script>
+
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
