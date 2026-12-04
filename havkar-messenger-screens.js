@@ -65,7 +65,8 @@
     "hmSettingsScreen",
     "hmCallsScreen",
     "hmNotificationsScreen",
-    "hmPrivacyScreen"
+    "hmPrivacyScreen",
+    "hmCommunitiesScreen"
   ];
 
   var callLocalStream = null;
@@ -844,9 +845,37 @@
         else if (tab === "calls") showPanel("hmCallsScreen", "hmNavCalls");
         else if (tab === "contacts") showPanel("hmContactsScreen", "hmNavContacts");
         else if (tab === "channels") showPanel("hmChannelsScreen", "hmNavChannels");
+        else if (tab === "communities") showPanel("hmCommunitiesScreen", "hmNavCommunities");
         else if (tab === "settings") showPanel("hmSettingsScreen", "hmNavSettings");
         else if (tab === "notifications") showPanel("hmNotificationsScreen", "hmNavSettings");
         else if (tab === "privacy") showPanel("hmPrivacyScreen", "hmNavSettings");
+        return;
+      }
+
+      if (ev.target.closest && ev.target.closest("#hmLogoutBtn")) {
+        (async function () {
+          try {
+            var client = await getClient();
+            if (client) await client.auth.signOut();
+          } catch (_e) {}
+          try {
+            if (global.HAVKAR_MESSENGER_AUTH) HAVKAR_MESSENGER_AUTH.clearReturn();
+          } catch (_e2) {}
+          var next = "/chat.html?havkar_db=staging";
+          location.href =
+            "login.html?havkar_db=staging&next=" + encodeURIComponent(next);
+        })();
+        return;
+      }
+      var community = ev.target.closest && ev.target.closest("[data-hm-community]");
+      if (community) {
+        var kind = community.getAttribute("data-hm-community") || "work";
+        if (typeof showToast === "function") {
+          showToast("اجتماع «" + kind + "» · فیلتر گروه‌ها", "info");
+        }
+        goChats({ inbox: "personal" });
+        var groupsFilter = document.querySelector('[data-filter="groups"], [data-list-filter="groups"]');
+        if (groupsFilter) groupsFilter.click();
         return;
       }
 
@@ -1232,6 +1261,7 @@
       else if (panel === "settings") showPanel("hmSettingsScreen", "hmNavSettings");
       else if (panel === "calls") showPanel("hmCallsScreen", "hmNavCalls");
       else if (panel === "market") goMarket();
+      else if (panel === "communities") showPanel("hmCommunitiesScreen", "hmNavCommunities");
       else if (panel === "notifications") showPanel("hmNotificationsScreen", "hmNavSettings");
       else if (panel === "privacy") showPanel("hmPrivacyScreen", "hmNavSettings");
       else goChats({ inbox: "personal" });

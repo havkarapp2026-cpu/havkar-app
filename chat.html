@@ -3,7 +3,8 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-v2-20261204c">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-final-20261204d">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -2211,6 +2212,24 @@ select:focus-visible{
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار (Dual-Inbox)</strong><span>خرید و فروش · Jobs</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <a class="hm-settings-row" href="calls.html" style="text-decoration:none"><div><strong>تماس‌ها</strong><span>وضعیت Preview</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
     <a class="hm-settings-row" href="messenger-welcome.html" style="text-decoration:none"><div><strong>صفحه خوشامد Messenger</strong><span>ورود / ساخت حساب</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
+    <button type="button" class="hm-settings-row" id="hmLogoutBtn" style="color:#ff8a80"><div><strong>خروج از حساب</strong><span>نشست Preview پاک می‌شود</span></div><i class="fas fa-right-from-bracket" style="color:#ff8a80"></i></button>
+  </div>
+</section>
+
+<!-- COMMUNITIES (refs-final) -->
+<section id="hmCommunitiesScreen" class="hm-screen" hidden dir="rtl">
+  <div class="hm-screen-header">
+    <button type="button" class="hm-icon-btn" data-hm-nav="chats" aria-label="بازگشت"><i class="fas fa-arrow-right"></i></button>
+    <h1>اجتماعات</h1>
+    <span style="width:42px"></span>
+  </div>
+  <div class="hm-community-grid" id="hmCommunityGrid">
+    <button type="button" class="hm-community-tile" data-hm-community="work" style="--c:#2ee54d"><strong>کار</strong><span>گروه‌ها و فرصت‌ها</span></button>
+    <button type="button" class="hm-community-tile" data-hm-community="travel" style="--c:#2dd4bf"><strong>سفر</strong><span>همراهان سفر</span></button>
+    <button type="button" class="hm-community-tile" data-hm-community="education" style="--c:#fb923c"><strong>آموزش</strong><span>کلاس و مطالعه</span></button>
+    <button type="button" class="hm-community-tile" data-hm-community="health" style="--c:#60a5fa"><strong>سلامت</strong><span>پزشکی و تناسب</span></button>
+    <button type="button" class="hm-community-tile" data-hm-community="local" style="--c:#d6a15c"><strong>خدمات محلی</strong><span>همسایگی</span></button>
+    <button type="button" class="hm-community-tile" data-hm-community="events" style="--c:#86efac"><strong>رویدادها</strong><span>برنامه‌ها</span></button>
   </div>
 </section>
 
@@ -2295,6 +2314,10 @@ select:focus-visible{
   <button id="hmNavChannels" class="nav-item hm-nav-item" type="button" data-hm-nav="channels">
     <i class="fas fa-bullhorn"></i>
     <span>کانال‌ها</span>
+  </button>
+  <button id="hmNavCommunities" class="nav-item hm-nav-item" type="button" data-hm-nav="communities">
+    <i class="fas fa-people-group"></i>
+    <span>اجتماعات</span>
   </button>
   <button id="hmNavSettings" class="nav-item hm-nav-item" type="button" data-hm-nav="settings">
     <i class="fas fa-gear"></i>
@@ -11838,7 +11861,7 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-screens.js?v=hm-v2-20261204c"></script>
+<script src="/havkar-messenger-screens.js?v=hm-final-20261204d"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

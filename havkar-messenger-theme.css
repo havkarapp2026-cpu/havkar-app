@@ -588,3 +588,18 @@ body.hm-chat-open .hm-fab,
   background:rgba(46,229,77,.15); color:var(--hm-accent); flex:0 0 auto;
 }
 .hm-call-live-note{ color:#a5ffb4; font-size:.8rem; margin-top:8px; text-align:center; }
+
+/* Final refs — communities */
+.hm-community-grid{
+  display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:4px 2px 24px;
+}
+.hm-community-tile{
+  border:1px solid color-mix(in srgb, var(--c,#2ee54d) 45%, #1e3a2a);
+  background:linear-gradient(160deg, color-mix(in srgb, var(--c,#2ee54d) 22%, #0b1a12), #07140e);
+  color:#e8f5e9; border-radius:18px; padding:18px 14px; text-align:right; cursor:pointer;
+  min-height:110px; display:flex; flex-direction:column; justify-content:flex-end; gap:6px;
+}
+.hm-community-tile strong{ font-size:1.05rem; }
+.hm-community-tile span{ color:#a8c4b4; font-size:.8rem; }
+.bottom-nav.hm-nav-6 .hm-nav-item span,
+.bottom-nav .hm-nav-item span{ font-size:9px; }

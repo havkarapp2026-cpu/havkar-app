@@ -55,6 +55,7 @@
     </div>
     <code class="path" id="loginUrlOut"></code>
   </div>
+  <script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204"></script>
   <script>
     (function () {
       try { sessionStorage.setItem("havkar_db", "staging"); } catch (_e) {}
@@ -62,6 +63,9 @@
       var marketPath = "/chat.html?havkar_db=staging&panel=market";
       var loginPath =
         "login.html?havkar_db=staging&next=" + encodeURIComponent(chatPath);
+      if (window.HAVKAR_MESSENGER_AUTH) {
+        HAVKAR_MESSENGER_AUTH.rememberReturn(chatPath);
+      }
       document.getElementById("btnLogin").href = loginPath;
       document.getElementById("btnChat").href = chatPath;
       document.getElementById("btnMarket").href = marketPath;

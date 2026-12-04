@@ -656,7 +656,27 @@ button:disabled {
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script src="/havkar-canonical-origin.js"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204"></script>
 <script src="/havkar-auth-ui.js"></script>
+<script>
+(function(){
+  try {
+    if (window.HAVKAR_MESSENGER_AUTH && HAVKAR_MESSENGER_AUTH.rescueHashToPreviewIfNeeded()) {
+      return;
+    }
+    var params = new URLSearchParams(location.search || "");
+    var next = params.get("next") || "";
+    var messengerIntent =
+      params.get("havkar_db") === "staging" ||
+      /chat\.html|messenger/i.test(next);
+    if (messengerIntent && window.HAVKAR_MESSENGER_AUTH) {
+      HAVKAR_MESSENGER_AUTH.rememberReturn(
+        next || HAVKAR_MESSENGER_AUTH.defaultMessengerPath()
+      );
+    }
+  } catch (_e) {}
+})();
+</script>
 <script type="module">
 
 import {
@@ -1005,13 +1025,24 @@ googleBtn.addEventListener("click", async () => {
                 new URLSearchParams(window.location.search).get("next")
               )
             : "";
+        const messengerNext =
+            nextPath ||
+            (HAVKAR_DB_ENV === "staging"
+                ? "/chat.html?havkar_db=staging"
+                : "");
+        if (messengerNext && window.HAVKAR_MESSENGER_AUTH) {
+            HAVKAR_MESSENGER_AUTH.rememberReturn(messengerNext);
+        }
         const redirectUrl = new URL(
             window.HAVKAR_CANONICAL
                 ? window.HAVKAR_CANONICAL.authRedirectUrl("login.html")
                 : "https://havkar.online/login.html"
         );
-        if (nextPath) {
-            redirectUrl.searchParams.set("next", nextPath);
+        if (messengerNext) {
+            redirectUrl.searchParams.set("next", messengerNext);
+        }
+        if (HAVKAR_DB_ENV === "staging") {
+            redirectUrl.searchParams.set("havkar_db", "staging");
         }
         const redirectTo = redirectUrl.href;
         const { data, error } = await supabase.auth.signInWithOAuth({
@@ -1209,6 +1240,18 @@ async function login() {
 
         window.setTimeout(
             function(){
+                // Messenger / Staging Preview: never bounce to index or foreign Site URL.
+                if (
+                    window.HAVKAR_MESSENGER_AUTH &&
+                    (
+                      HAVKAR_DB_ENV === "staging" ||
+                      new URLSearchParams(location.search).get("havkar_db") === "staging" ||
+                      /chat\.html|messenger/i.test(String(new URLSearchParams(location.search).get("next") || ""))
+                    )
+                ) {
+                    HAVKAR_MESSENGER_AUTH.goMessengerAfterAuth();
+                    return;
+                }
 
                 const nextPath = window.HAVKAR_CANONICAL
                     ? window.HAVKAR_CANONICAL.safeNextPath(
@@ -1950,6 +1993,27 @@ function authCallbackMessage(){
             data.session &&
             data.session.user
         ){
+            const hashHasAuth =
+                window.HAVKAR_MESSENGER_AUTH &&
+                HAVKAR_MESSENGER_AUTH.hasAuthHash(window.location.hash);
+            const messengerFlow =
+                HAVKAR_DB_ENV === "staging" ||
+                new URLSearchParams(location.search).get("havkar_db") === "staging" ||
+                /chat\.html|messenger/i.test(String(new URLSearchParams(location.search).get("next") || "")) ||
+                hashHasAuth;
+
+            if (messengerFlow && window.HAVKAR_MESSENGER_AUTH) {
+                // Clear sensitive hash from address bar after session is established.
+                try {
+                    window.history.replaceState(
+                        {},
+                        document.title,
+                        window.location.pathname + window.location.search
+                    );
+                } catch (_hist) {}
+                HAVKAR_MESSENGER_AUTH.goMessengerAfterAuth();
+                return;
+            }
 
             const nextPath = window.HAVKAR_CANONICAL
                 ? window.HAVKAR_CANONICAL.safeNextPath(
