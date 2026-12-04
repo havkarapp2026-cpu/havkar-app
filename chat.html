@@ -21,7 +21,7 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-auth-repair-20261204e">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-calls-live-20261204a">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204e"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
@@ -1239,15 +1239,18 @@ select:focus-visible{
 }
 
 .message.sent{
-    background:#7cb342;
+    background:linear-gradient(160deg,#27ae4a 0%,#1a7a3a 100%);
     color:#fff;
-    border-bottom-right-radius:5px;
+    border:1px solid rgba(46,229,77,.35);
+    border-bottom-right-radius:6px;
+    box-shadow:0 4px 14px rgba(0,0,0,.22);
 }
 
 .message.received{
-    background:#fff;
-    color:#333;
-    border-bottom-left-radius:5px;
+    background:#1c2e24;
+    color:#f3faf4;
+    border:1px solid #274435;
+    border-bottom-left-radius:6px;
 }
 
 .message-text{
@@ -2225,7 +2228,14 @@ select:focus-visible{
     <label class="hm-settings-toggle"><span>قفل برنامه (یادآور محلی)</span><input type="checkbox" id="hmSetAppLock"></label>
     <button type="button" class="hm-settings-row" data-hm-nav="privacy" id="hmOpenPrivacy"><div><strong>حریم خصوصی و امنیت</strong><span>مسدودها · آخرین بازدید · قفل</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <button type="button" class="hm-settings-row" data-hm-nav="notifications" id="hmOpenNotifs"><div><strong>اعلان‌ها</strong><span>پیام · تماس · گروه</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
-    <div class="hm-settings-row" style="cursor:default"><div><strong>زبان</strong><span>فارسی · RTL</span></div></div>
+    <div class="hm-settings-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:10px">
+      <div><strong>زبان</strong><span id="hmLangCurrentLabel">فارسی · RTL</span></div>
+      <div class="hm-lang-switch" role="group" aria-label="Language">
+        <button type="button" class="hm-lang-btn" data-hm-lang="fa" id="hmLangFa">فارسی</button>
+        <button type="button" class="hm-lang-btn" data-hm-lang="it" id="hmLangIt">Italiano</button>
+        <button type="button" class="hm-lang-btn" data-hm-lang="en" id="hmLangEn">English</button>
+      </div>
+    </div>
     <div class="hm-settings-row" style="cursor:default"><div><strong>پوسته</strong><span>سبز زمردی تیره HAVKAR</span></div></div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار (Dual-Inbox)</strong><span>خرید و فروش · Jobs</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <a class="hm-settings-row" href="calls.html" style="text-decoration:none"><div><strong>تماس‌ها</strong><span>وضعیت Preview</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
@@ -2629,17 +2639,34 @@ select:focus-visible{
   </div>
 </div>
 
-<!-- Call UI shell -->
+<!-- Incoming call banner (Preview allowlist only) -->
+<div id="hmIncomingCall" class="hm-incoming-call" hidden>
+  <div class="hm-incoming-card">
+    <h3 id="hmIncomingCallTitle">تماس ورودی</h3>
+    <p id="hmIncomingCallSub">قبول یا رد</p>
+    <div class="hm-incoming-actions">
+      <button type="button" id="hmIncomingReject" class="hm-incoming-reject" aria-label="رد">
+        <i class="fas fa-phone-slash"></i> رد
+      </button>
+      <button type="button" id="hmIncomingAccept" class="hm-incoming-accept" aria-label="قبول">
+        <i class="fas fa-phone"></i> قبول
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Call UI shell — real WebRTC when Preview authorized_test -->
 <div id="hmCallShell" hidden>
   <div class="hm-call-shell-top">
     <h2 id="hmCallShellTitle">تماس</h2>
-    <p id="hmCallShellNote">پوسته UI</p>
+    <p id="hmCallShellNote">در انتظار جلسهٔ مجاز</p>
   </div>
   <div id="hmCallShellAvatar">H</div>
   <div id="hmCallShellPip" hidden></div>
   <div id="hmCallShellGrid" hidden></div>
   <div class="hm-call-controls">
     <button type="button" id="hmCallSpeaker" aria-label="بلندگو"><i class="fas fa-volume-high"></i></button>
+    <button type="button" id="hmCallSwitch" aria-label="تعویض دوربین"><i class="fas fa-camera-rotate"></i></button>
     <button type="button" id="hmCallCam" aria-label="دوربین"><i class="fas fa-video"></i></button>
     <button type="button" id="hmCallMute" aria-label="بی‌صدا"><i class="fas fa-microphone"></i></button>
     <button type="button" id="hmCallShellEnd" aria-label="قطع"><i class="fas fa-phone-slash"></i></button>
@@ -2920,7 +2947,13 @@ const state = {
     /* Prevent duplicate reaction writes while a save is in-flight. */
     reactionInFlight:{},
 
-    liveShare:null
+    liveShare:null,
+
+    typingTimer:null,
+
+    peerOnline:false,
+
+    peerTyping:false
 
 };
 
@@ -5065,6 +5098,83 @@ async function enrichConversations(){
         }
     );
 
+    /* Resolve peer public names (no Buyer/Seller fallback for personal). */
+    try{
+        const peerIds = [];
+        const seenPeers = {};
+        state.conversations.forEach(function(conversation){
+            const peerId =
+                conversationPeerUserId(
+                    conversation
+                );
+            if(
+                peerId &&
+                !seenPeers[peerId]
+            ){
+                seenPeers[peerId] = true;
+                peerIds.push(peerId);
+            }
+        });
+        if(peerIds.length){
+            const peerResult =
+                await withTimeout(
+                    supabaseClient.rpc(
+                        "havkar_resolve_messenger_peer_names",
+                        {
+                            p_user_ids: peerIds
+                        }
+                    )
+                );
+            if(
+                !peerResult.error &&
+                Array.isArray(
+                    peerResult.data
+                )
+            ){
+                const peerMap = {};
+                peerResult.data.forEach(function(row){
+                    if(
+                        row &&
+                        row.id
+                    ){
+                        peerMap[
+                            String(row.id)
+                        ] = row;
+                    }
+                });
+                state.conversations.forEach(function(conversation){
+                    const peerId =
+                        conversationPeerUserId(
+                            conversation
+                        );
+                    const peer =
+                        peerMap[peerId];
+                    if(peer){
+                        conversation.peer_display_name =
+                            String(
+                                peer.full_name ||
+                                ""
+                            ).trim() ||
+                            null;
+                        conversation.peer_avatar_url =
+                            peer.avatar_url ||
+                            null;
+                    }
+                });
+            }else if(peerResult.error){
+                console.warn(
+                    "[HAVKAR] Peer name resolve failed:",
+                    peerResult.error
+                );
+            }
+        }
+    }catch(peerError){
+        console.warn(
+            "[HAVKAR] Peer name enrichment failed:",
+            peerError
+        );
+    }
+
     await Promise.all(
         state.conversations.map(
             async conversation => {
@@ -5758,8 +5868,25 @@ function createConversationElement(
     avatar.className =
         "avatar";
 
-    avatar.innerHTML =
-        '<i class="fas fa-user"></i>';
+    const peerLabel =
+        getConversationRole(
+            conversation
+        );
+    const initial =
+        String(peerLabel || "H")
+            .trim()
+            .charAt(0)
+            .toUpperCase() || "H";
+    avatar.textContent =
+        /buyer|seller|havkar member|group/i.test(
+            peerLabel
+        )
+            ? ""
+            : initial;
+    if(!avatar.textContent){
+        avatar.innerHTML =
+            '<i class="fas fa-user"></i>';
+    }
 
     const info =
         document.createElement(
@@ -5786,9 +5913,7 @@ function createConversationElement(
         "name";
 
     name.textContent =
-        getConversationRole(
-            conversation
-        );
+        peerLabel;
 
     const time =
         document.createElement(
@@ -5991,6 +6116,38 @@ function formatMessagePreviewText(raw){
         : text;
 }
 
+function conversationPeerUserId(
+    conversation
+){
+    if(
+        !conversation ||
+        !state.currentUser
+    ){
+        return "";
+    }
+    const me =
+        String(
+            state.currentUser.id
+        );
+    const buyer =
+        String(
+            conversation.buyer_id ||
+            ""
+        );
+    const seller =
+        String(
+            conversation.seller_id ||
+            ""
+        );
+    if(buyer && buyer !== me){
+        return buyer;
+    }
+    if(seller && seller !== me){
+        return seller;
+    }
+    return "";
+}
+
 function getConversationRole(
     conversation
 ){
@@ -6008,6 +6165,35 @@ function getConversationRole(
 
     if(!state.currentUser){
         return "HAVKAR Member";
+    }
+
+    const peerName =
+        String(
+            conversation &&
+            (
+                conversation.peer_display_name ||
+                conversation.peer_full_name ||
+                ""
+            ) ||
+            ""
+        ).trim();
+
+    const kind =
+        conversationInboxKind(
+            conversation
+        );
+
+    /* Personal inbox: never show Buyer/Seller — use peer public name. */
+    if(kind === "personal"){
+        if(peerName){
+            return peerName;
+        }
+        return "HAVKAR Member";
+    }
+
+    /* Market inbox may keep role labels, but prefer peer public name. */
+    if(peerName){
+        return peerName;
     }
 
     if(
@@ -6131,10 +6317,9 @@ async function openConversation(
             conversation
         );
 
-    $("chatSubtitle")
-        .textContent =
-        conversation.ad?.title ||
-        "HAVKAR Conversation";
+    state.peerOnline = false;
+    state.peerTyping = false;
+    refreshChatPresenceSubtitle();
 
     $("chatMessages")
         .innerHTML = `
@@ -6388,12 +6573,147 @@ async function openConversationFromUrl(){
    SINGLE CONVERSATION ENRICHMENT
 ========================================================= */
 
+function refreshChatPresenceSubtitle(){
+    const subtitle =
+        $("chatSubtitle");
+    if(!subtitle){
+        return;
+    }
+    const conversation =
+        state.currentConversation;
+    if(
+        conversation &&
+        conversation.ad &&
+        conversation.ad.title
+    ){
+        /* Market listing title stays primary; presence is secondary. */
+        if(state.peerTyping){
+            subtitle.textContent =
+                conversation.ad.title +
+                " · در حال نوشتن…";
+            return;
+        }
+        subtitle.textContent =
+            conversation.ad.title;
+        return;
+    }
+    if(state.peerTyping){
+        subtitle.textContent =
+            "در حال نوشتن…";
+        return;
+    }
+    if(state.peerOnline){
+        subtitle.textContent =
+            "آنلاین";
+        return;
+    }
+    subtitle.textContent =
+        conversationInboxKind(
+            conversation
+        ) === "personal"
+            ? "پیام شخصی"
+            : "گفتگوی بازار";
+}
+
+function broadcastTypingState(isTyping){
+    if(
+        !state.realtimeChannel ||
+        !state.currentUser
+    ){
+        return;
+    }
+    try{
+        state.realtimeChannel.send({
+            type: "broadcast",
+            event: "typing",
+            payload: {
+                user_id: String(
+                    state.currentUser.id
+                ),
+                typing: !!isTyping
+            }
+        });
+    }catch(_e){}
+}
+
+function handleComposerTypingSignal(){
+    if(!state.currentConversationId){
+        return;
+    }
+    broadcastTypingState(true);
+    if(state.typingTimer){
+        clearTimeout(state.typingTimer);
+    }
+    state.typingTimer =
+        window.setTimeout(
+            function(){
+                broadcastTypingState(false);
+            },
+            1600
+        );
+}
+
 async function enrichSingleConversation(
     conversation
 ){
 
     if(!conversation){
         return;
+    }
+
+    const peerId =
+        conversationPeerUserId(
+            conversation
+        );
+    if(peerId){
+        try{
+            const peerResult =
+                await withTimeout(
+                    supabaseClient.rpc(
+                        "havkar_resolve_messenger_peer_names",
+                        {
+                            p_user_ids: [peerId]
+                        }
+                    )
+                );
+            if(
+                !peerResult.error &&
+                Array.isArray(
+                    peerResult.data
+                ) &&
+                peerResult.data[0]
+            ){
+                conversation.peer_display_name =
+                    String(
+                        peerResult.data[0].full_name ||
+                        ""
+                    ).trim() ||
+                    null;
+                conversation.peer_avatar_url =
+                    peerResult.data[0].avatar_url ||
+                    null;
+                if(
+                    String(
+                        state.currentConversationId
+                    ) ===
+                    String(
+                        conversation.id
+                    )
+                ){
+                    $("chatPerson")
+                        .textContent =
+                        getConversationRole(
+                            conversation
+                        );
+                    refreshChatPresenceSubtitle();
+                }
+            }
+        }catch(peerError){
+            console.warn(
+                "[HAVKAR] Single peer name resolve failed:",
+                peerError
+            );
+        }
     }
 
     if(conversation.ad_id){
@@ -6427,10 +6747,7 @@ async function enrichSingleConversation(
                     conversation.id
                 ){
 
-                    $("chatSubtitle")
-                        .textContent =
-                        adResult.data.title ||
-                        "HAVKAR Conversation";
+                    refreshChatPresenceSubtitle();
 
                 }
 
@@ -8656,6 +8973,7 @@ async function prepareChatRealtimeAuth(){
     return true;
 
 }
+try{ window.prepareChatRealtimeAuth = prepareChatRealtimeAuth; }catch(_e){}
 
 
 let chatRealtimeRequest =
@@ -8823,19 +9141,128 @@ function attachConversationRealtime(
                     },
                     payload => {
 
+                        /* Delivered/read ticks: peer RPC updates rows → realtime UPDATE → sender UI. */
                         updateRenderedMessage(
                             payload?.new
                         );
 
                     }
                 )
+                .on(
+                    "broadcast",
+                    {
+                        event: "typing"
+                    },
+                    function(payload){
+                        const body =
+                            payload &&
+                            payload.payload
+                                ? payload.payload
+                                : payload;
+                        if(
+                            !body ||
+                            !state.currentUser
+                        ){
+                            return;
+                        }
+                        if(
+                            String(
+                                body.user_id ||
+                                ""
+                            ) ===
+                            String(
+                                state.currentUser.id
+                            )
+                        ){
+                            return;
+                        }
+                        state.peerTyping =
+                            !!body.typing;
+                        refreshChatPresenceSubtitle();
+                        if(state.peerTyping){
+                            window.clearTimeout(
+                                state._peerTypingClear
+                            );
+                            state._peerTypingClear =
+                                window.setTimeout(
+                                    function(){
+                                        state.peerTyping =
+                                            false;
+                                        refreshChatPresenceSubtitle();
+                                    },
+                                    2200
+                                );
+                        }
+                    }
+                )
+                .on(
+                    "presence",
+                    {
+                        event: "sync"
+                    },
+                    function(){
+                        try{
+                            const presence =
+                                state.realtimeChannel.presenceState();
+                            const me =
+                                String(
+                                    state.currentUser &&
+                                    state.currentUser.id ||
+                                    ""
+                                );
+                            let online = false;
+                            Object.keys(
+                                presence ||
+                                {}
+                            ).forEach(function(key){
+                                const rows =
+                                    presence[key] ||
+                                    [];
+                                rows.forEach(function(row){
+                                    if(
+                                        row &&
+                                        String(
+                                            row.user_id ||
+                                            ""
+                                        ) &&
+                                        String(
+                                            row.user_id
+                                        ) !== me
+                                    ){
+                                        online = true;
+                                    }
+                                });
+                            });
+                            state.peerOnline =
+                                online;
+                            if(!state.peerTyping){
+                                refreshChatPresenceSubtitle();
+                            }
+                        }catch(_e){}
+                    }
+                )
                 .subscribe(
-                    status => {
+                    async status => {
 
                         console.log(
                             "[HAVKAR] Chat realtime:",
                             status
                         );
+
+                        if(
+                            status ===
+                            "SUBSCRIBED" &&
+                            state.currentUser
+                        ){
+                            try{
+                                await state.realtimeChannel.track({
+                                    user_id: String(
+                                        state.currentUser.id
+                                    ),
+                                    online_at: new Date().toISOString()
+                                });
+                            }catch(_trackErr){}
+                        }
 
                     }
                 );
@@ -8853,6 +9280,16 @@ function attachConversationRealtime(
 
 
 function removeRealtimeSubscription(){
+
+    broadcastTypingState(false);
+
+    if(state.typingTimer){
+        clearTimeout(state.typingTimer);
+        state.typingTimer = null;
+    }
+
+    state.peerOnline = false;
+    state.peerTyping = false;
 
     if(state.realtimeChannel){
 
@@ -9230,13 +9667,75 @@ function updateRenderedMessage(
         return;
     }
 
-    const element =
+    const bubble =
         document.querySelector(
             `[data-message-id="${cssEscape(
                 String(
                     message.id
                 )
-            )}"] .message-checks`
+            )}"]`
+        );
+
+    if(!bubble){
+        return;
+    }
+
+    if(message.deleted_at){
+        const delText =
+            bubble.querySelector(
+                ".message-text"
+            );
+        if(delText){
+            delText.textContent =
+                "این پیام حذف شد · Message deleted";
+        }
+        bubble
+            .querySelectorAll(
+                ".hm-msg-actions"
+            )
+            .forEach(function(n){
+                n.remove();
+            });
+        return;
+    }
+
+    if(
+        message.message_text != null ||
+        message.translated_text != null
+    ){
+        const textEl =
+            bubble.querySelector(
+                ".message-text"
+            );
+        if(textEl){
+            textEl.textContent =
+                String(
+                    message.translated_text ||
+                    message.message_text ||
+                    ""
+                );
+        }
+        if(
+            message.edited_at &&
+            !bubble.querySelector(
+                ".hm-edited-tag"
+            )
+        ){
+            const ed =
+                document.createElement(
+                    "span"
+                );
+            ed.className =
+                "hm-edited-tag";
+            ed.textContent =
+                "ویرایش‌شده";
+            bubble.appendChild(ed);
+        }
+    }
+
+    const element =
+        bubble.querySelector(
+            ".message-checks"
         );
 
     if(
@@ -9729,20 +10228,42 @@ function setupAuthListener(){
 
 async function probeMessengerCallReadiness(){
     try{
-        const res = await fetch("/api/health", {
+        const res = await fetch("/api/messenger-calls", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "health_telehealth_status" })
+            body: JSON.stringify({ action: "messenger_calls_status" })
         });
         const body = await res.json();
-        const ice = body && body.readiness && body.readiness.ice;
+        const flags =
+            (body &&
+                body.readiness &&
+                body.readiness.flags) ||
+            {};
+        const ice =
+            (body &&
+                body.readiness &&
+                body.readiness.ice) ||
+            {};
         return {
             turnConfigured: !!(ice && ice.turn_configured),
-            note: (ice && ice.note) || "Public STUN only until HAVKAR_TURN_* secrets are bound."
+            ownerAuthorized:
+                flags.HAVKAR_MESSENGER_CALLS_OWNER_AUTHORIZED === true,
+            callsEnabled:
+                flags.HAVKAR_MESSENGER_CALLS_ENABLED === true,
+            authorizedTest:
+                body &&
+                body.authorized_test_sessions_allowed === true,
+            note:
+                (body && body.blocker) ||
+                (ice && ice.note) ||
+                "Messenger calls gated by Owner flags."
         };
     }catch(_e){
         return {
             turnConfigured: false,
+            ownerAuthorized: false,
+            callsEnabled: false,
+            authorizedTest: false,
             note: "Call readiness status unavailable."
         };
     }
@@ -10106,9 +10627,26 @@ function openHonestCapabilityGate(title, body){
 
 async function openMessengerCallGate(kind){
     const readiness = await probeMessengerCallReadiness();
+    // Preview authorized_test → real WebRTC shell (allowlist only; Production stays OFF).
+    if(readiness && readiness.authorizedTest === true){
+        if(window.HAVKAR_MESSENGER_SCREENS && typeof HAVKAR_MESSENGER_SCREENS.openCallShell === "function"){
+            HAVKAR_MESSENGER_SCREENS.openCallShell(kind === "video" ? "video" : "voice");
+            return;
+        }
+    }
     const title = kind === "video" ? "Video call" : "Voice call";
     const existing = document.getElementById("messengerCallGate");
     if(existing) existing.remove();
+    const ownerAuth =
+        readiness &&
+        readiness.ownerAuthorized === true;
+    const callsOn =
+        readiness &&
+        readiness.callsEnabled === true;
+    const limitNote =
+        (!ownerAuth || !callsOn)
+            ? "OWNER_AUTHORIZED / ENABLED = false — تماس عمومی فعال نیست. بدون اجازهٔ صریح Owner هیچ تماس واقعی شروع نمی‌شود."
+            : "Owner gate open for Preview allowlist only.";
     const backdrop = document.createElement("div");
     backdrop.id = "messengerCallGate";
     backdrop.className = "messenger-new-modal-backdrop";
@@ -10116,12 +10654,14 @@ async function openMessengerCallGate(kind){
         '<div class="messenger-new-modal" role="dialog" aria-modal="true">' +
         "<h3>" + title + "</h3>" +
         '<div class="havkar-call-blocked">' +
+        escapeHtml(limitNote) +
+        "<br><br>" +
         (readiness.turnConfigured
             ? "TURN appears configured, but Messenger calling stays Owner-gated until signaling, device E2E, and Owner authorization pass. No simulated call is started."
             : "Calling is blocked: HAVKAR_TURN_URL / HAVKAR_TURN_USERNAME / HAVKAR_TURN_CREDENTIAL are not bound. HAVKAR will not invent TURN credentials or pretend a call works.") +
         "</div>" +
         "<p style=\"margin:10px 0;color:#456;font-size:.9rem\">" +
-        String(readiness.note || "") +
+        escapeHtml(String(readiness.note || "")) +
         "</p>" +
         '<div class="messenger-cta-row">' +
         '<a class="messenger-cta secondary" href="calls.html" style="display:inline-flex;align-items:center;text-decoration:none">Open Calls status</a>' +
@@ -11113,7 +11653,10 @@ $("chatBackButton")
     $("messageInput")
         ?.addEventListener(
             "input",
-            autoSizeMessageInput
+            function(){
+                autoSizeMessageInput();
+                handleComposerTypingSignal();
+            }
         );
 
     $("shareContentButton")
@@ -11912,7 +12455,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-screens.js?v=hm-auth-repair-20261204e"></script>
+<script src="/havkar-messenger-calls.js?v=hm-calls-live-20261204a"></script>
+<script src="/havkar-messenger-screens.js?v=hm-calls-live-20261204a"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
