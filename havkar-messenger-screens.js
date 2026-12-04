@@ -2124,8 +2124,70 @@
     } catch (_e) {}
   }
 
+  function wireLangThemeButtons() {
+    document.querySelectorAll("[data-hm-lang]").forEach(function (btn) {
+      if (btn.dataset.hmWired === "1") return;
+      btn.dataset.hmWired = "1";
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var lang = String(btn.getAttribute("data-hm-lang") || "").toLowerCase();
+        if (!(lang === "fa" || lang === "it" || lang === "en")) return;
+        try {
+          localStorage.setItem("havkar_language", lang);
+          localStorage.setItem("selectedLanguage", lang);
+          localStorage.setItem("language", lang);
+          sessionStorage.setItem("havkar_language", lang);
+          localStorage.setItem("havkar_language_dir", lang === "fa" ? "rtl" : "ltr");
+        } catch (_e) {}
+        document.documentElement.setAttribute("lang", lang);
+        document.documentElement.setAttribute(
+          "dir",
+          lang === "fa" || lang === "ar" || lang === "ur" ? "rtl" : "ltr"
+        );
+        syncLanguageButtons(lang);
+        if (typeof global.applyTranslations === "function") {
+          try {
+            global.applyTranslations(lang);
+          } catch (_i18n) {}
+        } else if (global.HAVKAR_I18N && typeof global.HAVKAR_I18N.setLanguage === "function") {
+          try {
+            global.HAVKAR_I18N.setLanguage(lang);
+          } catch (_i18n2) {}
+        }
+        if (typeof showToast === "function") {
+          showToast(
+            lang === "fa"
+              ? "زبان: فارسی (RTL)"
+              : lang === "it"
+                ? "Lingua: Italiano"
+                : "Language: English",
+            "success"
+          );
+        }
+      });
+    });
+    document.querySelectorAll("[data-hm-theme]").forEach(function (btn) {
+      if (btn.dataset.hmThemeWired === "1") return;
+      btn.dataset.hmThemeWired = "1";
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        applyHmTheme(btn.getAttribute("data-hm-theme"));
+        if (typeof showToast === "function") {
+          var packT = HM_I18N[currentUiLang()] || HM_I18N.en;
+          showToast(
+            currentHmTheme() === "light" ? packT.themeLight : packT.themeDark,
+            "success"
+          );
+        }
+      });
+    });
+  }
+
   function boot() {
     bind();
+    wireLangThemeButtons();
     applyHmTheme(currentHmTheme());
     syncLanguageButtons(currentUiLang());
     applyDeepLink();

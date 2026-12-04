@@ -513,8 +513,46 @@ body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
 .hm-settings-profile{
   display:flex; align-items:center; gap:14px; padding:16px; border-radius:20px;
   background:linear-gradient(135deg,#123524,#0b1a12); border:1px solid var(--hm-border); margin-bottom:14px;
+  color:var(--hm-text);
+}
+.hm-settings-profile strong,
+.hm-settings-profile span{
+  color:var(--hm-text) !important;
+}
+html[data-hm-theme="light"] .hm-settings-profile,
+body[data-hm-theme="light"] .hm-settings-profile{
+  background:linear-gradient(135deg,#cfe8d7,#b7d9c3) !important;
+  border-color:var(--hm-border) !important;
+  color:var(--hm-text) !important;
 }
 .hm-settings-profile .hm-avatar{ width:64px; height:64px; font-size:1.4rem; }
+html[data-hm-theme="light"] .hm-lang-btn,
+body[data-hm-theme="light"] .hm-lang-btn{
+  background:#e7f5eb !important;
+  color:var(--hm-text) !important;
+  border-color:var(--hm-border) !important;
+}
+html[data-hm-theme="light"] .hm-lang-btn.on,
+html[data-hm-theme="light"] .hm-lang-btn[aria-pressed="true"],
+body[data-hm-theme="light"] .hm-lang-btn.on,
+body[data-hm-theme="light"] .hm-lang-btn[aria-pressed="true"]{
+  background:rgba(15,122,50,.16) !important;
+  color:var(--hm-text) !important;
+  border-color:rgba(15,122,50,.45) !important;
+}
+html[data-hm-theme="light"] .hm-settings-card,
+body[data-hm-theme="light"] .hm-settings-card,
+html[data-hm-theme="light"] .hm-settings-row,
+body[data-hm-theme="light"] .hm-settings-row{
+  background:var(--hm-bg-card) !important;
+  color:var(--hm-text) !important;
+}
+html[data-hm-theme="light"] .hm-settings-row span,
+body[data-hm-theme="light"] .hm-settings-row span,
+html[data-hm-theme="light"] .hm-settings-toggle,
+body[data-hm-theme="light"] .hm-settings-toggle{
+  color:var(--hm-muted) !important;
+}
 .hm-settings-toggle{
   display:flex; align-items:center; justify-content:space-between; gap:12px;
   padding:14px 12px; border-bottom:1px solid var(--hm-border);
