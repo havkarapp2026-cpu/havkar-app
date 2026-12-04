@@ -387,6 +387,130 @@
     }
   }
 
+  var HM_I18N = {
+    fa: {
+      share: "اشتراک",
+      group: "گروه",
+      contacts: "مخاطبین",
+      voiceCall: "تماس صوتی",
+      videoCall: "تماس تصویری",
+      appearance: "پوسته",
+      themeDark: "تیره زمردی",
+      themeLight: "روشن زمردی",
+      settings: "تنظیمات",
+      chats: "گفتگوها",
+      calls: "تماس‌ها",
+      channels: "کانال‌ها",
+      communities: "اجتماعات",
+      personal: "شخصی",
+      market: "بازار",
+      all: "همه",
+      unread: "خوانده‌نشده",
+      groups: "گروه‌ها"
+    },
+    it: {
+      share: "Condividi",
+      group: "Gruppo",
+      contacts: "Contatti",
+      voiceCall: "Chiamata vocale",
+      videoCall: "Videochiamata",
+      appearance: "Aspetto",
+      themeDark: "Smeraldo scuro",
+      themeLight: "Smeraldo chiaro",
+      settings: "Impostazioni",
+      chats: "Chat",
+      calls: "Chiamate",
+      channels: "Canali",
+      communities: "Community",
+      personal: "Personale",
+      market: "Mercato",
+      all: "Tutti",
+      unread: "Non letti",
+      groups: "Gruppi"
+    },
+    en: {
+      share: "Share",
+      group: "Group",
+      contacts: "Contacts",
+      voiceCall: "Voice call",
+      videoCall: "Video call",
+      appearance: "Appearance",
+      themeDark: "Dark emerald",
+      themeLight: "Light emerald",
+      settings: "Settings",
+      chats: "Chats",
+      calls: "Calls",
+      channels: "Channels",
+      communities: "Communities",
+      personal: "Personal",
+      market: "Market",
+      all: "All",
+      unread: "Unread",
+      groups: "Groups"
+    }
+  };
+
+  function applyHmI18n(lang) {
+    var code = lang || currentUiLang();
+    var pack = HM_I18N[code] || HM_I18N.en;
+    document.querySelectorAll("[data-hm-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-hm-i18n");
+      if (key && pack[key]) el.textContent = pack[key];
+    });
+    var filterMap = {
+      all: pack.all,
+      unread: pack.unread,
+      groups: pack.groups,
+      channels: pack.channels
+    };
+    document.querySelectorAll("#hmFilterTabs [data-hm-filter]").forEach(function (btn) {
+      var f = btn.getAttribute("data-hm-filter");
+      if (f && filterMap[f]) btn.textContent = filterMap[f];
+    });
+    var personalTab = $("inboxTabPersonal");
+    var marketTab = $("inboxTabMarket");
+    if (personalTab) {
+      var pc = $("personalInboxCount");
+      var pCount = pc ? pc.textContent : "0";
+      personalTab.innerHTML =
+        pack.personal + ' <span class="count" id="personalInboxCount">' + pCount + "</span>";
+    }
+    if (marketTab) {
+      var mc = $("marketInboxCount");
+      var mCount = mc ? mc.textContent : "0";
+      marketTab.innerHTML =
+        pack.market + ' <span class="count" id="marketInboxCount">' + mCount + "</span>";
+    }
+  }
+
+  function currentHmTheme() {
+    try {
+      var t = String(localStorage.getItem("havkar_messenger_theme") || "dark").toLowerCase();
+      return t === "light" ? "light" : "dark";
+    } catch (_e) {
+      return "dark";
+    }
+  }
+
+  function applyHmTheme(theme) {
+    var mode = theme === "light" ? "light" : "dark";
+    try {
+      localStorage.setItem("havkar_messenger_theme", mode);
+    } catch (_e) {}
+    document.documentElement.setAttribute("data-hm-theme", mode);
+    if (document.body) document.body.setAttribute("data-hm-theme", mode);
+    var label = $("hmThemeCurrentLabel");
+    var pack = HM_I18N[currentUiLang()] || HM_I18N.en;
+    if (label) label.textContent = mode === "light" ? pack.themeLight : pack.themeDark;
+    ["dark", "light"].forEach(function (m) {
+      var btn = document.querySelector('[data-hm-theme="' + m + '"]');
+      if (!btn) return;
+      var on = m === mode;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
   function syncLanguageButtons(lang) {
     var code = lang || currentUiLang();
     var label = $("hmLangCurrentLabel");
@@ -405,6 +529,8 @@
       btn.classList.toggle("on", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
+    applyHmI18n(code);
+    applyHmTheme(currentHmTheme());
   }
 
   function refreshSettings() {
@@ -1605,6 +1731,19 @@
         return;
       }
 
+      var themeBtn = ev.target.closest && ev.target.closest("[data-hm-theme]");
+      if (themeBtn) {
+        applyHmTheme(themeBtn.getAttribute("data-hm-theme"));
+        if (typeof showToast === "function") {
+          var packT = HM_I18N[currentUiLang()] || HM_I18N.en;
+          showToast(
+            currentHmTheme() === "light" ? packT.themeLight : packT.themeDark,
+            "success"
+          );
+        }
+        return;
+      }
+
       var langBtn = ev.target.closest && ev.target.closest("[data-hm-lang]");
       if (langBtn) {
         var lang = String(langBtn.getAttribute("data-hm-lang") || "").toLowerCase();
@@ -1987,6 +2126,8 @@
 
   function boot() {
     bind();
+    applyHmTheme(currentHmTheme());
+    syncLanguageButtons(currentUiLang());
     applyDeepLink();
     watchChatScreen();
     refreshCallPills();

@@ -21,8 +21,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-calls-live-20261204a">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204e"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-final-unify-20261204a">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-final-unify-20261204a"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -30,6 +30,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#050d08">
+<script>
+(function(){
+  try{
+    var t = String(localStorage.getItem("havkar_messenger_theme") || "dark").toLowerCase();
+    if(t !== "light") t = "dark";
+    document.documentElement.setAttribute("data-hm-theme", t);
+  }catch(_e){
+    document.documentElement.setAttribute("data-hm-theme", "dark");
+  }
+})();
+</script>
 <meta name="description" content="HAVKAR Messenger — secure conversations and content sharing">
 <title>HAVKAR — Messenger</title>
 
@@ -1991,12 +2002,12 @@ select:focus-visible{
 
         <button
             id="newConversationButton"
-            class="header-text-cta"
+            class="icon-btn"
             type="button"
             aria-label="New conversation"
             title="New conversation">
             <i class="fas fa-pen-to-square" aria-hidden="true"></i>
-            <span data-i18n="newConversation">New conversation</span>
+            <span class="sr-only" data-i18n="newConversation">New conversation</span>
         </button>
 
         <button
@@ -2031,12 +2042,11 @@ select:focus-visible{
 
     </header>
 
-    <div id="dualInboxBuildChip" class="dual-inbox-build-chip" role="status" hidden>
+    <div id="dualInboxBuildChip" class="dual-inbox-build-chip" role="status" hidden aria-hidden="true">
         Dual-Inbox · Personal | Market
     </div>
-    <div id="stagingBanner" class="staging-banner" role="status">
-        Dual-Inbox staging / experimental preview — Production unchanged
-    </div>
+    <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
+    <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
 
     <div class="inbox-switch" role="tablist" aria-label="Messenger inboxes">
         <button type="button" id="inboxTabPersonal" class="inbox-tab on" role="tab" aria-selected="true" data-inbox="personal">
@@ -2094,29 +2104,25 @@ select:focus-visible{
     </div>
 
     <div class="messenger-action-strip" role="toolbar" aria-label="Messenger actions">
-        <button type="button" id="actionNewDm" class="messenger-action-btn primary">
-            <i class="fas fa-comments" aria-hidden="true"></i>
-            <span data-i18n="newConversation">New conversation</span>
-        </button>
         <button type="button" id="actionShare" class="messenger-action-btn">
             <i class="fas fa-share-nodes" aria-hidden="true"></i>
-            <span>Share</span>
+            <span data-hm-i18n="share">Share</span>
         </button>
         <button type="button" id="actionGroup" class="messenger-action-btn">
             <i class="fas fa-user-group" aria-hidden="true"></i>
-            <span>Group</span>
+            <span data-hm-i18n="group">Group</span>
         </button>
         <button type="button" id="actionContacts" class="messenger-action-btn">
             <i class="fas fa-address-book" aria-hidden="true"></i>
-            <span>Contacts</span>
+            <span data-hm-i18n="contacts">Contacts</span>
         </button>
         <button type="button" id="actionVoice" class="messenger-action-btn">
             <i class="fas fa-phone" aria-hidden="true"></i>
-            <span data-i18n="voiceCall">Voice call</span><span class="call-off-pill">OFF</span>
+            <span data-i18n="voiceCall" data-hm-i18n="voiceCall">Voice call</span><span class="call-off-pill">OFF</span>
         </button>
         <button type="button" id="actionVideo" class="messenger-action-btn">
             <i class="fas fa-video" aria-hidden="true"></i>
-            <span data-i18n="videoCall">Video call</span><span class="call-off-pill">OFF</span>
+            <span data-i18n="videoCall" data-hm-i18n="videoCall">Video call</span><span class="call-off-pill">OFF</span>
         </button>
     </div>
 
@@ -2236,7 +2242,13 @@ select:focus-visible{
         <button type="button" class="hm-lang-btn" data-hm-lang="en" id="hmLangEn">English</button>
       </div>
     </div>
-    <div class="hm-settings-row" style="cursor:default"><div><strong>پوسته</strong><span>سبز زمردی تیره HAVKAR</span></div></div>
+    <div class="hm-settings-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:10px">
+      <div><strong data-hm-i18n="appearance">Appearance</strong><span id="hmThemeCurrentLabel">Dark emerald</span></div>
+      <div class="hm-lang-switch" role="group" aria-label="Theme">
+        <button type="button" class="hm-lang-btn on" data-hm-theme="dark" id="hmThemeDark">Dark</button>
+        <button type="button" class="hm-lang-btn" data-hm-theme="light" id="hmThemeLight">Light</button>
+      </div>
+    </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار (Dual-Inbox)</strong><span>خرید و فروش · Jobs</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <a class="hm-settings-row" href="calls.html" style="text-decoration:none"><div><strong>تماس‌ها</strong><span>وضعیت Preview</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
     <a class="hm-settings-row" href="messenger-welcome.html" style="text-decoration:none"><div><strong>صفحه خوشامد Messenger</strong><span>ورود / ساخت حساب</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
@@ -4476,15 +4488,15 @@ function syncInboxChrome(){
                 : "Personal inbox";
     }
     if(banner){
-        banner.classList.toggle("show", HAVKAR_DB_ENV === "staging");
+        /* Owner final: never show Staging/experimental banners on chat. */
+        banner.classList.remove("show");
+        banner.hidden = true;
+        banner.setAttribute("aria-hidden", "true");
     }
     const chip = $("dualInboxBuildChip");
     if(chip){
-        const isStaging = HAVKAR_DB_ENV === "staging";
-        chip.hidden = !isStaging;
-        chip.textContent = isStaging
-            ? "Dual-Inbox staging · Personal | Market · experimental"
-            : "Dual-Inbox · Personal | Market";
+        chip.hidden = true;
+        chip.setAttribute("aria-hidden", "true");
     }
 }
 
@@ -6191,31 +6203,9 @@ function getConversationRole(
         return "HAVKAR Member";
     }
 
-    /* Market inbox may keep role labels, but prefer peer public name. */
+    /* Market + Personal: never fall back to Buyer/Seller labels. */
     if(peerName){
         return peerName;
-    }
-
-    if(
-        String(
-            conversation.seller_id
-        ) ===
-        String(
-            state.currentUser.id
-        )
-    ){
-        return "Buyer";
-    }
-
-    if(
-        String(
-            conversation.buyer_id
-        ) ===
-        String(
-            state.currentUser.id
-        )
-    ){
-        return "Seller";
     }
 
     return "HAVKAR Member";
@@ -12455,8 +12445,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-calls-live-20261204a"></script>
-<script src="/havkar-messenger-screens.js?v=hm-calls-live-20261204a"></script>
+<script src="/havkar-messenger-calls.js?v=hm-owner-final-unify-20261204a"></script>
+<script src="/havkar-messenger-screens.js?v=hm-owner-final-unify-20261204a"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

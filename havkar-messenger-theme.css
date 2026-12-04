@@ -1,9 +1,11 @@
 /**
- * HAVKAR Messenger internal visual theme (dark emerald).
+ * HAVKAR Messenger internal visual theme (dark emerald + light emerald).
  * Scoped to messenger pages only — does not restyle home/header/payments.
  * Dual-Inbox Personal | Market chrome is preserved and restyled.
  */
-:root{
+:root,
+html[data-hm-theme="dark"],
+body[data-hm-theme="dark"]{
   /* Unified redesign — WCAG-minded dark emerald (refs-final) */
   --hm-bg:#050d08;
   --hm-bg-elev:#0b1a12;
@@ -18,11 +20,47 @@
   --hm-bubble-out:#1a7a3a;     /* brighter out bubble for WhatsApp-quality */
   --hm-bubble-in:#1c2e24;
   --hm-on-accent:#04140a;
+  --hm-surface-grad:radial-gradient(120% 80% at 50% -10%,#0f2a1a 0%,var(--hm-bg) 55%,#020605 100%);
+}
+
+html[data-hm-theme="light"],
+body[data-hm-theme="light"]{
+  /* Light emerald — no pure white cards; soft mint surfaces for WCAG */
+  --hm-bg:#e7f3eb;
+  --hm-bg-elev:#d5eadc;
+  --hm-bg-card:#cfe6d6;
+  --hm-border:#7fa98c;
+  --hm-text:#0b1f14;          /* ≥12:1 on mint bg */
+  --hm-muted:#2f4f3c;         /* ≥7:1 secondary */
+  --hm-accent:#0f7a32;
+  --hm-accent-dim:#0b5c26;
+  --hm-accent-glow:rgba(15,122,50,.22);
+  --hm-danger:#b42318;
+  --hm-bubble-out:#1b8f45;
+  --hm-bubble-in:#b9d8c4;
+  --hm-on-accent:#f3fff6;
+  --hm-surface-grad:radial-gradient(120% 80% at 50% -10%,#c8e6d2 0%,var(--hm-bg) 55%,#dcefe3 100%);
 }
 
 html,body{
-  background:radial-gradient(120% 80% at 50% -10%,#0f2a1a 0%,var(--hm-bg) 55%,#020605 100%) !important;
+  background:var(--hm-surface-grad) !important;
   color:var(--hm-text) !important;
+}
+
+.sr-only{
+  position:absolute !important; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+
+/* Kill residual white boxes from legacy chat.html CSS */
+body.messenger-theme .empty-state img,
+body.messenger-theme .conversation-list img[src*="messenger-96"],
+body.messenger-theme .messenger-empty img{
+  background:var(--hm-bg-card) !important;
+}
+body.messenger-theme .staging-banner,
+body.messenger-theme .dual-inbox-build-chip{
+  display:none !important;
 }
 
 body.messenger-theme,
@@ -38,11 +76,29 @@ header.header,
   box-shadow:0 8px 28px rgba(0,0,0,.35);
 }
 
+html[data-hm-theme="light"] header.header,
+html[data-hm-theme="light"] .header,
+body[data-hm-theme="light"] header.header,
+body[data-hm-theme="light"] .header{
+  background:linear-gradient(135deg,#b7ddc4 0%,#9fceb1 50%,#8fbfa3 100%) !important;
+  color:var(--hm-text) !important;
+  box-shadow:0 8px 24px rgba(15,60,30,.12);
+}
+
 .header h1,
 .header .header-text-cta,
 .header .icon-btn,
 .back-btn{
   color:#fff !important;
+}
+
+html[data-hm-theme="light"] .header h1,
+html[data-hm-theme="light"] .header .header-text-cta,
+html[data-hm-theme="light"] .header .icon-btn,
+html[data-hm-theme="light"] .back-btn,
+body[data-hm-theme="light"] .header h1,
+body[data-hm-theme="light"] .header .icon-btn{
+  color:var(--hm-text) !important;
 }
 
 .header-messenger-logo{
