@@ -10,3 +10,4 @@ AuthKey_*.p8
 **/ExportOptions.plist
 !ios/ExportOptions.plist.example
 scripts/__pycache__/
+supabase/.temp/

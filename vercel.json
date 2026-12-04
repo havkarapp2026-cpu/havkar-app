@@ -35,6 +35,15 @@
       ]
     },
     {
+      "source": "/(chat|calls|messenger-preview-login|messenger-welcome)\\.html",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(self)"
+        }
+      ]
+    },
+    {
       "source": "/sw.js",
       "headers": [
         {
@@ -143,6 +152,10 @@
     {
       "source": "/api/chat-notify",
       "destination": "/api/create-event-checkout?havkarAction=chatNotify"
+    },
+    {
+      "source": "/api/messenger-calls",
+      "destination": "/api/create-event-checkout?havkarAction=messengerCalls"
     },
     {
       "source": "/api/currency-matrix",
