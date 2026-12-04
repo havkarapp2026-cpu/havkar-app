@@ -30,14 +30,16 @@ body{margin:0;min-height:100vh;padding-bottom:calc(88px + env(safe-area-inset-bo
   </header>
 
   <main class="calls-wrap" dir="rtl">
-    <div id="callsStatus" class="hm-call-status blocked"><i class="fas fa-lock"></i> بررسی وضعیت…</div>
+    <div id="callsStatus" class="hm-call-status blocked"><i class="fas fa-lock"></i> <span>BLOCKED — awaiting status</span></div>
 
     <div class="hm-call-actions">
-      <button type="button" id="btnVoice"><i class="fas fa-phone"></i>تماس صوتی</button>
-      <button type="button" id="btnVideo"><i class="fas fa-video"></i>تماس تصویری</button>
-      <button type="button" id="btnGroup"><i class="fas fa-users"></i>تماس گروهی</button>
+      <button type="button" id="btnVoice"><i class="fas fa-phone"></i>تماس صوتی (پوسته UI)</button>
+      <button type="button" id="btnVideo"><i class="fas fa-video"></i>تماس تصویری (پوسته UI)</button>
+      <button type="button" id="btnGroup"><i class="fas fa-users"></i>تماس گروهی (پوسته UI)</button>
       <button type="button" id="btnMissed"><i class="fas fa-phone-slash"></i>ازدست‌رفته</button>
     </div>
+    <p style="color:var(--hm-muted);font-size:.82rem;margin:0 0 12px">دکمهٔ شروع E2E زنده عمداً disabled است تا Owner دستور ندهد.</p>
+    <button type="button" id="btnLiveE2E" disabled aria-disabled="true" style="width:100%;margin-bottom:14px;padding:12px;border-radius:14px;border:1px solid var(--hm-border);background:#1a1008;color:#ffccbc;font-weight:800;cursor:not-allowed">Start live E2E call — disabled</button>
 
     <div class="hm-call-filters" role="tablist" aria-label="فیلتر تاریخچه">
       <button type="button" class="on" data-call-filter="all">همه</button>
