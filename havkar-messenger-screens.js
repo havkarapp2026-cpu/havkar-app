@@ -157,15 +157,39 @@
     return global.supabaseClient || null;
   }
 
+  /**
+   * Prefer chat.html state.currentUser (from verified boot session).
+   * Do NOT call auth.getUser() alone — it can fail/network-null while a real
+   * local session exists, which previously forced Settings to show «مهمان».
+   */
   async function currentUser() {
+    if (global.state && global.state.currentUser && global.state.currentUser.id) {
+      return global.state.currentUser;
+    }
     var client = await getClient();
     if (!client) return null;
     try {
-      var res = await client.auth.getUser();
-      return res && res.data && res.data.user ? res.data.user : null;
-    } catch (_e) {
-      return null;
-    }
+      var sess = await client.auth.getSession();
+      var fromSession =
+        sess && sess.data && sess.data.session && sess.data.session.user;
+      if (fromSession) {
+        if (global.state) global.state.currentUser = fromSession;
+        return fromSession;
+      }
+    } catch (_e) {}
+    return null;
+  }
+
+  function publicDisplayName(user) {
+    if (!user) return "";
+    var meta = user.user_metadata || {};
+    return (
+      meta.full_name ||
+      meta.name ||
+      meta.username ||
+      user.email ||
+      "کاربر HAVKAR"
+    );
   }
 
   function avatarLetter(name) {
@@ -253,8 +277,8 @@
             rpc.data.forEach(function (u) {
               peers.unshift({
                 id: u.id || u.user_id,
-                name: u.display_name || u.full_name || u.email || "کاربر",
-                subtitle: u.email || "نتیجه جست‌وجو",
+                name: u.display_name || u.full_name || "کاربر HAVKAR",
+                subtitle: [u.city, u.country].filter(Boolean).join(" · ") || "نام عمومی · نتیجه جست‌وجو",
                 online: !!u.is_online
               });
             });
@@ -353,18 +377,51 @@
     });
     var nameEl = $("hmSettingsName");
     var subEl = $("hmSettingsSub");
-    currentUser().then(function (user) {
+    currentUser().then(async function (user) {
       if (!nameEl) return;
       if (!user) {
-        nameEl.textContent = "مهمان";
-        if (subEl) subEl.textContent = "وارد نشده · برای همگام‌سازی تنظیمات وارد شوید";
+        nameEl.textContent = "وارد نشده";
+        if (subEl) {
+          subEl.innerHTML =
+            'نشست فعال نیست · <a href="' +
+            (typeof messengerLoginHref === "function"
+              ? messengerLoginHref()
+              : "login.html?havkar_db=staging&next=" +
+                encodeURIComponent("/chat.html?havkar_db=staging")) +
+            '" style="color:var(--hm-accent)">ورود Staging</a>';
+        }
         return;
       }
-      nameEl.textContent =
-        (user.user_metadata && (user.user_metadata.full_name || user.user_metadata.name)) ||
-        user.email ||
-        "کاربر HAVKAR";
-      if (subEl) subEl.textContent = user.email || user.id;
+      var label = publicDisplayName(user);
+      try {
+        var client = await getClient();
+        if (client) {
+          var prof = await client
+            .from("profiles")
+            .select("full_name")
+            .eq("id", user.id)
+            .maybeSingle();
+          if (
+            !prof.error &&
+            prof.data &&
+            prof.data.full_name &&
+            String(prof.data.full_name).trim()
+          ) {
+            label = String(prof.data.full_name).trim();
+          } else if (label && label !== user.email) {
+            // Best-effort sync so public-name search can find this account.
+            await client
+              .from("profiles")
+              .upsert({ id: user.id, full_name: label }, { onConflict: "id" });
+          }
+        }
+      } catch (_e) {}
+      nameEl.textContent = label;
+      if (subEl) {
+        subEl.textContent = user.email
+          ? String(user.email)
+          : "Staging · " + String(user.id).slice(0, 8) + "…";
+      }
     });
   }
 
@@ -919,12 +976,36 @@
       var crow = ev.target.closest && ev.target.closest(".hm-person-row");
       if (crow && crow.getAttribute("data-user-id")) {
         var uid = crow.getAttribute("data-user-id");
-        if (typeof openOrCreateDirectConversation === "function") {
-          openOrCreateDirectConversation(uid);
-          goChats();
-        } else if (typeof showToast === "function") {
-          showToast("گفت‌وگو با این کاربر از فهرست اصلی باز می‌شود", "info");
-        }
+        (async function () {
+          try {
+            if (typeof openOrCreateDirectConversation === "function") {
+              await openOrCreateDirectConversation(uid);
+              goChats();
+              return;
+            }
+            var client = await getClient();
+            var me = await currentUser();
+            if (!client || !me) {
+              if (typeof redirectToLogin === "function") redirectToLogin();
+              return;
+            }
+            var created = await client.rpc("havkar_get_or_create_personal_dm", {
+              p_peer_id: uid
+            });
+            if (created.error) throw created.error;
+            var rowOut = Array.isArray(created.data) ? created.data[0] : created.data;
+            goChats({ inbox: "personal" });
+            if (rowOut && typeof openConversation === "function") {
+              await openConversation(rowOut);
+            } else if (typeof loadConversations === "function") {
+              await loadConversations();
+            }
+          } catch (err) {
+            if (typeof showToast === "function") {
+              showToast((err && err.message) || "شروع گفت‌وگو ممکن نشد", "error");
+            }
+          }
+        })();
         return;
       }
 
@@ -932,7 +1013,9 @@
         var search = $("hmContactsSearch");
         if (search) {
           search.focus();
-          if (typeof showToast === "function") showToast("نام یا ایمیل HAVKAR را جست‌وجو کنید", "info");
+          if (typeof showToast === "function") {
+            showToast("نام عمومی کاربر HAVKAR را جست‌وجو کنید (ایمیل نشان داده نمی‌شود)", "info");
+          }
         }
         return;
       }

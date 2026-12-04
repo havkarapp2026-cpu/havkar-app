@@ -528,7 +528,8 @@ button:disabled {
     <div id="accountMode" class="hidden">
       <p class="session-notice" id="accountEmail" translate="no" data-i18n-ignore></p>
       <div class="account-actions">
-        <a href="index.html">Go to HAVKAR</a>
+        <button type="button" id="accountContinueMessenger" class="login-btn" style="width:100%;margin-bottom:10px">Continue to Messenger</button>
+        <a id="accountGoHome" href="index.html">Go to HAVKAR home</a>
         <button type="button" id="accountLogout">Log Out</button>
       </div>
     </div>
@@ -656,7 +657,7 @@ button:disabled {
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script src="/havkar-canonical-origin.js"></script>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204e"></script>
 <script src="/havkar-auth-ui.js"></script>
 <script>
 (function(){
@@ -748,6 +749,19 @@ document.querySelectorAll("[data-password-target]").forEach(button => {
   });
 });
 
+function isMessengerLoginFlow() {
+  try {
+    const params = new URLSearchParams(location.search || "");
+    return (
+      HAVKAR_DB_ENV === "staging" ||
+      params.get("havkar_db") === "staging" ||
+      /chat\.html|messenger/i.test(String(params.get("next") || ""))
+    );
+  } catch (_e) {
+    return false;
+  }
+}
+
 function showAccountMode(user) {
   if (recoveryModeActive) return;
   loginMode.classList.add("hidden");
@@ -757,6 +771,14 @@ function showAccountMode(user) {
   accountEmail.textContent = user.email || "Signed in to HAVKAR";
   passwordInput.value = "";
   showMessage("");
+  const continueBtn = document.getElementById("accountContinueMessenger");
+  const homeLink = document.getElementById("accountGoHome");
+  if (continueBtn) {
+    continueBtn.hidden = !isMessengerLoginFlow();
+  }
+  if (homeLink && isMessengerLoginFlow()) {
+    homeLink.textContent = "Home (not Messenger)";
+  }
 }
 
 accountLogout.addEventListener("click", async () => {
@@ -773,6 +795,34 @@ accountLogout.addEventListener("click", async () => {
     showMessage("Log out could not be completed. Please try again.", "error");
   } finally { accountLogout.disabled = false; }
 });
+
+const accountContinueMessenger = document.getElementById("accountContinueMessenger");
+if (accountContinueMessenger) {
+  accountContinueMessenger.addEventListener("click", async () => {
+    accountContinueMessenger.disabled = true;
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error || !data || !data.session || !data.session.user) {
+        showMessage("No active session. Please sign in again.", "error");
+        accountMode.classList.add("hidden");
+        showLoginMode();
+        return;
+      }
+      if (window.HAVKAR_MESSENGER_AUTH) {
+        HAVKAR_MESSENGER_AUTH.goMessengerAfterAuth();
+        return;
+      }
+      window.location.replace(
+        new URL("/chat.html?havkar_db=staging", window.location.origin).href
+      );
+    } catch (err) {
+      console.error("HAVKAR Continue Messenger Error:", err);
+      showMessage("Could not open Messenger. Please sign in again.", "error");
+    } finally {
+      accountContinueMessenger.disabled = false;
+    }
+  });
+}
 
 const loginMode =
     document.getElementById("loginMode");
@@ -2016,13 +2066,27 @@ function authCallbackMessage(){
                 window.HAVKAR_MESSENGER_AUTH &&
                 HAVKAR_MESSENGER_AUTH.hasAuthHash(window.location.hash);
             const messengerFlow =
-                HAVKAR_DB_ENV === "staging" ||
-                new URLSearchParams(location.search).get("havkar_db") === "staging" ||
-                /chat\.html|messenger/i.test(String(new URLSearchParams(location.search).get("next") || "")) ||
+                isMessengerLoginFlow() ||
                 hashHasAuth;
 
             if (messengerFlow && window.HAVKAR_MESSENGER_AUTH) {
-                // Clear sensitive hash from address bar after session is established.
+                // Verify session is usable before auto-bounce (stops login↔chat hollow loop).
+                let liveUser = data.session.user;
+                try {
+                    const probed = await supabase.auth.getUser();
+                    if (probed.error || !probed.data || !probed.data.user) {
+                        await supabase.auth.signOut({ scope: "local" });
+                        showLoginMode();
+                        showMessage(
+                            "Previous session expired. Please sign in again for Messenger.",
+                            "error"
+                        );
+                        return;
+                    }
+                    liveUser = probed.data.user;
+                } catch (_probe) {
+                    /* keep local session on transient network errors */
+                }
                 try {
                     window.history.replaceState(
                         {},
@@ -2030,7 +2094,13 @@ function authCallbackMessage(){
                         window.location.pathname + window.location.search
                     );
                 } catch (_hist) {}
-                HAVKAR_MESSENGER_AUTH.goMessengerAfterAuth();
+                // OAuth hash return: go immediately. Returning visitor: show Continue button
+                // so a dead session is not silently looped into chat.
+                if (hashHasAuth) {
+                    HAVKAR_MESSENGER_AUTH.goMessengerAfterAuth();
+                    return;
+                }
+                showAccountMode(liveUser);
                 return;
             }
 
