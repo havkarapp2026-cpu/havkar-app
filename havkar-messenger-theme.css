@@ -387,6 +387,21 @@ body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
   padding:14px 12px; border-bottom:1px solid var(--hm-border);
 }
 .hm-settings-toggle:last-child{ border-bottom:0; }
+
+.hm-lang-switch{
+  display:flex; gap:8px; flex-wrap:wrap;
+}
+.hm-lang-btn{
+  flex:1 1 0; min-width:88px; padding:10px 12px; border-radius:12px;
+  border:1px solid var(--hm-border); background:rgba(8,24,16,.65);
+  color:var(--hm-text); font-weight:700; cursor:pointer;
+}
+.hm-lang-btn.on, .hm-lang-btn[aria-pressed="true"]{
+  border-color:rgba(46,229,77,.55);
+  background:rgba(46,229,77,.16);
+  color:#d7ffe0;
+  box-shadow:0 0 12px var(--hm-accent-glow);
+}
 .hm-settings-card{
   border:1px solid var(--hm-border); border-radius:18px; background:var(--hm-bg-card); margin-bottom:12px; overflow:hidden;
 }

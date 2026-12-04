@@ -362,6 +362,44 @@
     if (empty) empty.hidden = rows.length > 1;
   }
 
+  function currentUiLang() {
+    try {
+      var raw = String(
+        localStorage.getItem("havkar_language") ||
+          localStorage.getItem("selectedLanguage") ||
+          localStorage.getItem("language") ||
+          document.documentElement.lang ||
+          "fa"
+      ).toLowerCase();
+      if (raw.indexOf("fa") === 0) return "fa";
+      if (raw.indexOf("it") === 0) return "it";
+      if (raw.indexOf("en") === 0) return "en";
+      return "fa";
+    } catch (_e) {
+      return "fa";
+    }
+  }
+
+  function syncLanguageButtons(lang) {
+    var code = lang || currentUiLang();
+    var label = $("hmLangCurrentLabel");
+    if (label) {
+      label.textContent =
+        code === "fa"
+          ? "فارسی · RTL"
+          : code === "it"
+            ? "Italiano · LTR"
+            : "English · LTR";
+    }
+    ["fa", "it", "en"].forEach(function (l) {
+      var btn = document.querySelector('[data-hm-lang="' + l + '"]');
+      if (!btn) return;
+      var on = l === code;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
   function refreshSettings() {
     var s = readSettings();
     var map = {
@@ -375,6 +413,7 @@
       var el = $(id);
       if (el) el.checked = map[id];
     });
+    syncLanguageButtons();
     var nameEl = $("hmSettingsName");
     var subEl = $("hmSettingsSub");
     currentUser().then(async function (user) {
@@ -1065,6 +1104,45 @@
         writeSettings(s);
         if (toggle.id === "hmSetMsgNotif" && toggle.checked && global.Notification) {
           Notification.requestPermission().catch(function () {});
+        }
+        return;
+      }
+
+      var langBtn = ev.target.closest && ev.target.closest("[data-hm-lang]");
+      if (langBtn) {
+        var lang = String(langBtn.getAttribute("data-hm-lang") || "").toLowerCase();
+        if (lang === "fa" || lang === "it" || lang === "en") {
+          try {
+            localStorage.setItem("havkar_language", lang);
+            localStorage.setItem("selectedLanguage", lang);
+            localStorage.setItem("language", lang);
+            sessionStorage.setItem("havkar_language", lang);
+          } catch (_e) {}
+          document.documentElement.setAttribute("lang", lang);
+          document.documentElement.setAttribute(
+            "dir",
+            lang === "fa" || lang === "ar" || lang === "ur" ? "rtl" : "ltr"
+          );
+          syncLanguageButtons(lang);
+          if (typeof global.applyTranslations === "function") {
+            try {
+              global.applyTranslations(lang);
+            } catch (_i18n) {}
+          } else if (global.HAVKAR_I18N && typeof global.HAVKAR_I18N.setLanguage === "function") {
+            try {
+              global.HAVKAR_I18N.setLanguage(lang);
+            } catch (_i18n2) {}
+          }
+          if (typeof showToast === "function") {
+            showToast(
+              lang === "fa"
+                ? "زبان: فارسی (RTL)"
+                : lang === "it"
+                  ? "Lingua: Italiano"
+                  : "Language: English",
+              "success"
+            );
+          }
         }
         return;
       }
