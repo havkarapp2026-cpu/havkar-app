@@ -854,16 +854,33 @@
 
       if (ev.target.closest && ev.target.closest("#hmLogoutBtn")) {
         (async function () {
+          var next = "/chat.html?havkar_db=staging";
+          var login =
+            "login.html?havkar_db=staging&next=" + encodeURIComponent(next);
           try {
             var client = await getClient();
-            if (client) await client.auth.signOut();
+            if (client && client.auth && client.auth.signOut) {
+              await Promise.race([
+                client.auth.signOut(),
+                new Promise(function (resolve) {
+                  setTimeout(resolve, 2500);
+                })
+              ]);
+            }
           } catch (_e) {}
           try {
             if (global.HAVKAR_MESSENGER_AUTH) HAVKAR_MESSENGER_AUTH.clearReturn();
           } catch (_e2) {}
-          var next = "/chat.html?havkar_db=staging";
-          location.href =
-            "login.html?havkar_db=staging&next=" + encodeURIComponent(next);
+          try {
+            Object.keys(localStorage)
+              .filter(function (k) {
+                return /^sb-.*-auth-token/i.test(k);
+              })
+              .forEach(function (k) {
+                localStorage.removeItem(k);
+              });
+          } catch (_e3) {}
+          location.assign(login);
         })();
         return;
       }
