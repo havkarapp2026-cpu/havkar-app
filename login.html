@@ -1033,18 +1033,35 @@ googleBtn.addEventListener("click", async () => {
         if (messengerNext && window.HAVKAR_MESSENGER_AUTH) {
             HAVKAR_MESSENGER_AUTH.rememberReturn(messengerNext);
         }
-        const redirectUrl = new URL(
-            window.HAVKAR_CANONICAL
-                ? window.HAVKAR_CANONICAL.authRedirectUrl("login.html")
-                : "https://havkar.online/login.html"
-        );
-        if (messengerNext) {
-            redirectUrl.searchParams.set("next", messengerNext);
+        /*
+         * Staging Auth Site URL is staging.havkar.online.
+         * Preview vercel.app hosts are often NOT in Staging Redirect URLs, so
+         * GoTrue falls back to Site URL with #access_token (Owner symptom).
+         * For Messenger Staging Google login we therefore redirect_to the Site
+         * URL host (always allowed) with hm_dest; havkar-staging-oauth-hash-bridge.js
+         * on that host forwards the hash to Messenger Preview login.
+         */
+        let redirectTo;
+        if (HAVKAR_DB_ENV === "staging" || messengerNext) {
+            const bridge = new URL("https://staging.havkar.online/login.html");
+            bridge.searchParams.set("havkar_db", "staging");
+            bridge.searchParams.set("hm_return", "1");
+            bridge.searchParams.set(
+                "hm_dest",
+                messengerNext || "/chat.html?havkar_db=staging"
+            );
+            redirectTo = bridge.href;
+        } else {
+            const redirectUrl = new URL(
+                window.HAVKAR_CANONICAL
+                    ? window.HAVKAR_CANONICAL.authRedirectUrl("login.html")
+                    : "https://havkar.online/login.html"
+            );
+            if (messengerNext) {
+                redirectUrl.searchParams.set("next", messengerNext);
+            }
+            redirectTo = redirectUrl.href;
         }
-        if (HAVKAR_DB_ENV === "staging") {
-            redirectUrl.searchParams.set("havkar_db", "staging");
-        }
-        const redirectTo = redirectUrl.href;
         const { data, error } = await supabase.auth.signInWithOAuth({
             provider: "google",
             options: {
@@ -1054,6 +1071,8 @@ googleBtn.addEventListener("click", async () => {
         });
         if (error) throw error;
         if (!data?.url) throw new Error("Google authorization URL was not returned.");
+        window.location.assign(data.url);
+        return;
     } catch (error) {
         console.error("HAVKAR Google OAuth Error:", error);
         showMessage("Google sign-in could not be started. Please try again.", "error");
