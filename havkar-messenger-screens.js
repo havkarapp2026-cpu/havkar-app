@@ -79,6 +79,11 @@
   var pendingIncoming = null;
   var ringAudioCtx = null;
   var ringOsc = null;
+  var callPeerName = "";
+  var callAwaitingOffer = false;
+  var callSpeakerOn = true;
+  var callMediaConnected = false;
+  var callStatsTimer = null;
 
   function hideAllPanels() {
     panels.forEach(function (id) {
@@ -716,9 +721,80 @@
     return { convId: convId, peerId: peerId, conv: conv };
   }
 
+  function resolvePeerDisplayName(peerId, conv, fallback) {
+    if (conv) {
+      var fromConv =
+        conv.peer_display_name ||
+        conv._peerName ||
+        conv.title ||
+        conv.peer_name ||
+        "";
+      if (fromConv && String(fromConv).trim()) return String(fromConv).trim();
+    }
+    try {
+      var convs =
+        (global.state && Array.isArray(global.state.conversations) && global.state.conversations) ||
+        [];
+      for (var i = 0; i < convs.length; i += 1) {
+        var c = convs[i];
+        if (!c) continue;
+        if (peerId && (String(c.buyer_id) === String(peerId) || String(c.seller_id) === String(peerId))) {
+          var n = c.peer_display_name || c._peerName || c.title;
+          if (n && String(n).trim()) return String(n).trim();
+        }
+      }
+    } catch (_e) {}
+    if (fallback && String(fallback).trim()) return String(fallback).trim();
+    return "مخاطب HAVKAR";
+  }
+
   function setCallNote(text) {
     var note = $("hmCallShellNote");
     if (note) note.textContent = text || "";
+  }
+
+  function setCallPeerUi(name, modality) {
+    callPeerName = name || callPeerName || "مخاطب HAVKAR";
+    var title = $("hmCallShellTitle");
+    var avatar = $("hmCallShellAvatar");
+    var peerEl = $("hmCallShellPeer");
+    if (peerEl) peerEl.textContent = callPeerName;
+    if (title && !callTimer) {
+      title.textContent =
+        (modality === "video" ? "تماس تصویری" : "تماس صوتی") + " · " + callPeerName;
+    }
+    if (avatar) avatar.textContent = avatarLetter(callPeerName);
+  }
+
+  function showPermissionGuide(detail) {
+    var modal = $("hmMediaPermissionGuide");
+    var body = $("hmMediaPermissionBody");
+    if (body) {
+      body.textContent =
+        (detail && detail.fa) ||
+        "مرورگر اجازهٔ میکروفون/دوربین را نداد. در Chrome اندروید روی قفل کنار آدرس بزنید → مجوزها → میکروفون و دوربین را Allow کنید → صفحه را Refresh کنید. نرم‌افزار اضافه لازم نیست.";
+    }
+    if (modal) modal.hidden = false;
+    if (typeof showToast === "function") {
+      showToast((detail && detail.fa) || "مجوز رسانه رد شد", "error");
+    }
+  }
+
+  function hidePermissionGuide() {
+    var modal = $("hmMediaPermissionGuide");
+    if (modal) modal.hidden = true;
+  }
+
+  function mediaErrorFrom(err) {
+    if (err && err.havkarMedia) return err.havkarMedia;
+    if (global.HAVKAR_MESSENGER_CALLS && global.HAVKAR_MESSENGER_CALLS.classifyMediaError) {
+      return global.HAVKAR_MESSENGER_CALLS.classifyMediaError(err);
+    }
+    return {
+      code: "media_error",
+      message: (err && err.message) || "media_error",
+      fa: "دسترسی رسانه ممکن نشد"
+    };
   }
 
   function ensureRemoteMediaEls(modality) {
@@ -771,12 +847,16 @@
     var els = ensureRemoteMediaEls(modality);
     if (modality === "video" && els.remoteVideo) {
       els.remoteVideo.srcObject = stream;
+      els.remoteVideo.muted = false;
       els.remoteVideo.play().catch(function () {});
     }
     if (els.remoteAudio) {
       els.remoteAudio.srcObject = stream;
+      els.remoteAudio.muted = !callSpeakerOn;
+      els.remoteAudio.volume = 1;
       els.remoteAudio.play().catch(function () {});
     }
+    callMediaConnected = true;
   }
 
   function startCallTimer(mode) {
@@ -789,9 +869,47 @@
       var s = callSeconds % 60;
       if (title) {
         var base = mode === "video" ? "تماس تصویری" : "تماس صوتی";
-        title.textContent = base + " · " + m + ":" + String(s).padStart(2, "0");
+        var peer = callPeerName ? " · " + callPeerName : "";
+        title.textContent =
+          base + peer + " · " + m + ":" + String(s).padStart(2, "0");
       }
     }, 1000);
+  }
+
+  function stopCallStatsTimer() {
+    if (callStatsTimer) {
+      try {
+        clearInterval(callStatsTimer);
+      } catch (_e) {}
+    }
+    callStatsTimer = null;
+  }
+
+  function startCallStatsWatch() {
+    stopCallStatsTimer();
+    if (!global.HAVKAR_MESSENGER_CALLS || !global.HAVKAR_MESSENGER_CALLS.getMediaStatsSummary) {
+      return;
+    }
+    callStatsTimer = setInterval(function () {
+      global.HAVKAR_MESSENGER_CALLS.getMediaStatsSummary()
+        .then(function (sum) {
+          if (!sum || !callActive) return;
+          if (sum.iceConnected) {
+            var bytes =
+              Number(sum.inboundAudioBytes || 0) + Number(sum.inboundVideoBytes || 0);
+            if (bytes > 0) {
+              setCallNote(
+                "متصل · رسانه فعال · ICE " +
+                  sum.ice +
+                  (callPeerName ? " · " + callPeerName : "")
+              );
+            } else {
+              setCallNote("ICE " + sum.ice + " · در انتظار بایت رسانه…");
+            }
+          }
+        })
+        .catch(function () {});
+    }, 2500);
   }
 
   async function leaveCallChannels() {
@@ -806,11 +924,14 @@
 
   async function stopCallLocalMedia() {
     stopRingTone();
+    stopCallStatsTimer();
     try {
       if (callTimer) clearInterval(callTimer);
     } catch (_e) {}
     callTimer = null;
     callSeconds = 0;
+    callAwaitingOffer = false;
+    callMediaConnected = false;
     try {
       if (global.HAVKAR_MESSENGER_CALLS) await global.HAVKAR_MESSENGER_CALLS.endCall();
     } catch (_e2) {}
@@ -845,12 +966,25 @@
       } catch (_e4) {}
     }
     callActive = null;
+    callPeerName = "";
   }
 
   async function joinCallSessionChannel(callId, handlers) {
     var client = await getClient();
     if (!client || !callId) return null;
     await leaveCallChannels();
+    try {
+      if (typeof global.prepareChatRealtimeAuth === "function") {
+        await global.prepareChatRealtimeAuth();
+      } else {
+        var sess = await client.auth.getSession();
+        var token =
+          sess && sess.data && sess.data.session && sess.data.session.access_token;
+        if (token && client.realtime && client.realtime.setAuth) {
+          await client.realtime.setAuth(token);
+        }
+      }
+    } catch (_auth) {}
     var ch = client.channel("havkar-call-sess-" + String(callId), {
       config: { broadcast: { self: false } }
     });
@@ -858,13 +992,31 @@
       var payload = (msg && msg.payload) || msg || {};
       if (handlers && handlers.onSignal) handlers.onSignal(payload);
     });
-    await new Promise(function (resolve) {
+    var subStatus = await new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (!settled) {
+          settled = true;
+          resolve("TIMED_OUT");
+        }
+      }, 8000);
       ch.subscribe(function (status) {
-        if (status === "SUBSCRIBED" || status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+        if (
+          !settled &&
+          (status === "SUBSCRIBED" || status === "CHANNEL_ERROR" || status === "TIMED_OUT")
+        ) {
+          settled = true;
+          clearTimeout(timer);
           resolve(status);
         }
       });
     });
+    if (subStatus !== "SUBSCRIBED") {
+      try {
+        await client.removeChannel(ch);
+      } catch (_e) {}
+      throw new Error("call_channel_subscribe_failed:" + subStatus);
+    }
     callSessionChannel = ch;
     return ch;
   }
@@ -876,13 +1028,31 @@
       var userCh = client.channel("havkar-call-user-" + String(target.userId), {
         config: { broadcast: { self: false } }
       });
-      await new Promise(function (resolve) {
-        userCh.subscribe(function (status) {
-          if (status === "SUBSCRIBED" || status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-            resolve(status);
+      var status = await new Promise(function (resolve) {
+        var settled = false;
+        var timer = setTimeout(function () {
+          if (!settled) {
+            settled = true;
+            resolve("TIMED_OUT");
+          }
+        }, 8000);
+        userCh.subscribe(function (st) {
+          if (
+            !settled &&
+            (st === "SUBSCRIBED" || st === "CHANNEL_ERROR" || st === "TIMED_OUT")
+          ) {
+            settled = true;
+            clearTimeout(timer);
+            resolve(st);
           }
         });
       });
+      if (status !== "SUBSCRIBED") {
+        try {
+          await client.removeChannel(userCh);
+        } catch (_e0) {}
+        return false;
+      }
       await userCh.send({ type: "broadcast", event: "havkar_call", payload: payload });
       try {
         await client.removeChannel(userCh);
@@ -896,6 +1066,49 @@
       payload: payload
     });
     return true;
+  }
+
+  function buildPeerHandlers(modality, user) {
+    return {
+      onLocalStream: function (stream) {
+        attachLocalPreview(stream, modality);
+      },
+      onRemoteStream: function (stream) {
+        attachRemoteStream(stream, modality);
+        setCallNote(
+          "رسانهٔ راه دور متصل شد" + (callPeerName ? " · " + callPeerName : "")
+        );
+        stopRingTone();
+        startCallStatsWatch();
+      },
+      onConnectionState: function (st) {
+        setCallNote("اتصال: " + st + (callPeerName ? " · " + callPeerName : ""));
+      },
+      onIceState: function (st) {
+        if (st === "connected" || st === "completed") {
+          setCallNote(
+            "ICE " + st + " · رسانه در حال جریان" + (callPeerName ? " · " + callPeerName : "")
+          );
+          stopRingTone();
+          startCallStatsWatch();
+        } else if (st === "failed" || st === "disconnected") {
+          setCallNote("ICE " + st + " · برای تلاش مجدد «اتصال مجدد» را بزنید");
+        } else {
+          setCallNote("ICE: " + st);
+        }
+      },
+      onIceCandidate: function (candidate) {
+        if (!candidate || !callActive) return;
+        sendCallSignal("session", {
+          kind: "ice_candidate",
+          call_id: callActive.sessionId,
+          conversation_id: callActive.conversationId,
+          from_user_id: user && user.id,
+          to_user_id: callActive.peerId,
+          candidate: candidate.toJSON ? candidate.toJSON() : candidate
+        });
+      }
+    };
   }
 
   async function ensureIncomingListener() {
@@ -922,28 +1135,67 @@
       var payload = (msg && msg.payload) || msg || {};
       handleIncomingSignal(payload);
     });
-    ch.subscribe();
+    var subStatus = await new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (!settled) {
+          settled = true;
+          resolve("TIMED_OUT");
+        }
+      }, 8000);
+      ch.subscribe(function (status) {
+        if (
+          !settled &&
+          (status === "SUBSCRIBED" || status === "CHANNEL_ERROR" || status === "TIMED_OUT")
+        ) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(status);
+        }
+      });
+    });
+    if (subStatus !== "SUBSCRIBED") {
+      try {
+        await client.removeChannel(ch);
+      } catch (_e) {}
+      callUserChannel = null;
+      return;
+    }
     callUserChannel = ch;
   }
 
+  function mergeIncomingPayload(existing, next) {
+    var base = existing && existing.call_id === next.call_id ? Object.assign({}, existing) : {};
+    Object.keys(next || {}).forEach(function (k) {
+      if (next[k] != null) base[k] = next[k];
+    });
+    return base;
+  }
+
   function showIncomingBanner(payload) {
-    pendingIncoming = payload;
+    pendingIncoming = mergeIncomingPayload(pendingIncoming, payload);
     var banner = $("hmIncomingCall");
     if (!banner) return;
     banner.hidden = false;
     var title = $("hmIncomingCallTitle");
     var sub = $("hmIncomingCallSub");
+    var peerName =
+      payload.from_display_name ||
+      (pendingIncoming && pendingIncoming.from_display_name) ||
+      "مخاطب HAVKAR";
     if (title) {
       title.textContent =
-        payload.modality === "video" ? "تماس تصویری ورودی" : "تماس صوتی ورودی";
+        (payload.modality === "video" ? "تماس تصویری از " : "تماس صوتی از ") + peerName;
     }
-    if (sub) sub.textContent = "از حساب مجاز Preview · قبول یا رد کنید";
+    if (sub) {
+      sub.textContent = "Preview allowlist · قبول / رد · بدون نرم‌افزار اضافه";
+    }
     startRingTone();
   }
 
-  function hideIncomingBanner() {
+  function hideIncomingBanner(keepPending) {
     stopRingTone();
-    pendingIncoming = null;
+    if (!keepPending) pendingIncoming = null;
     var banner = $("hmIncomingCall");
     if (banner) banner.hidden = true;
   }
@@ -954,6 +1206,13 @@
     if (!user) return;
     if (payload.to_user_id && String(payload.to_user_id) !== String(user.id)) return;
     if (payload.kind === "ringing" || payload.kind === "offer") {
+      if (callActive && callActive.sessionId === payload.call_id) {
+        // Already in this call (e.g. accepted on ringing; offer arrives on user channel too)
+        if (payload.kind === "offer" && payload.sdp && callAwaitingOffer) {
+          await handleSessionSignal(payload);
+        }
+        return;
+      }
       if (callActive) return;
       showIncomingBanner(payload);
       return;
@@ -976,13 +1235,18 @@
     try {
       if (payload.kind === "answer" && payload.sdp) {
         await api.acceptRemoteDescription(payload.sdp);
-        setCallNote("پاسخ SDP دریافت شد · در حال اتصال…");
+        setCallNote("پاسخ SDP دریافت شد · در حال اتصال ICE…");
+        stopRingTone();
       } else if (
         payload.kind === "offer" &&
         payload.sdp &&
         callActive &&
         callActive.role === "callee"
       ) {
+        callAwaitingOffer = false;
+        if (payload.iceServers && payload.iceServers.length && callActive) {
+          callActive.iceServers = payload.iceServers;
+        }
         await api.acceptRemoteDescription(payload.sdp);
         var answer = await api.createAnswer();
         await sendCallSignal("session", {
@@ -993,8 +1257,23 @@
           to_user_id: callActive.peerId,
           sdp: { type: answer.type, sdp: answer.sdp }
         });
+        setCallNote("پاسخ ارسال شد · ICE در حال مذاکره");
       } else if (payload.kind === "ice_candidate" && payload.candidate) {
         await api.addIceCandidate(payload.candidate);
+      } else if (payload.kind === "ice_restart" && payload.sdp && callActive) {
+        await api.acceptRemoteDescription(payload.sdp);
+        if (callActive.role === "callee") {
+          var reAnswer = await api.createAnswer();
+          await sendCallSignal("session", {
+            kind: "answer",
+            call_id: callActive.sessionId,
+            conversation_id: callActive.conversationId,
+            from_user_id: user && user.id,
+            to_user_id: callActive.peerId,
+            sdp: { type: reAnswer.type, sdp: reAnswer.sdp }
+          });
+        }
+        setCallNote("اتصال مجدد ICE…");
       } else if (payload.kind === "hangup" || payload.kind === "reject") {
         setCallNote("طرف مقابل قطع کرد");
         await closeCallShell();
@@ -1026,16 +1305,22 @@
       return;
     }
 
+    var user = await currentUser();
+    var peer = resolveCallPeer(user);
+    var peerName = resolvePeerDisplayName(peer.peerId, peer.conv);
+    callSpeakerOn = true;
+    callMediaConnected = false;
+    callAwaitingOffer = false;
+
     shell.hidden = false;
     shell.setAttribute("data-mode", modality);
-    var title = $("hmCallShellTitle");
     var grid = $("hmCallShellGrid");
     var pip = $("hmCallShellPip");
     var avatar = $("hmCallShellAvatar");
-    if (title) title.textContent = modality === "video" ? "تماس تصویری" : "تماس صوتی";
     if (grid) grid.hidden = true;
     if (pip) pip.hidden = modality !== "video";
     if (avatar) avatar.hidden = modality === "video";
+    setCallPeerUi(peerName, modality);
     ensureRemoteMediaEls(modality);
     setCallNote("در حال آماده‌سازی جلسهٔ مجاز Preview…");
 
@@ -1050,8 +1335,6 @@
     }
 
     var session = started.body.session;
-    var user = await currentUser();
-    var peer = resolveCallPeer(user);
     callActive = {
       role: "caller",
       sessionId: session.id,
@@ -1059,53 +1342,78 @@
       peerId: session.callee_id || peer.peerId,
       modality: modality
     };
+    setCallPeerUi(peerName, modality);
 
     try {
+      // 1) Join signaling FIRST and wait for SUBSCRIBED
       await joinCallSessionChannel(session.id, { onSignal: handleSessionSignal });
-      await global.HAVKAR_MESSENGER_CALLS.startPeer(session, {
-        onLocalStream: function (stream) {
-          attachLocalPreview(stream, modality);
-        },
-        onRemoteStream: function (stream) {
-          attachRemoteStream(stream, modality);
-          setCallNote("رسانهٔ راه دور متصل شد");
-        },
-        onConnectionState: function (st) {
-          setCallNote("اتصال: " + st);
-        },
-        onIceState: function (st) {
-          setCallNote("ICE: " + st);
-        },
-        onIceCandidate: function (candidate) {
-          if (!candidate || !callActive) return;
-          sendCallSignal("session", {
-            kind: "ice_candidate",
-            call_id: callActive.sessionId,
-            conversation_id: callActive.conversationId,
+
+      // 2) Ring peer BEFORE getUserMedia so callee hears ring even if mic denied
+      var myName = publicDisplayName(user);
+      var ringingPayload = {
+        kind: "ringing",
+        call_id: session.id,
+        conversation_id: session.conversation_id,
+        from_user_id: user && user.id,
+        to_user_id: callActive.peerId,
+        from_display_name: myName,
+        modality: modality,
+        mode: session.mode,
+        iceServers: session.iceServers
+      };
+      await sendCallSignal({ kind: "user", userId: callActive.peerId }, ringingPayload);
+      startRingTone();
+      setCallNote("در حال زنگ زدن به " + peerName + "…");
+
+      // 3) Acquire local media (Android-friendly). Permission fail still leaves ring+hangup path.
+      var localStream;
+      try {
+        localStream = await global.HAVKAR_MESSENGER_CALLS.acquireLocalMedia(modality);
+        callLocalStream = localStream;
+        attachLocalPreview(localStream, modality);
+      } catch (mediaErr) {
+        var classified = mediaErrorFrom(mediaErr);
+        showPermissionGuide(classified);
+        setCallNote(classified.fa || classified.message);
+        await sendCallSignal(
+          { kind: "user", userId: callActive.peerId },
+          {
+            kind: "hangup",
+            call_id: session.id,
+            conversation_id: session.conversation_id,
             from_user_id: user && user.id,
             to_user_id: callActive.peerId,
-            candidate: candidate.toJSON ? candidate.toJSON() : candidate
-          });
-        }
-      });
+            reason: classified.code || "media_denied"
+          }
+        );
+        await closeCallShell();
+        return;
+      }
+
+      // 4) Start peer with already-acquired stream, then offer
+      await global.HAVKAR_MESSENGER_CALLS.startPeer(
+        session,
+        buildPeerHandlers(modality, user),
+        { existingLocalStream: localStream }
+      );
 
       var offer = await global.HAVKAR_MESSENGER_CALLS.createOffer();
-      var ringPayload = {
+      var offerPayload = {
         kind: "offer",
         call_id: session.id,
         conversation_id: session.conversation_id,
         from_user_id: user && user.id,
         to_user_id: callActive.peerId,
+        from_display_name: myName,
         modality: modality,
         mode: session.mode,
         iceServers: session.iceServers,
         sdp: { type: offer.type, sdp: offer.sdp }
       };
-      await sendCallSignal({ kind: "user", userId: callActive.peerId }, ringPayload);
-      await sendCallSignal("session", ringPayload);
+      await sendCallSignal({ kind: "user", userId: callActive.peerId }, offerPayload);
+      await sendCallSignal("session", offerPayload);
       startCallTimer(modality);
-      setCallNote("زنگ زده شد · منتظر قبول طرف مقابل (allowlist Preview)");
-      startRingTone();
+      setCallNote("زنگ + offer ارسال شد · منتظر قبول " + peerName);
     } catch (err) {
       setCallNote("WebRTC: " + ((err && err.message) || "failed"));
       if (typeof showToast === "function") {
@@ -1117,25 +1425,31 @@
   async function acceptIncomingCall() {
     var payload = pendingIncoming;
     if (!payload || !global.HAVKAR_MESSENGER_CALLS) return;
-    hideIncomingBanner();
+    hideIncomingBanner(true);
     var modality = payload.modality === "video" ? "video" : "voice";
     if (!payload.iceServers || !payload.iceServers.length) {
       if (typeof showToast === "function") showToast("ICE از تماس‌گیرنده نرسید", "error");
+      pendingIncoming = null;
       return;
     }
+    var peerName =
+      payload.from_display_name ||
+      resolvePeerDisplayName(payload.from_user_id, null, "مخاطب HAVKAR");
+    callSpeakerOn = true;
+    callMediaConnected = false;
+
     var shell = $("hmCallShell");
     if (shell) {
       shell.hidden = false;
       shell.setAttribute("data-mode", modality);
     }
-    var title = $("hmCallShellTitle");
-    if (title) title.textContent = modality === "video" ? "تماس تصویری" : "تماس صوتی";
     var pip = $("hmCallShellPip");
     var avatar = $("hmCallShellAvatar");
     if (pip) pip.hidden = modality !== "video";
     if (avatar) avatar.hidden = modality === "video";
+    setCallPeerUi(peerName, modality);
     ensureRemoteMediaEls(modality);
-    setCallNote("قبول شد · در حال اتصال…");
+    setCallNote("قبول شد · درخواست مجوز رسانه…");
 
     var user = await currentUser();
     var session = {
@@ -1154,36 +1468,40 @@
       peerId: payload.from_user_id,
       modality: modality
     };
+    pendingIncoming = null;
 
     try {
       await joinCallSessionChannel(session.id, { onSignal: handleSessionSignal });
-      await global.HAVKAR_MESSENGER_CALLS.startPeer(session, {
-        onLocalStream: function (stream) {
-          attachLocalPreview(stream, modality);
-        },
-        onRemoteStream: function (stream) {
-          attachRemoteStream(stream, modality);
-          setCallNote("رسانهٔ راه دور متصل شد");
-        },
-        onConnectionState: function (st) {
-          setCallNote("اتصال: " + st);
-        },
-        onIceState: function (st) {
-          setCallNote("ICE: " + st);
-        },
-        onIceCandidate: function (candidate) {
-          if (!candidate || !callActive) return;
-          sendCallSignal("session", {
-            kind: "ice_candidate",
-            call_id: callActive.sessionId,
-            conversation_id: callActive.conversationId,
-            from_user_id: user && user.id,
-            to_user_id: callActive.peerId,
-            candidate: candidate.toJSON ? candidate.toJSON() : candidate
-          });
-        }
-      });
+
+      var localStream;
+      try {
+        localStream = await global.HAVKAR_MESSENGER_CALLS.acquireLocalMedia(modality);
+        callLocalStream = localStream;
+        attachLocalPreview(localStream, modality);
+      } catch (mediaErr) {
+        var classified = mediaErrorFrom(mediaErr);
+        showPermissionGuide(classified);
+        setCallNote(classified.fa || classified.message);
+        await sendCallSignal("session", {
+          kind: "reject",
+          call_id: session.id,
+          conversation_id: session.conversation_id,
+          from_user_id: user && user.id,
+          to_user_id: payload.from_user_id,
+          reason: classified.code || "media_denied"
+        });
+        await closeCallShell();
+        return;
+      }
+
+      await global.HAVKAR_MESSENGER_CALLS.startPeer(
+        session,
+        buildPeerHandlers(modality, user),
+        { existingLocalStream: localStream }
+      );
+
       if (payload.sdp) {
+        callAwaitingOffer = false;
         await global.HAVKAR_MESSENGER_CALLS.acceptRemoteDescription(payload.sdp);
         var answer = await global.HAVKAR_MESSENGER_CALLS.createAnswer();
         await sendCallSignal("session", {
@@ -1194,11 +1512,48 @@
           to_user_id: payload.from_user_id,
           sdp: { type: answer.type, sdp: answer.sdp }
         });
+        setCallNote("پاسخ ارسال شد · ICE در حال مذاکره · " + peerName);
+      } else {
+        callAwaitingOffer = true;
+        setCallNote("قبول شد · منتظر offer از " + peerName + "…");
       }
       startCallTimer(modality);
-      setCallNote("پاسخ ارسال شد · ICE در حال مذاکره");
     } catch (err) {
       setCallNote("قبول ناموفق: " + ((err && err.message) || "error"));
+      callAwaitingOffer = false;
+    }
+  }
+
+  async function reconnectActiveCall() {
+    if (!callActive || !global.HAVKAR_MESSENGER_CALLS || !global.HAVKAR_MESSENGER_CALLS.restartIce) {
+      if (typeof showToast === "function") showToast("تماسی برای اتصال مجدد نیست", "info");
+      return;
+    }
+    var user = await currentUser();
+    try {
+      setCallNote("در حال اتصال مجدد ICE…");
+      var offer = await global.HAVKAR_MESSENGER_CALLS.restartIce();
+      await sendCallSignal("session", {
+        kind: "ice_restart",
+        call_id: callActive.sessionId,
+        conversation_id: callActive.conversationId,
+        from_user_id: user && user.id,
+        to_user_id: callActive.peerId,
+        sdp: { type: offer.type, sdp: offer.sdp }
+      });
+      // Also send as offer so older peers can renegotiate
+      await sendCallSignal("session", {
+        kind: "offer",
+        call_id: callActive.sessionId,
+        conversation_id: callActive.conversationId,
+        from_user_id: user && user.id,
+        to_user_id: callActive.peerId,
+        modality: callActive.modality,
+        sdp: { type: offer.type, sdp: offer.sdp }
+      });
+      if (typeof showToast === "function") showToast("درخواست اتصال مجدد ارسال شد", "info");
+    } catch (err) {
+      setCallNote("اتصال مجدد ناموفق: " + ((err && err.message) || "error"));
     }
   }
 
@@ -1311,19 +1666,28 @@
         }
       } catch (_e) {}
     }
+    hidePermissionGuide();
     var shell = $("hmCallShell");
     if (shell) shell.hidden = true;
     await stopCallLocalMedia();
-    ["hmCallMute", "hmCallCam", "hmCallSpeaker", "hmCallSwitch"].forEach(function (id) {
-      var b = $(id);
-      if (b) b.classList.remove("off");
-    });
+    ["hmCallMute", "hmCallCam", "hmCallSpeaker", "hmCallSwitch", "hmCallReconnect"].forEach(
+      function (id) {
+        var b = $(id);
+        if (b) b.classList.remove("off");
+      }
+    );
+    callSpeakerOn = true;
     var remoteVideo = $("hmCallRemoteVideo");
     if (remoteVideo) {
       remoteVideo.srcObject = null;
       remoteVideo.hidden = true;
     }
-    if (callRemoteAudioEl) callRemoteAudioEl.srcObject = null;
+    if (callRemoteAudioEl) {
+      callRemoteAudioEl.srcObject = null;
+      callRemoteAudioEl.muted = false;
+    }
+    var peerEl = $("hmCallShellPeer");
+    if (peerEl) peerEl.textContent = "مخاطب";
   }
 
   function toggleCallTrack(kind) {
@@ -1825,15 +2189,33 @@
       if (ev.target.closest && ev.target.closest("#hmCallSpeaker")) {
         var bs = $("hmCallSpeaker");
         if (bs) bs.classList.toggle("off");
+        callSpeakerOn = !(bs && bs.classList.contains("off"));
         if (callRemoteAudioEl) {
-          callRemoteAudioEl.muted = !!(bs && bs.classList.contains("off"));
+          callRemoteAudioEl.muted = !callSpeakerOn;
+          if (callSpeakerOn) {
+            callRemoteAudioEl.play().catch(function () {});
+          }
+        }
+        var rv = $("hmCallRemoteVideo");
+        if (rv && !rv.hidden) {
+          rv.muted = !callSpeakerOn;
+          if (callSpeakerOn) rv.play().catch(function () {});
         }
         if (typeof showToast === "function") {
-          showToast(
-            bs && bs.classList.contains("off") ? "بلندگو خاموش" : "بلندگو روشن",
-            "info"
-          );
+          showToast(callSpeakerOn ? "بلندگو روشن" : "بلندگو خاموش", "info");
         }
+        return;
+      }
+      if (ev.target.closest && ev.target.closest("#hmCallReconnect")) {
+        reconnectActiveCall();
+        return;
+      }
+      if (ev.target.closest && ev.target.closest("#hmMediaPermissionClose")) {
+        hidePermissionGuide();
+        return;
+      }
+      if (ev.target.closest && ev.target.closest("#hmMediaPermissionGuideBackdrop")) {
+        hidePermissionGuide();
         return;
       }
 

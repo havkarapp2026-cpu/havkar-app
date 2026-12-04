@@ -21,8 +21,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-final-unify-20261204b">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-final-unify-20261204b"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-final-av-20261204c">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-final-av-20261204c"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -2653,7 +2653,7 @@ select:focus-visible{
 
 <!-- Incoming call banner (Preview allowlist only) -->
 <div id="hmIncomingCall" class="hm-incoming-call" hidden>
-  <div class="hm-incoming-card">
+  <div class="hm-incoming-card" dir="rtl">
     <h3 id="hmIncomingCallTitle">تماس ورودی</h3>
     <p id="hmIncomingCallSub">قبول یا رد</p>
     <div class="hm-incoming-actions">
@@ -2667,9 +2667,26 @@ select:focus-visible{
   </div>
 </div>
 
+<!-- Android/Chrome media permission guide (FA) — no extra software -->
+<div id="hmMediaPermissionGuide" class="hm-media-permission-guide" hidden>
+  <div id="hmMediaPermissionGuideBackdrop" class="hm-media-permission-backdrop"></div>
+  <div class="hm-media-permission-card" dir="rtl" role="dialog" aria-modal="true" aria-labelledby="hmMediaPermissionTitle">
+    <h3 id="hmMediaPermissionTitle">مجوز میکروفون / دوربین</h3>
+    <p id="hmMediaPermissionBody">مرورگر اجازه نداد. در Chrome اندروید: قفل کنار نوار آدرس → مجوزها → میکروفون و دوربین → اجازه، سپس صفحه را تازه کنید. نرم‌افزار اضافه لازم نیست.</p>
+    <ol class="hm-media-permission-steps">
+      <li>آدرس باید <strong>HTTPS</strong> باشد (Preview Vercel).</li>
+      <li>روی قفل / Tune کنار آدرس بزنید.</li>
+      <li>Permissions → Microphone و Camera را Allow کنید.</li>
+      <li>صفحه را Refresh کنید و دوباره تماس بگیرید.</li>
+    </ol>
+    <button type="button" id="hmMediaPermissionClose" class="hm-media-permission-close">متوجه شدم</button>
+  </div>
+</div>
+
 <!-- Call UI shell — real WebRTC when Preview authorized_test -->
-<div id="hmCallShell" hidden>
+<div id="hmCallShell" hidden dir="rtl">
   <div class="hm-call-shell-top">
+    <p id="hmCallShellPeer" class="hm-call-peer-name">مخاطب</p>
     <h2 id="hmCallShellTitle">تماس</h2>
     <p id="hmCallShellNote">در انتظار جلسهٔ مجاز</p>
   </div>
@@ -2681,6 +2698,7 @@ select:focus-visible{
     <button type="button" id="hmCallSwitch" aria-label="تعویض دوربین"><i class="fas fa-camera-rotate"></i></button>
     <button type="button" id="hmCallCam" aria-label="دوربین"><i class="fas fa-video"></i></button>
     <button type="button" id="hmCallMute" aria-label="بی‌صدا"><i class="fas fa-microphone"></i></button>
+    <button type="button" id="hmCallReconnect" aria-label="اتصال مجدد"><i class="fas fa-rotate"></i></button>
     <button type="button" id="hmCallShellEnd" aria-label="قطع"><i class="fas fa-phone-slash"></i></button>
   </div>
 </div>
@@ -12445,8 +12463,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-owner-final-unify-20261204b"></script>
-<script src="/havkar-messenger-screens.js?v=hm-owner-final-unify-20261204b"></script>
+<script src="/havkar-messenger-calls.js?v=hm-owner-final-av-20261204c"></script>
+<script src="/havkar-messenger-screens.js?v=hm-owner-final-av-20261204c"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

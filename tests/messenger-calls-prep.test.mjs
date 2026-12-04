@@ -276,12 +276,26 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   const chat = read("chat.html");
   const calls = read("calls.html");
   const client = read("havkar-messenger-calls.js");
+  const screens = read("havkar-messenger-screens.js");
   assert.doesNotMatch(chat, /RTCPeerConnection/);
   assert.doesNotMatch(calls, /RTCPeerConnection/);
   assert.doesNotMatch(calls, /havkar-messenger-calls\.js/);
   assert.match(client, /RTCPeerConnection/);
   assert.match(client, /assertAuthorizedSession/);
   assert.match(client, /session_not_authorized/);
+  assert.match(client, /acquireLocalMedia/);
+  assert.match(client, /pendingIce/);
+  assert.match(client, /restartIce/);
+  assert.match(client, /permission_denied/);
+  // Ring-before-gUM + accept-before-offer + peer name + FA permission guide
+  assert.match(screens, /kind:\s*"ringing"/);
+  assert.match(screens, /callAwaitingOffer/);
+  assert.match(screens, /hmMediaPermissionGuide|showPermissionGuide/);
+  assert.match(screens, /from_display_name|resolvePeerDisplayName/);
+  assert.match(screens, /reconnectActiveCall/);
+  assert.match(chat, /hmMediaPermissionGuide/);
+  assert.match(chat, /hmCallReconnect/);
+  assert.match(chat, /hmCallShellPeer/);
 
   const sandbox = { window: {}, console, navigator: {}, MediaStream: function () {} };
   sandbox.window = sandbox;
@@ -300,6 +314,15 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
       }),
     /session_not_authorized/
   );
+  assert.equal(typeof sandbox.HAVKAR_MESSENGER_CALLS.acquireLocalMedia, "function");
+  assert.equal(typeof sandbox.HAVKAR_MESSENGER_CALLS.restartIce, "function");
+  assert.equal(typeof sandbox.HAVKAR_MESSENGER_CALLS.addIceCandidate, "function");
+  const denied = sandbox.HAVKAR_MESSENGER_CALLS.classifyMediaError({
+    name: "NotAllowedError",
+    message: "Permission denied"
+  });
+  assert.equal(denied.code, "permission_denied");
+  assert.match(denied.fa, /Chrome|مجوز|میکروفون/);
 });
 
 test("API route + vercel rewrite are wired; Dual-Inbox artifacts untouched in this suite", () => {

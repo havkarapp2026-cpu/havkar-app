@@ -795,6 +795,31 @@ body.hm-chat-open .hm-fab,
 }
 .hm-incoming-accept{ background:#2ee54d; color:#06210f; }
 .hm-incoming-reject{ background:#c62828; color:#fff; }
+.hm-call-peer-name{
+  margin:0 0 4px; font-size:1.05rem; font-weight:800; color:#a5ffb4;
+  letter-spacing:.01em;
+}
+#hmCallReconnect{ background:#1b4332; color:#a5ffb4; }
+.hm-media-permission-guide{
+  position:fixed; inset:0; z-index:9600; display:flex; align-items:center; justify-content:center;
+  padding:20px;
+}
+.hm-media-permission-guide[hidden]{ display:none !important; }
+.hm-media-permission-backdrop{ position:absolute; inset:0; background:rgba(0,0,0,.62); }
+.hm-media-permission-card{
+  position:relative; width:min(92vw,400px); background:#10261a; color:#e8f5e9;
+  border-radius:18px; padding:22px 18px; border:1px solid rgba(46,229,77,.4);
+  box-shadow:0 16px 48px rgba(0,0,0,.45); text-align:right;
+}
+.hm-media-permission-card h3{ margin:0 0 8px; font-size:1.15rem; color:#a5ffb4; }
+.hm-media-permission-card p{ margin:0 0 12px; color:var(--hm-muted); font-size:.9rem; line-height:1.55; }
+.hm-media-permission-steps{
+  margin:0 0 16px; padding-right:18px; color:#dcedc8; font-size:.88rem; line-height:1.65;
+}
+.hm-media-permission-close{
+  width:100%; border:0; border-radius:999px; padding:12px 14px; font-weight:800; cursor:pointer;
+  background:#2ee54d; color:#06210f;
+}
 
 /* Final refs — communities */
 .hm-community-grid{
