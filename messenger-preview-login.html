@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HAVKAR Messenger · ورود آزمایشی Preview</title>
+  <link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-v2-20261204c">
+  <script src="/havkar-supabase-config.js"></script>
+  <style>
+    body.hm-body{ min-height:100vh; display:grid; place-items:center; padding:24px; }
+    .card{
+      width:min(440px,100%); background:var(--hm-bg-elev, #0b1a12);
+      border:1px solid var(--hm-border,#1e3a2a); border-radius:22px; padding:28px 22px;
+      box-shadow:0 20px 50px rgba(0,0,0,.45);
+    }
+    .logo{ width:72px; height:72px; border-radius:18px; background:#fff; display:grid; place-items:center; margin:0 auto 14px; }
+    .logo img{ width:56px; height:56px; }
+    h1{ text-align:center; font-size:1.35rem; margin:0 0 8px; color:#e8f5e9; }
+    p{ text-align:center; color:#9bb5a4; font-size:.92rem; line-height:1.6; margin:0 0 12px; }
+    .badge{
+      display:inline-block; margin:0 auto 16px; padding:6px 12px; border-radius:999px;
+      background:rgba(46,229,77,.12); color:#2ee54d; font-weight:700; font-size:.8rem;
+    }
+    .wrap{ text-align:center; }
+    .cta a{
+      display:block; text-decoration:none; margin:10px 0; padding:14px 16px; border-radius:14px;
+      font-weight:800; text-align:center;
+    }
+    .cta a.primary{ background:linear-gradient(180deg,#2ee54d,#1b9e36); color:#04140a; }
+    .cta a.secondary{ border:1px solid #1e3a2a; color:#e8f5e9; background:transparent; }
+    code.path{
+      display:block; direction:ltr; text-align:left; font-size:.72rem; color:#a5ffb4;
+      background:#050d08; border:1px solid #1e3a2a; border-radius:12px; padding:10px; margin-top:14px;
+      word-break:break-all;
+    }
+  </style>
+</head>
+<body class="hm-body">
+  <div class="card">
+    <div class="logo">
+      <img src="/assets/icons/messenger/messenger-96-mint.png?v=hm-mark-20261204" alt="HAVKAR Messenger">
+    </div>
+    <h1>ورود آزمایشی Messenger Preview</h1>
+    <div class="wrap"><span class="badge" id="envBadge">Staging Auth</span></div>
+    <p>
+      این مسیر صریحاً <strong>Staging Auth</strong> را برای Dual-Inbox Preview فعال می‌کند
+      و پس از ورود به <strong>chat.html</strong> برمی‌گرداند.
+      تماس عمومی خاموش است؛ Allowlist فقط برای دو حساب Staging.
+    </p>
+    <div class="cta">
+      <a class="primary" id="btnLogin" href="#">ورود / ساخت حساب (Staging)</a>
+      <a class="secondary" id="btnChat" href="#">باز کردن Messenger</a>
+      <a class="secondary" id="btnMarket" href="#">باز کردن بازار</a>
+      <a class="secondary" href="calls.html">صفحه تماس‌ها</a>
+    </div>
+    <code class="path" id="loginUrlOut"></code>
+  </div>
+  <script>
+    (function () {
+      try { sessionStorage.setItem("havkar_db", "staging"); } catch (_e) {}
+      var chatPath = "/chat.html?havkar_db=staging";
+      var marketPath = "/chat.html?havkar_db=staging&panel=market";
+      var loginPath =
+        "login.html?havkar_db=staging&next=" + encodeURIComponent(chatPath);
+      document.getElementById("btnLogin").href = loginPath;
+      document.getElementById("btnChat").href = chatPath;
+      document.getElementById("btnMarket").href = marketPath;
+      document.getElementById("loginUrlOut").textContent =
+        location.origin + "/" + loginPath;
+      var cfg =
+        typeof HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+          ? HAVKAR_RESOLVE_SUPABASE_CONFIG()
+          : null;
+      if (cfg && cfg.env) {
+        document.getElementById("envBadge").textContent =
+          "Auth = " + cfg.env + (cfg.url ? " · " + cfg.url.replace("https://", "") : "");
+      }
+    })();
+  </script>
+</body>
+</html>

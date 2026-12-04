@@ -4198,6 +4198,21 @@ async function loadCurrentUser(){
    AUTH REDIRECT
 ========================================================= */
 
+function messengerLoginHref(){
+    const params = new URLSearchParams(location.search || "");
+    if(HAVKAR_DB_ENV === "staging" && params.get("havkar_db") !== "staging"){
+        params.set("havkar_db", "staging");
+    }
+    const qs = params.toString();
+    const next = "/chat.html" + (qs ? ("?" + qs) : "");
+    const loginParams = new URLSearchParams();
+    if(HAVKAR_DB_ENV === "staging"){
+        loginParams.set("havkar_db", "staging");
+    }
+    loginParams.set("next", next);
+    return "login.html?" + loginParams.toString();
+}
+
 function redirectToLogin(){
 
     showLoginGate(
@@ -4207,12 +4222,7 @@ function redirectToLogin(){
 
     window.setTimeout(
         function(){
-            window.location.href =
-                "login.html?next=" +
-                encodeURIComponent(
-                    "/chat.html" +
-                    (location.search || "")
-                );
+            window.location.href = messengerLoginHref();
         },
         1200
     );
@@ -4244,12 +4254,7 @@ function showLoginGate(title, text){
         ?.addEventListener(
             "click",
             function(){
-                window.location.href =
-                    "login.html?next=" +
-                    encodeURIComponent(
-                        "/chat.html" +
-                        (location.search || "")
-                    );
+                window.location.href = messengerLoginHref();
             }
         );
 
@@ -10651,12 +10656,7 @@ function setupEvents(){
         ?.addEventListener(
             "click",
             function(){
-                window.location.href =
-                    "login.html?next=" +
-                    encodeURIComponent(
-                        "/chat.html" +
-                        (location.search || "")
-                    );
+                window.location.href = messengerLoginHref();
             }
         );
 
