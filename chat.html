@@ -33,8 +33,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261206h">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261206h"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261206i">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261206i"></script>
 <script>
 (function () {
   try {
@@ -45,16 +45,31 @@
       HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded();
     }
   } catch (_e) {}
-  // Drop stale SW/cache that can resurrect Dual-Inbox experimental shell.
+  // Drop ONLY stale Dual-Inbox / foreign SWs. Keep (and register) /sw.js for Web Push.
+  // Previous blanket unregister() killed Android background notifications when the
+  // second phone closed the tab — Owner physical dual-device report.
   try {
+    var SW_URL = "/sw.js?v=hm-wa-20261206i";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
-        regs.forEach(function (r) { r.unregister(); });
+        regs.forEach(function (r) {
+          var url =
+            (r.active && r.active.scriptURL) ||
+            (r.waiting && r.waiting.scriptURL) ||
+            (r.installing && r.installing.scriptURL) ||
+            "";
+          if (!/\/sw\.js(\?|$)/.test(String(url))) {
+            r.unregister().catch(function () {});
+          }
+        });
+        return navigator.serviceWorker.register(SW_URL, { scope: "/" });
       }).catch(function () {});
     }
     if (window.caches && caches.keys) {
       caches.keys().then(function (keys) {
-        keys.forEach(function (k) { caches.delete(k); });
+        keys.forEach(function (k) {
+          if (/dual|daca79|experimental/i.test(String(k))) caches.delete(k);
+        });
       }).catch(function () {});
     }
   } catch (_sw) {}
@@ -1339,7 +1354,7 @@ select:focus-visible{
     color:#c62828;
     font-size:.78rem;
 }
-/* Sent = single check (server accepted). Delivered/Read = ✓✓ from real timestamps. */
+/* Honest receipts: ✓ server · ✓✓ delivered_at · ◉ read_at (never invent from online). */
 .message-checks.delivered{
     letter-spacing:-2px;
     color:#81c784;
@@ -1353,7 +1368,7 @@ select:focus-visible{
 
 .message-checks.read{
     position:relative;
-    letter-spacing:-2px;
+    letter-spacing:0;
     color:#2ee54d;
     width:auto;
     height:auto;
@@ -2065,8 +2080,8 @@ select:focus-visible{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261206h">
-        Preview #371 · <span id="hmBuildBadgeText">hm-wa-20261206h</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261206i">
+        Preview #371 · <span id="hmBuildBadgeText">hm-wa-20261206i</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2258,6 +2273,11 @@ select:focus-visible{
     <label class="hm-settings-toggle"><span>اعلان پیام جدید</span><input type="checkbox" id="hmSetMsgNotif" checked></label>
     <label class="hm-settings-toggle"><span>اعلان تماس</span><input type="checkbox" id="hmSetCallNotif" checked></label>
     <label class="hm-settings-toggle"><span>اعلان گروه</span><input type="checkbox" id="hmSetGroupNotif" checked></label>
+    <div class="hm-settings-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
+      <strong>وضعیت Web Push (اندروید/کروم)</strong>
+      <span id="hmPushStatusLine" style="color:var(--hm-muted);font-size:.78rem;line-height:1.45">در حال بررسی…</span>
+      <button type="button" id="hmPushEnableBtn" class="hm-lang-btn" style="align-self:flex-start">فعال‌سازی اعلان مرورگر</button>
+    </div>
     <label class="hm-settings-toggle"><span>پیش‌نمایش متن پیام</span><input type="checkbox" id="hmSetPreview" checked></label>
   </div>
   <div class="hm-settings-card">
@@ -2281,8 +2301,8 @@ select:focus-visible{
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div><strong>نسخه پیام‌رسان (Preview)</strong><span>برای تشخیص UI جدید از production</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code">hm-wa-20261206h</code>
-      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">باید <code>hm-wa-20261206h</code> ببینید. اگر نیستید، روی production یا Alias کهنه (مثل daca79) هستید — از messenger-owner-entry.html روی Preview #371 وارد شوید.</span>
+      <code id="hmSettingsBuildId" class="hm-build-code">hm-wa-20261206i</code>
+      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">باید <code>hm-wa-20261206i</code> ببینید. اگر نیستید، روی production یا Alias کهنه (مثل daca79) هستید — از messenger-owner-entry.html روی Preview #371 وارد شوید.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <button type="button" class="hm-settings-row" data-hm-nav="calls"><div><strong>تماس‌ها</strong><span>وضعیت Preview · بدون ترک صفحه</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -2753,6 +2773,7 @@ select:focus-visible{
     <button type="button" id="hmCallCam" aria-label="دوربین"><i class="fas fa-video"></i></button>
     <button type="button" id="hmCallMute" aria-label="بی‌صدا"><i class="fas fa-microphone"></i></button>
     <button type="button" id="hmCallReconnect" aria-label="اتصال مجدد"><i class="fas fa-rotate"></i></button>
+    <button type="button" id="hmCallRetryMedia" hidden aria-label="تلاش دوباره رسانه"><i class="fas fa-microphone-lines"></i></button>
     <button type="button" id="hmCallShellEnd" aria-label="قطع"><i class="fas fa-phone-slash"></i></button>
   </div>
 </div>
@@ -2817,8 +2838,8 @@ select:focus-visible{
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-wa-20261206h"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261206h"></script>
+<script src="/havkar-messenger-share.js?v=hm-wa-20261206i"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261206i"></script>
 <script>
 "use strict";
 
@@ -2832,7 +2853,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261206h";
+    "hm-wa-20261206i";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "871596f";
 const HAVKAR_MESSENGER_PR =
@@ -9026,18 +9047,18 @@ function applyMessageChecks(element, message){
         "sending",
         "failed"
     );
-    /* Real ticks only from server fields — never invent delivered/read timers. */
+    /* Real ticks only from server fields — never invent delivered/read from "online". */
     if(receipt === "read"){
         element.classList.add("read");
-        element.textContent = "✓✓";
+        element.textContent = "◉";
         element.setAttribute("aria-label", "Read");
-        element.title = "خوانده‌شده (read_at)";
+        element.title = "خوانده‌شده (read_at روی دستگاه گیرنده)";
     }else if(receipt === "delivered"){
         element.classList.add("delivered");
         element.textContent = "✓✓";
-        /* delivered_at = peer marked via RPC; not proof of device push delivery */
+        /* delivered_at = peer session marked via RPC when Realtime/inbox saw the row — not OS push proof */
         element.setAttribute("aria-label", "Delivered (recipient session marked)");
-        element.title = "تحویل‌شده (delivered_at)";
+        element.title = "تحویل به نشست گیرنده (delivered_at) — نه لزوماً نوتیف سیستم";
     }else if(receipt === "sending"){
         element.classList.add("sending");
         element.textContent = "○";
@@ -9051,7 +9072,7 @@ function applyMessageChecks(element, message){
     }else{
         element.textContent = "✓";
         element.setAttribute("aria-label", "Sent — server accepted");
-        element.title = "ارسال‌شده";
+        element.title = "ارسال‌شده (ack سرور)";
     }
 }
 
@@ -9674,6 +9695,21 @@ async function subscribeInboxRealtime(){
                             return;
                         }
 
+                        // Peer device (inbox open, chat not necessarily that thread):
+                        // mark delivered from real Realtime INSERT — powers ✓✓ honestly.
+                        if(
+                            state.currentUser &&
+                            String(message.sender_id) !==
+                            String(state.currentUser.id) &&
+                            message.id &&
+                            message.conversation_id
+                        ){
+                            markMessagesDelivered(
+                                message.conversation_id,
+                                [message.id]
+                            );
+                        }
+
                         if(
                             String(
                                 message.conversation_id
@@ -9688,6 +9724,24 @@ async function subscribeInboxRealtime(){
 
                         bumpInboxFromMessage(
                             message
+                        );
+
+                        // Soft refresh so late media rows appear without manual reopen.
+                        window.setTimeout(
+                            function(){
+                                if(
+                                    !state.currentConversationId ||
+                                    String(
+                                        state.currentConversationId
+                                    ) !==
+                                    String(
+                                        message.conversation_id
+                                    )
+                                ){
+                                    loadConversations();
+                                }
+                            },
+                            400
                         );
 
                     }
@@ -9731,152 +9785,169 @@ async function subscribeInboxRealtime(){
 
 }
 
-async function ensurePushRegistration(){
+function setPushStatusLine(text){
+    const el = $("hmPushStatusLine");
+    if(el){
+        el.textContent = text;
+    }
+}
+
+async function ensurePushRegistration(opts){
+    const options = opts || {};
+    const requestPermission = options.requestPermission === true;
 
     try{
+        if(!("serviceWorker" in navigator)){
+            setPushStatusLine(
+                "این مرورگر Service Worker ندارد — اعلان پس‌زمینه ممکن نیست (محدودیت مرورگر)."
+            );
+            return { ok:false, reason:"no_service_worker" };
+        }
+
+        // Always (re)register push SW — chat used to unregister all SWs and kill notify.
+        let registration = null;
+        try{
+            registration = await navigator.serviceWorker.register(
+                "/sw.js?v=hm-wa-20261206i",
+                { scope: "/" }
+            );
+            if(registration && registration.update){
+                registration.update().catch(function(){});
+            }
+        }catch(regErr){
+            setPushStatusLine(
+                "ثبت Service Worker ناموفق: " +
+                ((regErr && regErr.message) || "error")
+            );
+            return { ok:false, reason:"sw_register_failed" };
+        }
 
         const session =
             await supabaseClient.auth.getSession();
-
         const accessToken =
             session &&
             session.data &&
             session.data.session &&
             session.data.session.access_token;
-
         if(!accessToken){
-            return;
+            setPushStatusLine("برای اعلان باید وارد شوید.");
+            return { ok:false, reason:"no_session" };
         }
 
-        const statusRes =
-            await fetch(
-                "/api/chat-notify?action=status",
-                {
-                    headers:{
-                        Authorization:
-                            "Bearer " +
-                            accessToken
-                    }
+        const statusRes = await fetch(
+            "/api/chat-notify?action=status",
+            {
+                headers:{
+                    Authorization: "Bearer " + accessToken
                 }
-            );
-
+            }
+        );
         const statusBody =
-            await statusRes
-                .json()
-                .catch(
-                    () => ({})
-                );
+            await statusRes.json().catch(function(){ return {}; });
 
-        state.pushConfigured =
-            Boolean(
-                statusBody.web_push_configured
+        state.pushConfigured = Boolean(
+            statusBody.web_push_configured
+        );
+
+        if(!state.pushConfigured){
+            setPushStatusLine(
+                "Web Push روی این Preview پیکربندی نشده (VAPID). وقتی تب بسته است اعلان سیستم نمی‌آید — صادقانه: بدون کلید سرور/FCM بومی ممکن نیست. با تب باز، Realtime کار می‌کند."
             );
-
-        if(
-            !state.pushConfigured ||
-            !("Notification" in window) ||
-            !("serviceWorker" in navigator) ||
-            !("PushManager" in window)
-        ){
-            return;
+            return { ok:false, reason:"vapid_not_configured", status:statusBody };
         }
 
-        let permission =
-            Notification.permission;
-
-        if(permission === "default"){
-            permission =
-                await Notification.requestPermission();
+        if(!("Notification" in window) || !("PushManager" in window)){
+            setPushStatusLine(
+                "این مرورگر PushManager/Notification ندارد. اندروید Chrome معمولاً دارد؛ برخی مرورگرها یا WebView خیر."
+            );
+            return { ok:false, reason:"no_push_api" };
         }
 
+        let permission = Notification.permission;
+        if(permission === "default" && requestPermission){
+            permission = await Notification.requestPermission();
+        }
         if(permission !== "granted"){
-            return;
-        }
-
-        const registration =
-            await navigator.serviceWorker.ready;
-
-        const vapid =
-            statusBody.vapid_public_key;
-
-        if(!vapid){
-            return;
-        }
-
-        const raw =
-            Uint8Array.from(
-                atob(
-                    vapid
-                        .replace(
-                            /-/g,
-                            "+"
-                        )
-                        .replace(
-                            /_/g,
-                            "/"
-                        )
-                ),
-                c =>
-                    c.charCodeAt(0)
+            setPushStatusLine(
+                permission === "denied"
+                    ? "مجوز اعلان رد شده. در Chrome اندروید: قفل کنار آدرس → Notifications → Allow. بدون این مجوز، با تب بسته نوتیف نمی‌آید."
+                    : "مجوز اعلان هنوز داده نشده — دکمه «فعال‌سازی اعلان مرورگر» را بزنید."
             );
+            return { ok:false, reason:"permission_" + permission };
+        }
+
+        registration =
+            registration ||
+            (await navigator.serviceWorker.ready);
+        const vapid = statusBody.vapid_public_key;
+        if(!vapid){
+            setPushStatusLine("کلید VAPID عمومی از سرور نیامد.");
+            return { ok:false, reason:"no_vapid_public" };
+        }
+
+        const raw = Uint8Array.from(
+            atob(
+                vapid.replace(/-/g, "+").replace(/_/g, "/")
+            ),
+            function(c){ return c.charCodeAt(0); }
+        );
 
         let subscription =
             await registration.pushManager.getSubscription();
-
         if(!subscription){
             subscription =
                 await registration.pushManager.subscribe({
-                    userVisibleOnly:true,
-                    applicationServerKey:raw
+                    userVisibleOnly: true,
+                    applicationServerKey: raw
                 });
         }
 
-        const json =
-            subscription.toJSON();
-
-        await fetch(
+        const json = subscription.toJSON();
+        const regRes = await fetch(
             "/api/chat-notify?action=register",
             {
-                method:"POST",
+                method: "POST",
                 headers:{
-                    "Content-Type":
-                        "application/json",
-                    Authorization:
-                        "Bearer " +
-                        accessToken
+                    "Content-Type": "application/json",
+                    Authorization: "Bearer " + accessToken
                 },
-                body:JSON.stringify({
-                    platform:
-                        /android/i.test(
-                            navigator.userAgent
-                        )
-                            ? "android"
-                            : /iphone|ipad|ios/i.test(
-                                navigator.userAgent
-                            )
-                                ? "ios"
-                                : "web",
-                    endpoint:
-                        json.endpoint,
-                    p256dh:
-                        json.keys &&
-                        json.keys.p256dh,
-                    auth:
-                        json.keys &&
-                        json.keys.auth
+                body: JSON.stringify({
+                    platform: /android/i.test(navigator.userAgent)
+                        ? "android"
+                        : /iphone|ipad|ios/i.test(navigator.userAgent)
+                        ? "ios"
+                        : "web",
+                    endpoint: json.endpoint,
+                    p256dh: json.keys && json.keys.p256dh,
+                    auth: json.keys && json.keys.auth
                 })
             }
         );
+        const regBody =
+            await regRes.json().catch(function(){ return {}; });
+        if(!regRes.ok || regBody.error){
+            setPushStatusLine(
+                "ثبت توکن اعلان ناموفق: " +
+                (regBody.error || ("HTTP " + regRes.status))
+            );
+            return { ok:false, reason:"register_failed", body:regBody };
+        }
+
+        setPushStatusLine(
+            "Web Push ثبت شد برای این دستگاه. محدودیت صادقانه: اگر Chrome اندروید کاملاً از حافظه خارج شود یا Data Saver/باتری محدود کند، اعلان ممکن است نیاید. بدون اپ بومی/FCM تضمین ۱۰۰٪ نیست. با تب باز، پیام‌ها از Realtime می‌آیند."
+        );
+        return { ok:true, registered:true };
 
     }catch(error){
-
         console.warn(
             "[HAVKAR] Push registration skipped:",
             error
         );
-
+        setPushStatusLine(
+            "اعلان: " + ((error && error.message) || "خطای ناشناخته")
+        );
+        return { ok:false, reason:"exception", error:error };
     }
-
 }
 
 
@@ -11450,6 +11521,12 @@ async function pickAndSendMedia(file, kindHint){
             return;
         }
         setMediaUploadUi({ text: "آپلود رسانه…", progress: 12 });
+        if(typeof showToast === "function"){
+            showToast(
+                "آپلود تصویر ممکن است چند ثانیه طول بکشد؛ گیرنده بعد از اتمام آپلود می‌بیند.",
+                "info"
+            );
+        }
         /* marketplace-media RLS: `{auth.uid()}/chat/{conversation_id}/...` + membership SELECT. */
         const path =
             String(state.currentUser.id) +
@@ -12677,7 +12754,24 @@ async function startPage(){
     const route = readChatRouteParams();
 
     await subscribeInboxRealtime();
-    ensurePushRegistration();
+    ensurePushRegistration({ requestPermission: false });
+    const pushBtn = $("hmPushEnableBtn");
+    if(pushBtn && pushBtn.dataset.hmPushWired !== "1"){
+        pushBtn.dataset.hmPushWired = "1";
+        pushBtn.addEventListener("click", function(){
+            ensurePushRegistration({ requestPermission: true }).then(function(res){
+                if(res && res.ok && typeof showToast === "function"){
+                    showToast("اعلان مرورگر برای این دستگاه ثبت شد", "success");
+                }else if(typeof showToast === "function"){
+                    showToast(
+                        (res && res.reason) ||
+                        "اعلان فعال نشد — وضعیت را در تنظیمات بخوانید",
+                        "info"
+                    );
+                }
+            });
+        });
+    }
 
     if(route.conversationId || route.adId){
 
@@ -13035,8 +13129,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261206h"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261206h"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261206i"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261206i"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

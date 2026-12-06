@@ -1057,6 +1057,10 @@ body.hm-chat-open .hm-fab,
   letter-spacing:.01em;
 }
 #hmCallReconnect{ background:#1b4332; color:#a5ffb4; }
+#hmCallRetryMedia{ background:#0d47a1; color:#e3f2fd; }
+#hmCallShell[data-call-error="1"] #hmCallShellNote{
+  color:#ffab91; font-weight:700;
+}
 .hm-media-permission-guide{
   position:fixed; inset:0; z-index:9600; display:flex; align-items:center; justify-content:center;
   padding:20px;

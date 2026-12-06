@@ -87,8 +87,8 @@
   var callStatsTimer = null;
   var lastLocalOffer = null;
   var incomingKeepaliveTimer = null;
-  var CACHE_BUST = "hm-wa-20261206h";
-  var BUILD_ID = "hm-wa-20261206h";
+  var CACHE_BUST = "hm-wa-20261206i";
+  var BUILD_ID = "hm-wa-20261206i";
 
   function hideAllPanels() {
     panels.forEach(function (id) {
@@ -1006,17 +1006,42 @@
     if (body) {
       body.textContent =
         (detail && detail.fa) ||
-        "مرورگر اجازهٔ میکروفون/دوربین را نداد. در Chrome اندروید روی قفل کنار آدرس بزنید → مجوزها → میکروفون و دوربین را Allow کنید → صفحه را Refresh کنید. نرم‌افزار اضافه لازم نیست.";
+        "مرورگر اجازهٔ میکروفون/دوربین را نداد. در Chrome اندروید روی قفل کنار آدرس بزنید → مجوزها → میکروفون و دوربین را Allow کنید، سپس «تلاش دوباره رسانه» را در صفحهٔ تماس بزنید. نرم‌افزار اضافه لازم نیست.";
     }
     if (modal) modal.hidden = false;
     if (typeof showToast === "function") {
-      showToast((detail && detail.fa) || "مجوز رسانه رد شد", "error");
+      showToast((detail && detail.fa) || "مجوز رسانه رد شد — تماس باز ماند", "error");
     }
   }
 
   function hidePermissionGuide() {
     var modal = $("hmMediaPermissionGuide");
     if (modal) modal.hidden = true;
+  }
+
+  function setCallRetryVisible(show) {
+    var btn = $("hmCallRetryMedia");
+    if (btn) btn.hidden = !show;
+    var shell = $("hmCallShell");
+    if (shell) {
+      if (show) shell.setAttribute("data-call-error", "1");
+      else shell.removeAttribute("data-call-error");
+    }
+  }
+
+  /**
+   * Keep call shell open with a visible error. Never silently snap back to chat.
+   * Owner physical: tap → instant return was caused by hidden=true on media/session fail.
+   */
+  function enterCallErrorState(faNote, detail) {
+    var shell = $("hmCallShell");
+    if (shell) shell.hidden = false;
+    setCallNote(faNote || (detail && detail.fa) || "خطای تماس");
+    setCallRetryVisible(true);
+    if (detail) showPermissionGuide(detail);
+    else if (typeof showToast === "function") {
+      showToast(faNote || "خطای تماس — صفحه تماس باز ماند", "error");
+    }
   }
 
   function mediaErrorFrom(err) {
@@ -1634,11 +1659,25 @@
         }
         setCallNote("اتصال مجدد ICE…");
       } else if (payload.kind === "hangup" || payload.kind === "reject") {
-        setCallNote("طرف مقابل قطع کرد");
+        setCallNote(
+          payload.kind === "reject"
+            ? "طرف مقابل رد کرد: " + (payload.reason || "reject")
+            : "طرف مقابل قطع کرد"
+        );
+        if (typeof showToast === "function") {
+          showToast(
+            payload.kind === "reject" ? "تماس رد شد" : "طرف مقابل قطع کرد",
+            "info"
+          );
+        }
+        // Brief visible note before close — never silent snap with empty reason.
+        await new Promise(function (resolve) {
+          setTimeout(resolve, 700);
+        });
         await closeCallShell();
       }
     } catch (err) {
-      setCallNote("سیگنال: " + ((err && err.message) || "error"));
+      enterCallErrorState("سیگنال: " + ((err && err.message) || "error"), null);
     }
   }
 
@@ -1668,16 +1707,13 @@
     var user = await currentUser();
     var peer = resolveCallPeer(user, opts);
     if (!peer.convId || !peer.peerId) {
-      // Do NOT open the call shell or write conversation_required into a visible note.
+      // Do NOT silently bounce away looking like a hung-up call.
       if (typeof showToast === "function") {
         showToast(
-          "ابتدا یک گفت‌وگوی شخصی را باز کنید، بعد از هدر چت تماس بگیرید.",
+          "هدف تماس پیدا نشد — یک گفت‌وگوی شخصی را باز کنید، بعد از هدر چت تماس بگیرید.",
           "error"
         );
       }
-      try {
-        showPanel("messageList");
-      } catch (_nav) {}
       return;
     }
     var peerName = resolvePeerDisplayName(
@@ -1716,15 +1752,13 @@
     }
     var started = await tryCreateCallSession(modality, peer);
     if (!started.ok) {
-      if (typeof showToast === "function") {
-        showToast(
-          started.error === "conversation_required_pick_chat"
-            ? "ابتدا گفت‌وگوی شخصی را باز کنید، بعد تماس بگیرید."
-            : "شروع تماس ممکن نشد: " + started.error,
-          "error"
-        );
-      }
-      shell.hidden = true;
+      var failNote =
+        started.error === "conversation_required_pick_chat"
+          ? "ابتدا گفت‌وگوی شخصی را باز کنید، بعد تماس بگیرید."
+          : "شروع تماس ممکن نشد: " + started.error;
+      // Keep shell visible with the error — do not silent-close (Owner instant hangup).
+      enterCallErrorState(failNote, null);
+      setCallRetryVisible(false);
       return;
     }
 
@@ -1734,7 +1768,8 @@
       sessionId: session.id,
       conversationId: session.conversation_id,
       peerId: session.callee_id || peer.peerId,
-      modality: modality
+      modality: modality,
+      iceServers: session.iceServers
     };
     setCallPeerUi(peerName, modality);
 
@@ -1780,23 +1815,16 @@
         attachLocalPreview(localStream, modality);
       } catch (mediaErr) {
         var classified = mediaErrorFrom(mediaErr);
-        setCallNote(classified.fa || classified.message);
-        await sendCallSignal(
-          { kind: "user", userId: callActive.peerId },
-          {
-            kind: "hangup",
-            call_id: session.id,
-            conversation_id: session.conversation_id,
-            from_user_id: user && user.id,
-            to_user_id: callActive.peerId,
-            reason: classified.code || "media_denied"
-          }
+        // Keep ringing path + shell open. Do NOT hangup/close — Owner must see the error.
+        enterCallErrorState(
+          (classified.fa || "مجوز رسانه رد شد") +
+            " · زنگ ادامه دارد؛ مجوز را Allow کنید و «تلاش دوباره» بزنید",
+          classified
         );
-        await closeCallShell({ keepPermissionGuide: true });
-        showPermissionGuide(classified);
         return;
       }
 
+      setCallRetryVisible(false);
       // 4) Start peer with already-acquired stream, then offer
       await global.HAVKAR_MESSENGER_CALLS.startPeer(
         session,
@@ -1823,10 +1851,77 @@
       setCallPeerUi(peerName, modality, "ringing");
       setCallNote("در حال زنگ زدن به " + peerName + " · منتظر قبول (بدون شمارنده)");
     } catch (err) {
-      setCallNote("WebRTC: " + ((err && err.message) || "failed"));
+      enterCallErrorState(
+        "WebRTC: " + ((err && err.message) || "failed"),
+        null
+      );
+    }
+  }
+
+  async function retryCallMediaAcquisition() {
+    if (!callActive || !global.HAVKAR_MESSENGER_CALLS) {
       if (typeof showToast === "function") {
-        showToast("WebRTC شروع نشد: " + ((err && err.message) || "error"), "error");
+        showToast("تماس فعالی برای تلاش دوباره نیست", "info");
       }
+      return;
+    }
+    var modality = callActive.modality === "video" ? "video" : "voice";
+    var user = await currentUser();
+    var peerName = ($("hmCallShellPeer") && $("hmCallShellPeer").textContent) || "مخاطب";
+    setCallNote("تلاش دوباره برای مجوز رسانه…");
+    hidePermissionGuide();
+    try {
+      var localStream = await global.HAVKAR_MESSENGER_CALLS.acquireLocalMedia(modality);
+      callLocalStream = localStream;
+      attachLocalPreview(localStream, modality);
+      setCallRetryVisible(false);
+      await global.HAVKAR_MESSENGER_CALLS.startPeer(
+        {
+          id: callActive.sessionId,
+          modality: modality,
+          conversation_id: callActive.conversationId,
+          iceServers: callActive.iceServers || (lastLocalOffer && lastLocalOffer.iceServers),
+          mode: "authorized_test",
+          caller_id: callActive.role === "caller" ? user && user.id : callActive.peerId,
+          callee_id: callActive.role === "callee" ? user && user.id : callActive.peerId
+        },
+        buildPeerHandlers(modality, user),
+        { existingLocalStream: localStream }
+      );
+      if (callActive.role === "caller") {
+        var offer = await global.HAVKAR_MESSENGER_CALLS.createOffer();
+        var myName = publicDisplayName(user);
+        var offerPayload = {
+          kind: "offer",
+          call_id: callActive.sessionId,
+          conversation_id: callActive.conversationId,
+          from_user_id: user && user.id,
+          to_user_id: callActive.peerId,
+          from_display_name: myName,
+          modality: modality,
+          mode: "authorized_test",
+          iceServers: lastLocalOffer && lastLocalOffer.iceServers,
+          sdp: { type: offer.type, sdp: offer.sdp }
+        };
+        lastLocalOffer = offerPayload;
+        await sendCallSignal({ kind: "user", userId: callActive.peerId }, offerPayload);
+        await sendCallSignal("session", offerPayload);
+        setCallPeerUi(peerName, modality, "ringing");
+        setCallNote("در حال زنگ زدن به " + peerName + " · منتظر قبول");
+      } else {
+        callAwaitingOffer = true;
+        await sendCallSignal("session", {
+          kind: "accepted",
+          call_id: callActive.sessionId,
+          conversation_id: callActive.conversationId,
+          from_user_id: user && user.id,
+          to_user_id: callActive.peerId
+        });
+        setCallNote("رسانه آماده · منتظر offer از تماس‌گیرنده…");
+      }
+    } catch (mediaErr) {
+      var classified = mediaErrorFrom(mediaErr);
+      enterCallErrorState(classified.fa || classified.message, classified);
     }
   }
 
@@ -1876,7 +1971,8 @@
       sessionId: session.id,
       conversationId: session.conversation_id,
       peerId: payload.from_user_id,
-      modality: modality
+      modality: modality,
+      iceServers: payload.iceServers
     };
     pendingIncoming = null;
 
@@ -1890,19 +1986,15 @@
         attachLocalPreview(localStream, modality);
       } catch (mediaErr) {
         var classified = mediaErrorFrom(mediaErr);
-        setCallNote(classified.fa || classified.message);
-        await sendCallSignal("session", {
-          kind: "reject",
-          call_id: session.id,
-          conversation_id: session.conversation_id,
-          from_user_id: user && user.id,
-          to_user_id: payload.from_user_id,
-          reason: classified.code || "media_denied"
-        });
-        await closeCallShell({ keepPermissionGuide: true });
-        showPermissionGuide(classified);
+        // Keep shell open for retry — do not reject/close silently (Owner instant hangup).
+        enterCallErrorState(
+          (classified.fa || "مجوز رسانه رد شد") +
+            " · تماس باز ماند؛ مجوز را Allow کنید و تلاش دوباره بزنید",
+          classified
+        );
         return;
       }
+      setCallRetryVisible(false);
 
       await global.HAVKAR_MESSENGER_CALLS.startPeer(
         session,
@@ -2101,10 +2193,12 @@
       } catch (_e) {}
     }
     if (!options.keepPermissionGuide) hidePermissionGuide();
+    setCallRetryVisible(false);
     var shell = $("hmCallShell");
     if (shell) {
       shell.hidden = true;
       shell.setAttribute("data-call-phase", "idle");
+      shell.removeAttribute("data-call-error");
     }
     setCallRingPhase("idle");
     await stopCallLocalMedia();
@@ -2644,6 +2738,10 @@
       }
       if (ev.target.closest && ev.target.closest("#hmCallShellEnd")) {
         closeCallShell();
+        return;
+      }
+      if (ev.target.closest && ev.target.closest("#hmCallRetryMedia")) {
+        retryCallMediaAcquisition();
         return;
       }
       if (ev.target.closest && ev.target.closest("#hmIncomingAccept")) {
@@ -3221,6 +3319,9 @@
     }
     bindOnce("hmCallShellEnd", function () {
       closeCallShell();
+    });
+    bindOnce("hmCallRetryMedia", function () {
+      retryCallMediaAcquisition();
     });
     // Incoming accept/reject already have direct wires inside bind() — do not double-fire.
     bindOnce("hmAttachSheetClose", function () {
