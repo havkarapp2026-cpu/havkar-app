@@ -800,7 +800,27 @@
       peerIdFromConversation(conv, user) ||
       null;
 
-    // Last resort: open personal DM with exactly one other allowlisted peer in list
+    // Prefer personal DM when active inbox is personal / conversation missing peer.
+    if (conv && String(conv.inbox_kind || "") === "market" && st.activeInbox === "personal") {
+      // Do not silently call from a Market thread while user is in Personal UI.
+      var personalMatch = null;
+      if (peerId && Array.isArray(st.conversations)) {
+        personalMatch = st.conversations.find(function (c) {
+          return (
+            c &&
+            !c.is_group &&
+            String(c.inbox_kind || "personal") === "personal" &&
+            peerIdFromConversation(c, user) === String(peerId)
+          );
+        });
+      }
+      if (personalMatch) {
+        conv = personalMatch;
+        convId = personalMatch.id;
+      }
+    }
+
+    // Last resort: exactly one personal DM in list
     if ((!convId || !peerId) && user && Array.isArray(st.conversations)) {
       var personal = st.conversations.filter(function (c) {
         return c && !c.is_group && String(c.inbox_kind || "personal") === "personal";
