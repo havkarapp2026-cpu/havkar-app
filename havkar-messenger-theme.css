@@ -63,6 +63,91 @@ body.messenger-theme .dual-inbox-build-chip{
   display:none !important;
 }
 
+/* Owner-visible Preview build badge — proves new UI vs havkar.online */
+.hm-build-badge{
+  display:flex !important;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  margin:8px 12px 0 !important;
+  padding:8px 12px !important;
+  border-radius:12px !important;
+  border:1px solid rgba(46,229,77,.45) !important;
+  background:linear-gradient(135deg,rgba(16,48,28,.96),rgba(8,28,16,.98)) !important;
+  color:#b7f5c4 !important;
+  font-size:.78rem !important;
+  font-weight:800 !important;
+  letter-spacing:.02em;
+  text-align:center;
+  box-shadow:0 0 0 1px rgba(46,229,77,.12),0 8px 22px rgba(0,0,0,.28);
+}
+html[data-hm-theme="light"] .hm-build-badge,
+body[data-hm-theme="light"] .hm-build-badge{
+  background:linear-gradient(135deg,#d5eadc,#c2dfcb) !important;
+  color:#0b3d1c !important;
+  border-color:#2e7d32 !important;
+}
+.hm-build-code{
+  display:block;
+  margin-top:4px;
+  padding:10px 12px;
+  border-radius:10px;
+  background:rgba(0,0,0,.28);
+  color:var(--hm-accent);
+  font-size:.82rem;
+  font-weight:800;
+  word-break:break-all;
+  direction:ltr;
+  text-align:left;
+}
+.hm-build-settings{
+  border:1px solid rgba(46,229,77,.35) !important;
+  border-radius:12px !important;
+  padding:12px !important;
+  margin-top:8px !important;
+  background:rgba(46,229,77,.06) !important;
+}
+
+/* Cleaner WhatsApp-like list density */
+.messenger-action-strip{
+  gap:8px !important;
+  padding:6px 10px 2px !important;
+}
+.messenger-action-btn{
+  min-height:44px !important;
+  border-radius:14px !important;
+}
+.contacts-consent-card{
+  margin:8px 12px !important;
+  padding:10px 12px !important;
+  border-radius:14px !important;
+  max-height:none;
+}
+.contacts-consent-card p{
+  font-size:.82rem !important;
+  line-height:1.45 !important;
+  margin:0 0 8px !important;
+}
+.chat-item{
+  padding:12px 14px !important;
+  min-height:72px !important;
+  align-items:center !important;
+}
+.chat-item .avatar{
+  width:52px !important;
+  height:52px !important;
+  border-radius:50% !important;
+  flex:0 0 52px !important;
+}
+.hm-filter-tabs{
+  padding:4px 10px 8px !important;
+}
+.inbox-hint{
+  font-size:.8rem !important;
+  opacity:.9;
+  padding:4px 14px 8px !important;
+}
+
 body.messenger-theme,
 body{
   color:var(--hm-text);

@@ -87,7 +87,8 @@
   var callStatsTimer = null;
   var lastLocalOffer = null;
   var incomingKeepaliveTimer = null;
-  var CACHE_BUST = "hm-owner-definitive-20261206h";
+  var CACHE_BUST = "hm-owner-oldui-20261206a";
+  var BUILD_ID = "hm-owner-oldui-20261206a";
 
   function hideAllPanels() {
     panels.forEach(function (id) {
@@ -618,6 +619,25 @@
       if (el) el.checked = map[id];
     });
     syncLanguageButtons();
+    try {
+      var buildEl = $("hmSettingsBuildId");
+      var badgeText = $("hmBuildBadgeText");
+      var sha =
+        (global.HAVKAR_MESSENGER_BUILD_SHA &&
+          String(global.HAVKAR_MESSENGER_BUILD_SHA)) ||
+        "";
+      var id =
+        (global.HAVKAR_MESSENGER_BUILD_ID &&
+          String(global.HAVKAR_MESSENGER_BUILD_ID)) ||
+        BUILD_ID;
+      if (buildEl) {
+        buildEl.textContent =
+          id + (sha && sha !== "pending" ? " · sha " + sha : "") + " · PR#371";
+      }
+      if (badgeText) {
+        badgeText.textContent = id + (sha && sha !== "pending" ? " · " + sha : "");
+      }
+    } catch (_buildStamp) {}
     var nameEl = $("hmSettingsName");
     var subEl = $("hmSettingsSub");
     currentUser().then(async function (user) {
