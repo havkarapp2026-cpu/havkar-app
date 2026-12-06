@@ -21,8 +21,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-final-av-20261204e">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-final-av-20261204e"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-final-rebuild-20261206a">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-final-rebuild-20261206a"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -1282,80 +1282,62 @@ select:focus-visible{
     display:inline-flex;
     align-items:center;
     justify-content:center;
-    min-width:14px;
+    min-width:16px;
     min-height:14px;
-    font-size:11px;
-    letter-spacing:-2px;
+    font-size:12px;
+    letter-spacing:-1px;
     color:rgba(232,245,233,.88);
     line-height:1;
+    font-weight:700;
 }
 
 .message-checks.sending{
     letter-spacing:0;
     color:#90a4ae;
     font-size:.78rem;
+    font-weight:600;
 }
 .message-checks.failed{
     letter-spacing:0;
     color:#c62828;
     font-size:.78rem;
 }
-/* One check = server accepted (not device delivery). */
+/* Sent = single check (server accepted). Delivered/Read = ✓✓ from real timestamps. */
 .message-checks.delivered{
-    letter-spacing:0;
-    color:transparent;
-    width:14px;
-    height:14px;
-    border-radius:50%;
-    border:1.5px solid rgba(129, 199, 132, 0.95);
-    box-shadow:
-        0 0 4px rgba(76, 175, 80, 0.55),
-        inset 0 0 3px rgba(200, 230, 201, 0.45);
-    background:
-        radial-gradient(circle at 35% 30%, rgba(232,245,233,.35), transparent 55%);
+    letter-spacing:-2px;
+    color:#81c784;
+    width:auto;
+    height:auto;
+    border:0;
+    border-radius:0;
+    box-shadow:none;
+    background:transparent;
 }
 
-/*
- * Read receipt: Owner-approved small hollow glossy green ring,
- * golden-yellow dots on the circumference, empty center, no checkmark/photo.
- */
 .message-checks.read{
     position:relative;
-    letter-spacing:0;
-    color:transparent;
-    width:15px;
-    height:15px;
-    border-radius:50%;
-    border:1.7px solid rgba(102, 187, 106, 0.98);
-    background:
-        radial-gradient(circle at 32% 28%, rgba(232,245,233,.42), transparent 52%),
-        transparent;
-    box-shadow:
-        0 0 6px rgba(76, 175, 80, 0.65),
-        0 0 10px rgba(255, 213, 79, 0.28),
-        inset 0 0 4px rgba(200, 230, 201, 0.4);
-    font-weight:400;
-    text-shadow:none;
+    letter-spacing:-2px;
+    color:#2ee54d;
+    width:auto;
+    height:auto;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    box-shadow:none;
+    font-weight:800;
+    text-shadow:0 0 8px rgba(46,229,77,.35);
     filter:none;
 }
 .message-checks.read::before,
 .message-checks.read::after{
-    content:"";
+    content:none;
+    display:none;
     position:absolute;
-    width:2.2px;
-    height:2.2px;
+    width:0;
+    height:0;
     border-radius:50%;
-    background:#ffd54f;
-    box-shadow:
-        0 0 3px rgba(255, 213, 79, 0.95),
-        5.2px 0 0 #ffd54f,
-        -5.2px 0 0 #ffd54f,
-        0 5.2px 0 #ffd54f,
-        0 -5.2px 0 #ffd54f,
-        3.7px 3.7px 0 #ffca28,
-        -3.7px 3.7px 0 #ffca28,
-        3.7px -3.7px 0 #ffca28,
-        -3.7px -3.7px 0 #ffca28;
+    background:transparent;
+    box-shadow:none;
     top:50%;
     left:50%;
     transform:translate(-50%, -50%);
@@ -6177,6 +6159,8 @@ function conversationPeerUserId(
     }
     return "";
 }
+window.conversationPeerUserId =
+    conversationPeerUserId;
 
 function getConversationRole(
     conversation
@@ -6305,6 +6289,7 @@ async function openConversation(
 
     state.currentConversationId =
         conversation.id;
+    window.state = state;
 
     state.translationPanelOpen =
         false;
@@ -6324,6 +6309,43 @@ async function openConversation(
         getConversationRole(
             conversation
         );
+
+    /* Stamp call buttons so WebRTC can resolve peer even if state races. */
+    try {
+        const peerForCall =
+            conversationPeerUserId(conversation);
+        if (
+            window.HAVKAR_MESSENGER_SCREENS &&
+            typeof HAVKAR_MESSENGER_SCREENS.stampCallTargetButtons ===
+                "function"
+        ) {
+            HAVKAR_MESSENGER_SCREENS.stampCallTargetButtons(
+                conversation,
+                peerForCall
+            );
+        } else {
+            [
+                "chatVoiceCallButton",
+                "chatVideoCallButton",
+                "actionVoice",
+                "actionVideo"
+            ].forEach(function (id) {
+                const el = $(id);
+                if (!el) return;
+                el.dataset.conversationId =
+                    String(conversation.id);
+                if (peerForCall) {
+                    el.dataset.peerId =
+                        String(peerForCall);
+                }
+                el.dataset.peerName =
+                    String(
+                        conversation.peer_display_name ||
+                        ""
+                    );
+            });
+        }
+    } catch (_stampErr) {}
 
     state.peerOnline = false;
     state.peerTyping = false;
@@ -8794,32 +8816,32 @@ function applyMessageChecks(element, message){
         "sending",
         "failed"
     );
-    /* Never claim delivered/read without server timestamps. */
+    /* Real ticks only from server fields — never invent delivered/read timers. */
     if(receipt === "read"){
         element.classList.add("read");
-        element.textContent = "";
+        element.textContent = "✓✓";
         element.setAttribute("aria-label", "Read");
-        element.title = "Read";
+        element.title = "خوانده‌شده (read_at)";
     }else if(receipt === "delivered"){
         element.classList.add("delivered");
-        element.textContent = "";
+        element.textContent = "✓✓";
         /* delivered_at = peer marked via RPC; not proof of device push delivery */
         element.setAttribute("aria-label", "Delivered (recipient session marked)");
-        element.title = "Delivered (marked)";
+        element.title = "تحویل‌شده (delivered_at)";
     }else if(receipt === "sending"){
         element.classList.add("sending");
-        element.textContent = "…";
+        element.textContent = "○";
         element.setAttribute("aria-label", "Sending");
-        element.title = "Sending";
+        element.title = "در حال ارسال";
     }else if(receipt === "failed"){
         element.classList.add("failed");
         element.textContent = "!";
         element.setAttribute("aria-label", "Failed to send");
-        element.title = "Failed";
+        element.title = "ناموفق";
     }else{
         element.textContent = "✓";
         element.setAttribute("aria-label", "Sent — server accepted");
-        element.title = "Sent";
+        element.title = "ارسال‌شده";
     }
 }
 
@@ -10638,7 +10660,28 @@ async function openMessengerCallGate(kind){
     // Preview authorized_test → real WebRTC shell (allowlist only; Production stays OFF).
     if(readiness && readiness.authorizedTest === true){
         if(window.HAVKAR_MESSENGER_SCREENS && typeof HAVKAR_MESSENGER_SCREENS.openCallShell === "function"){
-            HAVKAR_MESSENGER_SCREENS.openCallShell(kind === "video" ? "video" : "voice");
+            const conv = state.currentConversation;
+            const peerId = conversationPeerUserId(conv);
+            if(!state.currentConversationId || !peerId){
+                showToast(
+                    "ابتدا یک گفت‌وگوی شخصی را باز کنید، بعد تماس بگیرید.",
+                    "error"
+                );
+                return;
+            }
+            HAVKAR_MESSENGER_SCREENS.openCallShell(
+                kind === "video" ? "video" : "voice",
+                {
+                    conversationId: state.currentConversationId,
+                    peerId: peerId,
+                    conversation: conv,
+                    peerName:
+                        (conv &&
+                            (conv.peer_display_name ||
+                                conv._peerName)) ||
+                        ""
+                }
+            );
             return;
         }
     }
@@ -12463,8 +12506,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-owner-final-av-20261204e"></script>
-<script src="/havkar-messenger-screens.js?v=hm-owner-final-av-20261204e"></script>
+<script src="/havkar-messenger-calls.js?v=hm-owner-final-rebuild-20261206a"></script>
+<script src="/havkar-messenger-screens.js?v=hm-owner-final-rebuild-20261206a"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

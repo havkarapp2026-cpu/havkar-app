@@ -705,20 +705,114 @@
     } catch (_e) {}
   }
 
-  function resolveCallPeer(user) {
+  function findConversationById(convId) {
+    if (!convId) return null;
+    var st = global.state || {};
+    var lists = [st.conversations, st.allConversations];
+    for (var i = 0; i < lists.length; i += 1) {
+      var arr = lists[i];
+      if (!Array.isArray(arr)) continue;
+      for (var j = 0; j < arr.length; j += 1) {
+        if (arr[j] && String(arr[j].id) === String(convId)) return arr[j];
+      }
+    }
+    return null;
+  }
+
+  function peerIdFromConversation(conv, user) {
+    if (!conv || !user) return null;
+    if (typeof global.conversationPeerUserId === "function") {
+      try {
+        var viaHelper = global.conversationPeerUserId(conv);
+        if (viaHelper) return String(viaHelper);
+      } catch (_e) {}
+    }
+    var me = String(user.id);
+    var buyer = String(conv.buyer_id || "");
+    var seller = String(conv.seller_id || "");
+    if (buyer && buyer === me && seller && seller !== me) return seller;
+    if (seller && seller === me && buyer && buyer !== me) return buyer;
+    if (buyer && buyer !== me) return buyer;
+    if (seller && seller !== me) return seller;
+    if (conv.peer_user_id && String(conv.peer_user_id) !== me) {
+      return String(conv.peer_user_id);
+    }
+    return null;
+  }
+
+  function readCallTargetStamps() {
+    var ids = ["chatVoiceCallButton", "chatVideoCallButton", "actionVoice", "actionVideo"];
+    var out = { conversationId: null, peerId: null };
+    for (var i = 0; i < ids.length; i += 1) {
+      var el = $(ids[i]);
+      if (!el || !el.dataset) continue;
+      if (!out.conversationId && el.dataset.conversationId) {
+        out.conversationId = el.dataset.conversationId;
+      }
+      if (!out.peerId && el.dataset.peerId) out.peerId = el.dataset.peerId;
+    }
+    return out;
+  }
+
+  function stampCallTargetButtons(conversation, peerId) {
+    if (!conversation || !conversation.id) return;
+    var pid = peerId ? String(peerId) : "";
+    ["chatVoiceCallButton", "chatVideoCallButton", "actionVoice", "actionVideo"].forEach(
+      function (id) {
+        var el = $(id);
+        if (!el) return;
+        el.dataset.conversationId = String(conversation.id);
+        if (pid) el.dataset.peerId = pid;
+        el.dataset.peerName = String(
+          conversation.peer_display_name ||
+            conversation._peerName ||
+            conversation.title ||
+            ""
+        );
+      }
+    );
+  }
+
+  /**
+   * Resolve 1:1 call target. Prefers explicit opts from the open chat,
+   * then window.state, then stamped header buttons, then conversation list.
+   */
+  function resolveCallPeer(user, opts) {
+    opts = opts || {};
+    var st = global.state || {};
+    var stamps = readCallTargetStamps();
     var conv =
-      (global.state && (global.state.currentConversation || global.state.activeConversation)) ||
+      opts.conversation ||
+      st.currentConversation ||
+      st.activeConversation ||
       null;
     var convId =
-      (global.state &&
-        (global.state.currentConversationId || global.state.activeConversationId)) ||
+      opts.conversationId ||
+      st.currentConversationId ||
+      st.activeConversationId ||
       (conv && conv.id) ||
+      stamps.conversationId ||
       null;
-    var peerId = null;
-    if (conv && user) {
-      if (String(conv.buyer_id) === String(user.id)) peerId = conv.seller_id;
-      else if (String(conv.seller_id) === String(user.id)) peerId = conv.buyer_id;
+    if (!conv && convId) conv = findConversationById(convId);
+    var peerId =
+      opts.peerId ||
+      stamps.peerId ||
+      peerIdFromConversation(conv, user) ||
+      null;
+
+    // Last resort: open personal DM with exactly one other allowlisted peer in list
+    if ((!convId || !peerId) && user && Array.isArray(st.conversations)) {
+      var personal = st.conversations.filter(function (c) {
+        return c && !c.is_group && String(c.inbox_kind || "personal") === "personal";
+      });
+      if (personal.length === 1) {
+        conv = personal[0];
+        convId = conv.id;
+        peerId = peerIdFromConversation(conv, user);
+      }
     }
+
+    if (conv && peerId) stampCallTargetButtons(conv, peerId);
     return { convId: convId, peerId: peerId, conv: conv };
   }
 
@@ -861,20 +955,29 @@
   }
 
   function startCallTimer(mode) {
-    if (callTimer) clearInterval(callTimer);
+    // Duration counter only after media is actually connected (not while ringing).
+    if (callTimer) return;
     callSeconds = 0;
     var title = $("hmCallShellTitle");
+    var base = mode === "video" ? "تماس تصویری" : "تماس صوتی";
+    var peer = callPeerName ? " · " + callPeerName : "";
+    if (title) title.textContent = base + peer + " · 0:00";
     callTimer = setInterval(function () {
       callSeconds += 1;
       var m = Math.floor(callSeconds / 60);
       var s = callSeconds % 60;
       if (title) {
-        var base = mode === "video" ? "تماس تصویری" : "تماس صوتی";
-        var peer = callPeerName ? " · " + callPeerName : "";
         title.textContent =
           base + peer + " · " + m + ":" + String(s).padStart(2, "0");
       }
     }, 1000);
+  }
+
+  function markCallMediaLive(modality) {
+    if (!callMediaConnected) callMediaConnected = true;
+    stopRingTone();
+    startCallTimer(modality || (callActive && callActive.modality) || "voice");
+    startCallStatsWatch();
   }
 
   function stopCallStatsTimer() {
@@ -1080,19 +1183,22 @@
         setCallNote(
           "رسانهٔ راه دور متصل شد" + (callPeerName ? " · " + callPeerName : "")
         );
-        stopRingTone();
-        startCallStatsWatch();
+        markCallMediaLive(modality);
       },
       onConnectionState: function (st) {
-        setCallNote("اتصال: " + st + (callPeerName ? " · " + callPeerName : ""));
+        if (st === "connected") {
+          setCallNote("اتصال برقرار" + (callPeerName ? " · " + callPeerName : ""));
+          markCallMediaLive(modality);
+        } else {
+          setCallNote("اتصال: " + st + (callPeerName ? " · " + callPeerName : ""));
+        }
       },
       onIceState: function (st) {
         if (st === "connected" || st === "completed") {
           setCallNote(
             "ICE " + st + " · رسانه در حال جریان" + (callPeerName ? " · " + callPeerName : "")
           );
-          stopRingTone();
-          startCallStatsWatch();
+          markCallMediaLive(modality);
         } else if (st === "failed" || st === "disconnected") {
           setCallNote("ICE " + st + " · برای تلاش مجدد «اتصال مجدد» را بزنید");
         } else {
@@ -1113,11 +1219,10 @@
     };
   }
 
-  async function ensureIncomingListener() {
+  async function ensureIncomingListener(force) {
     var user = await currentUser();
     var client = await getClient();
-    if (!user || !client) return;
-    if (callUserChannel) return;
+    if (!user || !client) return false;
     try {
       if (typeof global.prepareChatRealtimeAuth === "function") {
         await global.prepareChatRealtimeAuth();
@@ -1130,6 +1235,21 @@
         }
       }
     } catch (_auth) {}
+
+    var existingState =
+      callUserChannel &&
+      callUserChannel.state &&
+      String(callUserChannel.state);
+    if (callUserChannel && !force && existingState === "joined") {
+      return true;
+    }
+    if (callUserChannel) {
+      try {
+        await client.removeChannel(callUserChannel);
+      } catch (_rm) {}
+      callUserChannel = null;
+    }
+
     var ch = client.channel("havkar-call-user-" + String(user.id), {
       config: { broadcast: { self: false } }
     });
@@ -1161,9 +1281,10 @@
         await client.removeChannel(ch);
       } catch (_e) {}
       callUserChannel = null;
-      return;
+      return false;
     }
     callUserChannel = ch;
+    return true;
   }
 
   function mergeIncomingPayload(existing, next) {
@@ -1302,9 +1423,10 @@
     }
   }
 
-  async function openCallShell(mode) {
+  async function openCallShell(mode, opts) {
     var shell = $("hmCallShell");
     if (!shell) return;
+    opts = opts || {};
     if (mode === "group") {
       if (typeof showToast === "function") {
         showToast("تماس گروهی هنوز فعال نیست (SFU معوق)", "info");
@@ -1325,11 +1447,31 @@
     }
 
     var user = await currentUser();
-    var peer = resolveCallPeer(user);
-    var peerName = resolvePeerDisplayName(peer.peerId, peer.conv);
+    var peer = resolveCallPeer(user, opts);
+    if (!peer.convId || !peer.peerId) {
+      if (typeof showToast === "function") {
+        showToast(
+          "ابتدا یک گفت‌وگوی شخصی را باز کنید، بعد تماس بگیرید (هدف تماس پیدا نشد).",
+          "error"
+        );
+      }
+      setCallNote("session: conversation_required_pick_chat");
+      return;
+    }
+    var peerName = resolvePeerDisplayName(
+      peer.peerId,
+      peer.conv,
+      opts.peerName || (peer.conv && peer.conv.peer_display_name)
+    );
     callSpeakerOn = true;
     callMediaConnected = false;
     callAwaitingOffer = false;
+    // Never start duration counter while still ringing / connecting.
+    try {
+      if (callTimer) clearInterval(callTimer);
+    } catch (_t) {}
+    callTimer = null;
+    callSeconds = 0;
 
     shell.hidden = false;
     shell.setAttribute("data-mode", modality);
@@ -1344,12 +1486,18 @@
     setCallNote("در حال آماده‌سازی جلسهٔ مجاز Preview…");
 
     await ensureIncomingListener();
-    var started = await tryCreateCallSession(modality);
+    var started = await tryCreateCallSession(modality, peer);
     if (!started.ok) {
       setCallNote("session: " + (started.error || "failed"));
       if (typeof showToast === "function") {
-        showToast("شروع تماس ممکن نشد: " + started.error, "error");
+        showToast(
+          started.error === "conversation_required_pick_chat"
+            ? "ابتدا گفت‌وگو را باز کنید، بعد تماس بگیرید."
+            : "شروع تماس ممکن نشد: " + started.error,
+          "error"
+        );
       }
+      shell.hidden = true;
       return;
     }
 
@@ -1432,8 +1580,8 @@
       lastLocalOffer = offerPayload;
       await sendCallSignal({ kind: "user", userId: callActive.peerId }, offerPayload);
       await sendCallSignal("session", offerPayload);
-      startCallTimer(modality);
-      setCallNote("زنگ + offer ارسال شد · منتظر قبول " + peerName);
+      setCallPeerUi(peerName, modality);
+      setCallNote("در حال زنگ زدن به " + peerName + " · منتظر پاسخ (شمارنده بعد از اتصال)");
     } catch (err) {
       setCallNote("WebRTC: " + ((err && err.message) || "failed"));
       if (typeof showToast === "function") {
@@ -1556,7 +1704,7 @@
         callAwaitingOffer = true;
         setCallNote("قبول شد · منتظر offer از " + peerName + "…");
       }
-      startCallTimer(modality);
+      // Duration timer starts only after ICE/media live (markCallMediaLive).
     } catch (err) {
       setCallNote("قبول ناموفق: " + ((err && err.message) || "error"));
       callAwaitingOffer = false;
@@ -1646,14 +1794,17 @@
     }
   }
 
-  async function tryCreateCallSession(modality) {
+  async function tryCreateCallSession(modality, resolvedPeer) {
     try {
       var client = await getClient();
       var user = await currentUser();
       if (!client || !user) return { ok: false, error: "login_required" };
-      var peer = resolveCallPeer(user);
+      var peer = resolvedPeer || resolveCallPeer(user);
       if (!peer.convId || !peer.peerId) {
         return { ok: false, error: "conversation_required_pick_chat" };
+      }
+      if (String(peer.peerId) === String(user.id)) {
+        return { ok: false, error: "cannot_call_self" };
       }
       var sess = await client.auth.getSession();
       var token =
@@ -2188,7 +2339,18 @@
       }
 
       if (ev.target.closest && ev.target.closest("[data-open-call-shell]")) {
-        openCallShell(ev.target.closest("[data-open-call-shell]").getAttribute("data-open-call-shell"));
+        var callBtn = ev.target.closest("[data-open-call-shell]");
+        var mode = callBtn.getAttribute("data-open-call-shell");
+        var userForCall = global.state && global.state.currentUser;
+        var resolved = resolveCallPeer(userForCall, {
+          conversationId: callBtn.dataset && callBtn.dataset.conversationId,
+          peerId: callBtn.dataset && callBtn.dataset.peerId
+        });
+        openCallShell(mode, {
+          conversationId: resolved.convId,
+          peerId: resolved.peerId,
+          conversation: resolved.conv
+        });
         return;
       }
       if (ev.target.closest && ev.target.closest("#hmCallShellEnd")) {
@@ -2410,6 +2572,22 @@
       });
     });
 
+    function callOptsFromEvent(ev) {
+      var btn = ev && ev.currentTarget;
+      var user = global.state && global.state.currentUser;
+      var peer = resolveCallPeer(user, {
+        conversationId: btn && btn.dataset && btn.dataset.conversationId,
+        peerId: btn && btn.dataset && btn.dataset.peerId,
+        peerName: btn && btn.dataset && btn.dataset.peerName
+      });
+      return {
+        conversationId: peer.convId,
+        peerId: peer.peerId,
+        conversation: peer.conv,
+        peerName: (btn && btn.dataset && btn.dataset.peerName) || undefined
+      };
+    }
+
     // Call buttons: real local media + session_create when allowlisted/conversation known
     ["chatVoiceCallButton", "actionVoice"].forEach(function (id) {
       var el = $(id);
@@ -2419,7 +2597,7 @@
           function (ev) {
             ev.preventDefault();
             ev.stopPropagation();
-            openCallShell("voice");
+            openCallShell("voice", callOptsFromEvent(ev));
           },
           true
         );
@@ -2433,7 +2611,7 @@
           function (ev) {
             ev.preventDefault();
             ev.stopPropagation();
-            openCallShell("video");
+            openCallShell("video", callOptsFromEvent(ev));
           },
           true
         );
@@ -2516,6 +2694,8 @@
     rejectIncomingCall: rejectIncomingCall,
     reconnectActiveCall: reconnectActiveCall,
     ensureIncomingListener: ensureIncomingListener,
+    stampCallTargetButtons: stampCallTargetButtons,
+    resolveCallPeer: resolveCallPeer,
     openAttachSheet: openAttachSheet,
     openVoiceRecorder: openVoiceRecorder
   };
@@ -2632,6 +2812,16 @@
   }
 
   function boot() {
+    // Keep incoming ring armed on every Messenger surface (inbox/chat/settings/calls).
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) ensureIncomingListener().catch(function () {});
+    });
+    window.addEventListener("focus", function () {
+      ensureIncomingListener().catch(function () {});
+    });
+    window.addEventListener("pageshow", function () {
+      ensureIncomingListener().catch(function () {});
+    });
     bind();
     wireLangThemeButtons();
     applyHmTheme(currentHmTheme());

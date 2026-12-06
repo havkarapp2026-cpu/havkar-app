@@ -293,9 +293,18 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   assert.match(screens, /hmMediaPermissionGuide|showPermissionGuide/);
   assert.match(screens, /from_display_name|resolvePeerDisplayName/);
   assert.match(screens, /reconnectActiveCall/);
+  assert.match(screens, /stampCallTargetButtons/);
+  assert.match(screens, /markCallMediaLive/);
+  assert.match(screens, /conversation_required_pick_chat/);
   assert.match(chat, /hmMediaPermissionGuide/);
   assert.match(chat, /hmCallReconnect/);
   assert.match(chat, /hmCallShellPeer/);
+  assert.match(chat, /stampCallTargetButtons|dataset\.conversationId/);
+  assert.match(chat, /window\.conversationPeerUserId/);
+  // Real receipt ticks (not fake timers)
+  assert.match(chat, /delivered_at/);
+  assert.match(chat, /read_at/);
+  assert.match(chat, /textContent = "✓✓"/);
 
   const sandbox = { window: {}, console, navigator: {}, MediaStream: function () {} };
   sandbox.window = sandbox;
