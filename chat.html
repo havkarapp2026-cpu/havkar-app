@@ -21,8 +21,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-definitive-20261206d">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-definitive-20261206d"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-definitive-20261206e">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-definitive-20261206e"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -2096,7 +2096,7 @@ select:focus-visible{
         </button>
         <button type="button" id="actionContacts" class="messenger-action-btn">
             <i class="fas fa-address-book" aria-hidden="true"></i>
-            <span data-hm-i18n="contacts">مخاطبین</span>
+            <span data-hm-i18n="contacts">مخاطبان</span>
         </button>
         <button type="button" id="actionVoice" class="messenger-action-btn" data-call-requires-chat="1">
             <i class="fas fa-phone" aria-hidden="true"></i>
@@ -2731,6 +2731,9 @@ select:focus-visible{
 
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
+<!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
+<script src="/havkar-messenger-share.js?v=hm-owner-definitive-20261206e"></script>
+<script src="/havkar-messenger-rich.js?v=hm-owner-definitive-20261206e"></script>
 <script>
 "use strict";
 
@@ -4897,34 +4900,49 @@ async function loadConversations(){
         state.allConversations = state.conversations;
         syncInboxChrome();
         refreshContactsConsentCard();
+
+        /* Await peer names + last-message previews before painting the list
+           so Personal never flashes «عضو HAVKAR» / «No messages yet». */
+        try{
+            await enrichConversations();
+        }catch(enrichError){
+            console.warn(
+                "[HAVKAR] Conversation enrichment failed:",
+                enrichError
+            );
+        }
+
         renderConversationList();
 
-        enrichConversations()
-            .then(
-                () => {
-
-                    if(
-                        !state.currentConversationId
-                    ){
-
-                        renderConversationList();
-
+        if(
+            state.currentConversationId &&
+            state.currentConversation
+        ){
+            const enriched =
+                state.conversations.find(
+                    function(row){
+                        return (
+                            String(row.id) ===
+                            String(
+                                state.currentConversationId
+                            )
+                        );
                     }
-
+                );
+            if(enriched){
+                state.currentConversation =
+                    enriched;
+                const person =
+                    $("chatPerson");
+                if(person){
+                    person.textContent =
+                        getConversationRole(
+                            enriched
+                        );
                 }
-            )
-            .catch(
-                error => {
-
-                    console.warn(
-                        "[HAVKAR] Conversation enrichment failed:",
-                        error
-                    );
-
-                    renderConversationList();
-
-                }
-            );
+                refreshChatPresenceSubtitle();
+            }
+        }
 
     }catch(error){
 
@@ -5967,7 +5985,7 @@ function createConversationElement(
             String(
                 state.currentUser.id
             )
-                ? "You: "
+                ? "شما: "
                 : "";
 
         preview.textContent =
@@ -5980,7 +5998,7 @@ function createConversationElement(
     }else{
 
         preview.textContent =
-            "No messages yet";
+            "هنوز پیامی نیست";
 
     }
 
@@ -6082,7 +6100,7 @@ function formatMessagePreviewText(raw){
         globalThis.HAVKAR_MESSENGER_RICH &&
         HAVKAR_MESSENGER_RICH.isDeleted(text)
     ){
-        return "Message deleted";
+        return "پیام حذف شد";
     }
     if(
         globalThis.HAVKAR_MESSENGER_RICH &&
@@ -6093,7 +6111,7 @@ function formatMessagePreviewText(raw){
                 text
             );
         return (
-            (loc.live ? "Live location" : "Location") +
+            (loc.live ? "موقعیت زنده" : "موقعیت") +
             (loc.name ? ": " + loc.name : "")
         );
     }
@@ -6105,8 +6123,18 @@ function formatMessagePreviewText(raw){
             HAVKAR_MESSENGER_RICH.parseMedia(
                 text
             );
+        const kindFa =
+            media.kind === "image"
+                ? "عکس"
+                : media.kind === "video"
+                    ? "ویدیو"
+                    : media.kind === "audio"
+                        ? "صوت"
+                        : media.kind === "pdf"
+                            ? "PDF"
+                            : "فایل";
         return (
-            (media.kind || "File") +
+            kindFa +
             (media.name ? ": " + media.name : "")
         );
     }
@@ -6121,10 +6149,13 @@ function formatMessagePreviewText(raw){
             );
         if(share){
             return (
-                "Shared: " +
-                (share.title || share.url || "HAVKAR content")
+                "اشتراک: " +
+                (share.title || share.url || "محتوای HAVKAR")
             );
         }
+    }
+    if(text.indexOf("[havkar-media]") === 0){
+        return "رسانه";
     }
     return text.length > 120
         ? text.slice(0, 117) + "..."
@@ -6181,7 +6212,7 @@ function getConversationRole(
     }
 
     if(!state.currentUser){
-        return "HAVKAR Member";
+        return "عضو HAVKAR";
     }
 
     const peerName =
@@ -6325,6 +6356,20 @@ async function openConversation(
     $("chatScreen")
         .style.display =
         "flex";
+
+    $("chatPerson")
+        .textContent =
+        getConversationRole(
+            conversation
+        );
+
+    /* Resolve peer public name before/while loading messages so header
+       never stays on «عضو HAVKAR» when a real profile name exists. */
+    try{
+        await enrichSingleConversation(
+            conversation
+        );
+    }catch(_enrichOpenErr){}
 
     $("chatPerson")
         .textContent =
@@ -7132,25 +7177,10 @@ function appendMessage(
             message.message_text ||
             ""
         );
-    const shareRendered =
-        globalThis.HAVKAR_MESSENGER_SHARE &&
-        typeof HAVKAR_MESSENGER_SHARE.renderIntoMessageText === "function" &&
-        HAVKAR_MESSENGER_SHARE.renderIntoMessageText(
-            text,
-            rawMessageText,
-            { openLabel: "Open" }
-        );
-    const richRendered =
-        !shareRendered &&
-        globalThis.HAVKAR_MESSENGER_RICH &&
-        typeof HAVKAR_MESSENGER_RICH.renderIntoMessageText === "function" &&
-        HAVKAR_MESSENGER_RICH.renderIntoMessageText(
-            text,
-            rawMessageText
-        );
-    if(!shareRendered && !richRendered){
-        text.textContent = rawMessageText;
-    }
+    paintMessengerMessageText(
+        text,
+        rawMessageText
+    );
 
     const translated =
         String(
@@ -9693,6 +9723,42 @@ async function ensurePushRegistration(){
 
 
 /* =========================================================
+   MESSAGE BODY PAINT (share / rich media / plain)
+========================================================= */
+
+function paintMessengerMessageText(
+    textEl,
+    rawText
+){
+    if(!textEl){
+        return false;
+    }
+    const rawMessageText =
+        String(rawText || "");
+    const shareRendered =
+        globalThis.HAVKAR_MESSENGER_SHARE &&
+        typeof HAVKAR_MESSENGER_SHARE.renderIntoMessageText === "function" &&
+        HAVKAR_MESSENGER_SHARE.renderIntoMessageText(
+            textEl,
+            rawMessageText,
+            { openLabel: "باز کردن" }
+        );
+    const richRendered =
+        !shareRendered &&
+        globalThis.HAVKAR_MESSENGER_RICH &&
+        typeof HAVKAR_MESSENGER_RICH.renderIntoMessageText === "function" &&
+        HAVKAR_MESSENGER_RICH.renderIntoMessageText(
+            textEl,
+            rawMessageText
+        );
+    if(!shareRendered && !richRendered){
+        textEl.textContent = rawMessageText;
+        return false;
+    }
+    return true;
+}
+
+/* =========================================================
    UPDATE MESSAGE
 ========================================================= */
 
@@ -9738,8 +9804,14 @@ function updateRenderedMessage(
                 ".message-text"
             );
         if(delText){
-            delText.textContent =
-                "این پیام حذف شد · Message deleted";
+            paintMessengerMessageText(
+                delText,
+                "[havkar-deleted]"
+            );
+            if(!delText.querySelector(".havkar-deleted-msg")){
+                delText.textContent =
+                    "این پیام حذف شد";
+            }
         }
         bubble
             .querySelectorAll(
@@ -9760,12 +9832,18 @@ function updateRenderedMessage(
                 ".message-text"
             );
         if(textEl){
-            textEl.textContent =
+            /* Prefer original payload so [havkar-media] / share cards stay rich.
+               Never wipe a media card back to raw JSON via textContent. */
+            const preferred =
                 String(
-                    message.translated_text ||
                     message.message_text ||
+                    message.translated_text ||
                     ""
                 );
+            paintMessengerMessageText(
+                textEl,
+                preferred
+            );
         }
         if(
             message.edited_at &&
@@ -12176,9 +12254,9 @@ async function startPage(){
     try{
         const stamp = document.createElement("meta");
         stamp.name = "havkar-chat-build";
-        stamp.content = HAVKAR_CHAT_BUILD + "-owner-fix-240";
+        stamp.content = HAVKAR_CHAT_BUILD + "-owner-fix-241";
         document.head.appendChild(stamp);
-        console.info("[HAVKAR] chat build", HAVKAR_CHAT_BUILD, "owner-fix-240");
+        console.info("[HAVKAR] chat build", HAVKAR_CHAT_BUILD, "owner-fix-241");
     }catch(_e){}
 
     try{
@@ -12381,8 +12459,6 @@ window.addEventListener(
 
 </script>
 
-<script src="/havkar-messenger-share.js"></script>
-<script src="/havkar-messenger-rich.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
@@ -12585,8 +12661,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-owner-definitive-20261206d"></script>
-<script src="/havkar-messenger-screens.js?v=hm-owner-definitive-20261206d"></script>
+<script src="/havkar-messenger-calls.js?v=hm-owner-definitive-20261206e"></script>
+<script src="/havkar-messenger-screens.js?v=hm-owner-definitive-20261206e"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

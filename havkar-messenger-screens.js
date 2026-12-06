@@ -87,7 +87,7 @@
   var callStatsTimer = null;
   var lastLocalOffer = null;
   var incomingKeepaliveTimer = null;
-  var CACHE_BUST = "hm-owner-definitive-20261206d";
+  var CACHE_BUST = "hm-owner-definitive-20261206e";
 
   function hideAllPanels() {
     panels.forEach(function (id) {
@@ -321,8 +321,13 @@
         seen[other] = true;
         peers.push({
           id: other,
-          name: c._peerName || c.title || "مخاطب",
-          subtitle: "گفت‌وگوی اخیر · Personal/Market",
+          name:
+            c.peer_display_name ||
+            c._peerName ||
+            c.peer_full_name ||
+            c.title ||
+            "مخاطب",
+          subtitle: "گفت‌وگوی اخیر · شخصی/بازار",
           online: false
         });
       });
@@ -446,7 +451,7 @@
     fa: {
       share: "اشتراک",
       group: "گروه",
-      contacts: "مخاطبین",
+      contacts: "مخاطبان",
       voiceCall: "تماس صوتی",
       videoCall: "تماس تصویری",
       appearance: "پوسته",
@@ -461,7 +466,8 @@
       market: "بازار",
       all: "همه",
       unread: "خوانده‌نشده",
-      groups: "گروه‌ها"
+      groups: "گروه‌ها",
+      noMessages: "هنوز پیامی نیست"
     },
     it: {
       share: "Condividi",
@@ -507,7 +513,15 @@
 
   function applyHmI18n(lang) {
     var code = lang || currentUiLang();
-    var pack = HM_I18N[code] || HM_I18N.en;
+    /* Messenger Owner FA surface: never leave filter/Contacts chrome in English. */
+    if (
+      !lang &&
+      (document.documentElement.getAttribute("dir") === "rtl" ||
+        String(document.documentElement.lang || "").indexOf("fa") === 0)
+    ) {
+      code = "fa";
+    }
+    var pack = HM_I18N[code] || HM_I18N.fa;
     document.querySelectorAll("[data-hm-i18n]").forEach(function (el) {
       var key = el.getAttribute("data-hm-i18n");
       if (key && pack[key]) el.textContent = pack[key];
@@ -522,6 +536,8 @@
       var f = btn.getAttribute("data-hm-filter");
       if (f && filterMap[f]) btn.textContent = filterMap[f];
     });
+    var contactsBtn = document.querySelector("#actionContacts [data-hm-i18n='contacts']");
+    if (contactsBtn && pack.contacts) contactsBtn.textContent = pack.contacts;
     var personalTab = $("inboxTabPersonal");
     var marketTab = $("inboxTabMarket");
     if (personalTab) {
@@ -2899,7 +2915,10 @@
     stampCallTargetButtons: stampCallTargetButtons,
     resolveCallPeer: resolveCallPeer,
     openAttachSheet: openAttachSheet,
-    openVoiceRecorder: openVoiceRecorder
+    openVoiceRecorder: openVoiceRecorder,
+    applyHmI18n: applyHmI18n,
+    currentUiLang: currentUiLang,
+    syncLanguageButtons: syncLanguageButtons
   };
 
     function watchChatScreen() {
@@ -3076,6 +3095,18 @@
     watchChatScreen();
     refreshCallPills();
     startIncomingKeepalive();
+    // Re-force FA messenger chrome after global i18n may rewrite labels to English.
+    setTimeout(function () {
+      try {
+        if (
+          document.documentElement.getAttribute("dir") === "rtl" ||
+          String(document.documentElement.lang || "").indexOf("fa") === 0 ||
+          currentUiLang() === "fa"
+        ) {
+          applyHmI18n("fa");
+        }
+      } catch (_fa) {}
+    }, 900);
     setTimeout(function () {
       ensureIncomingListener(true)
         .then(function (ok) {

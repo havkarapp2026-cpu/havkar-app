@@ -95,7 +95,8 @@
       JSON.stringify({
         v: 1,
         kind: kind.slice(0, 24),
-        url: url.slice(0, 800),
+        // Signed Supabase URLs often exceed 800 chars; keep enough for token.
+        url: url.slice(0, 2400),
         name: trim(item.name).slice(0, 160),
         mime: trim(item.mime).slice(0, 80)
       })
@@ -249,28 +250,48 @@
       textEl.textContent = "";
       var card = document.createElement("div");
       card.className = "havkar-media-card";
-      if (media.kind === "image") {
+      var kind = String(media.kind || "file").toLowerCase();
+      var mime = String(media.mime || "").toLowerCase();
+      var isPdf =
+        kind === "pdf" ||
+        mime === "application/pdf" ||
+        /\.pdf(?:$|\?)/i.test(String(media.name || "")) ||
+        /\.pdf(?:$|\?)/i.test(String(media.url || ""));
+      if (kind === "image" || /^image\//.test(mime)) {
         var img = document.createElement("img");
         img.src = media.url;
-        img.alt = media.name || "Image";
+        img.alt = media.name || "عکس";
+        img.loading = "lazy";
+        img.addEventListener("error", function () {
+          img.replaceWith(document.createTextNode(""));
+        });
         card.appendChild(img);
-      } else if (media.kind === "video") {
+      } else if (kind === "video" || /^video\//.test(mime)) {
         var vid = document.createElement("video");
         vid.src = media.url;
         vid.controls = true;
         vid.playsInline = true;
         card.appendChild(vid);
-      } else if (media.kind === "audio") {
+      } else if (kind === "audio" || /^audio\//.test(mime)) {
         var aud = document.createElement("audio");
         aud.src = media.url;
         aud.controls = true;
         card.appendChild(aud);
+      } else if (isPdf) {
+        var pdfLabel = document.createElement("div");
+        pdfLabel.style.fontWeight = "800";
+        pdfLabel.style.color = "#1b5e20";
+        pdfLabel.style.marginBottom = "6px";
+        pdfLabel.textContent = "📄 PDF";
+        card.appendChild(pdfLabel);
       }
       var link = document.createElement("a");
       link.href = media.url;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = media.name || "Open file";
+      link.textContent =
+        media.name ||
+        (isPdf ? "باز کردن PDF" : kind === "image" ? "باز کردن عکس" : "باز کردن فایل");
       card.appendChild(link);
       textEl.appendChild(card);
       return true;
