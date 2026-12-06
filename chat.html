@@ -21,8 +21,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-definitive-20261206g">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-definitive-20261206g"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-definitive-20261206h">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-definitive-20261206h"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -2732,8 +2732,8 @@ select:focus-visible{
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-owner-definitive-20261206g"></script>
-<script src="/havkar-messenger-rich.js?v=hm-owner-definitive-20261206g"></script>
+<script src="/havkar-messenger-share.js?v=hm-owner-definitive-20261206h"></script>
+<script src="/havkar-messenger-rich.js?v=hm-owner-definitive-20261206h"></script>
 <script>
 "use strict";
 
@@ -4643,12 +4643,20 @@ async function loadConversations(){
     state.conversationsEnrichPending =
         true;
 
-    list.innerHTML = `
+    /* Keep existing rows visible during background refresh; only show spinner
+       when the list is empty / still on the boot loading placeholder. */
+    const hasRows =
+        !!list.querySelector(
+            ".chat-item, .conversation-item"
+        );
+    if(!hasRows){
+        list.innerHTML = `
         <div class="loading">
             <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
             <p data-i18n="loadingConversations">Loading conversations...</p>
         </div>
     `;
+    }
 
     /* Hard stop: never leave an infinite spinner if a request hangs beyond withTimeout. */
     const bootWatch =
@@ -9967,7 +9975,20 @@ function closeChat(){
         "chat.html"
     );
 
-    loadConversations();
+    /* Prefer immediate paint of already-enriched rows. Full reload in
+       background — clicking Back must not flash an empty spinner list. */
+    if(
+        Array.isArray(state.conversations) &&
+        state.conversations.length &&
+        !state.conversationsEnrichPending
+    ){
+        renderConversationList();
+        window.setTimeout(function(){
+            loadConversations();
+        }, 1200);
+    }else{
+        loadConversations();
+    }
 
 }
 
@@ -12287,9 +12308,9 @@ async function startPage(){
     try{
         const stamp = document.createElement("meta");
         stamp.name = "havkar-chat-build";
-        stamp.content = HAVKAR_CHAT_BUILD + "-owner-fix-243";
+        stamp.content = HAVKAR_CHAT_BUILD + "-owner-fix-244";
         document.head.appendChild(stamp);
-        console.info("[HAVKAR] chat build", HAVKAR_CHAT_BUILD, "owner-fix-243");
+        console.info("[HAVKAR] chat build", HAVKAR_CHAT_BUILD, "owner-fix-244");
     }catch(_e){}
 
     try{
@@ -12694,8 +12715,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-owner-definitive-20261206g"></script>
-<script src="/havkar-messenger-screens.js?v=hm-owner-definitive-20261206g"></script>
+<script src="/havkar-messenger-calls.js?v=hm-owner-definitive-20261206h"></script>
+<script src="/havkar-messenger-screens.js?v=hm-owner-definitive-20261206h"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
