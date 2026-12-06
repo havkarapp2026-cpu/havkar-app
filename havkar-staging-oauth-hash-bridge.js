@@ -31,14 +31,14 @@
     var PREVIEW =
       "https://havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app";
     var params = new URLSearchParams(location.search || "");
-    var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging&hm_deliv=hm-deliv-20261206d";
+    var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261206e";
     if (dest.charAt(0) !== "/") {
-      dest = "/chat.html?havkar_db=staging&hm_deliv=hm-deliv-20261206d";
+      dest = "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261206e";
     }
 
     var target =
       PREVIEW +
-      "/login.html?havkar_db=staging&hm_deliv=hm-deliv-20261206d&next=" +
+      "/login.html?havkar_db=staging&hm_deliv=hm-wa-20261206e&next=" +
       encodeURIComponent(dest) +
       hash;
 

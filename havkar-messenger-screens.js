@@ -87,8 +87,8 @@
   var callStatsTimer = null;
   var lastLocalOffer = null;
   var incomingKeepaliveTimer = null;
-  var CACHE_BUST = "hm-deliv-20261206d";
-  var BUILD_ID = "hm-deliv-20261206d";
+  var CACHE_BUST = "hm-wa-20261206e";
+  var BUILD_ID = "hm-wa-20261206e";
 
   function hideAllPanels() {
     panels.forEach(function (id) {
@@ -134,7 +134,7 @@
       banner.id = "hmMarketBanner";
       banner.className = "hm-market-banner";
       banner.textContent =
-        "بازار · Dual-Inbox Market — گفت‌وگوهای خرید/فروش و Jobs از آگهی‌ها و کاشی‌های بازار";
+        "بازار · گفت‌وگوهای خرید/فروش و کار از آگهی‌ها (جدا از شخصی)";
       var switchEl = list.querySelector(".inbox-switch");
       if (switchEl && switchEl.parentNode) {
         switchEl.parentNode.insertBefore(banner, switchEl.nextSibling);
@@ -2358,6 +2358,7 @@
       if (ev.target.closest && ev.target.closest("#hmFabNewChat")) {
         if (typeof openNewConversationModal === "function") openNewConversationModal();
         else if ($("newConversationButton")) $("newConversationButton").click();
+        else showPanel("hmContactsScreen", "hmNavContacts");
         return;
       }
       if (ev.target.closest && ev.target.closest("#hmNotifRefresh")) {
@@ -2724,6 +2725,14 @@
             input.removeAttribute("capture");
           }, 500);
         }
+      });
+    }
+    var sheetVideo = $("hmSheetVideo");
+    if (sheetVideo) {
+      sheetVideo.addEventListener("click", function () {
+        closeAttachSheet();
+        var vin = $("attachVideoInput") || $("attachImageInput");
+        if (vin) vin.click();
       });
     }
     var sheetVoice = $("hmSheetVoiceRec");
