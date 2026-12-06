@@ -21,8 +21,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-final-rebuild-20261206b">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-final-rebuild-20261206b"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-physical-fix-20261206c">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-physical-fix-20261206c"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -1978,7 +1978,7 @@ select:focus-visible{
                 height="40"
                 decoding="async">
 
-            <h1 data-i18n="messengerTitle">Messenger</h1>
+            <h1 data-i18n="messengerTitle">پیام‌رسان هاوکار</h1>
 
         </div>
 
@@ -2098,27 +2098,27 @@ select:focus-visible{
             <i class="fas fa-address-book" aria-hidden="true"></i>
             <span data-hm-i18n="contacts">Contacts</span>
         </button>
-        <button type="button" id="actionVoice" class="messenger-action-btn">
+        <button type="button" id="actionVoice" class="messenger-action-btn" data-call-requires-chat="1">
             <i class="fas fa-phone" aria-hidden="true"></i>
-            <span data-i18n="voiceCall" data-hm-i18n="voiceCall">Voice call</span><span class="call-off-pill">OFF</span>
+            <span data-i18n="voiceCall" data-hm-i18n="voiceCall">تماس صوتی</span>
         </button>
-        <button type="button" id="actionVideo" class="messenger-action-btn">
+        <button type="button" id="actionVideo" class="messenger-action-btn" data-call-requires-chat="1">
             <i class="fas fa-video" aria-hidden="true"></i>
-            <span data-i18n="videoCall" data-hm-i18n="videoCall">Video call</span><span class="call-off-pill">OFF</span>
+            <span data-i18n="videoCall" data-hm-i18n="videoCall">تماس تصویری</span>
         </button>
     </div>
 
     <div class="section-header">
 
         <div class="section-title" id="inboxSectionTitle" data-i18n="conversations">
-            Personal inbox
+            صندوق شخصی
         </div>
 
         <div
             id="messageCount"
             class="message-count"
             data-i18n="zeroChats">
-            0 chats
+            ۰ گفت‌وگو
         </div>
 
     </div>
@@ -2232,7 +2232,7 @@ select:focus-visible{
       </div>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار (Dual-Inbox)</strong><span>خرید و فروش · Jobs</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
-    <a class="hm-settings-row" href="calls.html" style="text-decoration:none"><div><strong>تماس‌ها</strong><span>وضعیت Preview</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
+    <button type="button" class="hm-settings-row" data-hm-nav="calls"><div><strong>تماس‌ها</strong><span>وضعیت Preview · بدون ترک صفحه</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <a class="hm-settings-row" href="messenger-welcome.html" style="text-decoration:none"><div><strong>صفحه خوشامد Messenger</strong><span>ورود / ساخت حساب</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
     <button type="button" class="hm-settings-row" id="hmLogoutBtn" style="color:#ff8a80"><div><strong>خروج از حساب</strong><span>نشست Preview پاک می‌شود</span></div><i class="fas fa-right-from-bracket" style="color:#ff8a80"></i></button>
   </div>
@@ -2289,18 +2289,19 @@ select:focus-visible{
   </div>
 </section>
 
-<!-- CALLS HUB (inside messenger) -->
+<!-- CALLS HUB (inside messenger) — stay on chat.html so Realtime incoming stays armed -->
 <section id="hmCallsScreen" class="hm-screen" hidden>
   <div class="hm-screen-header">
     <button type="button" class="hm-icon-btn" onclick="location.href='index.html'" aria-label="خانه"><i class="fas fa-house"></i></button>
     <h1>تماس‌ها</h1>
-    <a class="hm-icon-btn" href="calls.html" aria-label="صفحه تماس"><i class="fas fa-arrow-up-right-from-square"></i></a>
+    <span id="hmIncomingReadyBadge" class="hm-incoming-ready" hidden data-ready="0">Realtime…</span>
   </div>
   <div id="hmCallsHubStatus" class="hm-call-status blocked">بررسی وضعیت…</div>
+  <p class="hm-call-hub-hint" dir="rtl">برای تماس صوتی/تصویری، گفت‌وگوی شخصی را باز کنید و از هدر چت تماس بگیرید. این صفحه فقط وضعیت و تاریخچه است.</p>
   <div class="hm-call-actions">
-    <button type="button" data-open-call-shell="voice"><i class="fas fa-phone"></i>تماس صوتی</button>
-    <button type="button" data-open-call-shell="video"><i class="fas fa-video"></i>تماس تصویری</button>
-    <button type="button" data-open-call-shell="group"><i class="fas fa-users"></i>تماس گروهی</button>
+    <button type="button" data-open-call-shell="voice" data-call-requires-chat="1"><i class="fas fa-phone"></i>تماس صوتی</button>
+    <button type="button" data-open-call-shell="video" data-call-requires-chat="1"><i class="fas fa-video"></i>تماس تصویری</button>
+    <button type="button" data-open-call-shell="group" data-call-requires-chat="1"><i class="fas fa-users"></i>تماس گروهی</button>
     <button type="button" onclick="document.getElementById('hmCallHistoryList').scrollIntoView({behavior:'smooth'})"><i class="fas fa-clock-rotate-left"></i>تاریخچه</button>
   </div>
   <div class="hm-call-filters" role="tablist">
@@ -2670,6 +2671,7 @@ select:focus-visible{
   <div class="hm-call-shell-top">
     <p id="hmCallShellPeer" class="hm-call-peer-name">مخاطب</p>
     <h2 id="hmCallShellTitle">تماس</h2>
+    <p id="hmCallShellTimer" class="hm-call-shell-timer" hidden aria-live="polite"></p>
     <p id="hmCallShellNote">در انتظار جلسهٔ مجاز</p>
   </div>
   <div id="hmCallShellAvatar">H</div>
@@ -6197,20 +6199,39 @@ function getConversationRole(
             conversation
         );
 
+    function sanitizePeerLabel(raw){
+        const cleaned =
+            String(raw || "").trim();
+        if(!cleaned){
+            return "";
+        }
+        if(
+            /^(buyer|seller|خریدار|فروشنده)$/i.test(
+                cleaned
+            )
+        ){
+            return "";
+        }
+        return cleaned;
+    }
+
+    const safePeer =
+        sanitizePeerLabel(peerName);
+
     /* Personal inbox: never show Buyer/Seller — use peer public name. */
     if(kind === "personal"){
-        if(peerName){
-            return peerName;
+        if(safePeer){
+            return safePeer;
         }
-        return "HAVKAR Member";
+        return "عضو HAVKAR";
     }
 
     /* Market + Personal: never fall back to Buyer/Seller labels. */
-    if(peerName){
-        return peerName;
+    if(safePeer){
+        return safePeer;
     }
 
-    return "HAVKAR Member";
+    return "عضو HAVKAR";
 
 }
 
@@ -10715,7 +10736,7 @@ async function openMessengerCallGate(kind){
         escapeHtml(String(readiness.note || "")) +
         "</p>" +
         '<div class="messenger-cta-row">' +
-        '<a class="messenger-cta secondary" href="calls.html" style="display:inline-flex;align-items:center;text-decoration:none">Open Calls status</a>' +
+        '<button type="button" class="messenger-cta secondary" data-hm-nav="calls">وضعیت تماس‌ها</button>' +
         '<button type="button" class="messenger-cta" id="messengerCallGateClose">Close</button>' +
         "</div></div>";
     document.body.appendChild(backdrop);
@@ -12506,8 +12527,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-owner-final-rebuild-20261206b"></script>
-<script src="/havkar-messenger-screens.js?v=hm-owner-final-rebuild-20261206b"></script>
+<script src="/havkar-messenger-calls.js?v=hm-owner-physical-fix-20261206c"></script>
+<script src="/havkar-messenger-screens.js?v=hm-owner-physical-fix-20261206c"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

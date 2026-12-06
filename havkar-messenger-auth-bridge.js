@@ -9,7 +9,7 @@
   var RETURN_KEY = "havkar_messenger_return_v1";
   var INTENT_KEY = "havkar_messenger_auth_intent_v1";
   var PREVIEW_ALIAS =
-    "https://havkar-app-git-cursor-messe-daca79-havkarapp2026-4055s-projects.vercel.app";
+    "https://havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app";
 
   function isPreviewHost(host) {
     host = String(host || "").toLowerCase();

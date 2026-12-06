@@ -611,8 +611,26 @@ body[data-hm-theme="light"] .hm-settings-toggle{
 }
 #hmCallShell[hidden]{ display:none !important; }
 .hm-call-shell-top{ text-align:center; }
-.hm-call-shell-top h2{ margin:8px 0 4px; font-size:1.3rem; }
+.hm-call-shell-top h2{ margin:8px 0 4px; font-size:1.15rem; font-weight:700; color:rgba(255,255,255,.92); }
 .hm-call-shell-top p{ margin:0; color:var(--hm-muted); font-size:.85rem; }
+.hm-call-peer-name{
+  margin:0 !important; font-size:1.45rem !important; font-weight:800 !important; color:#fff !important;
+}
+.hm-call-shell-timer{
+  margin:10px 0 4px !important; font-size:1.55rem !important; font-weight:800 !important;
+  color:#2ee54d !important; letter-spacing:.04em; min-height:1.4em;
+}
+.hm-call-shell-timer[hidden]{ display:none !important; }
+.hm-call-hub-hint{
+  margin:0 16px 12px; color:var(--hm-muted); font-size:.86rem; line-height:1.5; text-align:center;
+}
+.hm-incoming-ready{
+  display:inline-flex; align-items:center; max-width:46vw; padding:6px 10px; border-radius:999px;
+  font-size:.68rem; font-weight:800; border:1px solid var(--hm-border); background:rgba(16,40,24,.75);
+  color:var(--hm-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.hm-incoming-ready[data-ready="1"]{ color:#06210f; background:#2ee54d; border-color:transparent; }
+.hm-incoming-ready[data-ready="0"]{ color:#ffccbc; background:#3e2723; }
 #hmCallShellAvatar{
   width:160px; height:160px; border-radius:50%;
   background:linear-gradient(145deg,#1d6b34,#0a1f14);

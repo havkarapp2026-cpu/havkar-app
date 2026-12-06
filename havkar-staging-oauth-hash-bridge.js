@@ -27,7 +27,7 @@
     }
 
     var PREVIEW =
-      "https://havkar-app-git-cursor-messe-daca79-havkarapp2026-4055s-projects.vercel.app";
+      "https://havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app";
     var params = new URLSearchParams(location.search || "");
     var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging";
     if (dest.charAt(0) !== "/") {

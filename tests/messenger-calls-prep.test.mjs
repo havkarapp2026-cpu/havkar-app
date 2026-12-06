@@ -295,12 +295,17 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   assert.match(screens, /reconnectActiveCall/);
   assert.match(screens, /stampCallTargetButtons/);
   assert.match(screens, /markCallMediaLive/);
+  assert.match(screens, /markCallRemoteAnswered/);
+  assert.match(screens, /callRemoteAnswered/);
   assert.match(screens, /conversation_required_pick_chat/);
+  assert.match(screens, /data-call-requires-chat/);
   assert.match(chat, /hmMediaPermissionGuide/);
   assert.match(chat, /hmCallReconnect/);
   assert.match(chat, /hmCallShellPeer/);
+  assert.match(chat, /hmCallShellTimer/);
   assert.match(chat, /stampCallTargetButtons|dataset\.conversationId/);
   assert.match(chat, /window\.conversationPeerUserId/);
+  assert.match(chat, /data-call-requires-chat/);
   // Real receipt ticks (not fake timers)
   assert.match(chat, /delivered_at/);
   assert.match(chat, /read_at/);
@@ -350,9 +355,10 @@ test("API route + vercel rewrite are wired; Dual-Inbox artifacts untouched in th
   assert.match(callsApi, /messenger_calls_ephemeral_ice/);
   assert.match(callsApi, /messenger_calls_metered_selfcheck/);
   assert.match(callsApi, /rate_limited/);
-  assert.match(read("calls.html"), /messenger_calls_status/);
-  assert.match(read("calls.html"), /disabled/);
-  assert.match(read("calls.html"), /BLOCKED/);
+  // calls.html must redirect into chat.html so Realtime incoming stays armed.
+  assert.match(read("calls.html"), /chat\.html\?havkar_db=staging&panel=calls/);
+  assert.match(read("calls.html"), /location\.replace/);
+  assert.doesNotMatch(read("calls.html"), /messenger_calls_status/);
 });
 
 test("Metered API base resolves only from explicit env or *.metered.live TURN host", () => {

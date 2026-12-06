@@ -1,219 +1,28 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<script src="/havkar-theme-boot.js"></script>
-<link rel="stylesheet" href="/havkar-theme.css">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-v2-20261204c">
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/favicon-48.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/messenger/apple-touch-messenger.png">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#050d08">
 <title>HAVKAR — تماس‌ها</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<style>
-body{margin:0;min-height:100vh;padding-bottom:calc(88px + env(safe-area-inset-bottom))}
-.calls-hero{
-  padding:max(16px,env(safe-area-inset-top)) 16px 8px;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-}
-.calls-hero h1{margin:0;font-size:1.35rem;color:#fff}
-.calls-wrap{width:min(720px,calc(100% - 28px));margin:0 auto 20px}
-</style>
+<meta http-equiv="refresh" content="0;url=chat.html?havkar_db=staging&panel=calls">
+<script>
+(function () {
+  var next = "chat.html?havkar_db=staging&panel=calls";
+  try {
+    var params = new URLSearchParams(location.search || "");
+    if (params.get("havkar_db") !== "staging") {
+      params.set("havkar_db", "staging");
+    }
+    params.set("panel", "calls");
+    next = "chat.html?" + params.toString();
+  } catch (_e) {}
+  location.replace(next);
+})();
+</script>
 </head>
-<body class="messenger-theme">
-  <header class="calls-hero">
-    <a class="hm-icon-btn" href="index.html" aria-label="خانه"><i class="fas fa-house"></i></a>
-    <h1>تماس‌ها</h1>
-    <img src="/assets/icons/messenger/messenger-header.png?v=hm-mark-20261204" alt="HAVKAR Messenger" width="40" height="40" style="border-radius:12px">
-  </header>
-
-  <main class="calls-wrap" dir="rtl">
-    <div id="callsStatus" class="hm-call-status blocked"><i class="fas fa-lock"></i> <span>BLOCKED — awaiting status</span></div>
-
-    <div class="hm-call-actions">
-      <button type="button" id="btnVoice"><i class="fas fa-phone"></i>تماس صوتی (پوسته UI)</button>
-      <button type="button" id="btnVideo"><i class="fas fa-video"></i>تماس تصویری (پوسته UI)</button>
-      <button type="button" id="btnGroup"><i class="fas fa-users"></i>تماس گروهی (پوسته UI)</button>
-      <button type="button" id="btnMissed"><i class="fas fa-phone-slash"></i>ازدست‌رفته</button>
-    </div>
-    <p style="color:var(--hm-muted);font-size:.82rem;margin:0 0 12px">دکمهٔ شروع E2E زنده عمداً disabled است تا Owner دستور ندهد.</p>
-    <button type="button" id="btnLiveE2E" disabled aria-disabled="true" style="width:100%;margin-bottom:14px;padding:12px;border-radius:14px;border:1px solid var(--hm-border);background:#1a1008;color:#ffccbc;font-weight:800;cursor:not-allowed">Start live E2E call — disabled</button>
-
-    <div class="hm-call-filters" role="tablist" aria-label="فیلتر تاریخچه">
-      <button type="button" class="on" data-call-filter="all">همه</button>
-      <button type="button" data-call-filter="missed">ازدست‌رفته</button>
-      <button type="button" data-call-filter="out">خروجی</button>
-      <button type="button" data-call-filter="in">ورودی</button>
-    </div>
-
-    <h2 style="color:var(--hm-accent);font-size:1rem;margin:8px 0">تاریخچه تماس</h2>
-    <div id="callHistory"></div>
-
-    <section class="hm-settings-card" style="margin-top:16px;padding:14px">
-      <h2 style="margin:0 0 8px;color:var(--hm-accent);font-size:1rem">حریم خصوصی و زیرساخت</h2>
-      <div class="list" style="display:grid;gap:8px;color:var(--hm-muted);font-size:.9rem">
-        <div class="hm-call-row" style="cursor:default"><div><strong>مجوز میکروفون/دوربین</strong><span id="permState">فقط هنگام تماس واقعی درخواست می‌شود</span></div></div>
-        <div class="hm-call-row" style="cursor:default"><div><strong>TURN</strong><span id="turnState">—</span></div></div>
-        <div class="hm-call-row" style="cursor:default"><div><strong>فلگ Messenger Calls</strong><span id="messengerCallsFlag">—</span></div></div>
-        <div class="hm-call-row" style="cursor:default"><div><strong>Signaling</strong><span id="signalingPrep">—</span></div></div>
-        <div class="hm-call-row" style="cursor:default"><div><strong>Production</strong><span>OFF · بدون E2E خودکار</span></div></div>
-      </div>
-    </section>
-  </main>
-
-  <nav class="bottom-nav hm-main-nav hm-nav-6" aria-label="ناوبری">
-    <a class="nav-item hm-nav-item" href="chat.html"><i class="fas fa-comments"></i><span>گفت‌وگو</span></a>
-    <a class="nav-item hm-nav-item" href="chat.html?panel=market"><i class="fas fa-store"></i><span>بازار</span></a>
-    <a class="nav-item hm-nav-item active" href="calls.html" aria-current="page"><i class="fas fa-phone"></i><span>تماس‌ها</span></a>
-    <a class="nav-item hm-nav-item" href="chat.html?panel=contacts" id="navToContacts"><i class="fas fa-address-book"></i><span>مخاطبان</span></a>
-    <a class="nav-item hm-nav-item" href="chat.html?panel=channels"><i class="fas fa-bullhorn"></i><span>کانال‌ها</span></a>
-    <a class="nav-item hm-nav-item" href="chat.html?panel=settings" id="navToSettings"><i class="fas fa-gear"></i><span>تنظیمات</span></a>
-  </nav>
-
-  <div id="hmCallShell" hidden>
-    <div class="hm-call-shell-top">
-      <h2 id="hmCallShellTitle">تماس</h2>
-      <p id="hmCallShellNote">پوسته UI آماده · E2E زنده شروع نمی‌شود مگر Owner بگوید</p>
-    </div>
-    <div id="hmCallShellAvatar">H</div>
-    <div id="hmCallShellPip" hidden></div>
-    <div id="hmCallShellGrid" hidden></div>
-    <div class="hm-call-controls">
-      <button type="button" id="hmCallSpeaker" aria-label="بلندگو"><i class="fas fa-volume-high"></i></button>
-      <button type="button" id="hmCallCam" aria-label="دوربین"><i class="fas fa-video"></i></button>
-      <button type="button" id="hmCallMute" aria-label="بی‌صدا"><i class="fas fa-microphone"></i></button>
-      <button type="button" id="hmCallShellEnd" aria-label="قطع"><i class="fas fa-phone-slash"></i></button>
-    </div>
-  </div>
-
-  <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script>
-  (function(){
-    var cfg = window.HAVKAR_RESOLVE_SUPABASE_CONFIG ? HAVKAR_RESOLVE_SUPABASE_CONFIG() : window.HAVKAR_SUPABASE_CONFIG;
-    window.supabaseClient = window.supabase.createClient(cfg.url, cfg.publishableKey);
-  })();
-  </script>
-  <script src="/havkar-messenger-screens.js?v=hm-v2-20261204c"></script>
-  <script src="/havkar-operator-config.js"></script>
-  <script src="/havkar-i18n-key-map.js"></script>
-  <script src="/havkar-ui-i18n21.js"></script>
-  <script src="/havkar-ui-i18n21-generated.js"></script>
-  <script src="/havkar-i18n.js"></script>
-  <script src="/havkar-page-back.js"></script>
-  <script>
-  (async function () {
-    var statusEl = document.getElementById("callsStatus");
-    var turnEl = document.getElementById("turnState");
-    var flagEl = document.getElementById("messengerCallsFlag");
-    var signalingEl = document.getElementById("signalingPrep");
-    try {
-      var res = await fetch("/api/messenger-calls", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "messenger_calls_status" })
-      });
-      var body = await res.json();
-      var ice = body && body.readiness && body.readiness.ice;
-      var flags = body && body.readiness && body.readiness.flags;
-      if (ice && ice.turn_configured) turnEl.textContent = "TURN پیکربندی شده (هنوز Owner-gated)";
-      else turnEl.textContent = "فقط STUN عمومی";
-      flagEl.textContent = flags && flags.HAVKAR_MESSENGER_CALLS_ENABLED === true ? "ENABLED (گیت‌شده)" : "OFF";
-      var kinds = body && body.readiness && body.readiness.signaling && body.readiness.signaling.kinds;
-      signalingEl.textContent = Array.isArray(kinds) ? "آماده‌سازی شده (" + kinds.length + " نوع سیگنال)" : "آماده‌سازی / gated";
-      if (body && body.authorized_test_sessions_allowed === true) {
-        statusEl.className = "hm-call-status ready";
-        statusEl.innerHTML = '<i class="fas fa-vial"></i> Preview allowlist READY — Production OFF · بدون شروع E2E خودکار';
-      } else {
-        statusEl.className = "hm-call-status blocked";
-        statusEl.innerHTML = '<i class="fas fa-lock"></i> تماس زنده مسدود تا تأیید Owner';
-      }
-    } catch (_e) {
-      turnEl.textContent = "نامشخص";
-      statusEl.innerHTML = '<i class="fas fa-lock"></i> وضعیت در دسترس نیست';
-    }
-
-    function open(mode){
-      if (window.HAVKAR_MESSENGER_SCREENS) HAVKAR_MESSENGER_SCREENS.openCallShell(mode);
-    }
-    document.getElementById("btnVoice").onclick = function(){ open("voice"); };
-    document.getElementById("btnVideo").onclick = function(){ open("video"); };
-    document.getElementById("btnGroup").onclick = function(){ open("group"); };
-    document.getElementById("btnMissed").onclick = function(){
-      var b = document.querySelector('[data-call-filter="missed"]');
-      if (b) b.click();
-    };
-
-    // Load history via screens helper refresh path
-    if (window.HAVKAR_MESSENGER_SCREENS) {
-      // reuse list container id expected by refreshCallsHub if present
-      var hist = document.getElementById("callHistory");
-      hist.id = "hmCallHistoryList";
-      // minimal user fetch for history
-      try {
-        var u = await window.supabaseClient.auth.getUser();
-        window.state = window.state || {};
-      } catch (_e2) {}
-      // call internal refresh by showing then copying — invoke via DOM id
-      var fakeStatus = document.createElement("div");
-      fakeStatus.id = "hmCallsHubStatus";
-      fakeStatus.hidden = true;
-      document.body.appendChild(fakeStatus);
-      document.getElementById("hmNavCalls") || null;
-      // Direct query
-      try {
-        var userRes = await window.supabaseClient.auth.getUser();
-        var user = userRes && userRes.data && userRes.data.user;
-        var q = await window.supabaseClient
-          .from("messenger_call_sessions")
-          .select("id,modality,status,created_at,caller_id,callee_id")
-          .order("created_at", { ascending: false })
-          .limit(40);
-        var rows = (!q.error && q.data) || [];
-        if (!rows.length) {
-          hist.innerHTML = '<div class="hm-empty-block"><i class="fas fa-phone-slash"></i><p>تاریخچه‌ای نیست. صفحات تماس آماده‌اند؛ E2E زنده خودکار شروع نمی‌شود.</p></div>';
-        } else {
-          hist.innerHTML = rows.map(function(r){
-            var dir = user && r.caller_id === user.id ? "out" : "in";
-            var dirFa = dir === "out" ? "خروجی" : "ورودی";
-            var mod = r.modality === "video" ? "تصویری" : "صوتی";
-            return '<div class="hm-call-row" data-filter-status="'+(r.status||'')+'" data-filter-dir="'+dir+'"><i class="fas '+(r.modality==='video'?'fa-video':'fa-phone')+'"></i><div><strong>'+mod+' · '+dirFa+'</strong><span>'+(r.status||'')+' · '+(r.created_at||'')+'</span></div></div>';
-          }).join("");
-        }
-      } catch (_e3) {
-        hist.innerHTML = '<div class="hm-empty-block"><p>برای تاریخچه وارد شوید</p></div>';
-      }
-    }
-
-    document.querySelectorAll("[data-call-filter]").forEach(function(btn){
-      btn.addEventListener("click", function(){
-        document.querySelectorAll("[data-call-filter]").forEach(function(b){ b.classList.toggle("on", b===btn); });
-        var f = btn.getAttribute("data-call-filter");
-        document.querySelectorAll(".hm-call-row").forEach(function(row){
-          var st = row.getAttribute("data-filter-status") || "";
-          var dir = row.getAttribute("data-filter-dir") || "";
-          var show = true;
-          if (f === "missed") show = /missed|rejected|failed/i.test(st);
-          else if (f === "out") show = dir === "out";
-          else if (f === "in") show = dir === "in";
-          row.hidden = !show;
-        });
-      });
-    });
-
-    // Deep links from hash on chat
-    document.getElementById("navToContacts").addEventListener("click", function(ev){
-      ev.preventDefault();
-      location.href = "chat.html?panel=contacts";
-    });
-    document.getElementById("navToSettings").addEventListener("click", function(ev){
-      ev.preventDefault();
-      location.href = "chat.html?panel=settings";
-    });
-  })();
-  </script>
-<script src="/havkar-theme.js"></script>
+<body class="messenger-theme" style="margin:0;background:#050d08;color:#fff;font-family:sans-serif;padding:24px;text-align:center">
+  <p>در حال انتقال به پیام‌رسان…</p>
+  <p><a href="chat.html?havkar_db=staging&panel=calls" style="color:#2ee54d">اگر منتقل نشدید اینجا بزنید</a></p>
+  <p style="color:#8aa;font-size:.85rem">صفحهٔ جداگانهٔ calls.html زنگ ورودی Realtime را قطع می‌کرد؛ تماس‌ها داخل chat.html باقی می‌مانند.</p>
 </body>
 </html>
