@@ -160,22 +160,19 @@
           if (classifyMediaError(err).code === "permission_denied") break;
         }
       }
-      // Last resort: audio-only so voice still works if camera fails mid-video call.
-      try {
-        var audioOnly = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        var soft = new Error("video_fallback_audio_only");
-        soft.havkarMedia = {
-          code: "video_fallback_audio_only",
-          message: (lastErr && lastErr.message) || "video_unavailable",
-          fa: "دوربین در دسترس نبود؛ تماس با صدا ادامه یافت.",
-          stream: audioOnly
+      // Do NOT silently downgrade a video call to audio-only.
+      // Owner rejected identical voice/video UIs and fake "camera" paths.
+      var camFail = lastErr || new Error("camera_unavailable");
+      camFail.havkarMedia = classifyMediaError(camFail);
+      if (camFail.havkarMedia.code !== "permission_denied") {
+        camFail.havkarMedia = {
+          code: "camera_unavailable",
+          message: (lastErr && lastErr.message) || "camera_unavailable",
+          fa:
+            "دوربین در دسترس نیست — تماس تصویری بدون تصویر جعلی شروع نمی‌شود. مجوز Camera را Allow کنید یا تماس صوتی بگیرید."
         };
-        // Caller may prefer throwing; we return audio and annotate.
-        audioOnly.__havkarNote = soft.havkarMedia;
-        return audioOnly;
-      } catch (audioErr) {
-        lastErr = audioErr;
       }
+      throw camFail;
     } else {
       try {
         return await navigator.mediaDevices.getUserMedia({

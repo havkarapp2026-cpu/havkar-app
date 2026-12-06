@@ -700,13 +700,52 @@ body[data-hm-theme="light"] .hm-settings-toggle{
 }
 .hm-call-actions button i{ display:block; color:var(--hm-accent); margin-bottom:8px; font-size:1.2rem; }
 
-/* Call shell overlay */
+/* Call shell overlay — voice and video must look different */
 #hmCallShell{
   position:fixed; inset:0; z-index:9000; background:radial-gradient(120% 80% at 50% 0%,#0f2a1a,#020605 70%);
   color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:space-between;
   padding:max(24px,env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
 }
+#hmCallShell[data-mode="video"]{
+  background:#000;
+}
+#hmCallShell[data-mode="video"] .hm-call-shell-top{
+  position:relative; z-index:5;
+  text-shadow:0 1px 8px rgba(0,0,0,.85);
+}
+#hmCallShell[data-call-phase="connecting"] #hmCallShellNote{
+  color:#ffe082; font-weight:700;
+}
 #hmCallShell[hidden]{ display:none !important; }
+.hm-call-trace-strip{
+  margin:8px auto 0; max-width:92vw; padding:4px 10px; border-radius:8px;
+  font-size:.68rem; line-height:1.35; color:#c8e6c9; background:rgba(0,0,0,.45);
+  border:1px solid rgba(46,229,77,.25); word-break:break-word;
+}
+.hm-call-trace-strip[hidden]{ display:none !important; }
+#hmCallShell[data-mode="voice"] #hmCallSwitch,
+#hmCallShell[data-mode="voice"] #hmCallCam,
+#hmCallShell[data-mode="voice"] #hmCallRemoteVideo{
+  display:none !important;
+}
+#hmCallShell[data-mode="video"] #hmCallSpeaker{
+  display:none !important;
+}
+#hmCallShell[data-mode="video"][data-call-phase="connected"] .hm-call-center-stage{
+  display:none !important;
+}
+#hmCallShell[data-mode="video"][data-call-phase="connected"] #hmCallRemoteVideo{
+  display:block !important;
+}
+#hmCallShell[data-mode="video"] #hmCallShellPip{
+  position:absolute; right:16px; bottom:110px; z-index:6;
+  width:112px; height:168px; border-radius:14px; overflow:hidden;
+  border:2px solid rgba(46,229,77,.55); box-shadow:0 8px 24px rgba(0,0,0,.45);
+  background:#041108;
+}
+#hmCallShell[data-mode="video"] #hmCallShellPip video{
+  width:100%; height:100%; object-fit:cover;
+}
 .hm-call-shell-top{ text-align:center; }
 .hm-call-shell-top h2{ margin:8px 0 4px; font-size:1.15rem; font-weight:700; color:rgba(255,255,255,.92); }
 .hm-call-shell-top p{ margin:0; color:var(--hm-muted); font-size:.85rem; }
@@ -815,6 +854,7 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
   background:#041108; z-index:1;
 }
+#hmCallRemoteVideo[hidden]{ display:none !important; }
 .hm-media-file-inputs{
   /* Visually hidden but NOT pointer-events:none — Android gallery .click()/showPicker
      fails when the host forbids hit-testing (Owner: Gallery dead on Samsung). */
@@ -1034,6 +1074,13 @@ body.hm-chat-open .hm-fab,
 .hm-call-remote-video{
   width:min(92vw,420px); height:min(52vh,360px); margin:12px auto 0; display:block;
   object-fit:cover; border-radius:16px; background:#0b1a12;
+}
+.hm-incoming-call[data-modality="video"] .hm-incoming-card{
+  border-color:rgba(66,165,245,.55);
+  box-shadow:0 12px 40px rgba(33,150,243,.25);
+}
+.hm-incoming-call[data-modality="voice"] .hm-incoming-card{
+  border-color:rgba(46,229,77,.45);
 }
 .hm-incoming-call{
   position:fixed; inset:0; z-index:9500; display:flex; align-items:center; justify-content:center;
