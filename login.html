@@ -657,11 +657,14 @@ button:disabled {
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script src="/havkar-canonical-origin.js"></script>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-auth-20261204e"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-deliv-20261206c"></script>
 <script src="/havkar-auth-ui.js"></script>
 <script>
 (function(){
   try {
+    if (window.HAVKAR_MESSENGER_AUTH && HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded()) {
+      return;
+    }
     if (window.HAVKAR_MESSENGER_AUTH && HAVKAR_MESSENGER_AUTH.rescueHashToPreviewIfNeeded()) {
       return;
     }
@@ -669,6 +672,7 @@ button:disabled {
     var next = params.get("next") || "";
     var messengerIntent =
       params.get("havkar_db") === "staging" ||
+      params.get("hm_deliv") ||
       /chat\.html|messenger/i.test(next);
     if (messengerIntent && window.HAVKAR_MESSENGER_AUTH) {
       HAVKAR_MESSENGER_AUTH.rememberReturn(
@@ -1084,23 +1088,28 @@ googleBtn.addEventListener("click", async () => {
             HAVKAR_MESSENGER_AUTH.rememberReturn(messengerNext);
         }
         /*
-         * Staging Auth Site URL is staging.havkar.online.
-         * Preview vercel.app hosts are often NOT in Staging Redirect URLs, so
-         * GoTrue falls back to Site URL with #access_token (Owner symptom).
-         * For Messenger Staging Google login we therefore redirect_to the Site
-         * URL host (always allowed) with hm_dest; havkar-staging-oauth-hash-bridge.js
-         * on that host forwards the hash to Messenger Preview login.
+         * Messenger Staging Google: redirect_to THIS Preview origin first.
+         * Do NOT use staging.havkar.online Site-URL bridge here — production still
+         * ships a stale bridge PREVIEW (daca79) that delivers OLD Messenger
+         * (Buyer/Seller, no build badge). Owner 2026-12-06 12:51 failure.
+         * If GoTrue rejects Preview redirect_to, show a clear error (no silent
+         * bounce to a wrong Preview alias).
          */
         let redirectTo;
         if (HAVKAR_DB_ENV === "staging" || messengerNext) {
-            const bridge = new URL("https://staging.havkar.online/login.html");
-            bridge.searchParams.set("havkar_db", "staging");
-            bridge.searchParams.set("hm_return", "1");
-            bridge.searchParams.set(
-                "hm_dest",
-                messengerNext || "/chat.html?havkar_db=staging"
-            );
-            redirectTo = bridge.href;
+            const pinnedLogin =
+                window.HAVKAR_MESSENGER_AUTH &&
+                typeof HAVKAR_MESSENGER_AUTH.previewLoginUrl === "function"
+                    ? HAVKAR_MESSENGER_AUTH.previewLoginUrl()
+                    : new URL(
+                          "/login.html?havkar_db=staging&next=" +
+                              encodeURIComponent(
+                                  messengerNext ||
+                                      "/chat.html?havkar_db=staging"
+                              ),
+                          window.location.origin
+                      ).href;
+            redirectTo = pinnedLogin;
         } else {
             const redirectUrl = new URL(
                 window.HAVKAR_CANONICAL

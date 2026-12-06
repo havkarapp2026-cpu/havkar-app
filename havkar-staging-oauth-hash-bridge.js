@@ -26,17 +26,19 @@
       return;
     }
 
+    /* MUST stay on fec6f7 (#371). Production previously shipped daca79 here and
+       delivered Owner the OLD Messenger (Buyer/Seller, no badge) after Google. */
     var PREVIEW =
       "https://havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app";
     var params = new URLSearchParams(location.search || "");
-    var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging";
+    var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging&hm_deliv=hm-deliv-20261206c";
     if (dest.charAt(0) !== "/") {
-      dest = "/chat.html?havkar_db=staging";
+      dest = "/chat.html?havkar_db=staging&hm_deliv=hm-deliv-20261206c";
     }
 
     var target =
       PREVIEW +
-      "/login.html?havkar_db=staging&next=" +
+      "/login.html?havkar_db=staging&hm_deliv=hm-deliv-20261206c&next=" +
       encodeURIComponent(dest) +
       hash;
 
