@@ -514,6 +514,10 @@ test("Preview TEST_MODE with two allowlisted accounts arms authorized_test only"
   );
   assert.equal(denied.ok, false);
   assert.equal(denied.error, "messenger_calls_not_on_allowlist");
+  assert.equal(denied.caller_on_allowlist, true);
+  assert.equal(denied.callee_on_allowlist, false);
+  assert.equal(denied.failed_party, "callee");
+  assert.equal(denied.allowlist_count, 2);
 
   const ok = await createMessengerCallSession(
     {

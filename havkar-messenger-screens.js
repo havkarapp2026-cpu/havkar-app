@@ -89,8 +89,8 @@
   var lastLocalOffer = null;
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261206j";
-  var BUILD_ID = "hm-wa-20261206j";
+  var CACHE_BUST = "hm-wa-20261206k";
+  var BUILD_ID = "hm-wa-20261206k";
 
   /** Full call pipeline instrumentation — never silent. */
   function hmCallTrace(step, detail) {
@@ -2477,7 +2477,29 @@
       });
       var body = await res.json();
       if (body && body.ok && body.session) return { ok: true, body: body };
-      return { ok: false, error: (body && body.error) || "session_create_failed" };
+      var errCode = (body && body.error) || "session_create_failed";
+      var detailParts = [errCode];
+      if (body && body.failed_party) detailParts.push("party=" + body.failed_party);
+      if (body && typeof body.caller_on_allowlist === "boolean") {
+        detailParts.push("caller=" + (body.caller_on_allowlist ? "ok" : "no"));
+      }
+      if (body && typeof body.callee_on_allowlist === "boolean") {
+        detailParts.push("callee=" + (body.callee_on_allowlist ? "ok" : "no"));
+      }
+      if (body && body.reason) detailParts.push(String(body.reason));
+      hmCallTrace("session_create_fail", {
+        error: errCode,
+        failed_party: body && body.failed_party,
+        caller_on_allowlist: body && body.caller_on_allowlist,
+        callee_on_allowlist: body && body.callee_on_allowlist,
+        allowlist_count: body && body.allowlist_count,
+        http: res.status
+      });
+      return {
+        ok: false,
+        error: detailParts.join(" · "),
+        body: body || null
+      };
     } catch (err) {
       return { ok: false, error: (err && err.message) || "session_create_exception" };
     }
