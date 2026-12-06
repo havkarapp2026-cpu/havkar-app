@@ -87,8 +87,8 @@
   var callStatsTimer = null;
   var lastLocalOffer = null;
   var incomingKeepaliveTimer = null;
-  var CACHE_BUST = "hm-deliv-20261206c";
-  var BUILD_ID = "hm-deliv-20261206c";
+  var CACHE_BUST = "hm-deliv-20261206d";
+  var BUILD_ID = "hm-deliv-20261206d";
 
   function hideAllPanels() {
     panels.forEach(function (id) {
@@ -112,7 +112,12 @@
       nav.classList.add("active");
       nav.setAttribute("aria-current", "page");
     }
-    if (panelId === "hmContactsScreen") refreshContacts();
+    if (panelId === "hmContactsScreen") {
+      if (typeof global.refreshContactsConsentCard === "function") {
+        global.refreshContactsConsentCard();
+      }
+      refreshContacts();
+    }
     if (panelId === "hmChannelsScreen") refreshChannels();
     if (panelId === "hmSettingsScreen") refreshSettings();
     if (panelId === "hmCallsScreen") refreshCallsHub();
@@ -3115,6 +3120,20 @@
     watchChatScreen();
     refreshCallPills();
     startIncomingKeepalive();
+    // Preview Owner surface: default FA RTL chrome; never leave English filters/tabs.
+    try {
+      if (!localStorage.getItem("havkar_language")) {
+        localStorage.setItem("havkar_language", "fa");
+      }
+      if (
+        String(localStorage.getItem("havkar_language") || "fa").indexOf("fa") === 0
+      ) {
+        document.documentElement.setAttribute("lang", "fa");
+        document.documentElement.setAttribute("dir", "rtl");
+        applyHmI18n("fa");
+        syncLanguageButtons("fa");
+      }
+    } catch (_bootFa) {}
     // Re-force FA messenger chrome after global i18n may rewrite labels to English.
     setTimeout(function () {
       try {

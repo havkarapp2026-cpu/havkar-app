@@ -108,44 +108,56 @@ body[data-hm-theme="light"] .hm-build-badge{
   background:rgba(46,229,77,.06) !important;
 }
 
-/* Cleaner WhatsApp-like list density */
+/* Cleaner WhatsApp-like home: list first, less chrome */
 .messenger-action-strip{
-  gap:8px !important;
-  padding:6px 10px 2px !important;
+  display:none !important; /* Share/Group/Call strip cluttered home; use chat + Contacts */
 }
 .messenger-action-btn{
   min-height:44px !important;
   border-radius:14px !important;
 }
-.contacts-consent-card{
-  margin:8px 12px !important;
+#contactsConsentCard.contacts-consent-card{
+  display:none !important; /* home consent removed; Contacts panel keeps its own card */
+}
+.hm-contacts-consent{
+  display:block !important;
+  margin:10px 12px 0 !important;
   padding:10px 12px !important;
   border-radius:14px !important;
-  max-height:none;
+  border:1px solid var(--hm-border) !important;
+  background:var(--hm-bg-card) !important;
+  color:var(--hm-text) !important;
 }
-.contacts-consent-card p{
-  font-size:.82rem !important;
-  line-height:1.45 !important;
-  margin:0 0 8px !important;
+.hm-contacts-consent[hidden]{
+  display:none !important;
 }
-.chat-item{
+#inboxHint.inbox-hint{
+  display:none !important; /* verbose Personal hint removed for clean home */
+}
+.chat-item,
+.conversation-item{
   padding:12px 14px !important;
   min-height:72px !important;
   align-items:center !important;
 }
-.chat-item .avatar{
+.chat-item .avatar,
+.conversation-item .avatar{
   width:52px !important;
   height:52px !important;
   border-radius:50% !important;
   flex:0 0 52px !important;
 }
 .hm-filter-tabs{
-  padding:4px 10px 8px !important;
+  padding:2px 10px 6px !important;
+  gap:6px !important;
 }
-.inbox-hint{
-  font-size:.8rem !important;
-  opacity:.9;
-  padding:4px 14px 8px !important;
+.section-header{
+  min-height:48px !important;
+  padding:10px 16px 6px !important;
+}
+#hmThemeCurrentLabel{
+  /* never float over the conversation list */
+  position:static !important;
 }
 
 body.messenger-theme,

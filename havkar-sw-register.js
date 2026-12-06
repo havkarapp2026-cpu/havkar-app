@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=havkar-sw-20261206-deliv-c";
+  var SW_URL = "/sw.js?v=havkar-sw-20261206-deliv-d";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker
