@@ -816,15 +816,18 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   background:#041108; z-index:1;
 }
 .hm-media-file-inputs{
+  /* Visually hidden but NOT pointer-events:none — Android gallery .click()/showPicker
+     fails when the host forbids hit-testing (Owner: Gallery dead on Samsung). */
   position:fixed;
   left:0;
   bottom:0;
-  width:1px;
-  height:1px;
+  width:48px;
+  height:48px;
   overflow:hidden;
   opacity:0.01;
   z-index:1;
-  pointer-events:none;
+  clip:rect(0 0 0 0);
+  clip-path:inset(50%);
 }
 .hm-media-file-inputs input{
   position:absolute;
@@ -953,9 +956,12 @@ body[data-hm-theme="light"] .hm-settings-toggle{
 }
 .bottom-nav.hm-main-nav .hm-nav-item i{ font-size:1.15rem; }
 
-/* Composer mic */
+/* Composer mic — must not flex-shrink to ~12px in tight composer rows (Owner dead mic) */
 #hmMicButton{
-  width:42px; height:42px; border-radius:50%; border:0; background:var(--hm-accent); color:#04140a; cursor:pointer;
+  width:42px; height:42px; min-width:42px; min-height:42px;
+  flex:0 0 42px; flex-shrink:0;
+  border-radius:50%; border:0; background:var(--hm-accent); color:#04140a; cursor:pointer;
+  display:inline-grid; place-items:center;
 }
 .message-input-area{ align-items:center; }
 

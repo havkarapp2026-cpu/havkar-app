@@ -87,8 +87,8 @@
   var callStatsTimer = null;
   var lastLocalOffer = null;
   var incomingKeepaliveTimer = null;
-  var CACHE_BUST = "hm-wa-20261206g";
-  var BUILD_ID = "hm-wa-20261206g";
+  var CACHE_BUST = "hm-wa-20261206h";
+  var BUILD_ID = "hm-wa-20261206h";
 
   function hideAllPanels() {
     panels.forEach(function (id) {
@@ -580,7 +580,8 @@
     var pack = HM_I18N[currentUiLang()] || HM_I18N.en;
     if (label) label.textContent = mode === "light" ? pack.themeLight : pack.themeDark;
     ["dark", "light"].forEach(function (m) {
-      var btn = document.querySelector('[data-hm-theme="' + m + '"]');
+      // Must be the settings BUTTON — html/body also carry data-hm-theme for CSS.
+      var btn = document.querySelector('button[data-hm-theme="' + m + '"]');
       if (!btn) return;
       var on = m === mode;
       btn.classList.toggle("on", on);
@@ -2533,8 +2534,18 @@
         return;
       }
 
-      var themeBtn = ev.target.closest && ev.target.closest("[data-hm-theme]");
-      if (themeBtn) {
+      // CRITICAL: html/body also have data-hm-theme for CSS vars. Matching bare
+      // [data-hm-theme] makes EVERY body click look like a theme toggle, early-return,
+      // and kill voice-close / attach-dismiss / call-control delegation (Owner lock).
+      var themeBtn =
+        ev.target.closest &&
+        ev.target.closest("button[data-hm-theme], #hmThemeDark, #hmThemeLight");
+      if (
+        themeBtn &&
+        themeBtn !== document.body &&
+        themeBtn !== document.documentElement &&
+        themeBtn.tagName === "BUTTON"
+      ) {
         applyHmTheme(themeBtn.getAttribute("data-hm-theme"));
         if (typeof showToast === "function") {
           var packT = HM_I18N[currentUiLang()] || HM_I18N.en;
@@ -2546,8 +2557,10 @@
         return;
       }
 
-      var langBtn = ev.target.closest && ev.target.closest("[data-hm-lang]");
-      if (langBtn) {
+      var langBtn =
+        ev.target.closest &&
+        ev.target.closest("button[data-hm-lang], #hmLangFa, #hmLangIt, #hmLangEn");
+      if (langBtn && langBtn.tagName === "BUTTON") {
         var lang = String(langBtn.getAttribute("data-hm-lang") || "").toLowerCase();
         if (lang === "fa" || lang === "it" || lang === "en") {
           try {
@@ -2766,15 +2779,31 @@
       try {
         input.value = "";
       } catch (_e) {}
+      // Android Chrome: parent pointer-events:none can kill programmatic picker.
+      var host = input.closest ? input.closest(".hm-media-file-inputs") : null;
+      if (host) host.style.pointerEvents = "auto";
+      input.style.pointerEvents = "auto";
       // Direct user-gesture click — required for Android photo picker.
-      input.click();
+      try {
+        if (typeof input.showPicker === "function") input.showPicker();
+        else input.click();
+      } catch (_pick) {
+        try {
+          input.click();
+        } catch (_pick2) {}
+      }
+      setTimeout(function () {
+        if (host) host.style.pointerEvents = "";
+        input.style.pointerEvents = "";
+      }, 1500);
     }
     // Gallery = real image picker (no capture). Camera = capture input.
+    // Click picker FIRST (same user gesture), then dismiss sheet.
     var sheetPhoto = $("hmSheetPhoto");
     if (sheetPhoto) {
       sheetPhoto.addEventListener("click", function () {
-        closeAttachSheet();
         openAndroidPicker("attachGalleryInput");
+        closeAttachSheet();
       });
     }
     var map = [
@@ -2796,15 +2825,15 @@
     var cam = $("hmSheetCamera");
     if (cam) {
       cam.addEventListener("click", function () {
-        closeAttachSheet();
         openAndroidPicker("attachCameraInput");
+        closeAttachSheet();
       });
     }
     var sheetVideo = $("hmSheetVideo");
     if (sheetVideo) {
       sheetVideo.addEventListener("click", function () {
-        closeAttachSheet();
         openAndroidPicker("attachVideoInput");
+        closeAttachSheet();
       });
     }
     var sheetVoice = $("hmSheetVoiceRec");
@@ -2896,7 +2925,7 @@
               "info"
             );
           }
-          return;
+          return false;
         }
       }
       var opts = callOptsFromEvent(ev);
@@ -2907,21 +2936,24 @@
             "error"
           );
         }
-        return;
+        return false;
       }
       openCallShell(mode, opts);
+      return true;
     }
 
-    // Call buttons: real local media + session_create when allowlisted/conversation known
+    // Call buttons: real local media + session_create when allowlisted/conversation known.
+    // Only stopPropagation when shell actually opens — otherwise chat.html gate can run.
     ["chatVoiceCallButton", "actionVoice"].forEach(function (id) {
       var el = $(id);
       if (el) {
         el.addEventListener(
           "click",
           function (ev) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            guardOpenCall("voice", ev);
+            if (guardOpenCall("voice", ev)) {
+              ev.preventDefault();
+              ev.stopPropagation();
+            }
           },
           true
         );
@@ -2933,9 +2965,10 @@
         el.addEventListener(
           "click",
           function (ev) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            guardOpenCall("video", ev);
+            if (guardOpenCall("video", ev)) {
+              ev.preventDefault();
+              ev.stopPropagation();
+            }
           },
           true
         );
@@ -3021,7 +3054,9 @@
     stampCallTargetButtons: stampCallTargetButtons,
     resolveCallPeer: resolveCallPeer,
     openAttachSheet: openAttachSheet,
+    closeAttachSheet: closeAttachSheet,
     openVoiceRecorder: openVoiceRecorder,
+    closeVoiceRecorder: closeVoiceRecorder,
     applyHmI18n: applyHmI18n,
     currentUiLang: currentUiLang,
     syncLanguageButtons: syncLanguageButtons
@@ -3078,7 +3113,8 @@
   }
 
   function wireLangThemeButtons() {
-    document.querySelectorAll("[data-hm-lang]").forEach(function (btn) {
+    // Only real language/theme BUTTONS — never html/body (they carry data-hm-theme for CSS).
+    document.querySelectorAll("button[data-hm-lang]").forEach(function (btn) {
       if (btn.dataset.hmWired === "1") return;
       btn.dataset.hmWired = "1";
       btn.addEventListener("click", function (ev) {
@@ -3120,7 +3156,7 @@
         }
       });
     });
-    document.querySelectorAll("[data-hm-theme]").forEach(function (btn) {
+    document.querySelectorAll("button[data-hm-theme]").forEach(function (btn) {
       if (btn.dataset.hmThemeWired === "1") return;
       btn.dataset.hmThemeWired = "1";
       btn.addEventListener("click", function (ev) {
@@ -3136,6 +3172,86 @@
         }
       });
     });
+  }
+
+  function wireVoiceRecorderControls() {
+    function bindOnce(id, handler) {
+      var el = $(id);
+      if (!el || el.dataset.hmVoiceWired === "1") return;
+      el.dataset.hmVoiceWired = "1";
+      el.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        handler(ev);
+      });
+    }
+    bindOnce("hmVoiceRecClose", function () {
+      closeVoiceRecorder();
+    });
+    bindOnce("hmVoiceRecDelete", function () {
+      stopVoiceCapture();
+      closeVoiceRecorder();
+    });
+    bindOnce("hmVoiceRecStart", function () {
+      startVoiceCapture();
+    });
+    bindOnce("hmVoiceRecSend", function () {
+      if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
+      else closeVoiceRecorder();
+    });
+    var ov = $("hmVoiceRecorder");
+    if (ov && ov.dataset.hmVoiceBgWired !== "1") {
+      ov.dataset.hmVoiceBgWired = "1";
+      ov.addEventListener("click", function (ev) {
+        if (ev.target === ov) closeVoiceRecorder();
+      });
+    }
+  }
+
+  function wireCallShellControls() {
+    function bindOnce(id, handler) {
+      var el = $(id);
+      if (!el || el.dataset.hmCallWired === "1") return;
+      el.dataset.hmCallWired = "1";
+      el.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        handler(ev);
+      });
+    }
+    bindOnce("hmCallShellEnd", function () {
+      closeCallShell();
+    });
+    bindOnce("hmIncomingAccept", function () {
+      acceptIncomingCall();
+    });
+    bindOnce("hmIncomingReject", function () {
+      rejectIncomingCall();
+    });
+    bindOnce("hmAttachSheetClose", function () {
+      closeAttachSheet();
+    });
+    var backdrop = $("hmAttachSheetBackdrop");
+    if (backdrop && backdrop.dataset.hmCallWired !== "1") {
+      backdrop.dataset.hmCallWired = "1";
+      backdrop.addEventListener("click", function () {
+        closeAttachSheet();
+      });
+    }
+    var permClose = $("hmMediaPermissionClose");
+    if (permClose && permClose.dataset.hmCallWired !== "1") {
+      permClose.dataset.hmCallWired = "1";
+      permClose.addEventListener("click", function () {
+        hidePermissionGuide();
+      });
+    }
+    var permBg = $("hmMediaPermissionGuideBackdrop");
+    if (permBg && permBg.dataset.hmCallWired !== "1") {
+      permBg.dataset.hmCallWired = "1";
+      permBg.addEventListener("click", function () {
+        hidePermissionGuide();
+      });
+    }
   }
 
   function updateIncomingReadyBadge(ok) {
@@ -3195,6 +3311,8 @@
     });
     bind();
     wireLangThemeButtons();
+    wireVoiceRecorderControls();
+    wireCallShellControls();
     applyHmTheme(currentHmTheme());
     syncLanguageButtons(currentUiLang());
     applyDeepLink();
