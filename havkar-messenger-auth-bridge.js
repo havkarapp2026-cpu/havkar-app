@@ -14,7 +14,7 @@
   var PREVIEW_ALIAS =
     "https://havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app";
   var STALE_PREVIEW_RE = /daca79|havkar-app-git-cursor-messe-(?!fec6f7)/i;
-  var BUILD_DELIVERY = "hm-wa-20261206f";
+  var BUILD_DELIVERY = "hm-wa-20261206g";
 
   function isPreviewHost(host) {
     host = String(host || "").toLowerCase();

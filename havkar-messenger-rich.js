@@ -263,8 +263,16 @@
         img.src = media.url;
         img.alt = media.name || "عکس";
         img.loading = "lazy";
+        img.decoding = "async";
+        img.style.cursor = "zoom-in";
+        img.setAttribute("data-hm-openable", "1");
         img.addEventListener("error", function () {
-          img.replaceWith(document.createTextNode(""));
+          var fail = document.createElement("div");
+          fail.style.color = "#c62828";
+          fail.style.fontWeight = "700";
+          fail.style.fontSize = ".82rem";
+          fail.textContent = "باز کردن عکس ممکن نشد (لینک منقضی یا ACL).";
+          img.replaceWith(fail);
         });
         card.appendChild(img);
       } else if (kind === "video" || /^video\//.test(mime)) {

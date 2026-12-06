@@ -750,12 +750,126 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   border:0; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer;
   background:#2ee54d; color:#06210f;
 }
+.hm-call-center-stage{
+  position:relative;
+  width:min(280px,72vw);
+  height:min(280px,72vw);
+  display:grid;
+  place-items:center;
+  flex:0 0 auto;
+  z-index:2;
+}
+.hm-call-glow-ring{
+  position:absolute;
+  inset:8%;
+  border-radius:50%;
+  border:3px solid rgba(46,229,77,.55);
+  box-shadow:
+    0 0 0 0 rgba(46,229,77,.45),
+    0 0 28px rgba(46,229,77,.35),
+    inset 0 0 24px rgba(46,229,77,.12);
+  pointer-events:none;
+  opacity:.35;
+  transform:scale(.92);
+}
+.hm-call-glow-ring[data-ring="ringing"]{
+  opacity:1;
+  animation:hm-ring-pulse 1.6s ease-out infinite;
+}
+.hm-call-glow-ring[data-ring="connected"]{
+  opacity:1;
+  border-color:rgba(46,229,77,.85);
+  box-shadow:
+    0 0 0 10px rgba(46,229,77,.16),
+    0 0 48px rgba(46,229,77,.55),
+    inset 0 0 30px rgba(46,229,77,.18);
+  animation:hm-ring-connected 2.8s ease-in-out infinite;
+}
+.hm-call-glow-ring[data-ring="idle"]{
+  opacity:.25;
+  animation:none;
+}
+@keyframes hm-ring-pulse{
+  0%{ transform:scale(.88); opacity:.95; box-shadow:0 0 0 0 rgba(46,229,77,.55),0 0 24px rgba(46,229,77,.4); }
+  70%{ transform:scale(1.12); opacity:.2; box-shadow:0 0 0 28px rgba(46,229,77,0),0 0 40px rgba(46,229,77,.15); }
+  100%{ transform:scale(.88); opacity:.95; box-shadow:0 0 0 0 rgba(46,229,77,.55),0 0 24px rgba(46,229,77,.4); }
+}
+@keyframes hm-ring-connected{
+  0%,100%{ transform:scale(1); filter:brightness(1); }
+  50%{ transform:scale(1.04); filter:brightness(1.15); }
+}
+#hmCallShell[data-call-phase="ringing"] #hmCallShellAvatar{ z-index:3; }
+#hmCallShell[data-call-phase="connected"][data-mode="video"] .hm-call-center-stage{
+  /* Keep glow as subtle frame while remote video fills behind */
+  position:absolute; top:42%; left:50%; transform:translate(-50%,-50%); pointer-events:none;
+}
 #hmCallShellAvatar{
+  position:relative;
+  z-index:3;
   width:160px; height:160px; border-radius:50%;
   background:linear-gradient(145deg,#1d6b34,#0a1f14);
   box-shadow:0 0 0 6px rgba(46,229,77,.25),0 0 40px var(--hm-accent-glow);
   display:grid; place-items:center; font-size:3rem; font-weight:800;
 }
+.hm-call-remote-video{
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  background:#041108; z-index:1;
+}
+.hm-media-file-inputs{
+  position:fixed;
+  left:0;
+  bottom:0;
+  width:1px;
+  height:1px;
+  overflow:hidden;
+  opacity:0.01;
+  z-index:1;
+  pointer-events:none;
+}
+.hm-media-file-inputs input{
+  position:absolute;
+  left:0;
+  top:0;
+  width:48px;
+  height:48px;
+  opacity:0.01;
+  /* NOT display:none — Android needs a real hit-target for photo picker */
+}
+.hm-media-preview{
+  position:fixed; inset:0; z-index:9200; display:flex; align-items:center; justify-content:center;
+}
+.hm-media-preview[hidden]{ display:none !important; }
+.hm-media-preview-backdrop{ position:absolute; inset:0; background:rgba(0,0,0,.72); }
+.hm-media-preview-card{
+  position:relative; width:min(420px,92vw); background:var(--hm-bg-elev);
+  border:1px solid var(--hm-border); border-radius:18px; padding:16px; color:var(--hm-text);
+}
+.hm-media-preview-body{
+  min-height:180px; max-height:50vh; display:grid; place-items:center; overflow:hidden;
+  border-radius:14px; background:#07140b; margin:10px 0;
+}
+.hm-media-preview-body img,.hm-media-preview-body video{
+  max-width:100%; max-height:48vh; border-radius:12px; object-fit:contain;
+}
+.hm-media-preview-meta{ margin:0 0 12px; color:var(--hm-muted); font-size:.82rem; word-break:break-all; }
+.hm-media-preview-actions{ display:flex; gap:10px; }
+.hm-media-preview-cancel,.hm-media-preview-send{
+  flex:1; min-height:46px; border:0; border-radius:12px; font-weight:800; cursor:pointer;
+}
+.hm-media-preview-cancel{ background:#243028; color:#fff; }
+.hm-media-preview-send{ background:var(--hm-accent); color:#04140a; }
+.hm-media-lightbox{
+  position:fixed; inset:0; z-index:9300; background:rgba(0,0,0,.92);
+  display:flex; align-items:center; justify-content:center; padding:16px;
+}
+.hm-media-lightbox[hidden]{ display:none !important; }
+.hm-media-lightbox img{ max-width:100%; max-height:92vh; object-fit:contain; border-radius:8px; }
+.hm-media-lightbox-close{
+  position:absolute; top:max(12px,env(safe-area-inset-top)); left:14px;
+  width:44px; height:44px; border:0; border-radius:50%; background:#2ee54d; color:#04140a;
+  font-size:1.4rem; font-weight:800; cursor:pointer; z-index:2;
+}
+.havkar-media-card img{ cursor:zoom-in; }
 #hmCallShellGrid{
   display:grid; grid-template-columns:1fr 1fr; gap:8px; width:min(520px,100%);
 }

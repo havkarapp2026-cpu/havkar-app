@@ -33,8 +33,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261206f">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261206f"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261206g">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261206g"></script>
 <script>
 (function () {
   try {
@@ -2065,8 +2065,8 @@ select:focus-visible{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261206f">
-        Preview #371 · <span id="hmBuildBadgeText">hm-wa-20261206f</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261206g">
+        Preview #371 · <span id="hmBuildBadgeText">hm-wa-20261206g</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2281,8 +2281,8 @@ select:focus-visible{
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div><strong>نسخه پیام‌رسان (Preview)</strong><span>برای تشخیص UI جدید از production</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code">hm-wa-20261206f</code>
-      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">باید <code>hm-wa-20261206f</code> ببینید. اگر نیستید، روی production یا Alias کهنه (مثل daca79) هستید — از messenger-owner-entry.html روی Preview #371 وارد شوید.</span>
+      <code id="hmSettingsBuildId" class="hm-build-code">hm-wa-20261206g</code>
+      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">باید <code>hm-wa-20261206g</code> ببینید. اگر نیستید، روی production یا Alias کهنه (مثل daca79) هستید — از messenger-owner-entry.html روی Preview #371 وارد شوید.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <button type="button" class="hm-settings-row" data-hm-nav="calls"><div><strong>تماس‌ها</strong><span>وضعیت Preview · بدون ترک صفحه</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -2562,10 +2562,18 @@ select:focus-visible{
         <button type="button" id="attachImageBtn">عکس</button>
         <button type="button" id="attachFileBtn">فایل</button>
         <button type="button" id="attachAudioBtn">پیام صوتی</button>
-        <input id="attachImageInput" type="file" accept="image/*,video/*" hidden>
-        <input id="attachFileInput" type="file" accept="*/*" hidden>
-        <input id="attachAudioInput" type="file" accept="audio/*" capture hidden>
-        <input id="attachVideoInput" type="file" accept="video/*" capture="environment" hidden>
+    </div>
+    <!--
+      Android Chrome: file inputs MUST NOT live inside display:none trays.
+      Visually hidden but still “present” so the system photo picker opens.
+    -->
+    <div id="hmMediaFileInputs" class="hm-media-file-inputs" aria-hidden="true">
+        <input id="attachGalleryInput" type="file" accept="image/*,image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" tabindex="-1">
+        <input id="attachImageInput" type="file" accept="image/*,image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" tabindex="-1">
+        <input id="attachCameraInput" type="file" accept="image/*" capture="environment" tabindex="-1">
+        <input id="attachFileInput" type="file" accept="*/*" tabindex="-1">
+        <input id="attachAudioInput" type="file" accept="audio/*,.m4a,.aac,.mp3,.wav,.ogg,.webm" tabindex="-1">
+        <input id="attachVideoInput" type="file" accept="video/*,.mp4,.webm,.mov" tabindex="-1">
     </div>
 
     <div id="liveLocationBar" class="havkar-live-bar" hidden>
@@ -2726,14 +2734,17 @@ select:focus-visible{
 </div>
 
 <!-- Call UI shell — real WebRTC when Preview authorized_test -->
-<div id="hmCallShell" hidden dir="rtl">
+<div id="hmCallShell" hidden dir="rtl" data-call-phase="idle">
   <div class="hm-call-shell-top">
     <p id="hmCallShellPeer" class="hm-call-peer-name">مخاطب</p>
     <h2 id="hmCallShellTitle">تماس</h2>
     <p id="hmCallShellTimer" class="hm-call-shell-timer" hidden aria-live="polite"></p>
     <p id="hmCallShellNote">در انتظار جلسهٔ مجاز</p>
   </div>
-  <div id="hmCallShellAvatar">H</div>
+  <div class="hm-call-center-stage" aria-hidden="true">
+    <div id="hmCallGlowRing" class="hm-call-glow-ring" data-ring="idle"></div>
+    <div id="hmCallShellAvatar">H</div>
+  </div>
   <div id="hmCallShellPip" hidden></div>
   <div id="hmCallShellGrid" hidden></div>
   <div class="hm-call-controls">
@@ -2744,6 +2755,26 @@ select:focus-visible{
     <button type="button" id="hmCallReconnect" aria-label="اتصال مجدد"><i class="fas fa-rotate"></i></button>
     <button type="button" id="hmCallShellEnd" aria-label="قطع"><i class="fas fa-phone-slash"></i></button>
   </div>
+</div>
+
+<!-- Gallery select → preview → send (Android photo picker) -->
+<div id="hmMediaPreview" class="hm-media-preview" hidden dir="rtl">
+  <div id="hmMediaPreviewBackdrop" class="hm-media-preview-backdrop"></div>
+  <div class="hm-media-preview-card" role="dialog" aria-modal="true" aria-labelledby="hmMediaPreviewTitle">
+    <h3 id="hmMediaPreviewTitle">پیش‌نمایش رسانه</h3>
+    <div id="hmMediaPreviewBody" class="hm-media-preview-body"></div>
+    <p id="hmMediaPreviewMeta" class="hm-media-preview-meta"></p>
+    <div class="hm-media-preview-actions">
+      <button type="button" id="hmMediaPreviewCancel" class="hm-media-preview-cancel">لغو</button>
+      <button type="button" id="hmMediaPreviewSend" class="hm-media-preview-send">ارسال</button>
+    </div>
+  </div>
+</div>
+
+<!-- Full-screen open for received photos -->
+<div id="hmMediaLightbox" class="hm-media-lightbox" hidden>
+  <button type="button" id="hmMediaLightboxClose" class="hm-media-lightbox-close" aria-label="بستن">×</button>
+  <img id="hmMediaLightboxImg" alt="عکس">
 </div>
 
 
@@ -2786,8 +2817,8 @@ select:focus-visible{
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-wa-20261206f"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261206f"></script>
+<script src="/havkar-messenger-share.js?v=hm-wa-20261206g"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261206g"></script>
 <script>
 "use strict";
 
@@ -2801,7 +2832,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261206f";
+    "hm-wa-20261206g";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "0a76cef";
 const HAVKAR_MESSENGER_PR =
@@ -11307,6 +11338,91 @@ function setMediaUploadUi(opts){
     }
 }
 
+let hmPendingMedia = null;
+
+function closeMediaPreview(){
+    const modal = $("hmMediaPreview");
+    const body = $("hmMediaPreviewBody");
+    if(body){
+        body.innerHTML = "";
+    }
+    if(hmPendingMedia && hmPendingMedia.objectUrl){
+        try{ URL.revokeObjectURL(hmPendingMedia.objectUrl); }catch(_e){}
+    }
+    hmPendingMedia = null;
+    if(modal) modal.hidden = true;
+}
+
+function openMediaLightbox(url, alt){
+    const box = $("hmMediaLightbox");
+    const img = $("hmMediaLightboxImg");
+    if(!box || !img || !url) return;
+    img.src = url;
+    img.alt = alt || "عکس";
+    box.hidden = false;
+}
+
+function closeMediaLightbox(){
+    const box = $("hmMediaLightbox");
+    const img = $("hmMediaLightboxImg");
+    if(img) img.removeAttribute("src");
+    if(box) box.hidden = true;
+}
+
+function showMediaPreviewThenSend(file, kindHint){
+    if(!file) return;
+    const kind =
+        kindHint ||
+        (String(file.type || "").indexOf("image/") === 0
+            ? "image"
+            : String(file.type || "").indexOf("video/") === 0
+            ? "video"
+            : String(file.type || "").indexOf("audio/") === 0
+            ? "audio"
+            : "file");
+    // Images/videos: Owner path select → preview → send.
+    if(kind === "image" || kind === "video"){
+        const modal = $("hmMediaPreview");
+        const body = $("hmMediaPreviewBody");
+        const meta = $("hmMediaPreviewMeta");
+        const title = $("hmMediaPreviewTitle");
+        if(!modal || !body){
+            pickAndSendMedia(file, kind);
+            return;
+        }
+        closeMediaPreview();
+        const objectUrl = URL.createObjectURL(file);
+        hmPendingMedia = { file: file, kind: kind, objectUrl: objectUrl };
+        body.innerHTML = "";
+        if(kind === "image"){
+            const img = document.createElement("img");
+            img.src = objectUrl;
+            img.alt = file.name || "عکس";
+            body.appendChild(img);
+            if(title) title.textContent = "پیش‌نمایش عکس";
+        }else{
+            const vid = document.createElement("video");
+            vid.src = objectUrl;
+            vid.controls = true;
+            vid.playsInline = true;
+            body.appendChild(vid);
+            if(title) title.textContent = "پیش‌نمایش ویدیو";
+        }
+        if(meta){
+            const mb = Math.max(1, Math.round((file.size || 0) / 1024));
+            meta.textContent =
+                (file.name || kind) +
+                " · " +
+                mb +
+                " کیلوبایت · " +
+                (file.type || "unknown");
+        }
+        modal.hidden = false;
+        return;
+    }
+    pickAndSendMedia(file, kind);
+}
+
 async function pickAndSendMedia(file, kindHint){
     if(!file || !state.currentUser || !supabaseClient){
         showToast("برای ارسال رسانه وارد شوید.", "error");
@@ -11351,10 +11467,16 @@ async function pickAndSendMedia(file, kindHint){
                 .from("marketplace-media")
                 .upload(path, file, {
                     upsert: false,
-                    contentType: file.type || undefined
+                    contentType: file.type || "application/octet-stream"
                 })
         );
         if(up.error){
+            const msg = String((up.error && up.error.message) || "");
+            if(/row-level security|RLS|policy|not allowed|403|401/i.test(msg)){
+                throw new Error(
+                    "مجوز Storage/ACL اجازه آپلود نداد. وارد شوید و گفت‌وگو را باز کنید، سپس دوباره بفرستید."
+                );
+            }
             throw up.error;
         }
         setMediaUploadUi({ text: "ساخت لینک امن…", progress: 75 });
@@ -11387,6 +11509,7 @@ async function pickAndSendMedia(file, kindHint){
             setMediaUploadUi({ hide: true });
         }, 700);
         toggleAttachTray(false);
+        closeMediaPreview();
     }catch(err){
         setMediaUploadUi({
             text:
@@ -11765,7 +11888,12 @@ function setupEvents(){
         ?.addEventListener(
             "click",
             function(){
-                $("attachImageInput")?.click();
+                // Prefer dedicated gallery input (Android photo picker).
+                const gallery = $("attachGalleryInput") || $("attachImageInput");
+                if(gallery){
+                    try{ gallery.value = ""; }catch(_e){}
+                    gallery.click();
+                }
             }
         );
 
@@ -11773,7 +11901,11 @@ function setupEvents(){
         ?.addEventListener(
             "click",
             function(){
-                $("attachFileInput")?.click();
+                const input = $("attachFileInput");
+                if(input){
+                    try{ input.value = ""; }catch(_e){}
+                    input.click();
+                }
             }
         );
 
@@ -11781,53 +11913,81 @@ function setupEvents(){
         ?.addEventListener(
             "click",
             function(){
-                $("attachAudioInput")?.click();
+                const input = $("attachAudioInput");
+                if(input){
+                    try{ input.value = ""; }catch(_e){}
+                    input.click();
+                }
             }
         );
 
-    $("attachImageInput")
-        ?.addEventListener(
-            "change",
-            function(ev){
-                const file = ev.target.files && ev.target.files[0];
-                ev.target.value = "";
-                if(!file) return;
-                const kind = String(file.type || "").indexOf("video/") === 0
-                    ? "video"
-                    : "image";
-                pickAndSendMedia(file, kind);
+    function bindMediaInput(id, kindHint){
+        const el = $(id);
+        if(!el) return;
+        el.addEventListener("change", function(ev){
+            const file = ev.target.files && ev.target.files[0];
+            try{ ev.target.value = ""; }catch(_e){}
+            if(!file) return;
+            if(kindHint === "image" || kindHint === "video" || kindHint === "auto"){
+                const kind =
+                    kindHint === "auto"
+                        ? (String(file.type || "").indexOf("video/") === 0 ? "video" : "image")
+                        : kindHint;
+                showMediaPreviewThenSend(file, kind);
+                return;
             }
-        );
+            pickAndSendMedia(file, kindHint);
+        });
+    }
+    bindMediaInput("attachGalleryInput", "image");
+    bindMediaInput("attachImageInput", "auto");
+    bindMediaInput("attachCameraInput", "image");
+    bindMediaInput("attachFileInput", "file");
+    bindMediaInput("attachAudioInput", "audio");
+    bindMediaInput("attachVideoInput", "video");
 
-    $("attachFileInput")
-        ?.addEventListener(
-            "change",
-            function(ev){
-                const file = ev.target.files && ev.target.files[0];
-                ev.target.value = "";
-                if(file) pickAndSendMedia(file, "file");
+    $("hmMediaPreviewCancel")?.addEventListener("click", function(){
+        closeMediaPreview();
+    });
+    $("hmMediaPreviewBackdrop")?.addEventListener("click", function(){
+        closeMediaPreview();
+    });
+    $("hmMediaPreviewSend")?.addEventListener("click", function(){
+        if(!hmPendingMedia || !hmPendingMedia.file){
+            closeMediaPreview();
+            return;
+        }
+        const pending = hmPendingMedia;
+        // Keep object URL until upload starts; closeMediaPreview revokes it.
+        const file = pending.file;
+        const kind = pending.kind;
+        const modal = $("hmMediaPreview");
+        if(modal) modal.hidden = true;
+        pickAndSendMedia(file, kind).finally(function(){
+            if(pending.objectUrl){
+                try{ URL.revokeObjectURL(pending.objectUrl); }catch(_e){}
             }
-        );
-
-    $("attachAudioInput")
-        ?.addEventListener(
-            "change",
-            function(ev){
-                const file = ev.target.files && ev.target.files[0];
-                ev.target.value = "";
-                if(file) pickAndSendMedia(file, "audio");
-            }
-        );
-
-    $("attachVideoInput")
-        ?.addEventListener(
-            "change",
-            function(ev){
-                const file = ev.target.files && ev.target.files[0];
-                ev.target.value = "";
-                if(file) pickAndSendMedia(file, "video");
-            }
-        );
+            if(hmPendingMedia === pending) hmPendingMedia = null;
+        });
+    });
+    $("hmMediaLightboxClose")?.addEventListener("click", closeMediaLightbox);
+    $("hmMediaLightbox")?.addEventListener("click", function(ev){
+        if(ev.target && ev.target.id === "hmMediaLightbox") closeMediaLightbox();
+    });
+    // Tap received photos to open full screen.
+    document.addEventListener(
+        "click",
+        function(ev){
+            const img =
+                ev.target &&
+                ev.target.closest &&
+                ev.target.closest(".havkar-media-card img");
+            if(!img || !img.src) return;
+            ev.preventDefault();
+            openMediaLightbox(img.src, img.alt || "عکس");
+        },
+        true
+    );
 
     $("reportConversationButton")
         ?.addEventListener(
@@ -12875,8 +13035,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261206f"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261206f"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261206g"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261206g"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

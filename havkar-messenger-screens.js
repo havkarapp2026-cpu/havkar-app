@@ -87,8 +87,8 @@
   var callStatsTimer = null;
   var lastLocalOffer = null;
   var incomingKeepaliveTimer = null;
-  var CACHE_BUST = "hm-wa-20261206f";
-  var BUILD_ID = "hm-wa-20261206f";
+  var CACHE_BUST = "hm-wa-20261206g";
+  var BUILD_ID = "hm-wa-20261206g";
 
   function hideAllPanels() {
     panels.forEach(function (id) {
@@ -958,6 +958,18 @@
     if (note) note.textContent = text || "";
   }
 
+  function setCallRingPhase(phase) {
+    var shell = $("hmCallShell");
+    var ring = $("hmCallGlowRing");
+    var stage = phase || "idle";
+    // Visual only — never mark "connected" unless Accept + media path already true.
+    if (stage === "connected" && !(callRemoteAnswered && callMediaConnected)) {
+      stage = callRemoteAnswered ? "ringing" : "ringing";
+    }
+    if (shell) shell.setAttribute("data-call-phase", stage);
+    if (ring) ring.setAttribute("data-ring", stage === "idle" ? "idle" : stage);
+  }
+
   function setCallPeerUi(name, modality, phase) {
     callPeerName = name || callPeerName || "مخاطب HAVKAR";
     var title = $("hmCallShellTitle");
@@ -973,7 +985,18 @@
       timerEl.textContent = "";
       timerEl.setAttribute("data-phase", phase || "ringing");
     }
-    if (avatar) avatar.textContent = avatarLetter(callPeerName);
+    if (avatar) {
+      avatar.hidden = false;
+      avatar.textContent = avatarLetter(callPeerName);
+    }
+    // Center glow: pulse while ringing; react only after real Accept+media.
+    if (phase === "connected" || (callRemoteAnswered && callMediaConnected)) {
+      setCallRingPhase("connected");
+    } else if (phase === "idle") {
+      setCallRingPhase("idle");
+    } else {
+      setCallRingPhase("ringing");
+    }
   }
 
   function showPermissionGuide(detail) {
@@ -1056,9 +1079,15 @@
   function attachRemoteStream(stream, modality) {
     var els = ensureRemoteMediaEls(modality);
     if (modality === "video" && els.remoteVideo) {
+      els.remoteVideo.hidden = false;
       els.remoteVideo.srcObject = stream;
       els.remoteVideo.muted = false;
       els.remoteVideo.play().catch(function () {});
+      var pip = $("hmCallShellPip");
+      if (pip && callLocalStream) {
+        pip.hidden = false;
+        attachLocalPreview(callLocalStream, "video");
+      }
     }
     if (els.remoteAudio) {
       els.remoteAudio.srcObject = stream;
@@ -1067,6 +1096,7 @@
       els.remoteAudio.play().catch(function () {});
     }
     callMediaConnected = true;
+    if (callRemoteAnswered) setCallRingPhase("connected");
   }
 
   function startCallTimer(mode) {
@@ -1097,12 +1127,33 @@
     }, 1000);
   }
 
+  function syncConnectedCallChrome(modality) {
+    var mode = modality || (callActive && callActive.modality) || "voice";
+    setCallRingPhase("connected");
+    setCallPeerUi(callPeerName, mode, "connected");
+    var avatar = $("hmCallShellAvatar");
+    var pip = $("hmCallShellPip");
+    if (mode === "video") {
+      // Keep glow ring; tuck large avatar once remote video is live.
+      if (avatar) avatar.hidden = true;
+      if (pip && callLocalStream) {
+        pip.hidden = false;
+        attachLocalPreview(callLocalStream, "video");
+      }
+    } else if (avatar) {
+      avatar.hidden = false;
+    }
+  }
+
   function markCallMediaLive(modality) {
     if (!callMediaConnected) callMediaConnected = true;
     stopRingTone();
     // Never start the visible duration counter until the callee has Accepted.
     if (callRemoteAnswered) {
+      syncConnectedCallChrome(modality);
       startCallTimer(modality || (callActive && callActive.modality) || "voice");
+    } else {
+      setCallRingPhase("ringing");
     }
     startCallStatsWatch();
   }
@@ -1110,7 +1161,10 @@
   function markCallRemoteAnswered(modality) {
     callRemoteAnswered = true;
     if (callMediaConnected) {
+      syncConnectedCallChrome(modality);
       startCallTimer(modality || (callActive && callActive.modality) || "voice");
+    } else {
+      setCallRingPhase("ringing");
     }
   }
 
@@ -1647,9 +1701,11 @@
     var pip = $("hmCallShellPip");
     var avatar = $("hmCallShellAvatar");
     if (grid) grid.hidden = true;
-    if (pip) pip.hidden = modality !== "video";
-    if (avatar) avatar.hidden = modality === "video";
+    // Keep center avatar + glow ring during ringing for voice AND video.
+    if (pip) pip.hidden = true;
+    if (avatar) avatar.hidden = false;
     setCallPeerUi(peerName, modality, "ringing");
+    setCallRingPhase("ringing");
     ensureRemoteMediaEls(modality);
     setCallNote("در حال آماده‌سازی جلسهٔ مجاز Preview…");
 
@@ -1797,9 +1853,10 @@
     }
     var pip = $("hmCallShellPip");
     var avatar = $("hmCallShellAvatar");
-    if (pip) pip.hidden = modality !== "video";
-    if (avatar) avatar.hidden = modality === "video";
-    setCallPeerUi(peerName, modality, "accepted");
+    if (pip) pip.hidden = true;
+    if (avatar) avatar.hidden = false;
+    setCallPeerUi(peerName, modality, "ringing");
+    setCallRingPhase("ringing");
     ensureRemoteMediaEls(modality);
     setCallNote("قبول شد · درخواست مجوز رسانه…");
 
@@ -2044,7 +2101,11 @@
     }
     if (!options.keepPermissionGuide) hidePermissionGuide();
     var shell = $("hmCallShell");
-    if (shell) shell.hidden = true;
+    if (shell) {
+      shell.hidden = true;
+      shell.setAttribute("data-call-phase", "idle");
+    }
+    setCallRingPhase("idle");
     await stopCallLocalMedia();
     ["hmCallMute", "hmCallCam", "hmCallSpeaker", "hmCallSwitch", "hmCallReconnect"].forEach(
       function (id) {
@@ -2064,6 +2125,10 @@
     }
     var peerEl = $("hmCallShellPeer");
     if (peerEl) peerEl.textContent = "مخاطب";
+    var avatar = $("hmCallShellAvatar");
+    if (avatar) avatar.hidden = false;
+    var pip = $("hmCallShellPip");
+    if (pip) pip.hidden = true;
   }
 
   function toggleCallTrack(kind) {
@@ -2695,9 +2760,24 @@
       });
     }
 
-    // Sheet actions map to existing attach handlers
+    function openAndroidPicker(inputId) {
+      var input = $(inputId);
+      if (!input) return;
+      try {
+        input.value = "";
+      } catch (_e) {}
+      // Direct user-gesture click — required for Android photo picker.
+      input.click();
+    }
+    // Gallery = real image picker (no capture). Camera = capture input.
+    var sheetPhoto = $("hmSheetPhoto");
+    if (sheetPhoto) {
+      sheetPhoto.addEventListener("click", function () {
+        closeAttachSheet();
+        openAndroidPicker("attachGalleryInput");
+      });
+    }
     var map = [
-      ["hmSheetPhoto", "attachImageBtn"],
       ["hmSheetFile", "attachFileBtn"],
       ["hmSheetAudio", "attachAudioBtn"],
       ["hmSheetLoc", "attachLocationBtn"],
@@ -2717,22 +2797,14 @@
     if (cam) {
       cam.addEventListener("click", function () {
         closeAttachSheet();
-        var input = $("attachImageInput");
-        if (input) {
-          input.setAttribute("capture", "environment");
-          input.click();
-          setTimeout(function () {
-            input.removeAttribute("capture");
-          }, 500);
-        }
+        openAndroidPicker("attachCameraInput");
       });
     }
     var sheetVideo = $("hmSheetVideo");
     if (sheetVideo) {
       sheetVideo.addEventListener("click", function () {
         closeAttachSheet();
-        var vin = $("attachVideoInput") || $("attachImageInput");
-        if (vin) vin.click();
+        openAndroidPicker("attachVideoInput");
       });
     }
     var sheetVoice = $("hmSheetVoiceRec");
