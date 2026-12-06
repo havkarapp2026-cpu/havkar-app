@@ -87,7 +87,7 @@
   var callStatsTimer = null;
   var lastLocalOffer = null;
   var incomingKeepaliveTimer = null;
-  var CACHE_BUST = "hm-owner-physical-fix-20261206c";
+  var CACHE_BUST = "hm-owner-definitive-20261206d";
 
   function hideAllPanels() {
     panels.forEach(function (id) {
@@ -216,10 +216,11 @@
   function contactRowHtml(item) {
     var name = item.name || item.email || "کاربر HAVKAR";
     var sub = item.subtitle || item.email || "";
+    var uid = String(item.id || "");
     var online = item.online ? '<span class="hm-online-dot" title="آنلاین"></span>' : "";
     return (
-      '<button type="button" class="hm-person-row" data-user-id="' +
-      String(item.id || "") +
+      '<div class="hm-person-row" data-user-id="' +
+      uid +
       '" data-display-name="' +
       String(name).replace(/"/g, "&quot;") +
       '">' +
@@ -232,9 +233,54 @@
       "</strong><span>" +
       escapeHtml(sub) +
       "</span></span>" +
-      '<i class="fas fa-comment-dots hm-row-action" aria-hidden="true"></i>' +
-      "</button>"
+      '<span class="hm-person-actions">' +
+      '<button type="button" class="hm-person-act" data-contact-action="message" data-user-id="' +
+      uid +
+      '" aria-label="پیام"><i class="fas fa-comment-dots"></i></button>' +
+      '<button type="button" class="hm-person-act" data-contact-action="voice" data-user-id="' +
+      uid +
+      '" aria-label="تماس صوتی"><i class="fas fa-phone"></i></button>' +
+      '<button type="button" class="hm-person-act" data-contact-action="video" data-user-id="' +
+      uid +
+      '" aria-label="تماس تصویری"><i class="fas fa-video"></i></button>' +
+      "</span></div>"
     );
+  }
+
+  async function openPersonalDmWithPeer(uid, opts) {
+    opts = opts || {};
+    var client = await getClient();
+    var me = await currentUser();
+    if (!client || !me) {
+      if (typeof redirectToLogin === "function") redirectToLogin();
+      return null;
+    }
+    var created = await client.rpc("havkar_get_or_create_personal_dm", {
+      p_peer_id: uid
+    });
+    if (created.error) throw created.error;
+    var rowOut = Array.isArray(created.data) ? created.data[0] : created.data;
+    goChats({ inbox: "personal" });
+    if (rowOut && typeof openConversation === "function") {
+      await openConversation(rowOut);
+    } else if (typeof loadConversations === "function") {
+      await loadConversations();
+    }
+    if (opts.thenCall && rowOut) {
+      var peerName =
+        (opts.displayName ||
+          rowOut.peer_display_name ||
+          rowOut.title ||
+          "مخاطب HAVKAR");
+      stampCallTargetButtons(rowOut, uid);
+      openCallShell(opts.thenCall === "video" ? "video" : "voice", {
+        conversationId: rowOut.id,
+        peerId: uid,
+        conversation: rowOut,
+        peerName: peerName
+      });
+    }
+    return rowOut;
   }
 
   function escapeHtml(value) {
@@ -620,11 +666,11 @@
       if (statusEl) {
         if (body && body.authorized_test_sessions_allowed) {
           statusEl.innerHTML =
-            '<i class="fas fa-vial"></i> Preview allowlist READY · Production OFF · E2E فقط با دستور Owner';
+            '<i class="fas fa-phone"></i> تماس Preview آماده · زنگ فقط در تب باز پیام‌رسان';
           statusEl.className = "hm-call-status ready";
         } else {
           statusEl.innerHTML =
-            '<i class="fas fa-lock"></i> تماس زنده مسدود تا تأیید Owner / E2E';
+            '<i class="fas fa-lock"></i> تماس زنده هنوز برای این محیط فعال نیست';
           statusEl.className = "hm-call-status blocked";
         }
       }
@@ -1385,7 +1431,8 @@
         (payload.modality === "video" ? "تماس تصویری از " : "تماس صوتی از ") + peerName;
     }
     if (sub) {
-      sub.textContent = "Preview allowlist · قبول / رد · بدون نرم‌افزار اضافه";
+      sub.textContent =
+        "قبول یا رد · تب پیام‌رسان باید باز باشد (پس‌زمینه معمولاً زنگ را قطع می‌کند)";
     }
     startRingTone();
   }
@@ -2287,33 +2334,29 @@
         refreshContacts();
         return;
       }
+      var cAct =
+        ev.target.closest && ev.target.closest("[data-contact-action][data-user-id]");
       var crow = ev.target.closest && ev.target.closest(".hm-person-row");
-      if (crow && crow.getAttribute("data-user-id")) {
-        var uid = crow.getAttribute("data-user-id");
+      if (cAct || (crow && crow.getAttribute("data-user-id"))) {
+        var uid = (cAct || crow).getAttribute("data-user-id");
+        var action =
+          (cAct && cAct.getAttribute("data-contact-action")) || "message";
+        var displayName =
+          (crow && crow.getAttribute("data-display-name")) ||
+          (cAct &&
+            cAct.closest(".hm-person-row") &&
+            cAct.closest(".hm-person-row").getAttribute("data-display-name")) ||
+          "";
         (async function () {
           try {
-            if (typeof openOrCreateDirectConversation === "function") {
-              await openOrCreateDirectConversation(uid);
-              goChats();
+            if (action === "voice" || action === "video") {
+              await openPersonalDmWithPeer(uid, {
+                thenCall: action,
+                displayName: displayName
+              });
               return;
             }
-            var client = await getClient();
-            var me = await currentUser();
-            if (!client || !me) {
-              if (typeof redirectToLogin === "function") redirectToLogin();
-              return;
-            }
-            var created = await client.rpc("havkar_get_or_create_personal_dm", {
-              p_peer_id: uid
-            });
-            if (created.error) throw created.error;
-            var rowOut = Array.isArray(created.data) ? created.data[0] : created.data;
-            goChats({ inbox: "personal" });
-            if (rowOut && typeof openConversation === "function") {
-              await openConversation(rowOut);
-            } else if (typeof loadConversations === "function") {
-              await loadConversations();
-            }
+            await openPersonalDmWithPeer(uid, { displayName: displayName });
           } catch (err) {
             if (typeof showToast === "function") {
               showToast((err && err.message) || "شروع گفت‌وگو ممکن نشد", "error");

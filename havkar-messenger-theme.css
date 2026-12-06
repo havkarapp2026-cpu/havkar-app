@@ -631,6 +631,28 @@ body[data-hm-theme="light"] .hm-settings-toggle{
 }
 .hm-incoming-ready[data-ready="1"]{ color:#06210f; background:#2ee54d; border-color:transparent; }
 .hm-incoming-ready[data-ready="0"]{ color:#ffccbc; background:#3e2723; }
+.hm-person-actions{ display:inline-flex; gap:6px; align-items:center; flex-shrink:0; }
+.hm-person-act{
+  width:36px; height:36px; border-radius:50%; border:1px solid var(--hm-border);
+  background:var(--hm-bg-elev); color:var(--hm-accent); cursor:pointer;
+  display:grid; place-items:center;
+}
+.hm-person-act:active{ transform:scale(.96); }
+.hm-media-upload-bar{
+  display:flex; align-items:center; gap:10px; padding:8px 12px;
+  border-top:1px solid var(--hm-border); background:rgba(8,24,14,.92); color:#fff; font-size:.82rem;
+}
+.hm-media-upload-bar[hidden]{ display:none !important; }
+.hm-media-upload-track{
+  flex:1; height:8px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden;
+}
+.hm-media-upload-fill{
+  height:100%; width:0; background:linear-gradient(90deg,#1a7a3a,#2ee54d); transition:width .25s ease;
+}
+#hmMediaUploadRetry{
+  border:0; border-radius:999px; padding:6px 12px; font-weight:800; cursor:pointer;
+  background:#2ee54d; color:#06210f;
+}
 #hmCallShellAvatar{
   width:160px; height:160px; border-radius:50%;
   background:linear-gradient(145deg,#1d6b34,#0a1f14);

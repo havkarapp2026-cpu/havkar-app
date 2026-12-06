@@ -21,8 +21,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-physical-fix-20261206c">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-physical-fix-20261206c"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-definitive-20261206d">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-definitive-20261206d"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -1987,9 +1987,9 @@ select:focus-visible{
             class="icon-btn"
             type="button"
             aria-label="New conversation"
-            title="New conversation">
+            title="گفت‌وگوی جدید">
             <i class="fas fa-pen-to-square" aria-hidden="true"></i>
-            <span class="sr-only" data-i18n="newConversation">New conversation</span>
+            <span class="sr-only" data-i18n="newConversation">گفت‌وگوی جدید</span>
         </button>
 
         <button
@@ -2007,17 +2007,17 @@ select:focus-visible{
 
             <button id="notificationsButton" type="button">
                 <i class="fas fa-bell"></i>
-                <span>Notifications</span>
+                <span>اعلان‌ها</span>
             </button>
 
             <button id="blockUserButton" type="button">
                 <i class="fas fa-user-slash"></i>
-                <span>Block user</span>
+                <span>مسدود کردن</span>
             </button>
 
             <button id="reportConversationButton" type="button">
                 <i class="fas fa-flag"></i>
-                <span>Report</span>
+                <span>گزارش</span>
             </button>
 
         </div>
@@ -2030,32 +2030,32 @@ select:focus-visible{
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
 
-    <div class="inbox-switch" role="tablist" aria-label="Messenger inboxes">
+    <div class="inbox-switch" role="tablist" aria-label="صندوق‌های پیام‌رسان">
         <button type="button" id="inboxTabPersonal" class="inbox-tab on" role="tab" aria-selected="true" data-inbox="personal">
-            Personal <span class="count" id="personalInboxCount">0</span>
+            شخصی <span class="count" id="personalInboxCount">0</span>
         </button>
         <button type="button" id="inboxTabMarket" class="inbox-tab" role="tab" aria-selected="false" data-inbox="market">
-            Market <span class="count" id="marketInboxCount">0</span>
+            بازار <span class="count" id="marketInboxCount">0</span>
         </button>
     </div>
 
     <div id="inboxHint" class="inbox-hint">
-        Friends, family, contacts, and HAVKAR users — kept separate from Market.
+        دوستان، خانواده و کاربران HAVKAR — جدا از بازار.
     </div>
 
-    <div id="marketCategoryStrip" class="market-category-strip" aria-label="Market categories">
-        <button type="button" class="market-chip on" data-market-category="all">All market</button>
-        <button type="button" class="market-chip" data-market-category="listing">Buy &amp; sell</button>
-        <button type="button" class="market-chip" data-market-category="jobs">Jobs &amp; hiring</button>
+    <div id="marketCategoryStrip" class="market-category-strip" aria-label="دسته‌های بازار">
+        <button type="button" class="market-chip on" data-market-category="all">همه بازار</button>
+        <button type="button" class="market-chip" data-market-category="listing">خرید و فروش</button>
+        <button type="button" class="market-chip" data-market-category="jobs">کار و استخدام</button>
     </div>
 
     <div id="contactsConsentCard" class="contacts-consent-card" hidden>
         <p id="contactsConsentText">
-            Contact sync needs your explicit opt-in. Browser web usually cannot read the full address book; mobile apps can after permission.
+            همگام‌سازی دفترچه تلفن فقط با رضایت صریح شماست. در مرورگر وب معمولاً به کل مخاطبان دستگاه دسترسی نیست؛ در اپ موبایل پس از مجوز سیستم ممکن است. بدون آن می‌توانید کاربران ثبت‌نام‌شده HAVKAR را جست‌وجو کنید.
         </p>
         <div class="contacts-consent-actions">
-            <button type="button" class="messenger-cta" id="contactsConsentAllow">Allow contact help</button>
-            <button type="button" class="messenger-cta secondary" id="contactsConsentDeny">Not now</button>
+            <button type="button" class="messenger-cta" id="contactsConsentAllow">اجازه کمک مخاطب</button>
+            <button type="button" class="messenger-cta secondary" id="contactsConsentDeny">الان نه</button>
         </div>
     </div>
 
@@ -2069,7 +2069,7 @@ select:focus-visible{
                 id="searchInput"
                 class="search-input"
                 type="search"
-                placeholder="Search messages..."
+                placeholder="جست‌وجوی گفت‌وگوها…"
                 data-i18n-placeholder="searchMessages"
                 autocomplete="off"
                 enterkeyhint="search">
@@ -2088,15 +2088,15 @@ select:focus-visible{
     <div class="messenger-action-strip" role="toolbar" aria-label="Messenger actions">
         <button type="button" id="actionShare" class="messenger-action-btn">
             <i class="fas fa-share-nodes" aria-hidden="true"></i>
-            <span data-hm-i18n="share">Share</span>
+            <span data-hm-i18n="share">اشتراک</span>
         </button>
         <button type="button" id="actionGroup" class="messenger-action-btn">
             <i class="fas fa-user-group" aria-hidden="true"></i>
-            <span data-hm-i18n="group">Group</span>
+            <span data-hm-i18n="group">گروه</span>
         </button>
         <button type="button" id="actionContacts" class="messenger-action-btn">
             <i class="fas fa-address-book" aria-hidden="true"></i>
-            <span data-hm-i18n="contacts">Contacts</span>
+            <span data-hm-i18n="contacts">مخاطبین</span>
         </button>
         <button type="button" id="actionVoice" class="messenger-action-btn" data-call-requires-chat="1">
             <i class="fas fa-phone" aria-hidden="true"></i>
@@ -2129,11 +2129,11 @@ select:focus-visible{
 
             <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
 
-            <p data-i18n="checkingSignIn">Checking sign-in...</p>
-            <p style="margin-top:8px;font-size:.85rem;color:#567">If this stays longer than a few seconds, use New conversation or Sign in below.</p>
+            <p data-i18n="checkingSignIn">در حال بررسی ورود…</p>
+            <p style="margin-top:8px;font-size:.85rem;color:#567">اگر چند ثانیه ماند، از «گفت‌وگوی جدید» یا «ورود» استفاده کنید.</p>
             <div class="messenger-cta-row">
-                <button type="button" class="messenger-cta" id="bootNewConversationBtn">New conversation</button>
-                <button type="button" class="messenger-cta secondary" id="bootLoginBtn">Sign in</button>
+                <button type="button" class="messenger-cta" id="bootNewConversationBtn">گفت‌وگوی جدید</button>
+                <button type="button" class="messenger-cta secondary" id="bootLoginBtn">ورود</button>
             </div>
 
         </div>
@@ -2144,9 +2144,9 @@ select:focus-visible{
 
         <img src="/assets/icons/messenger/messenger-96-mint.png?v=hm-mark-20261204" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
-        <h3 data-i18n="noConversationsFound">No conversations found</h3>
+        <h3 data-i18n="noConversationsFound">گفت‌وگویی پیدا نشد</h3>
 
-        <p data-i18n="tryAnotherKeyword">Try another name or keyword.</p>
+        <p data-i18n="tryAnotherKeyword">نام یا کلیدواژه دیگری را امتحان کنید.</p>
 
     </div>
 
@@ -2297,7 +2297,7 @@ select:focus-visible{
     <span id="hmIncomingReadyBadge" class="hm-incoming-ready" hidden data-ready="0">Realtime…</span>
   </div>
   <div id="hmCallsHubStatus" class="hm-call-status blocked">بررسی وضعیت…</div>
-  <p class="hm-call-hub-hint" dir="rtl">برای تماس صوتی/تصویری، گفت‌وگوی شخصی را باز کنید و از هدر چت تماس بگیرید. این صفحه فقط وضعیت و تاریخچه است.</p>
+  <p class="hm-call-hub-hint" dir="rtl">برای تماس، گفت‌وگوی شخصی را باز کنید و از هدر چت بزنید. زنگ ورودی فقط وقتی تب پیام‌رسان در پیش‌زمینه و آنلاین است می‌رسد (قفل صفحه/پس‌زمینه مرورگر معمولاً Realtime را قطع می‌کند). این صفحه فقط وضعیت و تاریخچه است.</p>
   <div class="hm-call-actions">
     <button type="button" data-open-call-shell="voice" data-call-requires-chat="1"><i class="fas fa-phone"></i>تماس صوتی</button>
     <button type="button" data-open-call-shell="video" data-call-requires-chat="1"><i class="fas fa-video"></i>تماس تصویری</button>
@@ -2381,8 +2381,8 @@ select:focus-visible{
             id="chatVoiceCallButton"
             class="chat-header-action"
             type="button"
-            aria-label="Voice call"
-            title="Voice call">
+            aria-label="تماس صوتی"
+            title="تماس صوتی">
             <i class="fas fa-phone" aria-hidden="true"></i>
         </button>
 
@@ -2390,8 +2390,8 @@ select:focus-visible{
             id="chatVideoCallButton"
             class="chat-header-action"
             type="button"
-            aria-label="Video call"
-            title="Video call">
+            aria-label="تماس تصویری"
+            title="تماس تصویری">
             <i class="fas fa-video" aria-hidden="true"></i>
         </button>
 
@@ -2399,7 +2399,7 @@ select:focus-visible{
             id="chatInfoButton"
             class="chat-header-action"
             type="button"
-            aria-label="Conversation information">
+            aria-label="اطلاعات گفت‌وگو">
 
             <i class="fas fa-circle-info"></i>
 
@@ -2483,8 +2483,13 @@ select:focus-visible{
     </div>
 
     <div id="sendRetryBar" class="send-retry-bar" role="status">
-        <span id="sendRetryText">Message not sent.</span>
-        <button id="sendRetryButton" type="button">Retry</button>
+        <span id="sendRetryText">پیام ارسال نشد.</span>
+        <button id="sendRetryButton" type="button">تلاش دوباره</button>
+    </div>
+    <div id="hmMediaUploadBar" class="hm-media-upload-bar" hidden role="status">
+        <div class="hm-media-upload-track"><div id="hmMediaUploadFill" class="hm-media-upload-fill"></div></div>
+        <span id="hmMediaUploadText">در حال آپلود…</span>
+        <button type="button" id="hmMediaUploadRetry" hidden>تلاش دوباره</button>
     </div>
 
     <main id="chatMessages" class="chat-messages">
@@ -2493,26 +2498,26 @@ select:focus-visible{
 
             <i class="fas fa-circle-notch fa-spin"></i>
 
-            <p>Loading messages...</p>
+            <p>در حال بارگذاری پیام‌ها…</p>
 
         </div>
 
     </main>
 
     <div id="attachTray" class="havkar-attach-tray" hidden>
-        <button type="button" id="attachLocationBtn">Location</button>
-        <button type="button" id="attachLiveLocationBtn">Live location</button>
-        <button type="button" id="attachImageBtn">Photo</button>
-        <button type="button" id="attachFileBtn">File</button>
-        <button type="button" id="attachAudioBtn">Voice note</button>
+        <button type="button" id="attachLocationBtn">مکان</button>
+        <button type="button" id="attachLiveLocationBtn">مکان زنده</button>
+        <button type="button" id="attachImageBtn">عکس</button>
+        <button type="button" id="attachFileBtn">فایل</button>
+        <button type="button" id="attachAudioBtn">پیام صوتی</button>
         <input id="attachImageInput" type="file" accept="image/*" hidden>
         <input id="attachFileInput" type="file" accept="*/*" hidden>
         <input id="attachAudioInput" type="file" accept="audio/*" capture hidden>
     </div>
 
     <div id="liveLocationBar" class="havkar-live-bar" hidden>
-        <span id="liveLocationBarText">Live location active</span>
-        <button type="button" id="stopLiveLocationBtn">Stop sharing</button>
+        <span id="liveLocationBarText">مکان زنده فعال است</span>
+        <button type="button" id="stopLiveLocationBtn">توقف اشتراک</button>
     </div>
 
     <div id="hmReplyPreview" class="hm-reply-preview" aria-live="polite">
@@ -2614,8 +2619,8 @@ select:focus-visible{
       <button type="button" id="hmSheetLive" class="hm-c-live"><i class="fas fa-broadcast-tower"></i>مکان زنده</button>
       <button type="button" class="hm-c-contact" id="hmSheetContact"><i class="fas fa-user"></i>مخاطب</button>
       <button type="button" class="hm-c-video" id="hmSheetCall"><i class="fas fa-video"></i>تماس</button>
-      <button type="button" class="hm-c-gallery" id="hmSheetPoll" style="grid-column:span 1"><i class="fas fa-chart-simple" style="background:#fdd835;color:#04140a"></i>نظرسنجی</button>
-      <button type="button" class="hm-c-live" id="hmSheetPay"><i class="fas fa-wallet"></i>پرداخت</button>
+      <button type="button" class="hm-c-gallery" id="hmSheetPoll" hidden aria-hidden="true" title="فعلاً فقط الگوی متن — محصول کامل نیست"><i class="fas fa-chart-simple" style="background:#fdd835;color:#04140a"></i>نظرسنجی</button>
+      <button type="button" class="hm-c-live" id="hmSheetPay" hidden aria-hidden="true"><i class="fas fa-wallet"></i>پرداخت</button>
     </div>
   </div>
 </div>
@@ -4480,14 +4485,14 @@ function syncInboxChrome(){
     if(hint){
         hint.textContent =
             state.activeInbox === "market"
-                ? "Buy & sell plus Jobs & hiring — kept separate from Personal."
-                : "Friends, family, contacts, and HAVKAR users — kept separate from Market.";
+                ? "خرید و فروش و کار — جدا از صندوق شخصی."
+                : "دوستان، خانواده و کاربران HAVKAR — جدا از بازار.";
     }
     if(title){
         title.textContent =
             state.activeInbox === "market"
-                ? "Market inbox"
-                : "Personal inbox";
+                ? "صندوق بازار"
+                : "صندوق شخصی";
     }
     if(banner){
         /* Owner final: never show Staging/experimental banners on chat. */
@@ -4562,10 +4567,10 @@ function probeContactsCapability(){
         browserContactsApi: !!navContacts,
         mobileAppShell: isLikelyMobileApp,
         note: navContacts
-            ? "Browser Contacts API available after explicit permission."
+            ? "API مخاطبان مرورگر پس از مجوز صریح در دسترس است."
             : isLikelyMobileApp
-                ? "Mobile shell may expose native contacts after OS permission."
-                : "Browser web typically cannot read the device address book; use HAVKAR user search."
+                ? "پوسته موبایل ممکن است پس از مجوز سیستم به مخاطبان دسترسی بدهد."
+                : "در مرورگر وب معمولاً دفترچه تلفن خوانده نمی‌شود؛ از جست‌وجوی کاربران HAVKAR استفاده کنید."
     };
 }
 
@@ -4585,14 +4590,14 @@ async function requestContactsHelp(){
         writeContactsConsent("allow");
         refreshContactsConsentCard();
         showToast(
-            "Contact help enabled (" +
+            "کمک مخاطب فعال شد (" +
             (Array.isArray(picked) ? picked.length : 0) +
-            " selected). Numbers stay on-device unless you choose to match.",
+            " مورد). شماره‌ها روی دستگاه می‌مانند مگر خودتان تطبیق دهید.",
             "info"
         );
     }catch(_err){
         showToast(
-            "Contact permission was not granted. You can still search HAVKAR users.",
+            "مجوز مخاطب داده نشد. همچنان می‌توانید کاربران HAVKAR را جست‌وجو کنید.",
             "info"
         );
     }
@@ -5361,11 +5366,7 @@ function renderConversationList(){
         $("messageCount")
             .textContent =
             filtered.length +
-            (
-                filtered.length === 1
-                    ? " chat"
-                    : " chats"
-            );
+            " گفت‌وگو";
 
     }
 
@@ -5378,11 +5379,11 @@ function renderConversationList(){
 
         showEmptyState(
             state.activeInbox === "market"
-                ? "No market conversations yet"
-                : "No personal conversations yet",
+                ? "هنوز گفت‌وگوی بازار نیست"
+                : "هنوز گفت‌وگوی شخصی نیست",
             state.activeInbox === "market"
-                ? "Buy & sell and Jobs threads appear here — never mixed with Personal."
-                : "Friends, family, contacts, and groups appear here — never mixed with Market."
+                ? "رشته‌های خرید و فروش و کار اینجا می‌آیند — هرگز با شخصی قاطی نمی‌شوند."
+                : "دوستان، خانواده و گروه‌ها اینجا می‌آیند — هرگز با بازار قاطی نمی‌شوند."
         );
 
         return;
@@ -5450,8 +5451,8 @@ function showEmptyState(
             <p>${escapeHtml(text)}</p>
 
             <div class="messenger-cta-row">
-                <button type="button" class="messenger-cta" id="emptyNewConversationBtn">New conversation</button>
-                <a class="messenger-cta secondary" href="buy-sell.html" style="display:inline-flex;align-items:center;text-decoration:none">Browse listings</a>
+                <button type="button" class="messenger-cta" id="emptyNewConversationBtn">گفت‌وگوی جدید</button>
+                <a class="messenger-cta secondary" href="buy-sell.html" style="display:inline-flex;align-items:center;text-decoration:none">مرور آگهی‌ها</a>
             </div>
 
         </div>
@@ -5495,24 +5496,24 @@ function openNewConversationModal(){
         "messenger-new-modal-backdrop";
     backdrop.innerHTML = isMarket
         ? `
-        <div class="messenger-new-modal" role="dialog" aria-modal="true" aria-label="New market conversation">
-            <h3>New market conversation</h3>
-            <p>Start from a public listing (buy &amp; sell). Jobs threads open from job applications. Personal chats stay in the Personal inbox.</p>
-            <input id="messengerUserSearch" type="search" placeholder="Search public listings or sellers..." autocomplete="off">
+        <div class="messenger-new-modal" role="dialog" aria-modal="true" aria-label="گفت‌وگوی بازار جدید">
+            <h3>گفت‌وگوی بازار جدید</h3>
+            <p>از آگهی عمومی (خرید و فروش) شروع کنید. رشته‌های کار از درخواست شغل باز می‌شوند. گفت‌وگوهای شخصی در صندوق شخصی می‌مانند.</p>
+            <input id="messengerUserSearch" type="search" placeholder="جست‌وجوی آگهی یا فروشنده…" autocomplete="off">
             <div id="messengerUserHits" aria-live="polite"></div>
             <div class="messenger-cta-row">
-                <button type="button" class="messenger-cta secondary" id="messengerNewClose">Close</button>
+                <button type="button" class="messenger-cta secondary" id="messengerNewClose">بستن</button>
             </div>
         </div>
     `
         : `
-        <div class="messenger-new-modal" role="dialog" aria-modal="true" aria-label="New personal conversation">
-            <h3>New personal conversation</h3>
-            <p>Search HAVKAR users by public name. Private emails and phone numbers are never shown. Market chats stay in Market.</p>
-            <input id="messengerUserSearch" type="search" placeholder="Search HAVKAR users..." autocomplete="off">
+        <div class="messenger-new-modal" role="dialog" aria-modal="true" aria-label="گفت‌وگوی شخصی جدید">
+            <h3>گفت‌وگوی شخصی جدید</h3>
+            <p>کاربران HAVKAR را با نام عمومی جست‌وجو کنید. ایمیل و شماره خصوصی نشان داده نمی‌شود. گفت‌وگوهای بازار در بازار می‌مانند.</p>
+            <input id="messengerUserSearch" type="search" placeholder="جست‌وجوی کاربران HAVKAR…" autocomplete="off">
             <div id="messengerUserHits" aria-live="polite"></div>
             <div class="messenger-cta-row">
-                <button type="button" class="messenger-cta secondary" id="messengerNewClose">Close</button>
+                <button type="button" class="messenger-cta secondary" id="messengerNewClose">بستن</button>
             </div>
         </div>
     `;
@@ -6378,7 +6379,7 @@ async function openConversation(
 
                 <i class="fas fa-circle-notch fa-spin"></i>
 
-                <p>Loading messages...</p>
+                <p>در حال بارگذاری پیام‌ها…</p>
 
             </div>
         `;
@@ -10706,7 +10707,7 @@ async function openMessengerCallGate(kind){
             return;
         }
     }
-    const title = kind === "video" ? "Video call" : "Voice call";
+    const title = kind === "video" ? "تماس تصویری" : "تماس صوتی";
     const existing = document.getElementById("messengerCallGate");
     if(existing) existing.remove();
     const ownerAuth =
@@ -11042,13 +11043,52 @@ async function shareCurrentLocation(live){
     );
 }
 
+function setMediaUploadUi(opts){
+    opts = opts || {};
+    const bar = $("hmMediaUploadBar");
+    const fill = $("hmMediaUploadFill");
+    const text = $("hmMediaUploadText");
+    const retry = $("hmMediaUploadRetry");
+    if(!bar){
+        return;
+    }
+    if(opts.hide){
+        bar.hidden = true;
+        if(retry){
+            retry.hidden = true;
+            retry.onclick = null;
+        }
+        return;
+    }
+    bar.hidden = false;
+    if(text){
+        text.textContent = opts.text || "در حال آپلود…";
+    }
+    if(fill){
+        const pct = Math.max(0, Math.min(100, Number(opts.progress) || 0));
+        fill.style.width = pct + "%";
+    }
+    if(retry){
+        if(opts.onRetry){
+            retry.hidden = false;
+            retry.onclick = function(ev){
+                ev.preventDefault();
+                opts.onRetry();
+            };
+        }else{
+            retry.hidden = true;
+            retry.onclick = null;
+        }
+    }
+}
+
 async function pickAndSendMedia(file, kindHint){
     if(!file || !state.currentUser || !supabaseClient){
-        showToast("Sign in to send media.", "error");
+        showToast("برای ارسال رسانه وارد شوید.", "error");
         return;
     }
     if(file.size > 8 * 1024 * 1024){
-        showToast("File too large (max 8 MB in this Preview path).", "error");
+        showToast("حجم فایل زیاد است (حداکثر ۸ مگابایت در Preview).", "error");
         return;
     }
     const kind =
@@ -11060,11 +11100,15 @@ async function pickAndSendMedia(file, kindHint){
             : file.type.indexOf("audio/") === 0
             ? "audio"
             : "file");
+    const retryFn = function(){
+        pickAndSendMedia(file, kindHint);
+    };
     try{
         if(!state.currentConversationId){
-            showToast("Open a conversation first.", "error");
+            showToast("ابتدا یک گفت‌وگو را باز کنید.", "error");
             return;
         }
+        setMediaUploadUi({ text: "آپلود رسانه…", progress: 12 });
         /* marketplace-media RLS: `{auth.uid()}/chat/{conversation_id}/...` + membership SELECT. */
         const path =
             String(state.currentUser.id) +
@@ -11076,6 +11120,7 @@ async function pickAndSendMedia(file, kindHint){
             String(file.name || "file")
                 .replace(/[^\w.\-]+/g, "_")
                 .slice(0, 80);
+        setMediaUploadUi({ text: "ارسال به فضای ذخیره…", progress: 45 });
         const up = await withTimeout(
             supabaseClient.storage
                 .from("marketplace-media")
@@ -11087,6 +11132,7 @@ async function pickAndSendMedia(file, kindHint){
         if(up.error){
             throw up.error;
         }
+        setMediaUploadUi({ text: "ساخت لینک امن…", progress: 75 });
         /* Bucket is private — use a signed URL so recipients can open media. */
         const signed = await withTimeout(
             supabaseClient.storage
@@ -11101,8 +11147,9 @@ async function pickAndSendMedia(file, kindHint){
             signed.data &&
             signed.data.signedUrl;
         if(!url){
-            throw new Error("Upload URL missing");
+            throw new Error("آدرس آپلود ساخته نشد");
         }
+        setMediaUploadUi({ text: "ارسال پیام رسانه…", progress: 90 });
         const encoded = HAVKAR_MESSENGER_RICH.encodeMedia({
             kind: kind,
             url: url,
@@ -11110,11 +11157,22 @@ async function pickAndSendMedia(file, kindHint){
             mime: file.type || ""
         });
         await sendEncodedMessengerPayload(encoded);
+        setMediaUploadUi({ text: "ارسال شد", progress: 100 });
+        setTimeout(function(){
+            setMediaUploadUi({ hide: true });
+        }, 700);
         toggleAttachTray(false);
     }catch(err){
+        setMediaUploadUi({
+            text:
+                (err && err.message) ||
+                "آپلود رسانه ناموفق بود. متن و مکان همچنان کار می‌کنند.",
+            progress: 100,
+            onRetry: retryFn
+        });
         showToast(
             (err && err.message) ||
-            "Media upload blocked by storage permissions. Text and location still work.",
+            "آپلود رسانه توسط مجوز storage مسدود شد. متن و مکان همچنان کار می‌کنند.",
             "error"
         );
     }
@@ -11310,7 +11368,7 @@ function setupEvents(){
                 const text = $("contactsConsentText");
                 if(text){
                     text.textContent =
-                        "Contact sync needs your explicit opt-in. " +
+                        "همگام‌سازی دفترچه تلفن فقط با رضایت صریح شماست. " +
                         capability.note;
                 }
             }
@@ -11331,7 +11389,7 @@ function setupEvents(){
                 writeContactsConsent("deny");
                 refreshContactsConsentCard();
                 showToast(
-                    "Contact sync stays off. You can still search HAVKAR users.",
+                    "همگام‌سازی دفترچه خاموش ماند. همچنان می‌توانید کاربران HAVKAR را جست‌وجو کنید.",
                     "info"
                 );
             }
@@ -12527,8 +12585,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-owner-physical-fix-20261206c"></script>
-<script src="/havkar-messenger-screens.js?v=hm-owner-physical-fix-20261206c"></script>
+<script src="/havkar-messenger-calls.js?v=hm-owner-definitive-20261206d"></script>
+<script src="/havkar-messenger-screens.js?v=hm-owner-definitive-20261206d"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
