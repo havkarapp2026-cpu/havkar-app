@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
 <title>HAVKAR Messenger · ورود Preview #371</title>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261206e"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261206f"></script>
 <style>
   :root { --g:#1faa3a; --bg:#07140b; --card:#0d2214; --tx:#e8f8ec; --mut:#9ec9a8; }
   * { box-sizing: border-box; }
@@ -38,11 +38,11 @@
 <body>
   <main class="card">
     <h1>ورود پیام‌رسان Preview #371</h1>
-    <p>این صفحه فقط UI جدید را باز می‌کند. اگر Buyer/Seller یا UI قدیمی دیدید، روی Alias کهنه (مثل <code>daca79</code>) هستید.</p>
-    <div class="badge" id="entryBadge">hm-wa-20261206e · Preview #371</div>
+    <p>این صفحه فقط UI جدید WhatsApp-like را باز می‌کند. اگر Dual-Inbox staging / Mercato / Venditore / READY دیدید، مسیر اشتباه است.</p>
+    <div class="badge" id="entryBadge">hm-wa-20261206f · Preview #371</div>
     <a class="btn" id="goLogin" href="#">ورود سپس Continue to Messenger</a>
     <a class="btn" id="goChat" href="#" style="background:#126b2a;color:#eaffef">باز کردن مستقیم chat</a>
-    <p class="warn">نشان درست بعد از ورود: <strong>hm-wa-20261206e</strong> در بالای لیست گفتگو. Production و Aliasهای قدیمی این نشان را ندارند.</p>
+    <p class="warn">نشان درست بعد از Continue: <strong>hm-wa-20261206f</strong>. بدون این نشان = UI کهنه.</p>
   </main>
   <script>
   (function () {
@@ -50,7 +50,7 @@
     var login = auth && auth.previewLoginUrl ? auth.previewLoginUrl() : "/login.html?havkar_db=staging";
     var chat = auth && auth.pinnedMessengerUrl
       ? auth.pinnedMessengerUrl(auth.defaultMessengerPath())
-      : "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261206e";
+      : "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261206f";
     document.getElementById("goLogin").href = login;
     document.getElementById("goChat").href = chat;
     if (auth && auth.BUILD_DELIVERY) {

@@ -14,7 +14,7 @@
   var PREVIEW_ALIAS =
     "https://havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app";
   var STALE_PREVIEW_RE = /daca79|havkar-app-git-cursor-messe-(?!fec6f7)/i;
-  var BUILD_DELIVERY = "hm-wa-20261206e";
+  var BUILD_DELIVERY = "hm-wa-20261206f";
 
   function isPreviewHost(host) {
     host = String(host || "").toLowerCase();
@@ -198,26 +198,33 @@
     return true;
   }
 
-  /** Leave stale Preview aliases immediately (Owner delivery failure 2026-12-06). */
+  /**
+   * Leave hosts that cannot keep a Supabase session on the Messenger Preview.
+   * staging.havkar.online must bounce (with hash) to fec6f7.
+   * Vercel Preview hosts that already serve this BUILD stay put — cross-origin
+   * hops drop localStorage session and resurrect “Continue → old UI” failures
+   * when the user logged in on another alias.
+   */
   function leaveStalePreviewIfNeeded() {
     var host = String(location.hostname || "").toLowerCase();
     if (!host) return false;
     if (isPinnedPreviewHost(host)) return false;
-    if (!STALE_PREVIEW_RE.test(host) && host !== "staging.havkar.online") {
-      return false;
-    }
     var path = location.pathname || "/";
     var messengerLike =
       /chat\.html|login\.html|messenger/i.test(path) ||
       /havkar_db=staging|hm_deliv|next=.*chat/i.test(String(location.search || ""));
+    // Only leave non-Preview Site URL / production staging bridge host.
+    // daca79 alias is repointed to current #371 deploy — same-origin session OK.
+    if (host !== "staging.havkar.online") {
+      return false;
+    }
     if (!messengerLike && host !== "staging.havkar.online") return false;
-    var target =
-      PREVIEW_ALIAS +
+    var destPath =
       "/login.html?havkar_db=staging&next=" +
       encodeURIComponent(defaultMessengerPath()) +
       "&hm_deliv=" +
-      encodeURIComponent(BUILD_DELIVERY) +
-      (location.hash || "");
+      encodeURIComponent(BUILD_DELIVERY);
+    var target = PREVIEW_ALIAS + destPath + (location.hash || "");
     location.replace(target);
     return true;
   }
@@ -229,8 +236,14 @@
       sessionStorage.setItem("havkar_db", "staging");
       localStorage.setItem(INTENT_KEY, "messenger");
     } catch (_e) {}
-    // Always pin to the known-good #371 Preview alias — never same-origin if that
-    // origin is a stale Preview (daca79) or staging.havkar.online.
+    var host = String(location.hostname || "").toLowerCase();
+    // Preserve session: same-origin when already on a Vercel Preview that serves
+    // this Messenger build (fec6f7 or repointed aliases like daca79).
+    // Cross-pin only from staging.havkar.online / non-preview hosts.
+    if (isPreviewHost(host) && host.indexOf("vercel.app") !== -1) {
+      location.replace(location.origin + targetPath);
+      return;
+    }
     location.replace(pinnedMessengerUrl(targetPath));
   }
 

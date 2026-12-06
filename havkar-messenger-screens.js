@@ -87,8 +87,8 @@
   var callStatsTimer = null;
   var lastLocalOffer = null;
   var incomingKeepaliveTimer = null;
-  var CACHE_BUST = "hm-wa-20261206e";
-  var BUILD_ID = "hm-wa-20261206e";
+  var CACHE_BUST = "hm-wa-20261206f";
+  var BUILD_ID = "hm-wa-20261206f";
 
   function hideAllPanels() {
     panels.forEach(function (id) {
@@ -3129,32 +3129,41 @@
     watchChatScreen();
     refreshCallPills();
     startIncomingKeepalive();
-    // Preview Owner surface: default FA RTL chrome; never leave English filters/tabs.
+    // Preview Owner surface: ALWAYS FA RTL chrome on Staging Messenger.
+    // Owner path rejected Italian Mercato/Personale leftover from profile/browser locale.
     try {
-      if (!localStorage.getItem("havkar_language")) {
+      var stagingPreview =
+        /havkar_db=staging|hm_deliv=/i.test(String(location.search || "")) ||
+        /\.vercel\.app$/i.test(String(location.hostname || ""));
+      if (stagingPreview) {
         localStorage.setItem("havkar_language", "fa");
-      }
-      if (
-        String(localStorage.getItem("havkar_language") || "fa").indexOf("fa") === 0
-      ) {
+        localStorage.setItem("selectedLanguage", "fa");
+        localStorage.setItem("language", "fa");
+        sessionStorage.setItem("havkar_language", "fa");
         document.documentElement.setAttribute("lang", "fa");
         document.documentElement.setAttribute("dir", "rtl");
         applyHmI18n("fa");
         syncLanguageButtons("fa");
+      } else if (!localStorage.getItem("havkar_language")) {
+        localStorage.setItem("havkar_language", "fa");
       }
     } catch (_bootFa) {}
-    // Re-force FA messenger chrome after global i18n may rewrite labels to English.
-    setTimeout(function () {
+    // Re-force FA after global i18n21 may rewrite labels to IT/EN.
+    function forcePreviewFaChrome() {
       try {
-        if (
-          document.documentElement.getAttribute("dir") === "rtl" ||
-          String(document.documentElement.lang || "").indexOf("fa") === 0 ||
-          currentUiLang() === "fa"
-        ) {
-          applyHmI18n("fa");
-        }
+        var stagingPreview =
+          /havkar_db=staging|hm_deliv=/i.test(String(location.search || "")) ||
+          /\.vercel\.app$/i.test(String(location.hostname || ""));
+        if (!stagingPreview) return;
+        document.documentElement.setAttribute("lang", "fa");
+        document.documentElement.setAttribute("dir", "rtl");
+        applyHmI18n("fa");
+        syncLanguageButtons("fa");
       } catch (_fa) {}
-    }, 900);
+    }
+    setTimeout(forcePreviewFaChrome, 400);
+    setTimeout(forcePreviewFaChrome, 1200);
+    setTimeout(forcePreviewFaChrome, 2500);
     setTimeout(function () {
       ensureIncomingListener(true)
         .then(function (ok) {
