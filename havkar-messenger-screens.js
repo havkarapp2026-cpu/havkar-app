@@ -3222,12 +3222,7 @@
     bindOnce("hmCallShellEnd", function () {
       closeCallShell();
     });
-    bindOnce("hmIncomingAccept", function () {
-      acceptIncomingCall();
-    });
-    bindOnce("hmIncomingReject", function () {
-      rejectIncomingCall();
-    });
+    // Incoming accept/reject already have direct wires inside bind() — do not double-fire.
     bindOnce("hmAttachSheetClose", function () {
       closeAttachSheet();
     });
