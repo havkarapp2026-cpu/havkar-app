@@ -21,8 +21,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-definitive-20261206f">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-definitive-20261206f"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-owner-definitive-20261206g">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-owner-definitive-20261206g"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/messenger/messenger-32.png?v=hm-mark-20261204">
 <link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/messenger/messenger-48.png?v=hm-mark-20261204">
 <link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/messenger/apple-touch-messenger.png?v=hm-mark-20261204">
@@ -2732,8 +2732,8 @@ select:focus-visible{
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-owner-definitive-20261206f"></script>
-<script src="/havkar-messenger-rich.js?v=hm-owner-definitive-20261206f"></script>
+<script src="/havkar-messenger-share.js?v=hm-owner-definitive-20261206g"></script>
+<script src="/havkar-messenger-rich.js?v=hm-owner-definitive-20261206g"></script>
 <script>
 "use strict";
 
@@ -2927,6 +2927,10 @@ const state = {
     reactions:{},
 
     loadingConversations:false,
+
+    conversationsEnrichPending:false,
+
+    conversationsLoadPromise:null,
 
     pageStarted:false,
 
@@ -4626,11 +4630,17 @@ async function loadConversations(){
 
     }
 
-    if(state.loadingConversations){
-        return;
+    /* Coalesce concurrent callers (auth + startPage) onto one in-flight load
+       so the second caller awaits enrichment instead of returning empty. */
+    if(
+        state.conversationsLoadPromise
+    ){
+        return state.conversationsLoadPromise;
     }
 
     state.loadingConversations =
+        true;
+    state.conversationsEnrichPending =
         true;
 
     list.innerHTML = `
@@ -4650,6 +4660,8 @@ async function loadConversations(){
                 ){
                     state.loadingConversations =
                         false;
+                    state.conversationsEnrichPending =
+                        false;
                     showErrorState(
                         "Messages are taking too long",
                         "HAVKAR could not finish loading conversations. Retry or sign in again."
@@ -4659,6 +4671,8 @@ async function loadConversations(){
             REQUEST_TIMEOUT + 2500
         );
 
+    state.conversationsLoadPromise =
+        (async function loadConversationsJob(){
     try{
 
         const userId =
@@ -4912,8 +4926,9 @@ async function loadConversations(){
             );
         }
 
-        /* Clear loading BEFORE final paint — renderConversationList no-ops
-           while loadingConversations is true (guards mid-load goChats races). */
+        /* Enrich finished — allow list paint (goChats may have been blocked). */
+        state.conversationsEnrichPending =
+            false;
         state.loadingConversations =
             false;
 
@@ -4992,8 +5007,15 @@ async function loadConversations(){
 
         state.loadingConversations =
             false;
+        state.conversationsEnrichPending =
+            false;
+        state.conversationsLoadPromise =
+            null;
 
     }
+        })();
+
+    return state.conversationsLoadPromise;
 
 }
 
@@ -5336,10 +5358,9 @@ function renderConversationList(){
         return;
     }
 
-    /* Avoid painting «عضو HAVKAR» / empty previews while loadConversations
-       still awaits peer-name + last-message enrichment. goChats/deep-link
-       may call render mid-load. */
-    if(state.loadingConversations){
+    /* Avoid painting «عضو HAVKAR» / empty previews while enrichment is
+       still running. goChats/deep-link may call render mid-load. */
+    if(state.conversationsEnrichPending){
         return;
     }
 
@@ -12266,9 +12287,9 @@ async function startPage(){
     try{
         const stamp = document.createElement("meta");
         stamp.name = "havkar-chat-build";
-        stamp.content = HAVKAR_CHAT_BUILD + "-owner-fix-242";
+        stamp.content = HAVKAR_CHAT_BUILD + "-owner-fix-243";
         document.head.appendChild(stamp);
-        console.info("[HAVKAR] chat build", HAVKAR_CHAT_BUILD, "owner-fix-242");
+        console.info("[HAVKAR] chat build", HAVKAR_CHAT_BUILD, "owner-fix-243");
     }catch(_e){}
 
     try{
@@ -12673,8 +12694,8 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-owner-definitive-20261206f"></script>
-<script src="/havkar-messenger-screens.js?v=hm-owner-definitive-20261206f"></script>
+<script src="/havkar-messenger-calls.js?v=hm-owner-definitive-20261206g"></script>
+<script src="/havkar-messenger-screens.js?v=hm-owner-definitive-20261206g"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
