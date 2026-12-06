@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=havkar-sw-20261206-oldui-fix-a";
+  var SW_URL = "/sw.js?v=havkar-sw-20261206-oldui-fix-b";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker
