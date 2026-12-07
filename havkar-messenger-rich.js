@@ -185,6 +185,142 @@
     return m + ":" + String(s).padStart(2, "0");
   }
 
+  function resolvePreviewLang(lang) {
+    var raw = String(lang == null ? "" : lang).toLowerCase();
+    if (!raw) {
+      try {
+        raw = String(
+          (typeof localStorage !== "undefined" &&
+            (localStorage.getItem("havkar_language") ||
+              localStorage.getItem("selectedLanguage") ||
+              localStorage.getItem("language"))) ||
+            (typeof document !== "undefined" && document.documentElement && document.documentElement.lang) ||
+            "fa"
+        ).toLowerCase();
+      } catch (_e) {
+        raw = "fa";
+      }
+    }
+    if (raw.indexOf("it") === 0) return "it";
+    if (raw.indexOf("en") === 0) return "en";
+    return "fa";
+  }
+
+  var CALL_PREVIEW_I18N = {
+    fa: {
+      voice: "صوتی",
+      video: "تصویری",
+      inbound: "ورودی",
+      outbound: "خروجی",
+      callPrefix: "تماس",
+      missed: "تماس ازدست‌رفته",
+      rejected: "تماس ردشده",
+      cancelled: "تماس لغو شده",
+      failed: "تماس ناموفق",
+      ringing: "در حال زنگ",
+      accepted: "در حال تماس",
+      answered: "پاسخ‌داده‌شده",
+      fallback: "تماس",
+      details: "جزئیات"
+    },
+    en: {
+      voice: "voice",
+      video: "video",
+      inbound: "incoming",
+      outbound: "outgoing",
+      callPrefix: "Call",
+      missed: "Missed call",
+      rejected: "Rejected call",
+      cancelled: "Cancelled call",
+      failed: "Failed call",
+      ringing: "Ringing",
+      accepted: "In call",
+      answered: "Answered",
+      fallback: "Call",
+      details: "Details"
+    },
+    it: {
+      voice: "vocale",
+      video: "video",
+      inbound: "in arrivo",
+      outbound: "in uscita",
+      callPrefix: "Chiamata",
+      missed: "Chiamata persa",
+      rejected: "Chiamata rifiutata",
+      cancelled: "Chiamata annullata",
+      failed: "Chiamata non riuscita",
+      ringing: "In squillo",
+      accepted: "In chiamata",
+      answered: "Risposta",
+      fallback: "Chiamata",
+      details: "Dettagli"
+    }
+  };
+
+  function normalizeCallPreviewStatus(status) {
+    var st = trim(status).toLowerCase();
+    if (st === "answered" || st === "completed" || st === "complete") return "ended";
+    if (st === "decline" || st === "declined") return "rejected";
+    if (st === "cancel" || st === "canceled") return "cancelled";
+    if (st === "miss" || st === "no_answer" || st === "no-answer") return "missed";
+    if (st === "error") return "failed";
+    return st || "ended";
+  }
+
+  /**
+   * Human list/search/notification preview for call payloads.
+   * Never returns raw [havkar-call] JSON / call_id.
+   */
+  function formatCallPreview(input, lang) {
+    var code = resolvePreviewLang(lang);
+    var pack = CALL_PREVIEW_I18N[code] || CALL_PREVIEW_I18N.fa;
+    var call =
+      input && typeof input === "object" && input.call_id
+        ? {
+            call_id: trim(input.call_id),
+            modality: input.modality === "video" ? "video" : "voice",
+            direction: input.direction === "in" ? "in" : "out",
+            status: normalizeCallPreviewStatus(input.status),
+            duration_sec: Math.max(0, Math.floor(Number(input.duration_sec) || 0)),
+            media_live: Boolean(input.media_live)
+          }
+        : parseCall(input);
+    if (!call) {
+      if (typeof input === "string" && trim(input).indexOf(CALL_PREFIX) === 0) {
+        return pack.fallback;
+      }
+      return null;
+    }
+    var status = normalizeCallPreviewStatus(call.status);
+    var mod = call.modality === "video" ? pack.video : pack.voice;
+    var dir = call.direction === "in" ? pack.inbound : pack.outbound;
+    var base;
+    if (status === "missed") {
+      base = pack.missed;
+    } else if (status === "rejected") {
+      base = pack.rejected;
+    } else if (status === "cancelled") {
+      base = pack.cancelled;
+    } else if (status === "failed") {
+      base = pack.failed;
+    } else if (status === "ringing") {
+      base = pack.callPrefix + " " + mod + " " + dir + " · " + pack.ringing;
+    } else if (status === "accepted" || status === "media_live") {
+      base = pack.callPrefix + " " + mod + " " + dir + " · " + pack.accepted;
+    } else {
+      // ended / answered — Owner examples: تماس صوتی ورودی / تماس تصویری خروجی
+      base = pack.callPrefix + " " + mod + " " + dir;
+    }
+    if (
+      status === "ended" &&
+      call.media_live &&
+      call.duration_sec > 0
+    ) {
+      base += " · " + formatCallDuration(call.duration_sec);
+    }
+    return base;
+  }
+
   function buildCallCard(call) {
     ensureStyles();
     var card = document.createElement("div");
@@ -207,17 +343,12 @@
     var body = document.createElement("div");
     body.className = "havkar-call-card-body";
     var title = document.createElement("strong");
-    var dirFa = call.direction === "in" ? "ورودی" : "خروجی";
-    var modFa = call.modality === "video" ? "تصویری" : "صوتی";
-    var statusFa = {
-      ended: "پاسخ‌داده‌شده",
-      rejected: "رد شده",
-      failed: "ناموفق",
-      cancelled: "لغو شده",
-      missed: "از‌دست‌رفته"
-    };
-    var statusLabel = statusFa[call.status] || call.status;
-    title.textContent = modFa + " " + dirFa + " · " + statusLabel;
+    var previewLang = resolvePreviewLang();
+    var pack = CALL_PREVIEW_I18N[previewLang] || CALL_PREVIEW_I18N.fa;
+    // Thread card title stays human; UUID only under Details.
+    title.textContent =
+      formatCallPreview(call, previewLang) ||
+      pack.fallback;
     var meta = document.createElement("div");
     meta.className = "havkar-call-card-meta";
     var when = call.ended_at || call.started_at || "";
@@ -232,12 +363,14 @@
     var details = document.createElement("details");
     details.className = "havkar-call-card-details";
     var sum = document.createElement("summary");
-    sum.textContent = "جزئیات";
+    sum.textContent = pack.details;
     var idLine = document.createElement("div");
     idLine.className = "havkar-call-card-id";
     var idFull = String(call.call_id || "");
     var idLabel = document.createElement("span");
-    idLabel.textContent = "شناسه: " + idFull;
+    idLabel.textContent =
+      (previewLang === "en" ? "ID: " : previewLang === "it" ? "ID: " : "شناسه: ") +
+      idFull;
     idLabel.style.wordBreak = "break-all";
     var copyBtn = document.createElement("button");
     copyBtn.type = "button";
@@ -523,6 +656,9 @@
     parseMedia: parseMedia,
     encodeCall: encodeCall,
     parseCall: parseCall,
+    formatCallPreview: formatCallPreview,
+    formatCallDuration: formatCallDuration,
+    resolvePreviewLang: resolvePreviewLang,
     buildCallCard: buildCallCard,
     isDeleted: isDeleted,
     renderIntoMessageText: renderIntoMessageText,

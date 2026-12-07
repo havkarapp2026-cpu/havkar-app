@@ -5,7 +5,7 @@
 (function (global) {
   "use strict";
 
-  var BUILD = "hm-wa-20261207m";
+  var BUILD = "hm-wa-20261207n";
   var selectedIds = Object.create(null);
   var selectMode = false;
   var callLeaseChannel = null;
@@ -235,9 +235,23 @@
         strip.hidden = false;
         strip.innerHTML = res.data
           .map(function (row) {
-            var txt =
+            var raw =
               (row.messages && row.messages.message_text) ||
               String(row.message_id || "").slice(0, 8);
+            var txt = raw;
+            try {
+              if (
+                global.HAVKAR_MESSENGER_RICH &&
+                typeof global.HAVKAR_MESSENGER_RICH.formatCallPreview === "function"
+              ) {
+                var callPreview = global.HAVKAR_MESSENGER_RICH.formatCallPreview(raw);
+                if (callPreview) txt = callPreview;
+              } else if (
+                typeof global.formatMessagePreviewText === "function"
+              ) {
+                txt = global.formatMessagePreviewText(raw);
+              }
+            } catch (_pinPrev) {}
             return (
               '<div class="hm-pinned-item" data-pin-msg="' +
               String(row.message_id) +

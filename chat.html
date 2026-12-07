@@ -33,8 +33,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261207m">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261207m"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261207n">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261207n"></script>
 <script>
 (function () {
   try {
@@ -49,7 +49,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-wa-20261207m";
+    var SW_URL = "/sw.js?v=hm-wa-20261207n";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -583,6 +583,7 @@ select:focus-visible{
 .chat-item{
     width:100%;
     min-height:94px;
+    max-height:120px;
     padding:15px 20px;
     display:flex;
     align-items:center;
@@ -590,8 +591,16 @@ select:focus-visible{
     background:#fff;
     border-bottom:1px solid #ededed;
     cursor:pointer;
-    text-align:left;
+    text-align:start;
     transition:background .15s ease;
+}
+html[dir="rtl"] .chat-item,
+[dir="rtl"] .chat-item{
+    text-align:right;
+}
+html[dir="ltr"] .chat-item,
+[dir="ltr"] .chat-item{
+    text-align:left;
 }
 
 .chat-item:active{
@@ -627,6 +636,7 @@ select:focus-visible{
 
 .name{
     min-width:0;
+    flex:1;
     overflow:hidden;
     white-space:nowrap;
     text-overflow:ellipsis;
@@ -638,6 +648,7 @@ select:focus-visible{
     color:#999;
     font-size:12px;
     white-space:nowrap;
+    flex:0 0 auto;
 }
 
 .message-preview{
@@ -647,6 +658,8 @@ select:focus-visible{
     color:#666;
     font-size:14px;
     line-height:1.4;
+    max-width:100%;
+    unicode-bidi:plaintext;
 }
 
 .ad-label{
@@ -2135,8 +2148,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261207m">
-        Preview #371 · <span id="hmBuildBadgeText">hm-wa-20261207m</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261207n">
+        Preview #371 · <span id="hmBuildBadgeText">hm-wa-20261207n</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2359,8 +2372,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div><strong>نسخه پیام‌رسان (Preview)</strong><span>برای تشخیص UI جدید از production</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code">hm-wa-20261207m</code>
-      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">باید <code>hm-wa-20261207m</code> ببینید. اگر نیستید، روی production یا Alias کهنه (مثل daca79) هستید — از messenger-owner-entry.html روی Preview #371 وارد شوید.</span>
+      <code id="hmSettingsBuildId" class="hm-build-code">hm-wa-20261207n</code>
+      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">باید <code>hm-wa-20261207n</code> ببینید. اگر نیستید، روی production یا Alias کهنه (مثل daca79) هستید — از messenger-owner-entry.html روی Preview #371 وارد شوید.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <button type="button" class="hm-settings-row" data-hm-nav="calls"><div><strong>تماس‌ها</strong><span>وضعیت Preview · بدون ترک صفحه</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -2826,7 +2839,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     <div id="hmCallGlowRing" class="hm-call-glow-ring" data-ring="idle">
       <img
         class="hm-call-glow-ring-img"
-        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261207m"
+        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261207n"
         alt=""
         width="512"
         height="512"
@@ -2911,8 +2924,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-wa-20261207m"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261207m"></script>
+<script src="/havkar-messenger-share.js?v=hm-wa-20261207n"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261207n"></script>
 <script>
 "use strict";
 
@@ -2926,7 +2939,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261207m";
+    "hm-wa-20261207n";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "ff72382";
 const HAVKAR_MESSENGER_PR =
@@ -5620,7 +5633,10 @@ function renderConversationList(){
 
                     ad?.location || "",
 
-                    last?.message_text || ""
+                    /* Search uses human preview — never raw call JSON. */
+                    formatMessagePreviewText(
+                        last?.message_text || ""
+                    )
 
                 ]
                 .join(" ")
@@ -6404,6 +6420,22 @@ function formatMessagePreviewText(raw){
     ){
         return "پیام حذف شد";
     }
+    /* Call payloads: never show raw [havkar-call] JSON in list/search/preview. */
+    if(
+        globalThis.HAVKAR_MESSENGER_RICH &&
+        typeof HAVKAR_MESSENGER_RICH.formatCallPreview ===
+            "function"
+    ){
+        const callPreview =
+            HAVKAR_MESSENGER_RICH.formatCallPreview(
+                text
+            );
+        if(callPreview){
+            return callPreview;
+        }
+    }else if(text.indexOf("[havkar-call]") === 0){
+        return "تماس";
+    }
     if(
         globalThis.HAVKAR_MESSENGER_RICH &&
         HAVKAR_MESSENGER_RICH.parseLocation(text)
@@ -6463,6 +6495,8 @@ function formatMessagePreviewText(raw){
         ? text.slice(0, 117) + "..."
         : text;
 }
+window.formatMessagePreviewText =
+    formatMessagePreviewText;
 
 function conversationPeerUserId(
     conversation
@@ -10096,7 +10130,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-wa-20261207m",
+                "/sw.js?v=hm-wa-20261207n",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -13478,8 +13512,15 @@ window.addEventListener(
       (state.messagesById && state.messagesById[mid]) ||
       (Array.isArray(state.messages) && state.messages.find(function (m) { return String(m.id) === mid; })) ||
       null;
-    var preview = String((msg && msg.message_text) || (bubble && bubble.innerText) || "").slice(0, 120);
-    var isCall = preview.indexOf("[havkar-call]") === 0 || (bubble && bubble.dataset.callHistory === "1");
+    var rawPreview = String((msg && msg.message_text) || (bubble && bubble.innerText) || "");
+    var isCall =
+      rawPreview.indexOf("[havkar-call]") === 0 ||
+      (bubble && bubble.dataset.callHistory === "1");
+    var preview = String(
+      typeof formatMessagePreviewText === "function"
+        ? formatMessagePreviewText(rawPreview)
+        : rawPreview
+    ).slice(0, 120);
     var mine = msg && state.currentUser && String(msg.sender_id) === String(state.currentUser.id);
     menu.innerHTML = "";
     menu._hmMessageId = mid;
@@ -13636,9 +13677,9 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261207m"></script>
-<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261207m"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261207m"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261207n"></script>
+<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261207n"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261207n"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

@@ -386,14 +386,38 @@ body[data-hm-theme="light"] .header .icon-btn{
   letter-spacing:.01em;
 }
 .chat-item .preview,
+.chat-item .message-preview,
 .chat-item .last-message,
-.conversation-item .preview{
+.conversation-item .preview,
+.conversation-item .message-preview{
   color:var(--hm-muted) !important;
+  max-width:100%;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.chat-item .name,
+.conversation-item .name{
+  min-width:0;
+  max-width:100%;
 }
 .chat-item .time,
 .conversation-item .time{
   color:var(--hm-muted) !important;
   font-size:.75rem !important;
+  flex:0 0 auto;
+}
+html[dir="rtl"] .chat-item,
+[dir="rtl"] .chat-item,
+html[dir="rtl"] .conversation-item,
+[dir="rtl"] .conversation-item{
+  text-align:right;
+}
+html[dir="ltr"] .chat-item,
+[dir="ltr"] .chat-item,
+html[dir="ltr"] .conversation-item,
+[dir="ltr"] .conversation-item{
+  text-align:left;
 }
 .chat-item .unread,
 .unread-count,
