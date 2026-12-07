@@ -102,8 +102,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261207b";
-  var BUILD_ID = "hm-wa-20261207b";
+  var CACHE_BUST = "hm-wa-20261207c";
+  var BUILD_ID = "hm-wa-20261207c";
 
   /** Full call pipeline instrumentation — never silent. */
   function hmCallTrace(step, detail) {
@@ -134,6 +134,54 @@
       strip.textContent = msg;
       strip.hidden = false;
     }
+  }
+
+  async function dispatchIncomingCallPush(opts) {
+    var o = opts || {};
+    if (!o.conversationId || !o.callId) return { ok: false, reason: "missing_ids" };
+    var client = await getClient();
+    var session = client && client.auth ? await client.auth.getSession() : null;
+    var token =
+      session &&
+      session.data &&
+      session.data.session &&
+      session.data.session.access_token;
+    if (!token) return { ok: false, reason: "no_session" };
+    var res = await fetch("/api/chat-notify?action=notify_call", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify({
+        conversation_id: o.conversationId,
+        call_id: o.callId,
+        modality: o.modality === "video" ? "video" : "voice",
+        event: "incoming",
+        caller_name: String(o.callerName || "HAVKAR").slice(0, 80)
+      })
+    });
+    var body = await res.json().catch(function () {
+      return {};
+    });
+    hmCallTrace("call_push_dispatch", {
+      http: res.status,
+      token_count: body.token_count,
+      ok: body.ok
+    });
+    return { ok: res.ok && body.ok !== false, body: body };
+  }
+
+  function clearCallPushNotify(callId) {
+    if (!callId || !navigator.serviceWorker || !navigator.serviceWorker.controller) {
+      return;
+    }
+    try {
+      navigator.serviceWorker.controller.postMessage({
+        type: "havkar_clear_call_notify",
+        call_id: String(callId)
+      });
+    } catch (_e) {}
   }
 
   function hideAllPanels() {
@@ -1921,6 +1969,9 @@
 
   function hideIncomingBanner(keepPending) {
     stopRingTone();
+    if (pendingIncoming && pendingIncoming.call_id) {
+      clearCallPushNotify(pendingIncoming.call_id);
+    }
     if (!keepPending) pendingIncoming = null;
     var banner = $("hmIncomingCall");
     if (banner) banner.hidden = true;
@@ -2357,6 +2408,18 @@
       await sendCallSignal({ kind: "user", userId: callActive.peerId }, offerPayload);
       await sendCallSignal("session", offerPayload);
       hmCallTrace("ring_offer_sent", { peerId: callActive.peerId });
+      try {
+        await dispatchIncomingCallPush({
+          conversationId: session.conversation_id,
+          callId: session.id,
+          modality: modality,
+          callerName: myName
+        });
+      } catch (_pushErr) {
+        hmCallTrace("call_push_dispatch_fail", {
+          message: (_pushErr && _pushErr.message) || "push_fail"
+        });
+      }
       setCallPeerUi(peerName, modality, "ringing");
       setCallNote(
         "در حال زنگ زدن به " +
@@ -2824,6 +2887,9 @@
     options = options || {};
     var user = await currentUser();
     var snapshot = null;
+    if (callActive && callActive.sessionId) {
+      clearCallPushNotify(callActive.sessionId);
+    }
     if (callActive) {
       var talkSec =
         callMediaBytesLive && callMediaLiveAtMs

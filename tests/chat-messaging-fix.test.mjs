@@ -30,15 +30,20 @@ assert.match(migration, /client_message_id/);
 assert.match(migration, /ADD TABLE public\.conversations/);
 
 assert.match(notifyApi, /notify_message/);
+assert.match(notifyApi, /notify_call/);
 assert.match(notifyApi, /HAVKAR_VAPID_PUBLIC_KEY/);
 assert.match(notifyApi, /guaranteed: false/);
-assert.match(notifyApi, /NEXT_PUBLIC_SUPABASE_URL/);
+assert.match(notifyApi, /NEXT_PUBLIC_SUPABASE_URL|HAVKAR_STAGING_SUPABASE_URL/);
 assert.match(notifyApi, /supabase_config_missing/);
 assert.match(notifyApi, /configured: false/);
+assert.match(notifyApi, /resolveNotifySupabase|auth_project/);
+assert.match(notifyApi, /havkar_list_peer_push_tokens/);
 assert.doesNotMatch(
   notifyApi,
   /return send\(res, 500, \{ error: "supabase_config_missing" \}\)/
 );
+assert.match(sw, /havkar-call/);
+assert.match(sw, /hm_incoming_call/);
 
 
 assert.match(sw, /addEventListener\("push"/);

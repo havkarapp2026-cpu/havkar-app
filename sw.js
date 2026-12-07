@@ -1,5 +1,5 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261206j";
+var HAVKAR_SW_VERSION = "havkar-sw-20261207c";
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();
@@ -33,17 +33,27 @@ self.addEventListener("push", function (event) {
   var data = {
     title: "HAVKAR",
     body: "You have a new message.",
-    url: "/chat.html"
+    url: "/chat.html?havkar_db=staging",
+    kind: "message",
+    tag: "havkar-chat"
   };
   try {
     if (event.data) {
       var parsed = event.data.json();
       data.title = parsed.title || data.title;
       data.body = parsed.body || data.body;
-      data.url = parsed.url || data.url;
-      if (parsed.conversation_id) {
+      data.kind = parsed.kind || data.kind;
+      data.tag = parsed.tag || (data.kind === "call" ? "havkar-call" : "havkar-chat");
+      if (parsed.url) {
+        data.url = parsed.url;
+      } else if (parsed.conversation_id) {
         data.url =
-          "/chat.html?conversation_id=" + encodeURIComponent(parsed.conversation_id);
+          "/chat.html?havkar_db=staging&conversation_id=" +
+          encodeURIComponent(parsed.conversation_id) +
+          (data.kind === "call"
+            ? "&hm_incoming_call=1&call_id=" +
+              encodeURIComponent(parsed.call_id || "")
+            : "");
       }
     }
   } catch (_e) {
@@ -57,10 +67,11 @@ self.addEventListener("push", function (event) {
       body: data.body,
       icon: "/assets/icons/havkar-icon-192-20261022-v3.png",
       badge: "/assets/icons/havkar-icon-192-20261022-v3.png",
-      vibrate: [120, 60, 120],
-      data: { url: data.url },
+      vibrate: data.kind === "call" ? [180, 80, 180, 80, 180] : [120, 60, 120],
+      data: { url: data.url, kind: data.kind },
       renotify: true,
-      tag: "havkar-chat"
+      requireInteraction: data.kind === "call",
+      tag: data.tag
     })
   );
 });
@@ -71,7 +82,7 @@ self.addEventListener("notificationclick", function (event) {
     (event.notification &&
       event.notification.data &&
       event.notification.data.url) ||
-    "/chat.html";
+    "/chat.html?havkar_db=staging";
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
       for (var i = 0; i < list.length; i += 1) {
@@ -87,4 +98,18 @@ self.addEventListener("notificationclick", function (event) {
       return undefined;
     })
   );
+});
+
+/* Close ringing call notification when a later push asks — clients also clear on accept/reject. */
+self.addEventListener("message", function (event) {
+  var data = (event && event.data) || {};
+  if (data && data.type === "havkar_clear_call_notify" && data.call_id) {
+    event.waitUntil(
+      self.registration.getNotifications({ tag: "havkar-call-" + data.call_id }).then(function (list) {
+        list.forEach(function (n) {
+          n.close();
+        });
+      })
+    );
+  }
 });
