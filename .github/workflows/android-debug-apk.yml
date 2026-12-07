@@ -1,6 +1,6 @@
-# Builds an unsigned/debug-signed installable APK for Phase-1 shell testing.
+# Builds the Phase-1 experimental APK (separate applicationId + dedicated signing).
 # Does not publish to Google Play. Does not replace android-release-aab.yml.
-# No upload-keystore secrets are read. Do not embed app secrets in the APK.
+# No production upload-keystore secrets are read. Do not embed app secrets in the APK.
 
 name: Android debug APK
 
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   apk:
-    name: Build debug APK
+    name: Build Phase1 experimental APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
@@ -76,23 +76,46 @@ jobs:
         run: |
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
+      - name: Generate ephemeral Phase-1 experimental keystore (CI only)
+        working-directory: android
+        run: |
+          mkdir -p keystore
+          # Ephemeral CI key — not production, not the Android debug key.
+          # Local Owner builds should use a stable local phase1-exp.jks instead.
+          keytool -genkeypair -v \
+            -keystore keystore/phase1-exp.jks \
+            -alias havkar-phase1-exp \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "ci-phase1-only" \
+            -keypass "ci-phase1-only" \
+            -dname "CN=HAVKAR Phase1 Experimental CI, OU=Experimental, O=HAVKAR, C=IT"
+          cat > keystore/phase1-exp.properties <<'EOF'
+          storeFile=keystore/phase1-exp.jks
+          storePassword=ci-phase1-only
+          keyAlias=havkar-phase1-exp
+          keyPassword=ci-phase1-only
+          EOF
+          # Strip leading spaces that heredoc indentation may add
+          sed -i 's/^[[:space:]]*//' keystore/phase1-exp.properties
+
       - name: Unit tests
         working-directory: android
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon :app:testDebugUnitTest
 
-      - name: Build debug APK
+      - name: Build Phase1 experimental APK
         working-directory: android
         run: |
-          ./gradlew --no-daemon :app:assembleDebug
+          ./gradlew --no-daemon :app:assemblePhase1
 
       - name: Confirm APK output
         id: apk
         run: |
-          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          APK="android/app/build/outputs/apk/phase1/app-phase1.apk"
           if [ ! -f "$APK" ]; then
             echo "APK missing at $APK"
+            find android/app/build/outputs -type f -name '*.apk' || true
             exit 1
           fi
           echo "path=$APK" >> "$GITHUB_OUTPUT"
@@ -104,11 +127,13 @@ jobs:
             exit 1
           fi
           echo "No obvious secret files listed inside APK."
+          # Verify experimental signing (not debug).
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
 
-      - name: Upload debug APK artifact
+      - name: Upload Phase1 experimental APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: havkar-app-debug-phase1-${{ github.run_id }}
+          name: havkar-app-phase1-exp-${{ github.run_id }}
           path: ${{ steps.apk.outputs.path }}
           if-no-files-found: error
           retention-days: 14
