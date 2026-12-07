@@ -102,8 +102,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261207h";
-  var BUILD_ID = "hm-wa-20261207h";
+  var CACHE_BUST = "hm-wa-20261207i";
+  var BUILD_ID = "hm-wa-20261207i";
   var lastKnownUserId = null;
   var lastIncomingUiAtMs = 0;
   var lastHangupLocalAtMs = 0;
@@ -3606,7 +3606,10 @@
           showToast("اجتماع «" + kind + "» · فیلتر گروه‌ها", "info");
         }
         goChats({ inbox: "personal" });
-        var groupsFilter = document.querySelector('[data-filter="groups"], [data-list-filter="groups"]');
+        var groupsFilter =
+          document.querySelector('#hmFilterTabs [data-hm-filter="groups"]') ||
+          document.querySelector('[data-hm-filter="groups"]') ||
+          document.querySelector('[data-filter="groups"], [data-list-filter="groups"]');
         if (groupsFilter) groupsFilter.click();
         return;
       }
