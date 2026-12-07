@@ -364,7 +364,7 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   assert.match(screens, /touchCallSessionServer\(\s*[\s\S]*bgSnapshot/);
   assert.match(screens, /havkar_open_incoming_call/);
   assert.match(screens, /duration_sec,caller_id/);
-  assert.match(chat, /hm-wa-20261207n/);
+  assert.match(chat, /hm-wa-20261207o/);
   assert.match(chat, /hm-read-ring/);
   const touchSql = read(
     "supabase/migrations/20261207_messenger_call_touch_role_end_fix.sql"

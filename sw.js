@@ -1,5 +1,5 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261207m";
+var HAVKAR_SW_VERSION = "havkar-sw-20261207o";
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();
@@ -42,6 +42,17 @@ function closeCallNotifyByTag(tag, callId) {
       });
     })
   );
+}
+
+function appendCallAction(url, action) {
+  try {
+    var u = new URL(url, self.location.origin);
+    if (action) u.searchParams.set("hm_call_action", action);
+    return u.pathname + u.search + u.hash;
+  } catch (_e) {
+    var sep = String(url || "").indexOf("?") >= 0 ? "&" : "?";
+    return String(url || "/chat.html?havkar_db=staging") + sep + "hm_call_action=" + encodeURIComponent(action || "");
+  }
 }
 
 self.addEventListener("push", function (event) {
@@ -91,39 +102,53 @@ self.addEventListener("push", function (event) {
     return;
   }
 
-  event.waitUntil(
-    self.registration.showNotification(data.title, {
-      body: data.body,
-      icon: "/assets/icons/havkar-icon-192-20261022-v3.png",
-      badge: "/assets/icons/havkar-icon-192-20261022-v3.png",
-      vibrate: data.kind === "call" ? [180, 80, 180, 80, 180] : [120, 60, 120],
-      data: {
-        url: data.url,
-        kind: data.kind,
-        call_id: data.call_id || null
-      },
-      renotify: true,
-      requireInteraction: data.kind === "call",
-      tag: data.tag
-    })
-  );
+  var notifyOpts = {
+    body: data.body,
+    icon: "/assets/icons/havkar-icon-192-20261022-v3.png",
+    badge: "/assets/icons/havkar-icon-192-20261022-v3.png",
+    vibrate: data.kind === "call" ? [180, 80, 180, 80, 180] : [120, 60, 120],
+    data: {
+      url: data.url,
+      kind: data.kind,
+      call_id: data.call_id || null
+    },
+    renotify: true,
+    requireInteraction: data.kind === "call",
+    tag: data.tag
+  };
+  // Unpaid Preview: Answer/Decline actions (Chrome/PWA). Not native Telecom/FCM.
+  if (data.kind === "call") {
+    notifyOpts.actions = [
+      { action: "answer", title: "قبول" },
+      { action: "decline", title: "رد" }
+    ];
+  }
+
+  event.waitUntil(self.registration.showNotification(data.title, notifyOpts));
 });
 
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
   var nData = (event.notification && event.notification.data) || {};
+  var action = event.action || "";
   var target =
     nData.url ||
     "/chat.html?havkar_db=staging";
   var isCall = nData.kind === "call" || Boolean(nData.call_id);
+  if (isCall && (action === "answer" || action === "decline")) {
+    target = appendCallAction(target, action);
+  }
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
       function wakeClient(client) {
         try {
           if (isCall && client && typeof client.postMessage === "function") {
             client.postMessage({
-              type: "havkar_open_incoming_call",
+              type: action === "answer" || action === "decline"
+                ? "havkar_sw_call_action"
+                : "havkar_open_incoming_call",
               call_id: nData.call_id || null,
+              action: action === "answer" || action === "decline" ? action : null,
               url: target
             });
           }
