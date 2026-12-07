@@ -102,8 +102,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261207e";
-  var BUILD_ID = "hm-wa-20261207e";
+  var CACHE_BUST = "hm-wa-20261207f";
+  var BUILD_ID = "hm-wa-20261207f";
 
   /** Secure diagnostic gate — never show English tech under peer in normal UI. */
   function isSecureDiagEnabled() {
@@ -196,6 +196,51 @@
         call_id: String(callId)
       });
     } catch (_e) {}
+  }
+
+  /** Closed-browser tray clear — peer gets call_clear push (same tag) so ring drops. */
+  async function dispatchCallPushClear(opts) {
+    var o = opts || {};
+    if (!o.conversationId || !o.callId) return { ok: false, reason: "missing_ids" };
+    var client = await getClient();
+    var session = client && client.auth ? await client.auth.getSession() : null;
+    var token =
+      session &&
+      session.data &&
+      session.data.session &&
+      session.data.session.access_token;
+    if (!token) return { ok: false, reason: "no_session" };
+    try {
+      var res = await fetch("/api/chat-notify?action=notify_call", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token
+        },
+        body: JSON.stringify({
+          conversation_id: o.conversationId,
+          call_id: o.callId,
+          modality: o.modality === "video" ? "video" : "voice",
+          event: o.event || "clear",
+          caller_name: String(o.callerName || "HAVKAR").slice(0, 80)
+        })
+      });
+      var body = await res.json().catch(function () {
+        return {};
+      });
+      hmCallTrace("call_push_clear", {
+        http: res.status,
+        cleared: body.cleared,
+        event: body.event || o.event,
+        token_count: body.token_count
+      });
+      return { ok: res.ok && body.ok !== false, body: body };
+    } catch (err) {
+      hmCallTrace("call_push_clear_fail", {
+        message: (err && err.message) || "clear_fail"
+      });
+      return { ok: false, reason: (err && err.message) || "clear_fail" };
+    }
   }
 
   function hideAllPanels() {
@@ -2771,6 +2816,7 @@
     var user = await currentUser();
     hideIncomingBanner();
     if (!payload) return;
+    clearCallPushNotify(payload.call_id);
     try {
       await joinCallSessionChannel(payload.call_id, { onSignal: function () {} });
       await sendCallSignal("session", {
@@ -2791,6 +2837,14 @@
         }
       );
     } catch (_e) {}
+    try {
+      await dispatchCallPushClear({
+        conversationId: payload.conversation_id,
+        callId: payload.call_id,
+        modality: payload.modality || "voice",
+        event: "rejected"
+      });
+    } catch (_clr) {}
     await leaveCallChannels();
     if (typeof showToast === "function") showToast("تماس رد شد", "info");
   }
@@ -2950,6 +3004,10 @@
     var closingSessionId =
       (callActive && callActive.sessionId) || options.forceSessionId || null;
     var closingPeerId = (callActive && callActive.peerId) || null;
+    var closingConversationId =
+      (callActive && callActive.conversationId) || null;
+    var closingModality =
+      (callActive && callActive.modality) || "voice";
     if (closingSessionId) {
       clearCallPushNotify(closingSessionId);
     }
@@ -3023,6 +3081,15 @@
       } catch (_endApi) {}
       // Either party may post; client_message_id = call UUID makes it idempotent.
       await postCallHistoryCard(snapshot);
+      // Closed-browser: clear peer tray ring (same tag). Local SW already cleared above.
+      try {
+        await dispatchCallPushClear({
+          conversationId: snapshot.conversationId || closingConversationId,
+          callId: snapshot.sessionId || closingSessionId,
+          modality: snapshot.modality || closingModality,
+          event: snapshot.status === "ended" ? "ended" : "cancelled"
+        });
+      } catch (_pushClr) {}
     }
     // If a newer call replaced callActive during awaits above, do NOT hide/tear it down.
     if (

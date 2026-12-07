@@ -38,13 +38,18 @@ assert.match(notifyApi, /supabase_config_missing/);
 assert.match(notifyApi, /configured: false/);
 assert.match(notifyApi, /resolveNotifySupabase|auth_project/);
 assert.match(notifyApi, /havkar_list_peer_push_tokens/);
+assert.match(notifyApi, /call_clear/);
+assert.match(notifyApi, /havkar-msg-/);
+assert.match(notifyApi, /summary/);
 assert.doesNotMatch(
   notifyApi,
   /return send\(res, 500, \{ error: "supabase_config_missing" \}\)/
 );
 assert.match(sw, /havkar-call/);
 assert.match(sw, /hm_incoming_call/);
-
+assert.match(sw, /call_clear/);
+assert.match(sw, /havkar-sw-20261207f/);
+assert.match(sw, /پیام جدید/);
 
 assert.match(sw, /addEventListener\("push"/);
 assert.match(sw, /notificationclick/);

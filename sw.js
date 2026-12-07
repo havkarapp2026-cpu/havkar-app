@@ -1,5 +1,5 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261207d";
+var HAVKAR_SW_VERSION = "havkar-sw-20261207f";
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();
@@ -29,10 +29,25 @@ self.addEventListener("fetch", function () {
   // Network-first / no offline cache for HTML/API to avoid stale public pages.
 });
 
+function closeCallNotifyByTag(tag, callId) {
+  var tags = [];
+  if (tag) tags.push(String(tag));
+  if (callId) tags.push("havkar-call-" + String(callId));
+  return Promise.all(
+    tags.map(function (t) {
+      return self.registration.getNotifications({ tag: t }).then(function (list) {
+        list.forEach(function (n) {
+          n.close();
+        });
+      });
+    })
+  );
+}
+
 self.addEventListener("push", function (event) {
   var data = {
     title: "HAVKAR",
-    body: "You have a new message.",
+    body: "پیام جدید",
     url: "/chat.html?havkar_db=staging",
     kind: "message",
     tag: "havkar-chat"
@@ -43,7 +58,15 @@ self.addEventListener("push", function (event) {
       data.title = parsed.title || data.title;
       data.body = parsed.body || data.body;
       data.kind = parsed.kind || data.kind;
-      data.tag = parsed.tag || (data.kind === "call" ? "havkar-call" : "havkar-chat");
+      data.action = parsed.action || null;
+      data.call_id = parsed.call_id || null;
+      data.tag =
+        parsed.tag ||
+        (data.kind === "call" || data.kind === "call_clear"
+          ? "havkar-call-" + String(parsed.call_id || "unknown")
+          : parsed.message_id
+            ? "havkar-msg-" + String(parsed.message_id)
+            : "havkar-chat");
       if (parsed.url) {
         data.url = parsed.url;
       } else if (parsed.conversation_id) {
@@ -62,13 +85,23 @@ self.addEventListener("push", function (event) {
     } catch (_e2) {}
   }
 
+  // Closed-browser clear: drop ringing tray without inventing a new call UI.
+  if (data.kind === "call_clear" || data.action === "clear") {
+    event.waitUntil(closeCallNotifyByTag(data.tag, data.call_id));
+    return;
+  }
+
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
       icon: "/assets/icons/havkar-icon-192-20261022-v3.png",
       badge: "/assets/icons/havkar-icon-192-20261022-v3.png",
       vibrate: data.kind === "call" ? [180, 80, 180, 80, 180] : [120, 60, 120],
-      data: { url: data.url, kind: data.kind },
+      data: {
+        url: data.url,
+        kind: data.kind,
+        call_id: data.call_id || null
+      },
       renotify: true,
       requireInteraction: data.kind === "call",
       tag: data.tag
@@ -105,11 +138,7 @@ self.addEventListener("message", function (event) {
   var data = (event && event.data) || {};
   if (data && data.type === "havkar_clear_call_notify" && data.call_id) {
     event.waitUntil(
-      self.registration.getNotifications({ tag: "havkar-call-" + data.call_id }).then(function (list) {
-        list.forEach(function (n) {
-          n.close();
-        });
-      })
+      closeCallNotifyByTag("havkar-call-" + String(data.call_id), data.call_id)
     );
   }
 });
