@@ -1,5 +1,12 @@
 node_modules/
 
+# Android local SDK path — machine-specific, never commit
+android/local.properties
+android/**/build/
+*.apk
+*.aab
+!store/**/*.md
+
 # Apple signing / distribution materials — never commit
 *.p12
 *.p8
