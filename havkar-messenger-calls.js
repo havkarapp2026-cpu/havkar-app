@@ -259,11 +259,38 @@
           return x.id === t.id;
         });
         if (!exists) state.remoteStream.addTrack(t);
+        // Recover black/silent after remote mute/unmute/ended (tip-o).
+        try {
+          t.onmute = function () {
+            if (state.handlers.onRemoteTrackMute) {
+              state.handlers.onRemoteTrackMute(t, true);
+            }
+          };
+          t.onunmute = function () {
+            try {
+              t.enabled = true;
+            } catch (_en) {}
+            if (state.handlers.onRemoteTrackMute) {
+              state.handlers.onRemoteTrackMute(t, false);
+            }
+            if (state.handlers.onRemoteStream) {
+              state.handlers.onRemoteStream(state.remoteStream);
+            }
+          };
+          t.onended = function () {
+            if (state.handlers.onRemoteTrackEnded) {
+              state.handlers.onRemoteTrackEnded(t);
+            }
+          };
+        } catch (_te) {}
       });
       if (state.handlers.onRemoteStream) state.handlers.onRemoteStream(state.remoteStream);
     };
     pc.onconnectionstatechange = function () {
       state.lastConnectionState = pc.connectionState;
+      if (pc.connectionState === "failed" || pc.connectionState === "disconnected") {
+        state.iceConnected = false;
+      }
       if (state.handlers.onConnectionState) state.handlers.onConnectionState(pc.connectionState);
     };
     pc.oniceconnectionstatechange = function () {
@@ -273,6 +300,12 @@
         pc.iceConnectionState === "completed"
       ) {
         state.iceConnected = true;
+      } else if (
+        pc.iceConnectionState === "failed" ||
+        pc.iceConnectionState === "disconnected" ||
+        pc.iceConnectionState === "closed"
+      ) {
+        state.iceConnected = false;
       }
       if (state.handlers.onIceState) state.handlers.onIceState(pc.iceConnectionState);
     };
@@ -530,11 +563,14 @@
   /**
    * Soft ICE restart / renegotiation for Preview reconnect.
    */
-  async function restartIce() {
+  async function restartIce(options) {
+    options = options || {};
     if (!state.pc) throw new Error("peer_not_started");
     if (state.pc.signalingState !== "stable" && state.pc.signalingState !== "have-local-offer") {
       throw new Error("wrong_state_for_ice_restart:" + state.pc.signalingState);
     }
+    // Drop stale queued candidates from prior ICE generation (tip-o).
+    state.pendingIce = [];
     if (typeof state.pc.restartIce === "function") {
       state.pc.restartIce();
     }
@@ -547,10 +583,16 @@
     // Clearing it caused ICE to queue incorrectly and contributed to black/silent media.
     state.remoteDescriptionSet = true;
     state.iceConnected = false;
+    if (options.preferRelay) {
+      state.iceTransportPolicy = "relay";
+    }
     return offer;
   }
 
   async function getMediaStatsSummary() {
+    if (!state._prevInbound) {
+      state._prevInbound = { audio: 0, video: 0, at: 0 };
+    }
     if (!state.pc) {
       return {
         ice: state.lastIceState,
@@ -562,6 +604,10 @@
         inboundVideoBytes: 0,
         outboundAudioBytes: 0,
         outboundVideoBytes: 0,
+        inboundAudioDelta: 0,
+        inboundVideoDelta: 0,
+        packetsLost: 0,
+        mediaStalled: false,
         selectedLocalCandidateType: null,
         selectedRemoteCandidateType: null,
         selectedPairRelay: false
@@ -580,6 +626,10 @@
       inboundVideoBytes: 0,
       outboundAudioBytes: 0,
       outboundVideoBytes: 0,
+      inboundAudioDelta: 0,
+      inboundVideoDelta: 0,
+      packetsLost: 0,
+      mediaStalled: false,
       selectedLocalCandidateType: null,
       selectedRemoteCandidateType: null,
       selectedPairRelay: false
@@ -592,9 +642,11 @@
         if (report.type === "inbound-rtp" && !report.isRemote) {
           if (report.kind === "audio" || report.mediaType === "audio") {
             summary.inboundAudioBytes += Number(report.bytesReceived || 0);
+            summary.packetsLost += Number(report.packetsLost || 0);
           }
           if (report.kind === "video" || report.mediaType === "video") {
             summary.inboundVideoBytes += Number(report.bytesReceived || 0);
+            summary.packetsLost += Number(report.packetsLost || 0);
           }
         }
         if (report.type === "outbound-rtp" && !report.isRemote) {
@@ -623,6 +675,28 @@
           summary.selectedRemoteCandidateType === "relay";
       });
     } catch (_e) {}
+    var prev = state._prevInbound;
+    summary.inboundAudioDelta = Math.max(
+      0,
+      summary.inboundAudioBytes - Number(prev.audio || 0)
+    );
+    summary.inboundVideoDelta = Math.max(
+      0,
+      summary.inboundVideoBytes - Number(prev.video || 0)
+    );
+    var now = Date.now();
+    if (prev.at && now - prev.at >= 1000) {
+      summary.mediaStalled =
+        summary.iceConnected &&
+        summary.inboundAudioBytes + summary.inboundVideoBytes > 0 &&
+        summary.inboundAudioDelta === 0 &&
+        summary.inboundVideoDelta === 0;
+    }
+    state._prevInbound = {
+      audio: summary.inboundAudioBytes,
+      video: summary.inboundVideoBytes,
+      at: now
+    };
     return summary;
   }
 

@@ -41,18 +41,53 @@ class MainActivity : AppCompatActivity() {
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
+        val request = pendingWebPermissionRequest ?: return@registerForActivityResult
+        if (!granted) {
+            pendingWebPermissionRequest = null
+            request.deny()
+            return@registerForActivityResult
+        }
+        // After mic, continue to camera when video capture was requested (tip-o).
+        val wantsVideo = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+        val camOk = !wantsVideo || ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+        if (camOk) {
+            pendingWebPermissionRequest = null
+            grantWebCapture(request)
+        } else {
+            cameraPermission.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private val cameraPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
         val request = pendingWebPermissionRequest
         pendingWebPermissionRequest = null
         if (request == null) return@registerForActivityResult
         if (!granted) {
+            // Mic may already be allowed — still deny Web video request as incomplete.
             request.deny()
             return@registerForActivityResult
         }
-        val grant = mutableListOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        grantWebCapture(request)
+    }
+
+    private fun grantWebCapture(request: PermissionRequest) {
+        val grant = mutableListOf<String>()
+        if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+            grant.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        }
         if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
             grant.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
         }
-        request.grant(grant.toTypedArray())
+        if (grant.isEmpty()) {
+            request.deny()
+        } else {
+            request.grant(grant.toTypedArray())
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -171,9 +206,8 @@ class MainActivity : AppCompatActivity() {
                 if (!micOk) {
                     microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
                 } else {
-                    // Camera-only path: reuse mic callback shape by denying until mic path grants both.
-                    request.grant(grant.toTypedArray())
-                    pendingWebPermissionRequest = null
+                    // tip-o: dedicated CAMERA runtime when only video grant is missing.
+                    cameraPermission.launch(Manifest.permission.CAMERA)
                 }
             }
 

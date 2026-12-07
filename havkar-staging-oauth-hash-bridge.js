@@ -26,19 +26,19 @@
       return;
     }
 
-    /* MUST stay on fec6f7 (#371). Production previously shipped daca79 here and
-       delivered Owner the OLD Messenger (Buyer/Seller, no badge) after Google. */
+    /* tip-o Preview (#378). Production previously shipped daca79/fec6f7 here and
+       delivered Owner the OLD Messenger after Google. */
     var PREVIEW =
-      "https://havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app";
+      "https://havkar-app-git-cursor-messe-5d57ea-havkarapp2026-4055s-projects.vercel.app";
     var params = new URLSearchParams(location.search || "");
-    var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261206j";
+    var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261207o";
     if (dest.charAt(0) !== "/") {
-      dest = "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261206j";
+      dest = "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261207o";
     }
 
     var target =
       PREVIEW +
-      "/login.html?havkar_db=staging&hm_deliv=hm-wa-20261206j&next=" +
+      "/login.html?havkar_db=staging&hm_deliv=hm-wa-20261207o&next=" +
       encodeURIComponent(dest) +
       hash;
 
