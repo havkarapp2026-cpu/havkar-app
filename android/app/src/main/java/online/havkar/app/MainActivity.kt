@@ -24,6 +24,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
+    private var pendingCallInject: String? = null
 
     private val fileChooser = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -36,7 +37,7 @@ class MainActivity : AppCompatActivity() {
 
     private val notificationPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* Web/chat push still depends on browser Notification permission + VAPID/FCM config. */ }
+    ) { /* CallStyle + Web Push still need OS grant. */ }
 
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -47,7 +48,6 @@ class MainActivity : AppCompatActivity() {
             request.deny()
             return@registerForActivityResult
         }
-        // After mic, continue to camera when video capture was requested (tip-o).
         val wantsVideo = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
         val camOk = !wantsVideo || ContextCompat.checkSelfPermission(
             this,
@@ -68,7 +68,6 @@ class MainActivity : AppCompatActivity() {
         pendingWebPermissionRequest = null
         if (request == null) return@registerForActivityResult
         if (!granted) {
-            // Mic may already be allowed — still deny Web video request as incomplete.
             request.deny()
             return@registerForActivityResult
         }
@@ -93,6 +92,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CallNotificationHelper.ensureChannels(this)
         webView = WebView(this)
         setContentView(webView)
         configureWebView()
@@ -102,16 +102,73 @@ class MainActivity : AppCompatActivity() {
                 if (webView.canGoBack()) webView.goBack() else finish()
             }
         })
-        // Launcher / MAIN always opens the 15-tile Home. Owner EUR micro-test is never start.
-        webView.loadUrl(resolveInitialUrl(intent))
+        handleIncomingIntent(intent, initial = true)
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        // singleTask: returning via app icon must reset to Home, not the last WebView page
-        // (e.g. owner-eur1-checkout.html left open from a prior Owner smoke test).
+        handleIncomingIntent(intent, initial = false)
+    }
+
+    private fun handleIncomingIntent(intent: Intent?, initial: Boolean) {
+        val callAction = intent?.getStringExtra(CallIntents.EXTRA_CALL_ACTION)?.trim().orEmpty()
+        val callId = intent?.getStringExtra(CallIntents.EXTRA_CALL_ID)?.trim().orEmpty()
+        val conversationId =
+            intent?.getStringExtra(CallIntents.EXTRA_CONVERSATION_ID)?.trim().orEmpty()
+        val modality =
+            intent?.getStringExtra(CallIntents.EXTRA_MODALITY)?.trim().orEmpty().ifBlank { "voice" }
+        val deepLink = intent?.getStringExtra(CallIntents.EXTRA_DEEP_LINK)?.trim().orEmpty()
+        val dataUrl = intent?.dataString
+
+        if (callAction.isNotEmpty() && callId.isNotEmpty()) {
+            val target = when {
+                deepLink.isNotEmpty() && HavkarLinks.isAllowedNavigation(deepLink) -> deepLink
+                conversationId.isNotEmpty() ->
+                    HavkarLinks.buildIncomingDeepLink(conversationId, callId)
+                dataUrl != null && HavkarLinks.isAllowedNavigation(dataUrl) -> dataUrl
+                else -> HavkarLinks.buildIncomingDeepLink("", callId)
+            }
+            pendingCallInject = buildCallInject(callAction, callId)
+            if (initial || callAction != "focus") {
+                webView.loadUrl(target)
+            } else {
+                injectPendingCallAction()
+            }
+            return
+        }
+
+        if (!dataUrl.isNullOrBlank() && HavkarLinks.isIncomingCallDeepLink(dataUrl)) {
+            val id = HavkarLinks.extractCallId(dataUrl).orEmpty()
+            if (id.isNotEmpty()) {
+                pendingCallInject = buildCallInject("open", id)
+            }
+            webView.loadUrl(HavkarLinks.resolveLaunchUrl(dataUrl, launcherIntent = false))
+            return
+        }
+
         webView.loadUrl(resolveInitialUrl(intent))
+    }
+
+    private fun buildCallInject(action: String, callId: String): String {
+        val safeAction = action.replace("\\", "\\\\").replace("\"", "\\\"")
+        val safeId = callId.replace("\\", "\\\\").replace("\"", "\\\"")
+        return """
+            (function(){
+              try {
+                window.__HAVKAR_ANDROID_CALL_ACTION = { action: "$safeAction", call_id: "$safeId", at: Date.now() };
+                window.dispatchEvent(new CustomEvent("havkar_android_call_action", {
+                  detail: window.__HAVKAR_ANDROID_CALL_ACTION
+                }));
+              } catch (e) {}
+            })();
+        """.trimIndent()
+    }
+
+    private fun injectPendingCallAction() {
+        val js = pendingCallInject ?: return
+        pendingCallInject = null
+        webView.evaluateJavascript(js, null)
     }
 
     private fun resolveInitialUrl(intent: Intent?): String {
@@ -139,20 +196,17 @@ class MainActivity : AppCompatActivity() {
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            // Production Buy & Sell / chat HTML must not reuse stale WebView disk cache.
             cacheMode = WebSettings.LOAD_NO_CACHE
-            // Allow remote call media autoplay inside shell; still not a native Telecom tray.
             mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
-            userAgentString = userAgentString + " HAVKAR-Android/1.0.5"
+            userAgentString = userAgentString + " HAVKAR-Android/1.0.8-phase2"
         }
-        // Consented personal-trip GPS bridge (screen-off via Foreground Service).
         webView.addJavascriptInterface(TravelGpsBridge(this), "HAVKAR_ANDROID_TRAVEL")
-        // Drop old WebView HTTP cache entries that can keep broken checkout HTML after deploys.
+        webView.addJavascriptInterface(HavkarCallBridge(this), "HAVKAR_ANDROID_CALL")
         webView.clearCache(true)
         webView.clearHistory()
         webView.webViewClient = object : WebViewClient() {
@@ -165,30 +219,26 @@ class MainActivity : AppCompatActivity() {
 
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                // After each navigation, drop HTTP cache so the next listing/chat open is fresh.
                 view?.clearCache(false)
+                injectPendingCallAction()
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest?) {
                 if (request == null) return
                 val originHost = request.origin?.host?.lowercase()?.trim('.') ?: ""
-                val allowedOrigin =
-                    originHost == "havkar.online" ||
-                        originHost == "www.havkar.online" ||
-                        originHost == "havkar-app.vercel.app" ||
-                        originHost.endsWith(".havkar.online") ||
-                        originHost.endsWith(".vercel.app")
+                if (!HavkarLinks.isAllowedMediaOriginHost(originHost)) {
+                    request.deny()
+                    return
+                }
                 val wantsAudio = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
                 val wantsVideo = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
-                if (!allowedOrigin || (!wantsAudio && !wantsVideo)) {
+                if (!wantsAudio && !wantsVideo) {
                     request.deny()
                     return
                 }
                 val grant = mutableListOf<String>()
                 if (wantsAudio) grant.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
-                // Unpaid shell prep: grant camera capture when Manifest CAMERA is present.
-                // Still NOT Core-Telecom / FCM / lock-screen native incoming.
                 if (wantsVideo) grant.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
                 val micOk = ContextCompat.checkSelfPermission(
                     this@MainActivity,
@@ -206,7 +256,6 @@ class MainActivity : AppCompatActivity() {
                 if (!micOk) {
                     microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
                 } else {
-                    // tip-o: dedicated CAMERA runtime when only video grant is missing.
                     cameraPermission.launch(Manifest.permission.CAMERA)
                 }
             }
@@ -241,7 +290,27 @@ class MainActivity : AppCompatActivity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (_: Exception) {
-            // The device has no handler for this address.
         }
+    }
+
+    companion object {
+        fun callActionIntent(
+            context: android.content.Context,
+            action: String,
+            callId: String,
+            conversationId: String,
+            modality: String,
+            callerName: String,
+            deepLink: String
+        ): Intent =
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(CallIntents.EXTRA_CALL_ACTION, action)
+                putExtra(CallIntents.EXTRA_CALL_ID, callId)
+                putExtra(CallIntents.EXTRA_CONVERSATION_ID, conversationId)
+                putExtra(CallIntents.EXTRA_MODALITY, modality)
+                putExtra(CallIntents.EXTRA_CALLER_NAME, callerName)
+                putExtra(CallIntents.EXTRA_DEEP_LINK, deepLink)
+            }
     }
 }

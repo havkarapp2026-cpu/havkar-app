@@ -114,13 +114,20 @@ test("Android unpaid shell: CAMERA launcher + Preview VIEW hosts", () => {
   const main = read("android/app/src/main/java/online/havkar/app/MainActivity.kt");
   const manifest = read("android/app/src/main/AndroidManifest.xml");
   const links = read("android/app/src/main/java/online/havkar/app/HavkarLinks.kt");
+  const bridge = read(
+    "android/app/src/main/java/online/havkar/app/HavkarCallBridge.kt"
+  );
   assert.match(main, /cameraPermission/);
   assert.match(main, /Manifest\.permission\.CAMERA/);
-  assert.match(main, /Still NOT Core-Telecom/);
+  assert.match(main, /HAVKAR_ANDROID_CALL/);
   assert.match(manifest, /fec6f7-havkarapp2026/);
   assert.match(manifest, /623e35-havkarapp2026/);
+  assert.match(manifest, /5d57ea-havkarapp2026/);
   assert.match(links, /havkarapp2026/);
+  // Phase-2 adds CallStyle/FSI/FGS — still NOT a claim that FCM/OS-kill is complete.
+  assert.match(manifest, /USE_FULL_SCREEN_INTENT/);
+  assert.match(manifest, /FOREGROUND_SERVICE_PHONE_CALL/);
+  assert.match(bridge, /webview_only_is_not_complete/);
   assert.doesNotMatch(main, /FirebaseMessaging/);
-  assert.doesNotMatch(manifest, /USE_FULL_SCREEN_INTENT/);
-  assert.doesNotMatch(manifest, /FOREGROUND_SERVICE_PHONE_CALL/);
+  assert.doesNotMatch(bridge, /FirebaseMessaging/);
 });

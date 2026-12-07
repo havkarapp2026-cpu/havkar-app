@@ -5,18 +5,19 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- Camera/location are requested only by WebView features when the user opts in (telehealth/maps). -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- Background GPS only after runtime grant + user consent in Tickets personal drive.
-         WebView alone cannot guarantee screen-off tracking; store builds may add a native FGS. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
     <application
         android:allowBackup="false"
@@ -31,7 +32,8 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:exported="true"
-            android:launchMode="singleTask">
+            android:launchMode="singleTask"
+            android:supportsPictureInPicture="false">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -44,16 +46,31 @@
                 <data android:scheme="https" android:host="havkar.online" />
                 <data android:scheme="https" android:host="www.havkar.online" />
                 <data android:scheme="https" android:host="*.havkar.online" />
-                <!-- Unpaid Preview OS deep-link hosts (tip-m fec6f7 + tip-n + tip-o aliases).
-                     Still NOT FCM/Telecom lock-screen; WebView/Chrome process must exist. -->
+                <!-- tip-o / tip-m / tip-n Preview deep-link hosts -->
                 <data android:scheme="https" android:host="havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app" />
                 <data android:scheme="https" android:host="havkar-app-git-cursor-messe-623e35-havkarapp2026-4055s-projects.vercel.app" />
                 <data android:scheme="https" android:host="havkar-app-git-cursor-messe-5d57ea-havkarapp2026-4055s-projects.vercel.app" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".IncomingCallActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:showOnLockScreen="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.Havkar" />
+        <receiver
+            android:name=".CallActionReceiver"
+            android:exported="false" />
         <service
             android:name=".TravelLocationService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <service
+            android:name=".CallForegroundService"
+            android:exported="false"
+            android:foregroundServiceType="microphone|phoneCall" />
     </application>
 </manifest>

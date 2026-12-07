@@ -202,6 +202,12 @@
 
   function clearCallPushNotify(callId) {
     if (!callId || !navigator.serviceWorker || !navigator.serviceWorker.controller) {
+      // Still clear native CallStyle if the Android bridge is present.
+      try {
+        if (global.HAVKAR_ANDROID_CALL && HAVKAR_ANDROID_CALL.clearIncoming) {
+          HAVKAR_ANDROID_CALL.clearIncoming(String(callId || ""));
+        }
+      } catch (_nativeClearEarly) {}
       return;
     }
     try {
@@ -210,6 +216,62 @@
         call_id: String(callId)
       });
     } catch (_e) {}
+    try {
+      if (global.HAVKAR_ANDROID_CALL && HAVKAR_ANDROID_CALL.clearIncoming) {
+        HAVKAR_ANDROID_CALL.clearIncoming(String(callId || ""));
+      }
+    } catch (_nativeClear) {}
+  }
+
+  /** Native Android CallStyle / FGS bridge (Phase-2 shell). WebView alone ≠ OS-kill complete. */
+  function nativeAndroidCall() {
+    try {
+      return global.HAVKAR_ANDROID_CALL || null;
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function notifyNativeIncoming(payload) {
+    var bridge = nativeAndroidCall();
+    if (!bridge || typeof bridge.showIncoming !== "function") return;
+    try {
+      var callId = String((payload && payload.call_id) || "");
+      var convId = String((payload && payload.conversation_id) || "");
+      var modality = payload && payload.modality === "video" ? "video" : "voice";
+      var name = String(
+        (payload && (payload.from_display_name || payload.caller_name)) || "HAVKAR"
+      ).slice(0, 80);
+      var deep =
+        "/chat.html?havkar_db=staging&hm_incoming_call=1&conversation_id=" +
+        encodeURIComponent(convId) +
+        "&call_id=" +
+        encodeURIComponent(callId);
+      bridge.showIncoming(callId, convId, modality, name, deep);
+    } catch (_nativeIn) {}
+  }
+
+  function notifyNativeCallEnded(callId) {
+    var bridge = nativeAndroidCall();
+    if (!bridge) return;
+    try {
+      if (typeof bridge.endCall === "function") bridge.endCall(String(callId || ""));
+      else if (typeof bridge.clearIncoming === "function") {
+        bridge.clearIncoming(String(callId || ""));
+      }
+    } catch (_nativeEnd) {}
+  }
+
+  function notifyNativeCallOngoing(callId, modality, peerName) {
+    var bridge = nativeAndroidCall();
+    if (!bridge || typeof bridge.startOngoing !== "function") return;
+    try {
+      bridge.startOngoing(
+        String(callId || ""),
+        modality === "video" ? "video" : "voice",
+        String(peerName || "HAVKAR").slice(0, 80)
+      );
+    } catch (_nativeOn) {}
   }
 
   /** Closed-browser tray clear — peer gets call_clear push (same tag) so ring drops. */
@@ -2350,6 +2412,8 @@
     }
     // Only (re)start ring on first show for this call_id.
     if (!alreadySame || !ringOsc) startRingTone("incoming");
+    // Phase-2: also raise native CallStyle when running inside HAVKAR Android shell.
+    if (!alreadySame) notifyNativeIncoming(pendingIncoming || payload);
   }
 
   function hideIncomingBanner(keepPending) {
@@ -3079,6 +3143,11 @@
       modality: payload.modality,
       call_id: payload.call_id
     });
+    notifyNativeCallOngoing(
+      payload.call_id,
+      payload.modality,
+      payload.from_display_name || "HAVKAR"
+    );
     hideIncomingBanner(true);
     var modality = payload.modality === "video" ? "video" : "voice";
     if (!payload.iceServers || !payload.iceServers.length) {
@@ -3279,6 +3348,7 @@
     hideIncomingBanner();
     if (!payload) return;
     clearCallPushNotify(payload.call_id);
+    notifyNativeCallEnded(payload.call_id);
     try {
       await touchCallSessionServer("rejected", 0, {
         sessionId: payload.call_id,
@@ -3505,6 +3575,7 @@
       (callActive && callActive.modality) || "voice";
     if (closingSessionId) {
       clearCallPushNotify(closingSessionId);
+      notifyNativeCallEnded(closingSessionId);
     }
     if (callActive && closingSessionId) {
       var talkSec =
@@ -3950,6 +4021,35 @@
           var next = "/chat.html?havkar_db=staging";
           var login =
             "login.html?havkar_db=staging&next=" + encodeURIComponent(next);
+          // Revoke all push tokens (web + FCM) before clearing the session.
+          try {
+            var clientPre = await getClient();
+            var sessPre =
+              clientPre && clientPre.auth
+                ? await clientPre.auth.getSession()
+                : null;
+            var accessPre =
+              sessPre &&
+              sessPre.data &&
+              sessPre.data.session &&
+              sessPre.data.session.access_token;
+            if (accessPre) {
+              await fetch("/api/chat-notify?action=unregister_all", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  Authorization: "Bearer " + accessPre
+                },
+                body: "{}"
+              }).catch(function () {});
+            }
+          } catch (_revAll) {}
+          try {
+            var native = nativeAndroidCall();
+            if (native && typeof native.revokeLocalTokens === "function") {
+              native.revokeLocalTokens();
+            }
+          } catch (_natRev) {}
           try {
             var client = await getClient();
             if (client && client.auth && client.auth.signOut) {
@@ -4972,6 +5072,37 @@
         });
       }
     } catch (_swMsg) {}
+    // Phase-2 Android CallStyle / FSI → same accept/decline path as SW actions.
+    try {
+      window.addEventListener("havkar_android_call_action", function (ev) {
+        var data = (ev && ev.detail) || global.__HAVKAR_ANDROID_CALL_ACTION || {};
+        var action = String(data.action || "");
+        var callId = data.call_id || null;
+        hmCallTrace("android_call_action", {
+          call_id: callId,
+          action: action
+        });
+        ensureIncomingListener(true)
+          .then(function () {
+            return catchUpOpenRingingCalls();
+          })
+          .then(function () {
+            if (action === "hangup") {
+              closeCallShell({ callStatus: "ended" });
+              return;
+            }
+            if (
+              pendingIncoming &&
+              (!callId || String(pendingIncoming.call_id) === String(callId))
+            ) {
+              showIncomingBanner(pendingIncoming);
+              if (action === "answer") acceptIncomingCall();
+              else if (action === "decline") rejectIncomingCall();
+            }
+          })
+          .catch(function () {});
+      });
+    } catch (_androidMsg) {}
     bind();
     wireLangThemeButtons();
     wireVoiceRecorderControls();
