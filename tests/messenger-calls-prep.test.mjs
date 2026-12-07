@@ -469,10 +469,23 @@ test("Metered mint retries after slot cleanup on 403 credential-cap style failur
   let deleteCalls = 0;
   globalThis.fetch = async (url, init = {}) => {
     const u = String(url);
+    if (u.includes("/api/v2/turn/credentials?")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [{ username: "stale-user", label: "havkar-call-deadbeef" }],
+          pagination: { total_pages: 1, current_page: 1, total_records: 1 }
+        })
+      };
+    }
     if (u.includes("/api/v2/turn/credential/by_label")) {
       deleteCalls += 1;
       assert.equal(init.method, "DELETE");
       return { ok: true, status: 200, json: async () => ({ deleted: 2 }) };
+    }
+    if (u.includes("/api/v1/turn/credential?") && (!init.method || init.method === "DELETE")) {
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
     }
     if (u.includes("/api/v1/turn/credential?") && init.method === "POST") {
       createAttempts += 1;
