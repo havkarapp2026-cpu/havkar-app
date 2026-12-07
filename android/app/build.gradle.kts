@@ -11,8 +11,9 @@ android {
         applicationId = "online.havkar.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.5"
+        // Phase-1 experimental debug shell (tip j Preview). Not a Play production bump claim.
+        versionCode = 6
+        versionName = "1.0.6-phase1"
     }
 
     signingConfigs {

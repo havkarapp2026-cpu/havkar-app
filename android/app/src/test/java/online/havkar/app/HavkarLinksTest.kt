@@ -19,6 +19,30 @@ class HavkarLinksTest {
     }
 
     @Test
+    fun allowsExactPreview371HostOnly() {
+        val preview =
+            "https://${HavkarLinks.MESSENGER_PREVIEW_371_HOST}/messenger-owner-entry.html"
+        assertTrue(HavkarLinks.isAllowedNavigation(preview))
+        assertTrue(HavkarLinks.isAppContentUrl(preview))
+        assertTrue(
+            HavkarLinks.isAllowedMediaOriginHost(HavkarLinks.MESSENGER_PREVIEW_371_HOST)
+        )
+        // Broad Vercel previews stay blocked.
+        assertFalse(HavkarLinks.isAllowedNavigation("https://evil.vercel.app/"))
+        assertFalse(
+            HavkarLinks.isAllowedNavigation(
+                "https://havkar-app-git-other-branch-xxxx-havkarapp2026-4055s-projects.vercel.app/"
+            )
+        )
+        assertFalse(HavkarLinks.isAllowedMediaOriginHost("evil.vercel.app"))
+        assertFalse(
+            HavkarLinks.isAllowedMediaOriginHost(
+                "havkar-app-git-other-branch-xxxx-havkarapp2026-4055s-projects.vercel.app"
+            )
+        )
+    }
+
+    @Test
     fun allowsSignInHostsOnly() {
         assertTrue(HavkarLinks.isAllowedNavigation("https://gispovnciifgikvgpzck.supabase.co/auth/v1/authorize"))
         assertTrue(HavkarLinks.isAllowedNavigation("https://accounts.google.com/o/oauth2/v2/auth"))
@@ -40,24 +64,21 @@ class HavkarLinksTest {
     }
 
     @Test
-    fun launcherAlwaysOpensHomeNotOwnerEur1() {
-        assertTrue(HavkarLinks.isOwnerMicroTestPath("https://havkar.online/owner-eur1-checkout.html"))
-        assertTrue(
-            HavkarLinks.isOwnerMicroTestPath(
-                "https://havkar.online/owner-eur1-checkout.html?mode=services&service_id=12"
-            )
-        )
-        assertFalse(HavkarLinks.isOwnerMicroTestPath("https://havkar.online/services.html"))
-        assertFalse(HavkarLinks.isOwnerMicroTestPath("https://havkar.online/buy-sell.html"))
+    fun phase1LauncherOpensPreviewOwnerEntry() {
+        assertTrue(HavkarLinks.PHASE1_EXPERIMENTAL_SHELL)
         assertEquals(
-            HavkarLinks.START_URL,
+            HavkarLinks.PHASE1_START_URL,
+            HavkarLinks.resolveLaunchUrl(null, launcherIntent = true)
+        )
+        assertEquals(
+            HavkarLinks.PHASE1_START_URL,
             HavkarLinks.resolveLaunchUrl(
-                "https://havkar.online/owner-eur1-checkout.html?mode=services",
+                "https://havkar.online/owner-eur1-checkout.html",
                 launcherIntent = true
             )
         )
         assertEquals(
-            HavkarLinks.START_URL,
+            HavkarLinks.PHASE1_START_URL,
             HavkarLinks.resolveLaunchUrl(
                 "https://havkar.online/owner-eur1-checkout.html",
                 launcherIntent = false
@@ -71,8 +92,30 @@ class HavkarLinksTest {
             )
         )
         assertEquals(
-            HavkarLinks.START_URL,
-            HavkarLinks.resolveLaunchUrl(null, launcherIntent = true)
+            HavkarLinks.PHASE1_START_URL,
+            HavkarLinks.resolveLaunchUrl(
+                "https://${HavkarLinks.MESSENGER_PREVIEW_371_HOST}/messenger-owner-entry.html",
+                launcherIntent = true
+            )
         )
+        assertEquals(
+            "https://${HavkarLinks.MESSENGER_PREVIEW_371_HOST}/chat.html",
+            HavkarLinks.resolveLaunchUrl(
+                "https://${HavkarLinks.MESSENGER_PREVIEW_371_HOST}/chat.html",
+                launcherIntent = false
+            )
+        )
+    }
+
+    @Test
+    fun ownerMicroTestPathsDetected() {
+        assertTrue(HavkarLinks.isOwnerMicroTestPath("https://havkar.online/owner-eur1-checkout.html"))
+        assertTrue(
+            HavkarLinks.isOwnerMicroTestPath(
+                "https://havkar.online/owner-eur1-checkout.html?mode=services&service_id=12"
+            )
+        )
+        assertFalse(HavkarLinks.isOwnerMicroTestPath("https://havkar.online/services.html"))
+        assertFalse(HavkarLinks.isOwnerMicroTestPath("https://havkar.online/buy-sell.html"))
     }
 }

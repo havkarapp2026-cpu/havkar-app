@@ -44,6 +44,10 @@
                 <data android:scheme="https" android:host="havkar.online" />
                 <data android:scheme="https" android:host="www.havkar.online" />
                 <data android:scheme="https" android:host="*.havkar.online" />
+                <!-- Phase-1: exact Preview #371 tip-j alias only — not broad *.vercel.app -->
+                <data
+                    android:scheme="https"
+                    android:host="havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app" />
             </intent-filter>
         </activity>
         <service

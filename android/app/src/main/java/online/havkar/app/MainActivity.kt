@@ -20,6 +20,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
+/**
+ * Phase-1 experimental WebView shell for Messenger Preview tip j.
+ * Grants mic+camera only for allowed app origins. No FCM/Telecom (Phase 2).
+ * No secrets embedded.
+ */
 class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -38,17 +43,13 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.RequestPermission()
     ) { /* Web/chat push still depends on browser Notification permission + VAPID/FCM config. */ }
 
-    private val microphonePermission = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
+    private val avPermissions = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
         val request = pendingWebPermissionRequest
         pendingWebPermissionRequest = null
         if (request == null) return@registerForActivityResult
-        if (granted) {
-            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-        } else {
-            request.deny()
-        }
+        resolveWebMediaPermission(request, grants)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -63,15 +64,13 @@ class MainActivity : AppCompatActivity() {
                 if (webView.canGoBack()) webView.goBack() else finish()
             }
         })
-        // Launcher / MAIN always opens the 15-tile Home. Owner EUR micro-test is never start.
+        // Phase-1 launcher opens Preview #371 messenger-owner-entry (not Production Home).
         webView.loadUrl(resolveInitialUrl(intent))
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        // singleTask: returning via app icon must reset to Home, not the last WebView page
-        // (e.g. owner-eur1-checkout.html left open from a prior Owner smoke test).
         webView.loadUrl(resolveInitialUrl(intent))
     }
 
@@ -102,13 +101,15 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             // Production Buy & Sell / chat HTML must not reuse stale WebView disk cache.
             cacheMode = WebSettings.LOAD_NO_CACHE
-            mediaPlaybackRequiresUserGesture = true
+            // WebRTC remote audio/video must play without a second tap after Accept.
+            mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
-            userAgentString = userAgentString + " HAVKAR-Android/1.0.5"
+            // Phase-1 marker in UA — no secrets.
+            userAgentString = userAgentString + " HAVKAR-Android/1.0.6-phase1"
         }
         // Consented personal-trip GPS bridge (screen-off via Foreground Service).
         webView.addJavascriptInterface(TravelGpsBridge(this), "HAVKAR_ANDROID_TRAVEL")
@@ -133,27 +134,39 @@ class MainActivity : AppCompatActivity() {
             override fun onPermissionRequest(request: PermissionRequest?) {
                 if (request == null) return
                 val originHost = request.origin?.host?.lowercase()?.trim('.') ?: ""
-                val allowedOrigin =
-                    originHost == "havkar.online" ||
-                        originHost == "www.havkar.online" ||
-                        originHost == "havkar-app.vercel.app" ||
-                        originHost.endsWith(".havkar.online") ||
-                        originHost.endsWith(".vercel.app")
-                val wantsAudio = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
-                if (!allowedOrigin || !wantsAudio) {
+                if (!HavkarLinks.isAllowedMediaOriginHost(originHost)) {
                     request.deny()
                     return
                 }
-                val granted = ContextCompat.checkSelfPermission(
-                    this@MainActivity,
-                    Manifest.permission.RECORD_AUDIO
-                ) == PackageManager.PERMISSION_GRANTED
-                if (granted) {
-                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                val resources = request.resources ?: emptyArray()
+                val wantsAudio = resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                val wantsVideo = resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                if (!wantsAudio && !wantsVideo) {
+                    request.deny()
                     return
                 }
+
+                val needAudio = wantsAudio &&
+                    ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.RECORD_AUDIO
+                    ) != PackageManager.PERMISSION_GRANTED
+                val needCamera = wantsVideo &&
+                    ContextCompat.checkSelfPermission(
+                        this@MainActivity,
+                        Manifest.permission.CAMERA
+                    ) != PackageManager.PERMISSION_GRANTED
+
+                if (!needAudio && !needCamera) {
+                    grantWebMedia(request, wantsAudio, wantsVideo)
+                    return
+                }
+
                 pendingWebPermissionRequest = request
-                microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                val pending = mutableListOf<String>()
+                if (needAudio) pending.add(Manifest.permission.RECORD_AUDIO)
+                if (needCamera) pending.add(Manifest.permission.CAMERA)
+                avPermissions.launch(pending.toTypedArray())
             }
 
             override fun onShowFileChooser(
@@ -177,6 +190,59 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         }
+    }
+
+    private fun resolveWebMediaPermission(
+        request: PermissionRequest,
+        grants: Map<String, Boolean>
+    ) {
+        val resources = request.resources ?: emptyArray()
+        val wantsAudio = resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        val wantsVideo = resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+
+        val audioOk = !wantsAudio ||
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED ||
+            grants[Manifest.permission.RECORD_AUDIO] == true
+
+        val videoOk = !wantsVideo ||
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.CAMERA
+            ) == PackageManager.PERMISSION_GRANTED ||
+            grants[Manifest.permission.CAMERA] == true
+
+        // Voice-only: audio alone is enough. Video: both requested media types must be granted.
+        if (wantsVideo) {
+            if (audioOk && videoOk) {
+                grantWebMedia(request, wantsAudio = true, wantsVideo = true)
+            } else {
+                request.deny()
+            }
+            return
+        }
+        if (wantsAudio && audioOk) {
+            grantWebMedia(request, wantsAudio = true, wantsVideo = false)
+        } else {
+            request.deny()
+        }
+    }
+
+    private fun grantWebMedia(
+        request: PermissionRequest,
+        wantsAudio: Boolean,
+        wantsVideo: Boolean
+    ) {
+        val granted = mutableListOf<String>()
+        if (wantsAudio) granted.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        if (wantsVideo) granted.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+        if (granted.isEmpty()) {
+            request.deny()
+            return
+        }
+        request.grant(granted.toTypedArray())
     }
 
     private fun openOutside(url: String?) {
