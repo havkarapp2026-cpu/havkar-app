@@ -106,8 +106,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261207j";
-  var BUILD_ID = "hm-wa-20261207j";
+  var CACHE_BUST = "hm-wa-20261207k";
+  var BUILD_ID = "hm-wa-20261207k";
   var lastKnownUserId = null;
   var lastIncomingUiAtMs = 0;
   var lastHangupLocalAtMs = 0;
@@ -4717,8 +4717,28 @@
     window.addEventListener("online", function () {
       ensureIncomingListener(true).catch(function () {});
       catchUpOpenRingingCalls();
-      if (callActive && callRemoteAnswered && !callMediaBytesLive) {
-        reconnectActiveCall();
+      // Network restore: reconnect / ICE restart — do NOT auto-hangup.
+      if (callActive && callRemoteAnswered) {
+        if (!callMediaBytesLive) {
+          reconnectActiveCall();
+        } else if (
+          global.HAVKAR_MESSENGER_CALLS &&
+          typeof HAVKAR_MESSENGER_CALLS.restartIce === "function"
+        ) {
+          HAVKAR_MESSENGER_CALLS.restartIce().catch(function () {});
+          hmCallTrace("network_online_ice_restart", {
+            call_id: callActive && callActive.sessionId
+          });
+        }
+      }
+    });
+    window.addEventListener("offline", function () {
+      // Honest OS limit: browser may drop media; keep shell + attempt recover on online.
+      if (callActive) {
+        hmCallTrace("network_offline_hold", {
+          call_id: callActive.sessionId,
+          note: "no_auto_hangup"
+        });
       }
     });
     // Preview Owner surface: ALWAYS FA RTL chrome on Staging Messenger.

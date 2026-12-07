@@ -188,38 +188,47 @@
   function buildCallCard(call) {
     ensureStyles();
     var card = document.createElement("div");
-    card.className = "havkar-call-card havkar-call-card-compact";
+    card.className = "havkar-call-card havkar-call-card-compact havkar-call-row";
     card.setAttribute("data-modality", call.modality);
     card.setAttribute("data-status", call.status);
+    card.setAttribute("data-direction", call.direction);
     var icon = document.createElement("div");
     icon.className = "havkar-call-card-icon";
-    icon.textContent = call.modality === "video" ? "📹" : "📞";
+    icon.setAttribute("aria-hidden", "true");
+    // Compact professional glyph — not emoji letter-cards; not a read-receipt ring.
+    icon.textContent =
+      call.modality === "video"
+        ? call.direction === "in"
+          ? "↙"
+          : "↗"
+        : call.direction === "in"
+          ? "↓"
+          : "↑";
     var body = document.createElement("div");
     body.className = "havkar-call-card-body";
     var title = document.createElement("strong");
     var dirFa = call.direction === "in" ? "ورودی" : "خروجی";
     var modFa = call.modality === "video" ? "تصویری" : "صوتی";
-    title.textContent = "تماس " + modFa + " · " + dirFa;
     var statusFa = {
-      ended: "پایان‌یافته",
+      ended: "پاسخ‌داده‌شده",
       rejected: "رد شده",
       failed: "ناموفق",
       cancelled: "لغو شده",
       missed: "از‌دست‌رفته"
     };
+    var statusLabel = statusFa[call.status] || call.status;
+    title.textContent = modFa + " " + dirFa + " · " + statusLabel;
     var meta = document.createElement("div");
     meta.className = "havkar-call-card-meta";
     var when = call.ended_at || call.started_at || "";
+    var whenShort = when ? when.replace("T", " ").slice(0, 16) : "";
     var dur =
       call.media_live && call.status === "ended" && call.duration_sec > 0
         ? formatCallDuration(call.duration_sec)
-        : "۰:۰۰";
+        : "";
     meta.textContent =
-      (statusFa[call.status] || call.status) +
-      " · مدت " +
-      dur +
-      (when ? " · " + when.replace("T", " ").slice(0, 16) : "");
-    // UUID only in details (Owner: compact rows, not letter-cards with full id).
+      (whenShort || "زمان نامشخص") + (dur ? " · " + dur : "");
+    // UUID / tech ids only inside details — never in the chat list row text.
     var details = document.createElement("details");
     details.className = "havkar-call-card-details";
     var sum = document.createElement("summary");
@@ -317,21 +326,22 @@
       ".havkar-live-bar[hidden]{display:none!important}" +
       ".havkar-live-bar button{min-height:36px;border:0;border-radius:10px;background:#c62828;color:#fff;font-weight:800;padding:0 12px;cursor:pointer}" +
       ".havkar-loc-card.is-expired{opacity:.72;filter:grayscale(.15)}" +
-      ".havkar-call-card{display:flex;gap:8px;align-items:center;border:1px solid #cfe0d3;border-radius:12px;padding:8px 10px;background:linear-gradient(160deg,#f3faf4,#e8f5e9);max-width:min(100%,280px)}" +
+      ".havkar-call-card,.havkar-call-row{display:flex;gap:8px;align-items:center;border:0;border-bottom:1px solid rgba(46,125,50,.22);border-radius:0;padding:6px 2px;background:transparent;max-width:min(100%,300px);min-height:0;box-shadow:none}" +
       ".havkar-call-card-compact{min-height:0}" +
-      ".havkar-call-card[data-modality=video]{background:linear-gradient(160deg,#102018,#0a140e);border-color:#2e7d32;color:#e8f5e9}" +
-      ".havkar-call-card[data-modality=video] .havkar-call-card-meta,.havkar-call-card[data-modality=video] .havkar-call-card-id{color:#a5d6a7}" +
-      ".havkar-call-card-icon{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#2ee54d;color:#06210f;font-size:.95rem;flex:0 0 auto}" +
-      ".havkar-call-card[data-status=failed] .havkar-call-card-icon,.havkar-call-card[data-status=missed] .havkar-call-card-icon,.havkar-call-card[data-status=rejected] .havkar-call-card-icon{background:#ef9a9a;color:#b71c1c}" +
+      ".havkar-call-card[data-modality=video]{background:transparent;border-color:rgba(46,125,50,.22);color:#c8e6c9}" +
+      ".havkar-call-card[data-modality=video] .havkar-call-card-meta,.havkar-call-card[data-modality=video] .havkar-call-card-id{color:#9ccc9f}" +
+      ".havkar-call-card-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(46,229,77,.16);color:#b9f6ca;font-size:.85rem;font-weight:800;flex:0 0 auto}" +
+      ".havkar-call-card[data-status=failed] .havkar-call-card-icon,.havkar-call-card[data-status=missed] .havkar-call-card-icon,.havkar-call-card[data-status=rejected] .havkar-call-card-icon{background:rgba(239,154,154,.2);color:#ffab91}" +
+      ".havkar-call-card[data-status=cancelled] .havkar-call-card-icon{background:rgba(158,158,158,.18);color:#b0bec5}" +
       ".havkar-call-card-body{flex:1;min-width:0}" +
-      ".havkar-call-card-body strong{display:block;font-size:.82rem;color:#1b5e20;line-height:1.3}" +
+      ".havkar-call-card-body strong{display:block;font-size:.78rem;color:#c8e6c9;line-height:1.25;font-weight:700}" +
       ".havkar-call-card[data-modality=video] .havkar-call-card-body strong{color:#c8e6c9}" +
-      ".havkar-call-card-meta{margin-top:2px;font-size:.72rem;color:#456;line-height:1.3}" +
-      ".havkar-call-card-details{margin-top:4px}" +
-      ".havkar-call-card-details>summary{cursor:pointer;font-size:.7rem;color:#2e7d32;font-weight:700;list-style:none}" +
+      ".havkar-call-card-meta{margin-top:1px;font-size:.7rem;color:#8faf97;line-height:1.25}" +
+      ".havkar-call-card-details{margin-top:2px}" +
+      ".havkar-call-card-details>summary{cursor:pointer;font-size:.66rem;color:#66bb6a;font-weight:700;list-style:none}" +
       ".havkar-call-card-details>summary::-webkit-details-marker{display:none}" +
-      ".havkar-call-card-id{margin-top:4px;font-size:.65rem;color:#789;font-family:ui-monospace,monospace;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}" +
-      ".havkar-call-id-copy{border:1px solid #2ee54d;background:#e8f5e9;color:#1b5e20;border-radius:8px;padding:2px 8px;font-size:.7rem;cursor:pointer}" +
+      ".havkar-call-card-id{margin-top:4px;font-size:.62rem;color:#789;font-family:ui-monospace,monospace;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}" +
+      ".havkar-call-id-copy{border:1px solid #2ee54d;background:#14321c;color:#c8e6c9;border-radius:8px;padding:2px 8px;font-size:.68rem;cursor:pointer}" +
       ".havkar-call-card[data-modality=video] .havkar-call-id-copy{background:#14321c;color:#c8e6c9;border-color:#2e7d32}" +
       ".havkar-voice-note{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;background:#e8f5e9;max-width:min(100%,240px)}" +
       ".havkar-voice-note audio{width:160px;height:32px}" +

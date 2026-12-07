@@ -33,8 +33,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261207j">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261207j"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261207k">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261207k"></script>
 <script>
 (function () {
   try {
@@ -49,7 +49,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-wa-20261207j";
+    var SW_URL = "/sw.js?v=hm-wa-20261207k";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -1259,8 +1259,16 @@ select:focus-visible{
 
 .message-wrap{
     position:relative;
-    max-width:82%;
+    max-width:min(82%,420px);
+    width:fit-content;
     z-index:1;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+}
+
+.message-row.received .message-wrap{
+    align-items:flex-start;
 }
 
 .message-wrap.reaction-open{
@@ -1269,12 +1277,13 @@ select:focus-visible{
 
 .message{
     position:relative;
+    width:fit-content;
     max-width:100%;
-    padding:10px 13px 7px;
-    border-radius:18px;
+    padding:7px 11px 5px;
+    border-radius:16px;
     box-shadow:0 1px 3px rgba(0,0,0,.06);
-    font-size:15px;
-    line-height:1.45;
+    font-size:14.5px;
+    line-height:1.4;
     word-break:break-word;
     overflow-wrap:anywhere;
     z-index:2;
@@ -1302,18 +1311,18 @@ select:focus-visible{
 }
 
 .message.sent{
-    background:linear-gradient(160deg,#27ae4a 0%,#1a7a3a 100%);
-    color:#fff;
-    border:1px solid rgba(46,229,77,.35);
-    border-bottom-right-radius:6px;
-    box-shadow:0 4px 14px rgba(0,0,0,.22);
+    background:linear-gradient(160deg,#1faa3a 0%,#147a2c 100%);
+    color:#f4fff6;
+    border:1px solid rgba(46,229,77,.45);
+    border-bottom-right-radius:5px;
+    box-shadow:0 3px 10px rgba(0,0,0,.2);
 }
 
 .message.received{
-    background:#1c2e24;
+    background:#16261d;
     color:#f3faf4;
-    border:1px solid #274435;
-    border-bottom-left-radius:6px;
+    border:1px solid #2a4636;
+    border-bottom-left-radius:5px;
 }
 
 .message-text{
@@ -1325,20 +1334,47 @@ select:focus-visible{
     align-items:center;
     justify-content:flex-end;
     gap:5px;
-    margin-top:4px;
+    margin-top:3px;
     font-size:10px;
     opacity:.72;
+}
+
+/* Small receipt slot UNDER the bubble (not inside). LTR right / RTL left for sent. */
+.hm-receipt-slot{
+    display:flex;
+    align-items:center;
+    gap:4px;
+    margin-top:2px;
+    min-height:12px;
+    padding:0 4px;
+}
+.message-row.sent .hm-receipt-slot{
+    justify-content:flex-end;
+}
+.message-row.received .hm-receipt-slot{
+    display:none; /* inbound never shows sender ticks */
+}
+html[dir="rtl"] .message-row.sent .hm-receipt-slot,
+[dir="rtl"] .message-row.sent .hm-receipt-slot{
+    justify-content:flex-start;
+}
+html[dir="ltr"] .message-row.sent .hm-receipt-slot,
+[dir="ltr"] .message-row.sent .hm-receipt-slot{
+    justify-content:flex-end;
+}
+.message-wrap[data-call-history="1"] .hm-receipt-slot{
+    display:none; /* never confuse call status with read receipts */
 }
 
 .message-checks{
     display:inline-flex;
     align-items:center;
     justify-content:center;
-    min-width:16px;
-    min-height:14px;
-    font-size:12px;
+    min-width:12px;
+    min-height:12px;
+    font-size:11px;
     letter-spacing:-1px;
-    color:rgba(232,245,233,.88);
+    color:rgba(200,230,201,.95);
     line-height:1;
     font-weight:700;
 }
@@ -1346,18 +1382,19 @@ select:focus-visible{
 .message-checks.sending{
     letter-spacing:0;
     color:#90a4ae;
-    font-size:.78rem;
+    font-size:.72rem;
     font-weight:600;
 }
 .message-checks.failed{
     letter-spacing:0;
-    color:#c62828;
-    font-size:.78rem;
+    color:#ef9a9a;
+    font-size:.72rem;
 }
-/* Honest receipts: ✓ server · ✓✓ delivered_at · light SVG green ring for read_at. */
+/* Honest receipts: ✓ server ack · ✓✓ peer-device delivered_at · green ◯ replaces ticks for read_at.
+   Decorative call glow ring is NOT a read marker. */
 .message-checks.delivered{
     letter-spacing:-2px;
-    color:#81c784;
+    color:#a5d6a7;
     width:auto;
     height:auto;
     border:0;
@@ -1370,10 +1407,10 @@ select:focus-visible{
     position:relative;
     letter-spacing:0;
     color:#2ee54d;
-    width:14px;
-    height:14px;
-    min-width:14px;
-    min-height:14px;
+    width:11px;
+    height:11px;
+    min-width:11px;
+    min-height:11px;
     border:0;
     border-radius:0;
     background:transparent;
@@ -1385,8 +1422,8 @@ select:focus-visible{
 }
 .message-checks.read svg.hm-read-ring{
     display:block;
-    width:14px;
-    height:14px;
+    width:11px;
+    height:11px;
     overflow:visible;
 }
 .message-checks.read::before,
@@ -1995,9 +2032,28 @@ select:focus-visible{
     }
 }
 
-.hm-msg-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.hm-msg-actions button{border:0;border-radius:999px;padding:4px 10px;font-size:.68rem;font-weight:700;background:rgba(46,229,77,.12);color:#1b5e20;cursor:pointer}
-.message-row.sent .hm-msg-actions button{background:rgba(255,255,255,.14);color:#e8f5e9}
+/* Permanent under-bubble action rows are forbidden — actions live in #hmMsgMenu only. */
+.hm-msg-actions{display:none!important}
+#hmMsgMenu{
+    position:fixed;z-index:12000;min-width:196px;max-width:min(280px,86vw);
+    background:#0e1f15;border:1px solid #2e7d32;border-radius:14px;
+    box-shadow:0 16px 40px rgba(0,0,0,.45);padding:8px;display:none;
+}
+#hmMsgMenu.open{display:block}
+#hmMsgMenu .hm-msg-menu-react{
+    display:flex;flex-wrap:wrap;gap:4px;padding:4px 2px 8px;border-bottom:1px solid #234830;margin-bottom:6px;
+}
+#hmMsgMenu .hm-msg-menu-react button{
+    border:0;background:transparent;font-size:1.15rem;width:36px;height:36px;border-radius:10px;cursor:pointer;
+}
+#hmMsgMenu .hm-msg-menu-react button:active{background:rgba(46,229,77,.14)}
+#hmMsgMenu button.hm-msg-menu-item{
+    display:block;width:100%;text-align:right;border:0;background:transparent;color:#e8f5e9;
+    font-weight:700;font-size:.86rem;padding:10px 12px;border-radius:10px;cursor:pointer;
+}
+#hmMsgMenu button.hm-msg-menu-item:hover,
+#hmMsgMenu button.hm-msg-menu-item:active{background:rgba(46,229,77,.12)}
+#hmMsgMenu button.hm-msg-menu-item.danger{color:#ffab91}
 .hm-reply-quote{font-size:.72rem;color:#2e7d32;border-right:3px solid #2ee54d;padding:2px 8px;margin-bottom:4px}
 .hm-edited-tag{font-size:.65rem;color:#789;margin-inline-start:6px}
 </style>
@@ -2079,8 +2135,8 @@ select:focus-visible{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261207j">
-        Preview #371 · <span id="hmBuildBadgeText">hm-wa-20261207j</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261207k">
+        Preview #371 · <span id="hmBuildBadgeText">hm-wa-20261207k</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2303,8 +2359,8 @@ select:focus-visible{
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div><strong>نسخه پیام‌رسان (Preview)</strong><span>برای تشخیص UI جدید از production</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code">hm-wa-20261207j</code>
-      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">باید <code>hm-wa-20261207j</code> ببینید. اگر نیستید، روی production یا Alias کهنه (مثل daca79) هستید — از messenger-owner-entry.html روی Preview #371 وارد شوید.</span>
+      <code id="hmSettingsBuildId" class="hm-build-code">hm-wa-20261207k</code>
+      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">باید <code>hm-wa-20261207k</code> ببینید. اگر نیستید، روی production یا Alias کهنه (مثل daca79) هستید — از messenger-owner-entry.html روی Preview #371 وارد شوید.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <button type="button" class="hm-settings-row" data-hm-nav="calls"><div><strong>تماس‌ها</strong><span>وضعیت Preview · بدون ترک صفحه</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -2770,7 +2826,7 @@ select:focus-visible{
     <div id="hmCallGlowRing" class="hm-call-glow-ring" data-ring="idle">
       <img
         class="hm-call-glow-ring-img"
-        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261207j"
+        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261207k"
         alt=""
         width="512"
         height="512"
@@ -2835,6 +2891,7 @@ select:focus-visible{
 </div>
 
 <div id="reactionPortal" role="toolbar" aria-label="Message reactions"></div>
+<div id="hmMsgMenu" role="menu" aria-label="منوی پیام" hidden></div>
 
 <div id="languageModal" class="language-modal" role="dialog" aria-modal="true" aria-labelledby="languageModalTitle" hidden>
     <div class="language-sheet">
@@ -2854,8 +2911,8 @@ select:focus-visible{
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-wa-20261207j"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261207j"></script>
+<script src="/havkar-messenger-share.js?v=hm-wa-20261207k"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261207k"></script>
 <script>
 "use strict";
 
@@ -2869,7 +2926,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261207j";
+    "hm-wa-20261207k";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "7befd98";
 const HAVKAR_MESSENGER_PR =
@@ -6202,14 +6259,16 @@ function createConversationElement(
         let tick = "";
         if(
             prefix &&
-            conversation.lastMessage
+            conversation.lastMessage &&
+            String(conversation.lastMessage.message_text || "").indexOf("[havkar-call]") !== 0
         ){
+            /* List preview: ✓ server · ✓✓ delivered · ◯ read — never confuse with call status. */
             if(conversation.lastMessage.read_at){
-                tick = "✓✓ ";
+                tick = "◯ ";
             }else if(conversation.lastMessage.delivered_at){
-                tick = "✓ ";
+                tick = "✓✓ ";
             }else if(conversation.lastMessage.id){
-                tick = "○ ";
+                tick = "✓ ";
             }
         }
         preview.textContent =
@@ -7627,28 +7686,12 @@ function appendMessage(
         time
     );
 
-    if(sent){
+    const callHistory =
+        isCallHistoryPayload(message);
 
-        const checks =
-            document.createElement(
-                "span"
-            );
-
-        checks.className =
-            "message-checks";
-
-        checks.dataset.messageId =
-            messageId;
-
-        applyMessageChecks(
-            checks,
-            message
-        );
-
-        meta.appendChild(
-            checks
-        );
-
+    if(callHistory){
+        wrap.dataset.callHistory = "1";
+        bubble.dataset.callHistory = "1";
     }
 
     bubble.appendChild(
@@ -7668,6 +7711,34 @@ function appendMessage(
     wrap.appendChild(
         bubble
     );
+
+    /* Receipt ticks live under the bubble (outbound only; never on call-history rows). */
+    if(sent && !callHistory){
+        const receiptSlot =
+            document.createElement(
+                "div"
+            );
+        receiptSlot.className =
+            "hm-receipt-slot";
+        const checks =
+            document.createElement(
+                "span"
+            );
+        checks.className =
+            "message-checks";
+        checks.dataset.messageId =
+            messageId;
+        applyMessageChecks(
+            checks,
+            message
+        );
+        receiptSlot.appendChild(
+            checks
+        );
+        wrap.appendChild(
+            receiptSlot
+        );
+    }
 
     const reactionBar =
         document.createElement(
@@ -7853,13 +7924,18 @@ function bindMessageLongPressReaction(bubble, wrap, messageId){
         }
     }
 
-    function fireReaction(){
+    function fireMenu(clientX, clientY){
         longPressed = true;
         clearNativeTextSelection();
         if(navigator.vibrate){
             try{ navigator.vibrate(18); }catch(_e){}
         }
-        openReactionPickerForWrap(wrap, messageId);
+        /* Actions + reactions in menu — never a permanent under-bubble action row. */
+        if(typeof window.openHmMessageMenu === "function"){
+            window.openHmMessageMenu(messageId, bubble, clientX, clientY);
+        }else{
+            openReactionPickerForWrap(wrap, messageId);
+        }
     }
 
     function start(event){
@@ -7870,12 +7946,15 @@ function bindMessageLongPressReaction(bubble, wrap, messageId){
         longPressed = false;
         clearNativeTextSelection();
         clearTimer();
+        const touch = event.touches && event.touches[0];
+        const cx = touch ? touch.clientX : event.clientX;
+        const cy = touch ? touch.clientY : event.clientY;
         timer = window.setTimeout(() => {
             timer = null;
             if(moved){
                 return;
             }
-            fireReaction();
+            fireMenu(cx, cy);
         }, LONG_MS);
     }
 
@@ -7921,7 +8000,7 @@ function bindMessageLongPressReaction(bubble, wrap, messageId){
     bubble.addEventListener("contextmenu", event => {
         event.preventDefault();
         clearNativeTextSelection();
-        openReactionPickerForWrap(wrap, messageId);
+        fireMenu(event.clientX, event.clientY);
     });
 }
 
@@ -9177,6 +9256,15 @@ async function updateConversationTimestamp(){
    MESSAGE RECEIPTS (SENT / DELIVERED / READ)
 ========================================================= */
 
+function isCallHistoryPayload(message){
+    const text = String(
+        (message && message.message_text) ||
+        message ||
+        ""
+    );
+    return text.indexOf("[havkar-call]") === 0;
+}
+
 function messageReceiptState(message){
     if(!message){
         return "sent";
@@ -9187,7 +9275,8 @@ function messageReceiptState(message){
     if(message._local_sending === true || message.send_status === "sending"){
         return "sending";
     }
-    if(message.read_at || message.is_read === true){
+    /* Green ring only from real read_at — never invent from is_read alone / online / open-app. */
+    if(message.read_at){
         return "read";
     }
     if(message.delivered_at){
@@ -9208,23 +9297,23 @@ function applyMessageChecks(element, message){
         "sending",
         "failed"
     );
+    element.innerHTML = "";
     /* Real ticks only from server fields — never invent delivered/read from "online". */
     if(receipt === "read"){
         element.classList.add("read");
+        /* Small green ◯ under bubble — replaces ticks. Not the decorative call glow ring. */
         element.innerHTML =
             '<svg class="hm-read-ring" viewBox="0 0 16 16" aria-hidden="true">' +
-            '<circle cx="8" cy="8" r="5.4" fill="none" stroke="#2EE54D" stroke-width="2" opacity="0.95"/>' +
-            '<circle cx="8" cy="8" r="5.4" fill="none" stroke="#7CFF9A" stroke-width="1" opacity="0.55"/>' +
-            '<circle cx="8" cy="8" r="1.6" fill="#2EE54D"/>' +
+            '<circle cx="8" cy="8" r="5.6" fill="none" stroke="#2EE54D" stroke-width="2.1"/>' +
             "</svg>";
         element.setAttribute("aria-label", "Read");
-        element.title = "خوانده‌شده (read_at روی دستگاه گیرنده)";
+        element.title = "خوانده‌شده (read_at واقعی گیرنده)";
     }else if(receipt === "delivered"){
         element.classList.add("delivered");
         element.textContent = "✓✓";
-        /* delivered_at = peer session marked via RPC when Realtime/inbox saw the row — not OS push proof */
-        element.setAttribute("aria-label", "Delivered (recipient session marked)");
-        element.title = "تحویل به نشست گیرنده (delivered_at) — نه لزوماً نوتیف سیستم";
+        /* delivered_at = all recipients have message_receipts.delivered_at — not server send alone */
+        element.setAttribute("aria-label", "Delivered to peer device");
+        element.title = "تحویل به دستگاه گیرنده (delivered_at) — نه فقط ack سرور";
     }else if(receipt === "sending"){
         element.classList.add("sending");
         element.textContent = "○";
@@ -9238,7 +9327,7 @@ function applyMessageChecks(element, message){
     }else{
         element.textContent = "✓";
         element.setAttribute("aria-label", "Sent — server accepted");
-        element.title = "ارسال‌شده (ack سرور)";
+        element.title = "ارسال‌شده (ack سرور — هنوز تحویل دستگاه نیست)";
     }
 }
 
@@ -9317,6 +9406,15 @@ async function markMessagesRead(
     if(
         !state.currentUser ||
         !conversationId
+    ){
+        return;
+    }
+
+    /* Opening the app / inbox alone must NOT mark read — only an open, visible chat thread. */
+    if(
+        document.visibilityState !== "visible" ||
+        String(state.currentConversationId || "") !==
+            String(conversationId)
     ){
         return;
     }
@@ -9998,7 +10096,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-wa-20261207j",
+                "/sw.js?v=hm-wa-20261207k",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -12804,6 +12902,10 @@ $("chatBackButton")
                     subscribeToConversation(
                         state.currentConversationId
                     );
+                    /* Read only when the open thread is actually visible — not app boot alone. */
+                    markMessagesRead(
+                        state.currentConversationId
+                    );
                 }else{
                     subscribeInboxRealtime();
                     loadConversations();
@@ -13348,13 +13450,120 @@ window.addEventListener(
     }
   });
 
-  // Attach action bar after each new message bubble when possible.
+  function closeHmMessageMenu() {
+    var menu = $("hmMsgMenu");
+    if (!menu) return;
+    menu.classList.remove("open");
+    menu.hidden = true;
+    menu.innerHTML = "";
+    menu._hmMessageId = null;
+  }
+
+  function messageAllowsEdit(message) {
+    if (!message || message.deleted_at) return false;
+    if (!state.currentUser || String(message.sender_id) !== String(state.currentUser.id)) return false;
+    var raw = String(message.message_text || "");
+    if (raw.indexOf("[havkar-call]") === 0) return false;
+    if (raw.indexOf("[havkar-media]") === 0) return false;
+    if (raw.indexOf("[havkar-deleted]") === 0) return false;
+    if (raw.indexOf("[havkar-loc]") === 0) return false;
+    return true;
+  }
+
+  window.openHmMessageMenu = function openHmMessageMenu(messageId, bubble, clientX, clientY) {
+    var menu = $("hmMsgMenu");
+    if (!menu || !messageId) return;
+    var mid = String(messageId);
+    var msg =
+      (state.messagesById && state.messagesById[mid]) ||
+      (Array.isArray(state.messages) && state.messages.find(function (m) { return String(m.id) === mid; })) ||
+      null;
+    var preview = String((msg && msg.message_text) || (bubble && bubble.innerText) || "").slice(0, 120);
+    var isCall = preview.indexOf("[havkar-call]") === 0 || (bubble && bubble.dataset.callHistory === "1");
+    var mine = msg && state.currentUser && String(msg.sender_id) === String(state.currentUser.id);
+    menu.innerHTML = "";
+    menu._hmMessageId = mid;
+
+    var react = document.createElement("div");
+    react.className = "hm-msg-menu-react";
+    ["👍", "❤️", "😂", "😮", "🙏"].forEach(function (emo) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = emo;
+      b.setAttribute("data-hm-react-quick", mid);
+      b.setAttribute("data-hm-emoji", emo);
+      react.appendChild(b);
+    });
+    menu.appendChild(react);
+
+    function addItem(label, attrs, danger) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "hm-msg-menu-item" + (danger ? " danger" : "");
+      btn.textContent = label;
+      Object.keys(attrs || {}).forEach(function (k) {
+        btn.setAttribute(k, attrs[k]);
+      });
+      menu.appendChild(btn);
+      return btn;
+    }
+
+    if (!isCall) {
+      addItem("پاسخ", { "data-hm-reply": mid, "data-hm-preview": preview });
+      addItem("کپی", { "data-hm-copy": mid });
+      addItem("ارسال مجدد", { "data-hm-forward": mid, "data-hm-preview": preview });
+      addItem("اشتراک", { "data-hm-share": mid, "data-hm-preview": preview });
+    }
+    addItem("انتخاب", { "data-hm-select": mid });
+    if (!isCall) addItem("سنجاق", { "data-hm-pin": mid });
+    if (messageAllowsEdit(msg || { sender_id: mine ? state.currentUser.id : "", message_text: preview })) {
+      addItem("ویرایش", { "data-hm-edit": mid, "data-hm-preview": preview });
+    }
+    if (mine) {
+      addItem("حذف برای همه", { "data-hm-delete": mid }, true);
+    }
+
+    menu.hidden = false;
+    menu.classList.add("open");
+    var x = Number(clientX) || 24;
+    var y = Number(clientY) || 24;
+    menu.style.left = "0px";
+    menu.style.top = "0px";
+    var rect = menu.getBoundingClientRect();
+    var left = Math.min(Math.max(8, x - 20), window.innerWidth - rect.width - 8);
+    var top = Math.min(Math.max(8, y - 10), window.innerHeight - rect.height - 8);
+    menu.style.left = left + "px";
+    menu.style.top = top + "px";
+  };
+
+  document.addEventListener("click", function (ev) {
+    var menu = $("hmMsgMenu");
+    if (!menu || !menu.classList.contains("open")) return;
+    if (menu.contains(ev.target)) {
+      window.setTimeout(closeHmMessageMenu, 30);
+      return;
+    }
+    closeHmMessageMenu();
+  }, true);
+
+  document.addEventListener("click", function (ev) {
+    var t = ev.target && ev.target.closest && ev.target.closest("[data-hm-react-quick]");
+    if (!t) return;
+    var mid = t.getAttribute("data-hm-react-quick");
+    var emo = t.getAttribute("data-hm-emoji");
+    closeHmMessageMenu();
+    if (typeof addOrToggleReaction === "function") addOrToggleReaction(mid, emo);
+  });
+
+  // Quotes / edited tags only — NO permanent under-bubble action row.
   var _append = window.appendMessage;
   if (typeof _append === "function") {
     window.appendMessage = function (message, scroll) {
       _append(message, scroll);
       try {
         if (!message || !message.id) return;
+        if (!state.messagesById) state.messagesById = {};
+        state.messagesById[String(message.id)] = message;
         if (message.deleted_at) {
           var delRow = document.querySelector('[data-message-id="' + String(message.id) + '"] .message-text');
           if (delRow) delRow.textContent = "این پیام حذف شد";
@@ -13362,70 +13571,20 @@ window.addEventListener(
         }
         var bubble = document.querySelector('[data-message-id="' + String(message.id) + '"].message') ||
           document.querySelector('.message[data-message-id="' + String(message.id) + '"]');
-        if (!bubble || bubble.querySelector(".hm-msg-actions")) return;
-        if (message.reply_to_message_id) {
+        if (!bubble) return;
+        bubble.querySelectorAll(".hm-msg-actions").forEach(function (n) { n.remove(); });
+        if (message.reply_to_message_id && !bubble.querySelector(".hm-reply-quote")) {
           var q = document.createElement("div");
           q.className = "hm-reply-quote";
           q.textContent = "↩ پاسخ به پیام";
           bubble.insertBefore(q, bubble.firstChild);
         }
-        if (message.edited_at) {
+        if (message.edited_at && !bubble.querySelector(".hm-edited-tag")) {
           var ed = document.createElement("span");
           ed.className = "hm-edited-tag";
           ed.textContent = "ویرایش‌شده";
           bubble.appendChild(ed);
         }
-        var actions = document.createElement("div");
-        actions.className = "hm-msg-actions";
-        var preview = String(message.message_text || "").slice(0, 120);
-        var reply = document.createElement("button");
-        reply.type = "button";
-        reply.textContent = "پاسخ";
-        reply.setAttribute("data-hm-reply", String(message.id));
-        reply.setAttribute("data-hm-preview", preview);
-        actions.appendChild(reply);
-        var copy = document.createElement("button");
-        copy.type = "button";
-        copy.textContent = "کپی";
-        copy.setAttribute("data-hm-copy", String(message.id));
-        actions.appendChild(copy);
-        var fwd = document.createElement("button");
-        fwd.type = "button";
-        fwd.textContent = "ارسال مجدد";
-        fwd.setAttribute("data-hm-forward", String(message.id));
-        fwd.setAttribute("data-hm-preview", preview);
-        actions.appendChild(fwd);
-        var share = document.createElement("button");
-        share.type = "button";
-        share.textContent = "اشتراک";
-        share.setAttribute("data-hm-share", String(message.id));
-        share.setAttribute("data-hm-preview", preview);
-        actions.appendChild(share);
-        var sel = document.createElement("button");
-        sel.type = "button";
-        sel.textContent = "انتخاب";
-        sel.setAttribute("data-hm-select", String(message.id));
-        actions.appendChild(sel);
-        var pin = document.createElement("button");
-        pin.type = "button";
-        pin.textContent = "سنجاق";
-        pin.setAttribute("data-hm-pin", String(message.id));
-        actions.appendChild(pin);
-        var mine = state.currentUser && String(message.sender_id) === String(state.currentUser.id);
-        if (mine) {
-          var edit = document.createElement("button");
-          edit.type = "button";
-          edit.textContent = "ویرایش";
-          edit.setAttribute("data-hm-edit", String(message.id));
-          edit.setAttribute("data-hm-preview", preview);
-          actions.appendChild(edit);
-          var del = document.createElement("button");
-          del.type = "button";
-          del.textContent = "حذف برای همه";
-          del.setAttribute("data-hm-delete", String(message.id));
-          actions.appendChild(del);
-        }
-        bubble.appendChild(actions);
       } catch (_e) {}
     };
   }
@@ -13477,9 +13636,9 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261207j"></script>
-<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261207j"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261207j"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261207k"></script>
+<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261207k"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261207k"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
