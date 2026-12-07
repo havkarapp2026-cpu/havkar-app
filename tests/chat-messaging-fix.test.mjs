@@ -48,7 +48,7 @@ assert.doesNotMatch(
 assert.match(sw, /havkar-call/);
 assert.match(sw, /hm_incoming_call/);
 assert.match(sw, /call_clear/);
-assert.match(sw, /havkar-sw-20261207i/);
+assert.match(sw, /havkar-sw-20261207j/);
 assert.match(sw, /پیام جدید/);
 
 assert.match(sw, /addEventListener\("push"/);

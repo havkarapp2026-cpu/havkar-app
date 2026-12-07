@@ -33,8 +33,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261207i">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261207i"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261207j">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261207j"></script>
 <script>
 (function () {
   try {
@@ -49,7 +49,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-wa-20261207i";
+    var SW_URL = "/sw.js?v=hm-wa-20261207j";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -2079,8 +2079,8 @@ select:focus-visible{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261207i">
-        Preview #371 · <span id="hmBuildBadgeText">hm-wa-20261207i</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261207j">
+        Preview #371 · <span id="hmBuildBadgeText">hm-wa-20261207j</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2272,6 +2272,7 @@ select:focus-visible{
     <label class="hm-settings-toggle"><span>اعلان پیام جدید</span><input type="checkbox" id="hmSetMsgNotif" checked></label>
     <label class="hm-settings-toggle"><span>اعلان تماس</span><input type="checkbox" id="hmSetCallNotif" checked></label>
     <label class="hm-settings-toggle"><span>اعلان گروه</span><input type="checkbox" id="hmSetGroupNotif" checked></label>
+    <label class="hm-settings-toggle"><span>اعلان کانال</span><input type="checkbox" id="hmSetChannelNotif" checked></label>
     <div class="hm-settings-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <strong>وضعیت Web Push (اندروید/کروم)</strong>
       <span id="hmPushPermissionLine" style="color:var(--hm-muted);font-size:.78rem;line-height:1.45">مجوز اعلان سیستم: در حال بررسی…</span>
@@ -2302,8 +2303,8 @@ select:focus-visible{
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div><strong>نسخه پیام‌رسان (Preview)</strong><span>برای تشخیص UI جدید از production</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code">hm-wa-20261207i</code>
-      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">باید <code>hm-wa-20261207i</code> ببینید. اگر نیستید، روی production یا Alias کهنه (مثل daca79) هستید — از messenger-owner-entry.html روی Preview #371 وارد شوید.</span>
+      <code id="hmSettingsBuildId" class="hm-build-code">hm-wa-20261207j</code>
+      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">باید <code>hm-wa-20261207j</code> ببینید. اگر نیستید، روی production یا Alias کهنه (مثل daca79) هستید — از messenger-owner-entry.html روی Preview #371 وارد شوید.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <button type="button" class="hm-settings-row" data-hm-nav="calls"><div><strong>تماس‌ها</strong><span>وضعیت Preview · بدون ترک صفحه</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -2377,7 +2378,8 @@ select:focus-visible{
     <button type="button" data-open-call-shell="video" data-call-requires-chat="1"><i class="fas fa-video"></i>تماس تصویری</button>
     <button type="button" onclick="document.getElementById('hmCallHistoryList').scrollIntoView({behavior:'smooth'})"><i class="fas fa-clock-rotate-left"></i>تاریخچه</button>
   </div>
-  <p class="hm-call-hub-note" dir="rtl">تماس گروهی چندنفره: معماری SFU هنوز فعال نیست — دکمه تزئینی نمایش داده نمی‌شود.</p>
+  <p class="hm-call-hub-note" dir="rtl">تماس گروهی چندنفره: معماری فعلی فقط mesh یک‌به‌یک است. SFU واقعی (LiveKit/Daily/Cloudflare) نیاز به تأیید Owner و هزینه زیرساخت دارد — دکمه تزئینی نمایش داده نمی‌شود.</p>
+  <p id="hmCallOtherTabNote" class="hm-call-hub-note" hidden dir="rtl">تماس در تب دیگر فعال است</p>
   <div class="hm-call-filters" role="tablist">
     <button type="button" class="on" data-call-filter="all">همه</button>
     <button type="button" data-call-filter="missed">ازدست‌رفته</button>
@@ -2768,7 +2770,7 @@ select:focus-visible{
     <div id="hmCallGlowRing" class="hm-call-glow-ring" data-ring="idle">
       <img
         class="hm-call-glow-ring-img"
-        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261207i"
+        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261207j"
         alt=""
         width="512"
         height="512"
@@ -2852,8 +2854,8 @@ select:focus-visible{
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-wa-20261207i"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261207i"></script>
+<script src="/havkar-messenger-share.js?v=hm-wa-20261207j"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261207j"></script>
 <script>
 "use strict";
 
@@ -2867,7 +2869,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261207i";
+    "hm-wa-20261207j";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "2d8a45a";
 const HAVKAR_MESSENGER_PR =
@@ -4921,6 +4923,22 @@ async function loadConversations(){
         state.allConversations = loaded;
         state.conversations = loaded;
 
+        try{
+            if(
+                window.HAVKAR_MESSENGER_NINE &&
+                typeof HAVKAR_MESSENGER_NINE.loadParticipantFlags === "function"
+            ){
+                await HAVKAR_MESSENGER_NINE.loadParticipantFlags(userId);
+                if(typeof HAVKAR_MESSENGER_NINE.sortConversationsWithFlags === "function"){
+                    state.conversations =
+                        HAVKAR_MESSENGER_NINE.sortConversationsWithFlags(
+                            state.conversations
+                        );
+                    state.allConversations = state.conversations;
+                }
+            }
+        }catch(_flagsLoad){}
+
         /* Also include group rooms where the user is only a participant. */
         try{
             const part =
@@ -4930,7 +4948,7 @@ async function loadConversations(){
                             "conversation_participants"
                         )
                         .select(
-                            "conversation_id"
+                            "conversation_id, pinned_at, muted_until, archived_at, role"
                         )
                         .eq(
                             "user_id",
@@ -6071,6 +6089,20 @@ function createConversationElement(
 
     item.className =
         "chat-item";
+    item.setAttribute(
+        "data-conversation-id",
+        String(conversation.id || "")
+    );
+    if(conversation.is_group){
+        item.setAttribute("data-is-group", "true");
+    }
+    if(conversation.kind === "channel"){
+        item.setAttribute("data-is-channel", "true");
+    }
+    item.setAttribute(
+        "data-title",
+        String(conversation.title || "")
+    );
 
     const avatar =
         document.createElement(
@@ -6197,6 +6229,24 @@ function createConversationElement(
 
     info.appendChild(header);
     info.appendChild(preview);
+
+    try{
+        var flags =
+            window.HAVKAR_MESSENGER_NINE &&
+            HAVKAR_MESSENGER_NINE.getFlags(conversation.id);
+        if(flags && (flags.pinned_at || flags.muted_until || flags.archived_at)){
+            var flagRow = document.createElement("div");
+            flagRow.className = "hm-chat-flags";
+            if(flags.pinned_at){
+                flagRow.innerHTML += '<span title="سنجاق"><i class="fas fa-thumbtack"></i></span>';
+            }
+            if(flags.muted_until && Date.parse(flags.muted_until) > Date.now()){
+                flagRow.innerHTML += '<span title="بی‌صدا"><i class="fas fa-bell-slash"></i></span>';
+            }
+            info.appendChild(flagRow);
+            if(flags.pinned_at) item.classList.add("hm-chat-pinned");
+        }
+    }catch(_flagUi){}
 
     if(conversationInboxKind(conversation) === "market"){
         const kindLabel =
@@ -6696,6 +6746,15 @@ async function openConversation(
     await loadMessages(
         conversation.id
     );
+
+    try{
+        if(
+            window.HAVKAR_MESSENGER_NINE &&
+            typeof HAVKAR_MESSENGER_NINE.refreshPinnedStrip === "function"
+        ){
+            HAVKAR_MESSENGER_NINE.refreshPinnedStrip();
+        }
+    }catch(_pinStrip){}
 
     await loadReactions(
         conversation.id
@@ -9939,7 +9998,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-wa-20261207i",
+                "/sw.js?v=hm-wa-20261207j",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -13342,6 +13401,16 @@ window.addEventListener(
         share.setAttribute("data-hm-share", String(message.id));
         share.setAttribute("data-hm-preview", preview);
         actions.appendChild(share);
+        var sel = document.createElement("button");
+        sel.type = "button";
+        sel.textContent = "انتخاب";
+        sel.setAttribute("data-hm-select", String(message.id));
+        actions.appendChild(sel);
+        var pin = document.createElement("button");
+        pin.type = "button";
+        pin.textContent = "سنجاق";
+        pin.setAttribute("data-hm-pin", String(message.id));
+        actions.appendChild(pin);
         var mine = state.currentUser && String(message.sender_id) === String(state.currentUser.id);
         if (mine) {
           var edit = document.createElement("button");
@@ -13408,8 +13477,9 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261207i"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261207i"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261207j"></script>
+<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261207j"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261207j"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

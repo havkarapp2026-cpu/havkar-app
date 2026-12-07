@@ -817,6 +817,10 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   flex:0 0 auto;
   z-index:2;
   margin:8px 0 18px;
+  /* Dark emerald plate — Owner ring asset is transparent (no white rectangle) */
+  background:radial-gradient(circle at 50% 46%, rgba(18,72,32,.55) 0%, rgba(4,18,10,.15) 55%, transparent 72%);
+  border-radius:50%;
+  overflow:visible;
 }
 @media (min-width:768px){
   .hm-call-center-stage{
@@ -1191,6 +1195,51 @@ body.hm-chat-open .hm-fab,
 .hm-media-permission-close{
   width:100%; border:0; border-radius:999px; padding:12px 14px; font-weight:800; cursor:pointer;
   background:#2ee54d; color:#06210f;
+}
+
+/* Nine-gaps: multi-select + pin + chat flags */
+.hm-msg-select-bar{
+  position:sticky; bottom:64px; z-index:40;
+  display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center;
+  margin:0 8px 8px; padding:10px 12px; border-radius:14px;
+  background:#0d2818; border:1px solid rgba(46,229,77,.35); color:#e8f5e9;
+}
+.hm-msg-select-bar[hidden]{ display:none !important; }
+.hm-msg-select-bar button{
+  border:0; border-radius:999px; padding:8px 12px; font-weight:700; cursor:pointer;
+  background:#1b5e20; color:#e8f5e9;
+}
+.hm-msg-select-bar #hmMsgSelectClear{ background:#37474f; }
+.hm-msg-select-bar #hmMsgSelectDelete{ background:#b71c1c; }
+.message.hm-msg-selected{
+  outline:2px solid #2ee54d; outline-offset:2px; background:rgba(46,229,77,.12);
+}
+.hm-pinned-strip{
+  margin:0 8px 6px; padding:8px 10px; border-radius:12px;
+  background:#10261a; border:1px solid rgba(46,229,77,.28); color:#c8e6c9;
+  font-size:.82rem;
+}
+.hm-pinned-strip[hidden]{ display:none !important; }
+.hm-pinned-item{ display:flex; align-items:center; gap:8px; margin:4px 0; }
+.hm-pinned-item button{
+  margin-right:auto; border:0; background:transparent; color:#81c784; cursor:pointer; font-size:.75rem;
+}
+.hm-chat-actions-menu{
+  position:fixed; z-index:9800; min-width:168px; padding:6px;
+  background:#0d2818; border:1px solid rgba(46,229,77,.4); border-radius:12px;
+  box-shadow:0 12px 32px rgba(0,0,0,.45); display:flex; flex-direction:column; gap:4px;
+}
+.hm-chat-actions-menu button{
+  border:0; background:transparent; color:#e8f5e9; text-align:right; padding:10px 12px;
+  border-radius:8px; cursor:pointer; font-weight:700;
+}
+.hm-chat-actions-menu button:hover{ background:rgba(46,229,77,.15); }
+.hm-chat-flags{ display:flex; gap:8px; color:#81c784; font-size:.75rem; margin-top:2px; }
+.chat-item.hm-chat-pinned .name::before{
+  content:"📌 "; font-size:.75rem;
+}
+#hmCallShell{
+  background:radial-gradient(ellipse at 50% 28%, #0f3d22 0%, #06140c 48%, #030a06 100%) !important;
 }
 
 /* Final refs — communities */
