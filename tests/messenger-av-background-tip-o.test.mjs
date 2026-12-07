@@ -10,6 +10,12 @@ import path from "node:path";
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
+test("auth bridge pins tip-o Preview alias 5d57ea", () => {
+  const bridge = read("havkar-messenger-auth-bridge.js");
+  assert.match(bridge, /messe-5d57ea-havkarapp2026/);
+  assert.doesNotMatch(bridge, /PREVIEW_ALIAS =\s*\n\s*"https:\/\/havkar-app-git-cursor-messe-fec6f7/);
+});
+
 test("tip marker is hm-wa-20261207o", () => {
   const chat = read("chat.html");
   const entry = read("messenger-owner-entry.html");

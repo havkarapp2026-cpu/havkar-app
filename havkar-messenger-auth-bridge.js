@@ -1,19 +1,18 @@
 /**
  * HAVKAR Messenger — Preview auth return bridge.
- * Pins Messenger delivery to the current PR #371 Preview alias.
+ * Pins Messenger delivery to the current tip-o Preview alias (#378).
  * Avoids stale staging.havkar.online OAuth bridge (historically pointed at
- * an old daca79 Preview with Buyer/Seller UI and no build badge).
- * Never prints tokens.
+ * an old daca79 / tip-m fec6f7 Preview). Never prints tokens.
  */
 (function (root) {
   "use strict";
 
   var RETURN_KEY = "havkar_messenger_return_v1";
   var INTENT_KEY = "havkar_messenger_auth_intent_v1";
-  /** Current Owner-final unify Preview (#371). Do not point at older aliases. */
+  /** Current tip-o A/V+background Preview (#378). Do not point at older aliases. */
   var PREVIEW_ALIAS =
-    "https://havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app";
-  var STALE_PREVIEW_RE = /daca79|havkar-app-git-cursor-messe-(?!fec6f7)/i;
+    "https://havkar-app-git-cursor-messe-5d57ea-havkarapp2026-4055s-projects.vercel.app";
+  var STALE_PREVIEW_RE = /daca79|havkar-app-git-cursor-messe-(?!5d57ea)/i;
   var BUILD_DELIVERY = "hm-wa-20261207o";
 
   function isPreviewHost(host) {
