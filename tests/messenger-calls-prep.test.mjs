@@ -490,7 +490,17 @@ test("Metered mint retries after slot cleanup on 403 credential-cap style failur
     if (u.includes("/api/v1/turn/credential?") && init.method === "POST") {
       createAttempts += 1;
       if (createAttempts === 1) {
-        return { ok: false, status: 403, json: async () => ({ message: "limit" }) };
+        return {
+          ok: false,
+          status: 403,
+          text: async () =>
+            JSON.stringify({
+              message: "Maximum credential limit reached. Upgrade to paid plan to create more credentials"
+            }),
+          json: async () => ({
+            message: "Maximum credential limit reached. Upgrade to paid plan to create more credentials"
+          })
+        };
       }
       const payload = JSON.parse(init.body);
       assert.equal(payload.label, "havkar-preview-slot");
