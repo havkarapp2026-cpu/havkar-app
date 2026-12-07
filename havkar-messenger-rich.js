@@ -221,7 +221,40 @@
       (when ? " · " + when.replace("T", " ").slice(0, 19) : "");
     var idLine = document.createElement("div");
     idLine.className = "havkar-call-card-id";
-    idLine.textContent = "شناسه: " + String(call.call_id).slice(0, 8) + "…";
+    var idFull = String(call.call_id || "");
+    var idLabel = document.createElement("span");
+    idLabel.textContent = "شناسه: " + idFull;
+    idLabel.style.wordBreak = "break-all";
+    var copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "havkar-call-id-copy";
+    copyBtn.textContent = "کپی";
+    copyBtn.setAttribute("aria-label", "کپی شناسه تماس");
+    copyBtn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var done = function () {
+        copyBtn.textContent = "کپی شد";
+        setTimeout(function () {
+          copyBtn.textContent = "کپی";
+        }, 1200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(idFull).then(done).catch(function () {
+          try {
+            var ta = document.createElement("textarea");
+            ta.value = idFull;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            done();
+          } catch (_e) {}
+        });
+      }
+    });
+    idLine.appendChild(idLabel);
+    idLine.appendChild(copyBtn);
     body.appendChild(title);
     body.appendChild(meta);
     body.appendChild(idLine);
@@ -285,7 +318,9 @@
       ".havkar-call-card-body strong{display:block;font-size:.9rem;color:#1b5e20}" +
       ".havkar-call-card[data-modality=video] .havkar-call-card-body strong{color:#c8e6c9}" +
       ".havkar-call-card-meta{margin-top:4px;font-size:.78rem;color:#456;line-height:1.35}" +
-      ".havkar-call-card-id{margin-top:4px;font-size:.68rem;color:#789;font-family:ui-monospace,monospace}";
+      ".havkar-call-card-id{margin-top:6px;font-size:.68rem;color:#789;font-family:ui-monospace,monospace;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}" +
+      ".havkar-call-id-copy{border:1px solid #2ee54d;background:#e8f5e9;color:#1b5e20;border-radius:8px;padding:2px 8px;font-size:.7rem;cursor:pointer}" +
+      ".havkar-call-card[data-modality=video] .havkar-call-id-copy{background:#14321c;color:#c8e6c9;border-color:#2e7d32}";
     document.head.appendChild(style);
   }
 

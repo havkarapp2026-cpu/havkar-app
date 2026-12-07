@@ -714,7 +714,8 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   text-shadow:0 1px 8px rgba(0,0,0,.85);
 }
 #hmCallShell[data-call-phase="connecting"] #hmCallShellNote{
-  color:#ffe082; font-weight:700;
+  /* No yellow diagnostic under peer — soft Persian status only */
+  color:rgba(200,255,214,.92); font-weight:600;
 }
 #hmCallShell[hidden]{ display:none !important; }
 .hm-call-trace-strip{

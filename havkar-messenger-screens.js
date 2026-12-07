@@ -102,10 +102,20 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261207c";
-  var BUILD_ID = "hm-wa-20261207c";
+  var CACHE_BUST = "hm-wa-20261207d";
+  var BUILD_ID = "hm-wa-20261207d";
 
-  /** Full call pipeline instrumentation — never silent. */
+  /** Secure diagnostic gate — never show English tech under peer in normal UI. */
+  function isSecureDiagEnabled() {
+    try {
+      var q = new URLSearchParams(String(location.search || ""));
+      if (q.get("hm_diag") === "1" || q.get("hm_secure_diag") === "1") return true;
+      if (String(localStorage.getItem("hm_secure_diag") || "") === "1") return true;
+    } catch (_e) {}
+    return false;
+  }
+
+  /** Full call pipeline instrumentation — console always; strip only with secure diag. */
   function hmCallTrace(step, detail) {
     var row = {
       t: Date.now(),
@@ -121,19 +131,23 @@
       console.log("[HM_CALL]", row.step, detail || "");
     } catch (_e2) {}
     var strip = $("hmCallTraceStrip");
-    if (strip) {
-      var msg =
-        row.step +
-        (detail && detail.code
-          ? " · " + detail.code
-          : detail && detail.message
-            ? " · " + String(detail.message).slice(0, 60)
-            : detail && typeof detail === "string"
-              ? " · " + detail.slice(0, 60)
-              : "");
-      strip.textContent = msg;
-      strip.hidden = false;
+    if (!strip) return;
+    if (!isSecureDiagEnabled()) {
+      strip.hidden = true;
+      strip.textContent = "";
+      return;
     }
+    var msg =
+      row.step +
+      (detail && detail.code
+        ? " · " + detail.code
+        : detail && detail.message
+          ? " · " + String(detail.message).slice(0, 60)
+          : detail && typeof detail === "string"
+            ? " · " + detail.slice(0, 60)
+            : "");
+    strip.textContent = msg;
+    strip.hidden = false;
   }
 
   async function dispatchIncomingCallPush(opts) {
@@ -838,15 +852,30 @@
         '<div class="hm-empty-block"><i class="fas fa-phone-slash"></i><p>هنوز تاریخچه تماسی نیست. صفحات تماس آمادهٔ ظاهر هستند؛ E2E زنده شروع نمی‌شود مگر Owner بگوید.</p></div>';
       return;
     }
+    var statusFaHub = {
+      ended: "پایان‌یافته",
+      rejected: "رد شده",
+      failed: "ناموفق",
+      cancelled: "لغو شده",
+      missed: "از‌دست‌رفته",
+      ringing: "در حال زنگ",
+      accepted: "پذیرفته",
+      media_live: "رسانه فعال",
+      pending: "در انتظار"
+    };
     hist.innerHTML = rows
       .map(function (r) {
         var dir = r.caller_id === (user && user.id) ? "خروجی" : "ورودی";
         var mod = r.modality === "video" ? "تصویری" : "صوتی";
+        var st = statusFaHub[String(r.status || "").toLowerCase()] || "پایان‌یافته";
+        var idShort = String(r.id || "").slice(0, 8);
         return (
           '<div class="hm-call-row" data-filter-status="' +
           escapeHtml(r.status || "") +
           '" data-filter-dir="' +
           (r.caller_id === (user && user.id) ? "out" : "in") +
+          '" data-call-id="' +
+          escapeHtml(String(r.id || "")) +
           '">' +
           '<i class="fas ' +
           (r.modality === "video" ? "fa-video" : "fa-phone") +
@@ -854,9 +883,10 @@
           "<div><strong>" +
           escapeHtml(mod + " · " + dir) +
           "</strong><span>" +
-          escapeHtml(String(r.status || "")) +
+          escapeHtml(st) +
           " · " +
-          escapeHtml(r.created_at || "") +
+          escapeHtml(String(r.created_at || "").replace("T", " ").slice(0, 19)) +
+          (idShort ? " · شناسه " + escapeHtml(idShort) + "…" : "") +
           "</span></div></div>"
         );
       })
@@ -1420,9 +1450,7 @@
     // Voice needs inbound audio bytes. Video needs inbound VIDEO bytes (not audio-only).
     if (mode === "video" && !videoOk) {
       if (audioOk) {
-        setCallNote(
-          "صدا رسید ولی بایت ویدیو هنوز صفر است — Connected تصویری اعلام نمی‌شود"
-        );
+        setCallNote("صدا رسید · منتظر فعال شدن تصویر…");
         hmCallTrace("video_waiting_bytes", {
           inboundAudioBytes: sum && sum.inboundAudioBytes,
           inboundVideoBytes: sum && sum.inboundVideoBytes
@@ -1476,7 +1504,7 @@
         startCallTimer(modality || (callActive && callActive.modality) || "voice");
       } else {
         setCallRingPhase("connecting");
-        setCallNote("پذیرفته شد · در انتظار بایت رسانه واقعی (نه فقط ICE)…");
+        setCallNote("پذیرفته شد · منتظر فعال شدن رسانه…");
         hmCallTrace("waiting_media_bytes", { modality: modality });
       }
     } else {
@@ -1519,28 +1547,25 @@
           var mode = callActive.modality || "voice";
           if (promoteConnectedIfMediaReady(mode, sum)) {
             setCallNote(
-              "متصل · رسانه فعال · ICE " +
-                sum.ice +
-                " · A " +
-                sum.inboundAudioBytes +
-                " / V " +
-                sum.inboundVideoBytes +
+              "متصل · رسانه فعال" +
                 (callPeerName ? " · " + callPeerName : "")
             );
+            hmCallTrace("ui_connected_stats", {
+              ice: sum.ice,
+              inboundAudioBytes: sum.inboundAudioBytes,
+              inboundVideoBytes: sum.inboundVideoBytes
+            });
             return;
           }
           if (sum.iceConnected || sum.ice === "connected" || sum.ice === "completed") {
             setCallNote(
-              "ICE " +
-                sum.ice +
-                " · در انتظار بایت " +
-                (mode === "video" ? "ویدیو" : "صدا") +
-                "… (Connected بدون رسانه اعلام نمی‌شود)"
+              "اتصال شبکه برقرار · منتظر فعال شدن " +
+                (mode === "video" ? "تصویر و صدا" : "صدا") +
+                "…"
             );
+            hmCallTrace("waiting_media_after_ice", { ice: sum.ice, modality: mode });
           } else if (sum.ice === "failed" || sum.ice === "disconnected") {
-            setCallNote(
-              "ICE " + sum.ice + " · TURN/شبکه ناموفق — «اتصال مجدد» را بزنید"
-            );
+            setCallNote("ارتباط شبکه قطع شد — «اتصال مجدد» را بزنید");
             hmCallTrace("ice_failed", { ice: sum.ice, connection: sum.connection });
           }
         })
@@ -1768,9 +1793,9 @@
       onRemoteStream: function (stream) {
         attachRemoteStream(stream, modality);
         setCallNote(
-          "track راه دور رسید" +
+          "رسانهٔ مخاطب رسید" +
             (callPeerName ? " · " + callPeerName : "") +
-            " · منتظر بایت RTP"
+            " · منتظر فعال شدن…"
         );
         // Do not promote Connected here — stats watch confirms bytes.
         markCallMediaLive(modality);
@@ -1779,18 +1804,18 @@
         hmCallTrace("pc_state", { state: st });
         if (st === "connected") {
           setCallNote(
-            "PC connected" +
-              (callRemoteAnswered
-                ? " · هنوز Connected UI فقط با بایت رسانه"
-                : " · منتظر قبول") +
-              (callPeerName ? " · " + callPeerName : "")
+            callRemoteAnswered
+              ? "شبکه وصل شد · منتظر فعال شدن رسانه…" +
+                  (callPeerName ? " · " + callPeerName : "")
+              : "در انتظار قبول تماس" +
+                  (callPeerName ? " · " + callPeerName : "")
           );
           if (callRemoteAnswered) {
             setCallRingPhase("connecting");
             startCallStatsWatch();
           }
         } else if (st === "failed" || st === "disconnected") {
-          setCallNote("PC " + st + " · اتصال مجدد را بزنید");
+          setCallNote("ارتباط قطع شد — «اتصال مجدد» را بزنید");
           hmCallTrace("pc_failed", { state: st });
         } else if (!callRemoteAnswered) {
           setCallNote(
@@ -1799,26 +1824,28 @@
               " · شمارنده بعد از قبول + رسانه"
           );
         } else {
-          setCallNote("اتصال: " + st + (callPeerName ? " · " + callPeerName : ""));
+          setCallNote(
+            "در حال برقراری ارتباط…" +
+              (callPeerName ? " · " + callPeerName : "")
+          );
         }
       },
       onIceState: function (st) {
         hmCallTrace("ice_state", { state: st });
         if (st === "connected" || st === "completed") {
           setCallNote(
-            "ICE " +
-              st +
-              (callRemoteAnswered
-                ? " · در انتظار بایت رسانه (Connected زودهنگام نیست)"
-                : " · منتظر قبول گیرنده") +
-              (callPeerName ? " · " + callPeerName : "")
+            callRemoteAnswered
+              ? "شبکه آماده · منتظر فعال شدن رسانه…" +
+                  (callPeerName ? " · " + callPeerName : "")
+              : "در انتظار قبول گیرنده" +
+                  (callPeerName ? " · " + callPeerName : "")
           );
           if (callRemoteAnswered) {
             setCallRingPhase("connecting");
             startCallStatsWatch();
           }
         } else if (st === "failed" || st === "disconnected") {
-          setCallNote("ICE " + st + " · برای تلاش مجدد «اتصال مجدد» را بزنید");
+          setCallNote("ارتباط شبکه قطع شد — «اتصال مجدد» را بزنید");
           hmCallTrace("ice_failed", {
             state: st,
             modality: (callActive && callActive.modality) || null
@@ -1840,11 +1867,10 @@
           setCallNote(
             "در حال زنگ زدن" +
               (callPeerName ? " به " + callPeerName : "") +
-              " · ICE " +
-              st
+              " · شمارنده فقط بعد از رسانه واقعی"
           );
         } else {
-          setCallNote("ICE: " + st);
+          setCallNote("در حال برقراری ارتباط…");
         }
       },
       onIceCandidate: function (candidate) {
@@ -2090,7 +2116,7 @@
         callRemoteAnswerApplied = true;
         callPeerSessionReady = true;
         markCallRemoteAnswered((callActive && callActive.modality) || "voice");
-        setCallNote("پاسخ SDP دریافت شد · در حال اتصال ICE…");
+        setCallNote("پاسخ دریافت شد · در حال برقراری ارتباط…");
         stopRingTone();
         await flushOutboundIce(user);
       } else if (
@@ -2119,7 +2145,7 @@
         await sendAnswerSignal(user, answer);
         callPeerSessionReady = true;
         markCallRemoteAnswered((callActive && callActive.modality) || "voice");
-        setCallNote("پاسخ ارسال شد · ICE در حال مذاکره");
+        setCallNote("پاسخ ارسال شد · در حال برقراری ارتباط…");
       } else if (payload.kind === "ice_candidate" && payload.candidate) {
         await api.addIceCandidate(payload.candidate);
       } else if (payload.kind === "ice_restart" && payload.sdp && callActive) {
@@ -2134,7 +2160,7 @@
           var reAnswer = await api.createAnswer();
           await sendAnswerSignal(user, reAnswer);
         }
-        setCallNote("اتصال مجدد ICE…");
+        setCallNote("در حال اتصال مجدد…");
       } else if (payload.kind === "hangup" || payload.kind === "reject") {
         setCallNote(
           payload.kind === "reject"
@@ -2649,7 +2675,7 @@
             var answer = await global.HAVKAR_MESSENGER_CALLS.createAnswer();
             await sendAnswerSignal(user, answer);
             markCallRemoteAnswered(modality);
-            setCallNote("پاسخ ارسال شد · ICE در حال مذاکره · " + peerName);
+            setCallNote("پاسخ ارسال شد · در حال برقراری ارتباط · " + peerName);
           } else {
             hmCallTrace("accept_offer_ignored", offerApply);
           }
@@ -2673,7 +2699,7 @@
     }
     var user = await currentUser();
     try {
-      setCallNote("در حال اتصال مجدد ICE…");
+      setCallNote("در حال اتصال مجدد…");
       callLocalAnswerSent = false;
       callRemoteAnswerApplied = false;
       var offer = await global.HAVKAR_MESSENGER_CALLS.restartIce();
@@ -3912,6 +3938,11 @@
     rejectIncomingCall: rejectIncomingCall,
     reconnectActiveCall: reconnectActiveCall,
     ensureIncomingListener: ensureIncomingListener,
+    showIncomingBanner: showIncomingBanner,
+    getPendingIncoming: function () {
+      return pendingIncoming || null;
+    },
+    isSecureDiagEnabled: isSecureDiagEnabled,
     stampCallTargetButtons: stampCallTargetButtons,
     resolveCallPeer: resolveCallPeer,
     openAttachSheet: openAttachSheet,
