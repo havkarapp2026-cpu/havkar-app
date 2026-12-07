@@ -1,0 +1,135 @@
+# Builds the Phase-2 experimental APK (separate applicationId + dedicated signing).
+# Does not publish to Google Play. Does not replace android-release-aab.yml.
+# No production upload-keystore secrets are read. Do not embed app secrets in the APK.
+
+name: Android debug APK
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android-debug-apk.yml"
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: android-debug-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    name: Build Phase2 experimental APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out HAVKAR
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Configure preinstalled Android SDK
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          if [ ! -d "$SDK_ROOT" ]; then
+            echo "Android SDK root missing: $SDK_ROOT"
+            exit 1
+          fi
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$SDK_ROOT/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
+          echo "$SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
+          echo "Using Android SDK at $SDK_ROOT"
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            for candidate in \
+              "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+              "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" \
+              "$ANDROID_HOME/cmdline-tools/current/bin/sdkmanager"
+            do
+              if [ -x "$candidate" ]; then
+                SDKMANAGER="$candidate"
+                break
+              fi
+            done
+          fi
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found under $ANDROID_HOME"
+            ls -la "$ANDROID_HOME/cmdline-tools" || true
+            exit 1
+          fi
+          echo "SDKMANAGER=$SDKMANAGER" >> "$GITHUB_ENV"
+          yes | "$SDKMANAGER" --licenses >/tmp/sdk-licenses.log || true
+
+      - name: Install Android platform and build-tools
+        run: |
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Generate ephemeral Phase-2 experimental keystore (CI only)
+        working-directory: android
+        run: |
+          mkdir -p keystore
+          # Ephemeral CI key — not production, not the Android debug key.
+          keytool -genkeypair -v \
+            -keystore keystore/phase2-exp.jks \
+            -alias havkar-phase2-exp \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass "ci-phase2-only" \
+            -keypass "ci-phase2-only" \
+            -dname "CN=HAVKAR Phase2 Experimental CI, OU=Experimental, O=HAVKAR, C=IT"
+          cat > keystore/phase2-exp.properties <<'EOF'
+          storeFile=keystore/phase2-exp.jks
+          storePassword=ci-phase2-only
+          keyAlias=havkar-phase2-exp
+          keyPassword=ci-phase2-only
+          EOF
+          sed -i 's/^[[:space:]]*//' keystore/phase2-exp.properties
+
+      - name: Unit tests
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:testDebugUnitTest
+
+      - name: Build Phase2 experimental APK
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon :app:assemblePhase2
+
+      - name: Confirm APK output
+        id: apk
+        run: |
+          APK="android/app/build/outputs/apk/phase2/app-phase2.apk"
+          if [ ! -f "$APK" ]; then
+            echo "APK missing at $APK"
+            find android/app/build/outputs -type f -name '*.apk' || true
+            exit 1
+          fi
+          echo "path=$APK" >> "$GITHUB_OUTPUT"
+          echo "size=$(wc -c < "$APK" | tr -d ' ')" >> "$GITHUB_OUTPUT"
+          echo "APK present ($(wc -c < "$APK" | tr -d ' ') bytes)."
+          if unzip -l "$APK" | grep -Ei '(\.jks|\.keystore|google-services\.json|service.account|vapid|metered.*secret)'; then
+            echo "Refusing APK that appears to embed secret-like files."
+            exit 1
+          fi
+          echo "No obvious secret files listed inside APK."
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "$APK"
+
+      - name: Upload Phase2 experimental APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: havkar-app-phase2-exp-${{ github.run_id }}
+          path: ${{ steps.apk.outputs.path }}
+          if-no-files-found: error
+          retention-days: 14

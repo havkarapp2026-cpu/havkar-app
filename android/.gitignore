@@ -3,6 +3,9 @@ local.properties
 build/
 *.keystore
 *.jks
+keystore/*.properties
+keystore/*.jks
+keystore/*.keystore
 captures/
 .cxx/
 *.apk

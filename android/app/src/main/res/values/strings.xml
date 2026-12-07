@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">HAVKAR</string>
+    <!-- Clear experimental launcher label — not the Production Play app name. -->
+    <string name="app_name">HAVKAR Phase2 Exp</string>
 </resources>
