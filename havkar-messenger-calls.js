@@ -543,7 +543,9 @@
     state.localOfferApplied = true;
     state.localAnswerApplied = false;
     state.remoteAnswerApplied = false;
-    state.remoteDescriptionSet = false;
+    // Keep remoteDescriptionSet true — remote SDP is still applied on the PC.
+    // Clearing it caused ICE to queue incorrectly and contributed to black/silent media.
+    state.remoteDescriptionSet = true;
     state.iceConnected = false;
     return offer;
   }

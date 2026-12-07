@@ -1,5 +1,5 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261207l";
+var HAVKAR_SW_VERSION = "havkar-sw-20261207m";
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();
@@ -111,18 +111,35 @@ self.addEventListener("push", function (event) {
 
 self.addEventListener("notificationclick", function (event) {
   event.notification.close();
+  var nData = (event.notification && event.notification.data) || {};
   var target =
-    (event.notification &&
-      event.notification.data &&
-      event.notification.data.url) ||
+    nData.url ||
     "/chat.html?havkar_db=staging";
+  var isCall = nData.kind === "call" || Boolean(nData.call_id);
   event.waitUntil(
     clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      function wakeClient(client) {
+        try {
+          if (isCall && client && typeof client.postMessage === "function") {
+            client.postMessage({
+              type: "havkar_open_incoming_call",
+              call_id: nData.call_id || null,
+              url: target
+            });
+          }
+        } catch (_pm) {}
+        if (client && "navigate" in client) {
+          try {
+            client.navigate(target);
+          } catch (_nav) {}
+        }
+        if (client && "focus" in client) return client.focus();
+        return client;
+      }
       for (var i = 0; i < list.length; i += 1) {
         var client = list[i];
-        if (client.url && "focus" in client) {
-          client.navigate(target);
-          return client.focus();
+        if (client.url) {
+          return wakeClient(client);
         }
       }
       if (clients.openWindow) {

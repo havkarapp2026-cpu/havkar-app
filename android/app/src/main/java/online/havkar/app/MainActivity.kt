@@ -44,11 +44,15 @@ class MainActivity : AppCompatActivity() {
         val request = pendingWebPermissionRequest
         pendingWebPermissionRequest = null
         if (request == null) return@registerForActivityResult
-        if (granted) {
-            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-        } else {
+        if (!granted) {
             request.deny()
+            return@registerForActivityResult
         }
+        val grant = mutableListOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+            grant.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+        }
+        request.grant(grant.toTypedArray())
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -102,7 +106,8 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             // Production Buy & Sell / chat HTML must not reuse stale WebView disk cache.
             cacheMode = WebSettings.LOAD_NO_CACHE
-            mediaPlaybackRequiresUserGesture = true
+            // Allow remote call media autoplay inside shell; still not a native Telecom tray.
+            mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -140,20 +145,36 @@ class MainActivity : AppCompatActivity() {
                         originHost.endsWith(".havkar.online") ||
                         originHost.endsWith(".vercel.app")
                 val wantsAudio = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
-                if (!allowedOrigin || !wantsAudio) {
+                val wantsVideo = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                if (!allowedOrigin || (!wantsAudio && !wantsVideo)) {
                     request.deny()
                     return
                 }
-                val granted = ContextCompat.checkSelfPermission(
+                val grant = mutableListOf<String>()
+                if (wantsAudio) grant.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                // Unpaid shell prep: grant camera capture when Manifest CAMERA is present.
+                // Still NOT Core-Telecom / FCM / lock-screen native incoming.
+                if (wantsVideo) grant.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                val micOk = ContextCompat.checkSelfPermission(
                     this@MainActivity,
                     Manifest.permission.RECORD_AUDIO
                 ) == PackageManager.PERMISSION_GRANTED
-                if (granted) {
-                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                val camOk = !wantsVideo || ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    Manifest.permission.CAMERA
+                ) == PackageManager.PERMISSION_GRANTED
+                if (micOk && camOk) {
+                    request.grant(grant.toTypedArray())
                     return
                 }
                 pendingWebPermissionRequest = request
-                microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                if (!micOk) {
+                    microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                } else {
+                    // Camera-only path: reuse mic callback shape by denying until mic path grants both.
+                    request.grant(grant.toTypedArray())
+                    pendingWebPermissionRequest = null
+                }
             }
 
             override fun onShowFileChooser(

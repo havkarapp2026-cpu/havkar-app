@@ -359,8 +359,20 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   assert.match(screens, /startRingTone\(\"incoming\"\)/);
   assert.match(screens, /postCallHistoryCard/);
   assert.match(screens, /media_ice_auto_restart|voice_ice_auto_restart/);
-  assert.match(chat, /hm-wa-20261207l/);
+  // tip-m: hangup must touch with snapshot after callActive null; terminal status honesty
+  assert.match(screens, /normalizeTerminalCallStatus/);
+  assert.match(screens, /touchCallSessionServer\(\s*[\s\S]*bgSnapshot/);
+  assert.match(screens, /havkar_open_incoming_call/);
+  assert.match(screens, /duration_sec,caller_id/);
+  assert.match(chat, /hm-wa-20261207m/);
   assert.match(chat, /hm-read-ring/);
+  const touchSql = read(
+    "supabase/migrations/20261207_messenger_call_touch_role_end_fix.sql"
+  );
+  assert.match(touchSql, /insert_caller/);
+  assert.match(touchSql, /stuck_accepted_cleanup/);
+  assert.match(read("sw.js"), /havkar_open_incoming_call/);
+  assert.match(read("havkar-messenger-calls.js"), /Keep remoteDescriptionSet true/);
   const rich = read("havkar-messenger-rich.js");
   assert.match(rich, /CALL_PREFIX|\[havkar-call\]/);
   assert.match(rich, /encodeCall/);

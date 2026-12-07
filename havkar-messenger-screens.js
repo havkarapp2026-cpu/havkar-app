@@ -106,8 +106,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261207l";
-  var BUILD_ID = "hm-wa-20261207l";
+  var CACHE_BUST = "hm-wa-20261207m";
+  var BUILD_ID = "hm-wa-20261207m";
   var lastKnownUserId = null;
   var lastIncomingUiAtMs = 0;
   var lastHangupLocalAtMs = 0;
@@ -913,7 +913,9 @@
       if (client && user) {
         var q = await client
           .from("messenger_call_sessions")
-          .select("id,modality,status,created_at,ended_at,caller_id,callee_id,conversation_id")
+          .select(
+            "id,modality,status,created_at,ended_at,answered_at,media_live_at,duration_sec,caller_id,callee_id,conversation_id"
+          )
           .order("created_at", { ascending: false })
           .limit(40);
         if (!q.error && Array.isArray(q.data)) rows = q.data;
@@ -926,13 +928,13 @@
       return;
     }
     var statusFaHub = {
-      ended: "پایان‌یافته",
+      ended: "پاسخ‌داده‌شده",
       rejected: "رد شده",
       failed: "ناموفق",
       cancelled: "لغو شده",
       missed: "از‌دست‌رفته",
       ringing: "در حال زنگ",
-      accepted: "پذیرفته",
+      accepted: "پذیرفته (باز)",
       media_live: "رسانه فعال",
       pending: "در انتظار"
     };
@@ -940,12 +942,20 @@
       .map(function (r) {
         var dir = r.caller_id === (user && user.id) ? "خروجی" : "ورودی";
         var mod = r.modality === "video" ? "تصویری" : "صوتی";
-        var st = statusFaHub[String(r.status || "").toLowerCase()] || "پایان‌یافته";
+        var rawStatus = String(r.status || "").toLowerCase();
+        // Stuck mid-call rows: if media went live but end never persisted, still show honestly.
+        if (rawStatus === "accepted" && r.media_live_at && !r.ended_at) {
+          rawStatus = "accepted";
+        } else if (rawStatus === "ended" && !(Number(r.duration_sec) > 0) && !r.media_live_at) {
+          rawStatus = "cancelled";
+        }
+        var st = statusFaHub[rawStatus] || rawStatus || "نامشخص";
         var idFull = String(r.id || "");
-        var when = String(r.created_at || "").replace("T", " ").slice(0, 16);
+        var whenSrc = r.ended_at || r.answered_at || r.created_at || "";
+        var when = String(whenSrc).replace("T", " ").slice(0, 16);
         var durSec = Number(r.duration_sec || 0);
         var durTxt =
-          r.status === "ended" && durSec > 0
+          (rawStatus === "ended" || rawStatus === "accepted") && durSec > 0
             ? " · " +
               Math.floor(durSec / 60) +
               ":" +
@@ -953,7 +963,7 @@
             : "";
         return (
           '<div class="hm-call-row" data-filter-status="' +
-          escapeHtml(r.status || "") +
+          escapeHtml(rawStatus || r.status || "") +
           '" data-filter-dir="' +
           (r.caller_id === (user && user.id) ? "out" : "in") +
           '" data-call-id="' +
@@ -1465,15 +1475,41 @@
       audioTracks: stream ? stream.getAudioTracks().length : 0,
       videoTracks: stream ? stream.getVideoTracks().length : 0
     });
+    // Inbound tracks left disabled → black video / dropped audio.
+    try {
+      if (stream) {
+        stream.getTracks().forEach(function (t) {
+          if (t && t.readyState === "live") {
+            try {
+              t.enabled = true;
+            } catch (_en) {}
+          }
+        });
+      }
+    } catch (_tr) {}
+    function retryPlay(el, kind) {
+      if (!el) return;
+      var attempt = function () {
+        var p = el.play();
+        if (p && typeof p.then === "function") {
+          p.catch(function (err) {
+            hmCallTrace(kind + "_play_fail", {
+              message: (err && err.message) || "play_blocked",
+              modality: modality
+            });
+          });
+        }
+      };
+      attempt();
+      setTimeout(attempt, 350);
+    }
     if (modality === "video" && els.remoteVideo) {
       els.remoteVideo.srcObject = stream;
       els.remoteVideo.muted = false;
       els.remoteVideo.playsInline = true;
-      els.remoteVideo.play().catch(function (err) {
-        hmCallTrace("remote_video_play_fail", {
-          message: (err && err.message) || "play_blocked"
-        });
-      });
+      els.remoteVideo.setAttribute("playsinline", "true");
+      els.remoteVideo.setAttribute("autoplay", "true");
+      retryPlay(els.remoteVideo, "remote_video");
       var pip = $("hmCallShellPip");
       if (pip && callLocalStream) {
         attachLocalPreview(callLocalStream, "video");
@@ -1481,23 +1517,16 @@
     }
     if (els.remoteAudio) {
       els.remoteAudio.srcObject = stream;
-      // Voice must not start muted — Owner heard local-only / ICE fail with silent remote.
-      if (modality === "voice") {
-        callSpeakerOn = true;
-        var spBtn = $("hmCallSpeaker");
-        if (spBtn) spBtn.classList.remove("off");
-        els.remoteAudio.muted = false;
-      } else {
-        els.remoteAudio.muted = !callSpeakerOn;
-      }
+      // Keep speaker path unmuted for voice AND video (silent-remote / audio-drop).
+      callSpeakerOn = true;
+      var spBtn = $("hmCallSpeaker");
+      if (spBtn) spBtn.classList.remove("off");
+      els.remoteAudio.muted = false;
       els.remoteAudio.volume = 1;
       els.remoteAudio.setAttribute("autoplay", "true");
       els.remoteAudio.playsInline = true;
-      els.remoteAudio.play().catch(function (err) {
-        hmCallTrace("remote_audio_play_fail", {
-          message: (err && err.message) || "play_blocked",
-          modality: modality
-        });
+      retryPlay(els.remoteAudio, "remote_audio");
+      els.remoteAudio.play().catch(function () {
         setCallNote(
           "پخش صدای راه دور مسدود شد — یک‌بار روی صفحه تماس بزنید یا بلندگو را بزنید"
         );
@@ -1589,22 +1618,85 @@
     return true;
   }
 
-  async function touchCallSessionServer(eventName, durationSec) {
-    if (!callActive || !callActive.sessionId) return;
+  /**
+   * Durable call-session touch. Accepts optional snapshot so hangup can persist
+   * AFTER stopCallLocalMedia nulls callActive (tip-m root cause of stuck accepted).
+   */
+  async function touchCallSessionServer(eventName, durationSec, snapshot) {
+    var src = snapshot || null;
+    var sessionId =
+      (src && (src.sessionId || src.call_id || src.id)) ||
+      (callActive && callActive.sessionId) ||
+      null;
+    var conversationId =
+      (src && (src.conversationId || src.conversation_id)) ||
+      (callActive && callActive.conversationId) ||
+      null;
+    var peerId =
+      (src && (src.peerId || src.peer_id || src.to_user_id)) ||
+      (callActive && callActive.peerId) ||
+      null;
+    var modality =
+      (src && src.modality) ||
+      (callActive && callActive.modality) ||
+      "voice";
+    if (!sessionId || !conversationId || !peerId) {
+      hmCallTrace("call_touch_skip", {
+        event: eventName,
+        reason: "missing_ids",
+        hasActive: !!callActive,
+        hasSnapshot: !!src
+      });
+      return { ok: false, reason: "missing_ids" };
+    }
     try {
       var client = await getClient();
-      if (!client || !client.rpc) return;
-      await client.rpc("havkar_messenger_call_touch", {
-        p_call_id: callActive.sessionId,
-        p_conversation_id: callActive.conversationId,
-        p_peer_id: callActive.peerId,
-        p_modality: callActive.modality || "voice",
+      if (!client || !client.rpc) return { ok: false, reason: "no_client" };
+      var result = await client.rpc("havkar_messenger_call_touch", {
+        p_call_id: sessionId,
+        p_conversation_id: conversationId,
+        p_peer_id: peerId,
+        p_modality: modality === "video" ? "video" : "voice",
         p_event: eventName,
         p_duration_sec: Math.max(0, Math.floor(Number(durationSec) || 0))
       });
+      if (result && result.error) {
+        hmCallTrace("call_touch_fail", {
+          event: eventName,
+          message: result.error.message || String(result.error)
+        });
+        return { ok: false, error: result.error };
+      }
+      hmCallTrace("call_touch_ok", {
+        event: eventName,
+        call_id: sessionId,
+        duration_sec: Math.max(0, Math.floor(Number(durationSec) || 0))
+      });
+      return { ok: true, data: result && result.data };
     } catch (_e) {
-      hmCallTrace("call_touch_fail", { event: eventName });
+      hmCallTrace("call_touch_fail", {
+        event: eventName,
+        message: (_e && _e.message) || "touch_fail"
+      });
+      return { ok: false, error: _e };
     }
+  }
+
+  function normalizeTerminalCallStatus(status, mediaLive) {
+    var st = String(status || "").toLowerCase();
+    var allowed = {
+      ended: 1,
+      rejected: 1,
+      failed: 1,
+      cancelled: 1,
+      missed: 1
+    };
+    if (!allowed[st]) {
+      st = mediaLive ? "ended" : "cancelled";
+    }
+    // "ended" without real media is a cancel/miss — never claim answered duration.
+    if (st === "ended" && !mediaLive) st = "cancelled";
+    return st;
   }
 
   function markCallMediaLive(modality) {
@@ -2482,9 +2574,15 @@
           );
         }
         // Immediate peer close — no artificial delay (Owner ~5s lag).
+        // Without media, peer hangup is cancel — never claim answered "ended".
         await closeCallShell({
           skipOutboundHangup: true,
-          callStatus: payload.kind === "reject" ? "rejected" : "ended"
+          callStatus:
+            payload.kind === "reject"
+              ? "rejected"
+              : callMediaBytesLive
+                ? "ended"
+                : "cancelled"
         });
       }
     } catch (err) {
@@ -2692,6 +2790,8 @@
       );
       // Also publish on session channel so late-joining callee can catch ring/offer.
       await sendCallSignal("session", ringingPayload);
+      // Persist ringing row ASAP so catch-up/history/RLS see the session.
+      touchCallSessionServer("ringing", 0).catch(function () {});
       startRingTone("outgoing");
       callStartedAtIso = new Date().toISOString();
       setCallPeerUi(peerName, modality, "ringing");
@@ -2931,6 +3031,8 @@
     };
     callStartedAtIso = new Date().toISOString();
     pendingIncoming = null;
+    // Durable accepted — before media so hangup still has a DB row.
+    touchCallSessionServer("accepted", 0).catch(function () {});
 
     try {
       await joinCallSessionChannel(session.id, { onSignal: handleSessionSignal });
@@ -3070,6 +3172,14 @@
     if (!payload) return;
     clearCallPushNotify(payload.call_id);
     try {
+      await touchCallSessionServer("rejected", 0, {
+        sessionId: payload.call_id,
+        conversationId: payload.conversation_id,
+        peerId: payload.from_user_id,
+        modality: payload.modality === "video" ? "video" : "voice"
+      });
+    } catch (_touchRej) {}
+    try {
       await joinCallSessionChannel(payload.call_id, { onSignal: function () {} });
       await sendCallSignal("session", {
         kind: "reject",
@@ -3190,8 +3300,10 @@
     }
     var client = await getClient();
     if (!client) return false;
-    var status = snapshot.status || "ended";
-    if (!snapshot.mediaLive && status === "ended") status = "cancelled";
+    var status = normalizeTerminalCallStatus(
+      snapshot.status || "ended",
+      Boolean(snapshot.mediaLive)
+    );
     var encoded;
     try {
       encoded = global.HAVKAR_MESSENGER_RICH.encodeCall({
@@ -3291,16 +3403,21 @@
         callMediaBytesLive && callMediaLiveAtMs
           ? Math.max(0, Math.floor((Date.now() - callMediaLiveAtMs) / 1000))
           : 0;
+      var terminalStatus = normalizeTerminalCallStatus(
+        options.callStatus || (callMediaBytesLive ? "ended" : "cancelled"),
+        callMediaBytesLive
+      );
       snapshot = {
         sessionId: callActive.sessionId,
         conversationId: callActive.conversationId,
+        peerId: callActive.peerId,
         modality: callActive.modality,
         role: callActive.role,
         peerName: callPeerName,
         mediaLive: callMediaBytesLive,
         durationSec: talkSec,
         startedAt: callStartedAtIso,
-        status: options.callStatus || (callMediaBytesLive ? "ended" : "cancelled")
+        status: terminalStatus
       };
       // Notify peer ASAP (unless we ARE the peer receiving hangup).
       if (!options.skipOutboundHangup) {
@@ -3407,42 +3524,52 @@
       })
       .then(function () {
         if (!bgSnapshot) return null;
-        try {
-          touchCallSessionServer(
-            bgSnapshot.status || "ended",
-            bgSnapshot.durationSec || 0
-          ).catch(function () {});
-        } catch (_t) {}
-        try {
-          var clientP = getClient();
-          return Promise.resolve(clientP).then(function (client) {
-            if (!client) return postCallHistoryCard(bgSnapshot);
-            return client.auth.getSession().then(function (sess) {
-              var token =
-                sess && sess.data && sess.data.session && sess.data.session.access_token;
-              if (token) {
-                fetch("/api/messenger-calls", {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    Authorization: "Bearer " + token
-                  },
-                  body: JSON.stringify({
-                    action: "messenger_calls_session_end",
-                    call_id: bgSnapshot.sessionId,
-                    duration_sec: bgSnapshot.durationSec,
-                    status: bgSnapshot.status,
-                    modality: bgSnapshot.modality,
-                    media_live: bgSnapshot.mediaLive
-                  })
-                }).catch(function () {});
-              }
+        // MUST pass snapshot: stopCallLocalMedia already nulls callActive.
+        return touchCallSessionServer(
+          bgSnapshot.status || "ended",
+          bgSnapshot.durationSec || 0,
+          bgSnapshot
+        )
+          .catch(function () {
+            return null;
+          })
+          .then(function () {
+            try {
+              var clientP = getClient();
+              return Promise.resolve(clientP).then(function (client) {
+                if (!client) return postCallHistoryCard(bgSnapshot);
+                return client.auth.getSession().then(function (sess) {
+                  var token =
+                    sess &&
+                    sess.data &&
+                    sess.data.session &&
+                    sess.data.session.access_token;
+                  if (token) {
+                    fetch("/api/messenger-calls", {
+                      method: "POST",
+                      headers: {
+                        "Content-Type": "application/json",
+                        Authorization: "Bearer " + token
+                      },
+                      body: JSON.stringify({
+                        action: "messenger_calls_session_end",
+                        call_id: bgSnapshot.sessionId,
+                        conversation_id: bgSnapshot.conversationId,
+                        peer_id: bgSnapshot.peerId,
+                        duration_sec: bgSnapshot.durationSec,
+                        status: bgSnapshot.status,
+                        modality: bgSnapshot.modality,
+                        media_live: bgSnapshot.mediaLive
+                      })
+                    }).catch(function () {});
+                  }
+                  return postCallHistoryCard(bgSnapshot);
+                });
+              });
+            } catch (_api) {
               return postCallHistoryCard(bgSnapshot);
-            });
+            }
           });
-        } catch (_api) {
-          return postCallHistoryCard(bgSnapshot);
-        }
       })
       .then(function () {
         if (!bgSnapshot) return null;
@@ -4678,6 +4805,7 @@
         ensureIncomingListener(true)
           .then(function (ok) {
             updateIncomingReadyBadge(!!ok);
+            catchUpOpenRingingCalls();
           })
           .catch(function () {});
       }
@@ -4686,6 +4814,7 @@
       ensureIncomingListener(true)
         .then(function (ok) {
           updateIncomingReadyBadge(!!ok);
+          catchUpOpenRingingCalls();
         })
         .catch(function () {});
     });
@@ -4693,9 +4822,34 @@
       ensureIncomingListener(true)
         .then(function (ok) {
           updateIncomingReadyBadge(!!ok);
+          catchUpOpenRingingCalls();
         })
         .catch(function () {});
     });
+    // SW notificationclick → open/resume incoming UI (browser may still be backgrounded).
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+        navigator.serviceWorker.addEventListener("message", function (ev) {
+          var data = (ev && ev.data) || {};
+          if (data.type !== "havkar_open_incoming_call") return;
+          hmCallTrace("sw_open_incoming", { call_id: data.call_id || null });
+          ensureIncomingListener(true)
+            .then(function () {
+              return catchUpOpenRingingCalls();
+            })
+            .then(function () {
+              if (
+                pendingIncoming &&
+                (!data.call_id ||
+                  String(pendingIncoming.call_id) === String(data.call_id))
+              ) {
+                showIncomingBanner(pendingIncoming);
+              }
+            })
+            .catch(function () {});
+        });
+      }
+    } catch (_swMsg) {}
     bind();
     wireLangThemeButtons();
     wireVoiceRecorderControls();

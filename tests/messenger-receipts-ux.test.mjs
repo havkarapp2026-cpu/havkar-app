@@ -1,5 +1,5 @@
 /**
- * Owner comprehensive receipts / bubble / call-row UX — tip hm-wa-20261207l
+ * Owner comprehensive receipts / bubble / call-row UX — tip hm-wa-20261207m
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -11,15 +11,15 @@ import vm from "node:vm";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 
-test("marker tip l + auth bridge aligned", () => {
+test("marker tip m + auth bridge aligned", () => {
   const chat = read("chat.html");
   const bridge = read("havkar-messenger-auth-bridge.js");
   const entry = read("messenger-owner-entry.html");
   const sw = read("sw.js");
-  assert.match(chat, /hm-wa-20261207l/);
-  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261207l"/);
-  assert.match(entry, /hm-wa-20261207l/);
-  assert.match(sw, /havkar-sw-20261207l/);
+  assert.match(chat, /hm-wa-20261207m/);
+  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261207m"/);
+  assert.match(entry, /hm-wa-20261207m/);
+  assert.match(sw, /havkar-sw-20261207m/);
   assert.doesNotMatch(chat, /hm-wa-20261207j/);
   assert.doesNotMatch(chat, /hm-wa-20261207k/);
 });
