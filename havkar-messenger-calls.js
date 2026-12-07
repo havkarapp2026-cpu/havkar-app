@@ -325,6 +325,25 @@
       pc.addTrack(track, local);
     });
 
+    // Voice path hardening: ensure a sendrecv audio transceiver exists.
+    // Owner physical: video ICE/media worked; voice hit ice_failed — keep audio m-line explicit.
+    try {
+      var hasAudioSender = pc.getSenders().some(function (s) {
+        return s.track && s.track.kind === "audio";
+      });
+      if (!hasAudioSender && typeof pc.addTransceiver === "function") {
+        pc.addTransceiver("audio", { direction: "sendrecv" });
+      } else if (typeof pc.getTransceivers === "function") {
+        pc.getTransceivers().forEach(function (tr) {
+          if (tr.receiver && tr.receiver.track && tr.receiver.track.kind === "audio") {
+            try {
+              tr.direction = "sendrecv";
+            } catch (_dir) {}
+          }
+        });
+      }
+    } catch (_tx) {}
+
     return pc;
   }
 

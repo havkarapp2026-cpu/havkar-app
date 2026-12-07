@@ -9,6 +9,7 @@
   var MEDIA_PREFIX = "[havkar-media]";
   var DELETED_MARKER = "[havkar-deleted]";
   var LIVE_PREFIX = "[havkar-live-location]";
+  var CALL_PREFIX = "[havkar-call]";
 
   function trim(v) {
     return String(v == null ? "" : v).trim();
@@ -119,6 +120,116 @@
     return trim(text) === DELETED_MARKER;
   }
 
+  function encodeCall(item) {
+    var callId = trim(item && item.call_id);
+    var modality = trim(item && item.modality) === "video" ? "video" : "voice";
+    var status = trim(item && item.status) || "ended";
+    var allowed = {
+      ended: 1,
+      rejected: 1,
+      failed: 1,
+      cancelled: 1,
+      missed: 1
+    };
+    if (!callId) throw new Error("call_id_required");
+    if (!allowed[status]) status = "ended";
+    var mediaLive = Boolean(item && item.media_live);
+    // Talk duration only when media actually went live; otherwise 0 (ring time ≠ talk).
+    var durationSec =
+      status === "ended" && mediaLive
+        ? Math.max(0, Math.floor(Number(item && item.duration_sec) || 0))
+        : 0;
+    return (
+      CALL_PREFIX +
+      JSON.stringify({
+        v: 1,
+        call_id: callId.slice(0, 64),
+        modality: modality,
+        direction: trim(item.direction) === "in" ? "in" : "out",
+        status: status,
+        duration_sec: durationSec,
+        media_live: mediaLive,
+        started_at: trim(item.started_at).slice(0, 40),
+        ended_at: trim(item.ended_at).slice(0, 40),
+        peer_name: trim(item.peer_name).slice(0, 80)
+      })
+    );
+  }
+
+  function parseCall(text) {
+    var raw = trim(text);
+    if (raw.indexOf(CALL_PREFIX) !== 0) return null;
+    try {
+      var obj = JSON.parse(raw.slice(CALL_PREFIX.length));
+      if (!obj || !obj.call_id) return null;
+      return {
+        call_id: trim(obj.call_id),
+        modality: obj.modality === "video" ? "video" : "voice",
+        direction: obj.direction === "in" ? "in" : "out",
+        status: trim(obj.status) || "ended",
+        duration_sec: Math.max(0, Math.floor(Number(obj.duration_sec) || 0)),
+        media_live: Boolean(obj.media_live),
+        started_at: trim(obj.started_at),
+        ended_at: trim(obj.ended_at),
+        peer_name: trim(obj.peer_name)
+      };
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function formatCallDuration(sec) {
+    var n = Math.max(0, Math.floor(Number(sec) || 0));
+    var m = Math.floor(n / 60);
+    var s = n % 60;
+    return m + ":" + String(s).padStart(2, "0");
+  }
+
+  function buildCallCard(call) {
+    ensureStyles();
+    var card = document.createElement("div");
+    card.className = "havkar-call-card";
+    card.setAttribute("data-modality", call.modality);
+    card.setAttribute("data-status", call.status);
+    var icon = document.createElement("div");
+    icon.className = "havkar-call-card-icon";
+    icon.textContent = call.modality === "video" ? "📹" : "📞";
+    var body = document.createElement("div");
+    body.className = "havkar-call-card-body";
+    var title = document.createElement("strong");
+    var dirFa = call.direction === "in" ? "ورودی" : "خروجی";
+    var modFa = call.modality === "video" ? "تصویری" : "صوتی";
+    title.textContent = "تماس " + modFa + " · " + dirFa;
+    var statusFa = {
+      ended: "پایان‌یافته",
+      rejected: "رد شده",
+      failed: "ناموفق",
+      cancelled: "لغو شده",
+      missed: "از‌دست‌رفته"
+    };
+    var meta = document.createElement("div");
+    meta.className = "havkar-call-card-meta";
+    var when = call.ended_at || call.started_at || "";
+    var dur =
+      call.media_live && call.status === "ended" && call.duration_sec > 0
+        ? formatCallDuration(call.duration_sec)
+        : "۰:۰۰";
+    meta.textContent =
+      (statusFa[call.status] || call.status) +
+      " · مدت " +
+      dur +
+      (when ? " · " + when.replace("T", " ").slice(0, 19) : "");
+    var idLine = document.createElement("div");
+    idLine.className = "havkar-call-card-id";
+    idLine.textContent = "شناسه: " + String(call.call_id).slice(0, 8) + "…";
+    body.appendChild(title);
+    body.appendChild(meta);
+    body.appendChild(idLine);
+    card.appendChild(icon);
+    card.appendChild(body);
+    return card;
+  }
+
   function osmEmbedUrl(lat, lng) {
     var d = 0.01;
     return (
@@ -165,7 +276,16 @@
       ".havkar-live-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#e8f5e9;border-top:1px solid #c8e6c9;color:#1b5e20;font-weight:700;font-size:.82rem}" +
       ".havkar-live-bar[hidden]{display:none!important}" +
       ".havkar-live-bar button{min-height:36px;border:0;border-radius:10px;background:#c62828;color:#fff;font-weight:800;padding:0 12px;cursor:pointer}" +
-      ".havkar-loc-card.is-expired{opacity:.72;filter:grayscale(.15)}";
+      ".havkar-loc-card.is-expired{opacity:.72;filter:grayscale(.15)}" +
+      ".havkar-call-card{display:flex;gap:10px;align-items:flex-start;border:1px solid #cfe0d3;border-radius:14px;padding:10px 12px;background:linear-gradient(160deg,#f3faf4,#e8f5e9);max-width:min(100%,300px)}" +
+      ".havkar-call-card[data-modality=video]{background:linear-gradient(160deg,#102018,#0a140e);border-color:#2e7d32;color:#e8f5e9}" +
+      ".havkar-call-card[data-modality=video] .havkar-call-card-meta,.havkar-call-card[data-modality=video] .havkar-call-card-id{color:#a5d6a7}" +
+      ".havkar-call-card-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#2ee54d;color:#06210f;font-size:1.1rem;flex:0 0 auto}" +
+      ".havkar-call-card[data-status=failed] .havkar-call-card-icon,.havkar-call-card[data-status=missed] .havkar-call-card-icon,.havkar-call-card[data-status=rejected] .havkar-call-card-icon{background:#ef9a9a;color:#b71c1c}" +
+      ".havkar-call-card-body strong{display:block;font-size:.9rem;color:#1b5e20}" +
+      ".havkar-call-card[data-modality=video] .havkar-call-card-body strong{color:#c8e6c9}" +
+      ".havkar-call-card-meta{margin-top:4px;font-size:.78rem;color:#456;line-height:1.35}" +
+      ".havkar-call-card-id{margin-top:4px;font-size:.68rem;color:#789;font-family:ui-monospace,monospace}";
     document.head.appendChild(style);
   }
 
@@ -246,6 +366,12 @@
       textEl.appendChild(buildLocationCard(loc));
       return true;
     }
+    var call = parseCall(messageText);
+    if (call) {
+      textEl.textContent = "";
+      textEl.appendChild(buildCallCard(call));
+      return true;
+    }
     var media = parseMedia(messageText);
     if (media) {
       textEl.textContent = "";
@@ -313,11 +439,15 @@
     MEDIA_PREFIX: MEDIA_PREFIX,
     DELETED_MARKER: DELETED_MARKER,
     LIVE_PREFIX: LIVE_PREFIX,
+    CALL_PREFIX: CALL_PREFIX,
     encodeLocation: encodeLocation,
     encodeLiveLocation: encodeLiveLocation,
     parseLocation: parseLocation,
     encodeMedia: encodeMedia,
     parseMedia: parseMedia,
+    encodeCall: encodeCall,
+    parseCall: parseCall,
+    buildCallCard: buildCallCard,
     isDeleted: isDeleted,
     renderIntoMessageText: renderIntoMessageText,
     buildLocationCard: buildLocationCard,

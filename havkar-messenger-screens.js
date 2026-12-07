@@ -93,10 +93,17 @@
   var callPeerSessionReady = false;
   var pendingOutboundIce = [];
   var callSignalGeneration = 0;
+  var callMediaLiveAtMs = 0;
+  var callStartedAtIso = "";
+  var callCardPosted = false;
+  var voiceIceRestartAttempted = false;
+  var ringPatternTimer = null;
+  var ringGainNode = null;
+  var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261207a";
-  var BUILD_ID = "hm-wa-20261207a";
+  var CACHE_BUST = "hm-wa-20261207b";
+  var BUILD_ID = "hm-wa-20261207b";
 
   /** Full call pipeline instrumentation — never silent. */
   function hmCallTrace(step, detail) {
@@ -810,6 +817,14 @@
 
   function stopRingTone() {
     try {
+      if (ringPatternTimer) clearTimeout(ringPatternTimer);
+    } catch (_t) {}
+    ringPatternTimer = null;
+    try {
+      if (ringGainNode) ringGainNode.gain.value = 0;
+    } catch (_g) {}
+    ringGainNode = null;
+    try {
       if (ringOsc) ringOsc.stop();
     } catch (_e) {}
     ringOsc = null;
@@ -819,20 +834,67 @@
     ringAudioCtx = null;
   }
 
-  function startRingTone() {
+  /**
+   * Patterned ring (not continuous drone).
+   * outgoing: 1s on / 2s off · incoming: double-pulse with pause.
+   */
+  function startRingTone(kind) {
     stopRingTone();
+    ringKind = kind === "incoming" ? "incoming" : "outgoing";
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
+      if (!Ctx) {
+        hmCallTrace("ring_blocked", { reason: "no_AudioContext" });
+        return;
+      }
       ringAudioCtx = new Ctx();
+      if (ringAudioCtx.state === "suspended" && ringAudioCtx.resume) {
+        ringAudioCtx.resume().catch(function () {});
+      }
       ringOsc = ringAudioCtx.createOscillator();
-      var gain = ringAudioCtx.createGain();
-      ringOsc.frequency.value = 440;
-      gain.gain.value = 0.04;
-      ringOsc.connect(gain);
-      gain.connect(ringAudioCtx.destination);
+      ringGainNode = ringAudioCtx.createGain();
+      ringOsc.type = "sine";
+      ringOsc.frequency.value = ringKind === "incoming" ? 480 : 440;
+      ringGainNode.gain.value = 0;
+      ringOsc.connect(ringGainNode);
+      ringGainNode.connect(ringAudioCtx.destination);
       ringOsc.start();
-    } catch (_e) {}
+
+      var pattern =
+        ringKind === "incoming"
+          ? [
+              { on: 380, off: 160 },
+              { on: 380, off: 1400 }
+            ]
+          : [{ on: 1000, off: 2000 }];
+      var step = 0;
+      function tick() {
+        if (!ringAudioCtx || !ringGainNode) return;
+        var seg = pattern[step % pattern.length];
+        step += 1;
+        try {
+          ringGainNode.gain.cancelScheduledValues(ringAudioCtx.currentTime);
+          ringGainNode.gain.setValueAtTime(0.045, ringAudioCtx.currentTime);
+          ringGainNode.gain.setValueAtTime(
+            0,
+            ringAudioCtx.currentTime + seg.on / 1000
+          );
+        } catch (_e3) {}
+        ringPatternTimer = setTimeout(tick, seg.on + seg.off);
+      }
+      tick();
+      hmCallTrace("ring_pattern_start", { kind: ringKind });
+    } catch (err) {
+      hmCallTrace("ring_start_fail", {
+        message: (err && err.message) || "ring_error"
+      });
+      if (typeof showToast === "function") {
+        showToast(
+          "پخش زنگ مسدود شد — یک‌بار صفحه را لمس کنید و دوباره تماس بگیرید",
+          "error"
+        );
+      }
+    }
   }
 
   function findConversationById(convId) {
@@ -1228,15 +1290,29 @@
     }
     if (els.remoteAudio) {
       els.remoteAudio.srcObject = stream;
-      els.remoteAudio.muted = modality === "video" ? false : !callSpeakerOn;
+      // Voice must not start muted — Owner heard local-only / ICE fail with silent remote.
+      if (modality === "voice") {
+        callSpeakerOn = true;
+        var spBtn = $("hmCallSpeaker");
+        if (spBtn) spBtn.classList.remove("off");
+        els.remoteAudio.muted = false;
+      } else {
+        els.remoteAudio.muted = !callSpeakerOn;
+      }
       els.remoteAudio.volume = 1;
+      els.remoteAudio.setAttribute("autoplay", "true");
+      els.remoteAudio.playsInline = true;
       els.remoteAudio.play().catch(function (err) {
         hmCallTrace("remote_audio_play_fail", {
-          message: (err && err.message) || "play_blocked"
+          message: (err && err.message) || "play_blocked",
+          modality: modality
         });
         setCallNote(
           "پخش صدای راه دور مسدود شد — یک‌بار روی صفحه تماس بزنید یا بلندگو را بزنید"
         );
+        if (typeof showToast === "function") {
+          showToast("پخش صدا مسدود شد — صفحه را لمس کنید", "error");
+        }
       });
     }
     callMediaConnected = true;
@@ -1310,6 +1386,7 @@
     if (!callMediaBytesLive) {
       callMediaBytesLive = true;
       callMediaConnected = true;
+      callMediaLiveAtMs = Date.now();
       stopRingTone();
       syncConnectedCallChrome(mode);
       startCallTimer(mode);
@@ -1318,8 +1395,27 @@
         inboundAudioBytes: sum && sum.inboundAudioBytes,
         inboundVideoBytes: sum && sum.inboundVideoBytes
       });
+      touchCallSessionServer("media_live", 0);
     }
     return true;
+  }
+
+  async function touchCallSessionServer(eventName, durationSec) {
+    if (!callActive || !callActive.sessionId) return;
+    try {
+      var client = await getClient();
+      if (!client || !client.rpc) return;
+      await client.rpc("havkar_messenger_call_touch", {
+        p_call_id: callActive.sessionId,
+        p_conversation_id: callActive.conversationId,
+        p_peer_id: callActive.peerId,
+        p_modality: callActive.modality || "voice",
+        p_event: eventName,
+        p_duration_sec: Math.max(0, Math.floor(Number(durationSec) || 0))
+      });
+    } catch (_e) {
+      hmCallTrace("call_touch_fail", { event: eventName });
+    }
   }
 
   function markCallMediaLive(modality) {
@@ -1424,6 +1520,10 @@
     pendingOutboundIce = [];
     callSignalGeneration += 1;
     lastLocalOffer = null;
+    callMediaLiveAtMs = 0;
+    callStartedAtIso = "";
+    callCardPosted = false;
+    voiceIceRestartAttempted = false;
   }
 
   async function flushOutboundIce(user) {
@@ -1671,7 +1771,23 @@
           }
         } else if (st === "failed" || st === "disconnected") {
           setCallNote("ICE " + st + " · برای تلاش مجدد «اتصال مجدد» را بزنید");
-          hmCallTrace("ice_failed", { state: st });
+          hmCallTrace("ice_failed", {
+            state: st,
+            modality: (callActive && callActive.modality) || null
+          });
+          // Voice-only: one automatic ICE restart (video path already worked for Owner).
+          if (
+            callActive &&
+            callActive.modality !== "video" &&
+            callRemoteAnswered &&
+            !voiceIceRestartAttempted
+          ) {
+            voiceIceRestartAttempted = true;
+            hmCallTrace("voice_ice_auto_restart", { state: st });
+            setTimeout(function () {
+              reconnectActiveCall();
+            }, 400);
+          }
         } else if (!callRemoteAnswered) {
           setCallNote(
             "در حال زنگ زدن" +
@@ -1800,7 +1916,7 @@
           ? "ویدیو · قبول یا رد · تب پیام‌رسان باید باز باشد"
           : "صوتی · قبول یا رد · تب پیام‌رسان باید باز باشد";
     }
-    startRingTone();
+    startRingTone("incoming");
   }
 
   function hideIncomingBanner(keepPending) {
@@ -2168,7 +2284,8 @@
       );
       // Also publish on session channel so late-joining callee can catch ring/offer.
       await sendCallSignal("session", ringingPayload);
-      startRingTone();
+      startRingTone("outgoing");
+      callStartedAtIso = new Date().toISOString();
       setCallPeerUi(peerName, modality, "ringing");
       setCallNote(
         ringOk
@@ -2392,6 +2509,7 @@
       modality: modality,
       iceServers: payload.iceServers
     };
+    callStartedAtIso = new Date().toISOString();
     pendingIncoming = null;
 
     try {
@@ -2634,10 +2752,94 @@
     }
   }
 
+  async function postCallHistoryCard(snapshot) {
+    if (!snapshot || !snapshot.sessionId || !snapshot.conversationId) return false;
+    if (callCardPosted) return true;
+    if (!global.HAVKAR_MESSENGER_RICH || !global.HAVKAR_MESSENGER_RICH.encodeCall) {
+      hmCallTrace("call_card_skip", { reason: "rich_missing" });
+      return false;
+    }
+    var client = await getClient();
+    if (!client) return false;
+    var status = snapshot.status || "ended";
+    if (!snapshot.mediaLive && status === "ended") status = "cancelled";
+    var encoded;
+    try {
+      encoded = global.HAVKAR_MESSENGER_RICH.encodeCall({
+        call_id: snapshot.sessionId,
+        modality: snapshot.modality || "voice",
+        direction: snapshot.role === "callee" ? "in" : "out",
+        status: status,
+        duration_sec: snapshot.durationSec || 0,
+        media_live: Boolean(snapshot.mediaLive),
+        started_at: snapshot.startedAt || "",
+        ended_at: new Date().toISOString(),
+        peer_name: snapshot.peerName || ""
+      });
+    } catch (encErr) {
+      hmCallTrace("call_card_encode_fail", {
+        error: (encErr && encErr.message) || "encode"
+      });
+      return false;
+    }
+    try {
+      var rpcPayload = {
+        p_conversation_id: snapshot.conversationId,
+        p_message_text: encoded,
+        p_client_message_id: snapshot.sessionId
+      };
+      var result = await client.rpc("havkar_send_chat_message", rpcPayload);
+      if (result && result.error) {
+        hmCallTrace("call_card_rpc_fail", {
+          message: result.error.message || String(result.error)
+        });
+        return false;
+      }
+      callCardPosted = true;
+      hmCallTrace("call_card_posted", {
+        call_id: snapshot.sessionId,
+        status: status,
+        duration_sec: snapshot.durationSec || 0
+      });
+      // Refresh open thread if same conversation.
+      try {
+        if (
+          global.state &&
+          String(global.state.currentConversationId) === String(snapshot.conversationId) &&
+          typeof global.loadMessages === "function"
+        ) {
+          global.loadMessages(snapshot.conversationId);
+        }
+      } catch (_reload) {}
+      return true;
+    } catch (err) {
+      hmCallTrace("call_card_post_fail", {
+        error: (err && err.message) || "post_fail"
+      });
+      return false;
+    }
+  }
+
   async function closeCallShell(options) {
     options = options || {};
     var user = await currentUser();
+    var snapshot = null;
     if (callActive) {
+      var talkSec =
+        callMediaBytesLive && callMediaLiveAtMs
+          ? Math.max(0, Math.floor((Date.now() - callMediaLiveAtMs) / 1000))
+          : 0;
+      snapshot = {
+        sessionId: callActive.sessionId,
+        conversationId: callActive.conversationId,
+        modality: callActive.modality,
+        role: callActive.role,
+        peerName: callPeerName,
+        mediaLive: callMediaBytesLive,
+        durationSec: talkSec,
+        startedAt: callStartedAtIso,
+        status: options.callStatus || (callMediaBytesLive ? "ended" : "cancelled")
+      };
       try {
         await sendCallSignal("session", {
           kind: "hangup",
@@ -2659,6 +2861,33 @@
           );
         }
       } catch (_e) {}
+      // Persist end + duration to API/DB (client-reported; card is durable in messages).
+      try {
+        await touchCallSessionServer(snapshot.status || "ended", snapshot.durationSec || 0);
+        var client = await getClient();
+        var sess = client && (await client.auth.getSession());
+        var token =
+          sess && sess.data && sess.data.session && sess.data.session.access_token;
+        if (token) {
+          fetch("/api/messenger-calls", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + token
+            },
+            body: JSON.stringify({
+              action: "messenger_calls_session_end",
+              call_id: snapshot.sessionId,
+              duration_sec: snapshot.durationSec,
+              status: snapshot.status,
+              modality: snapshot.modality,
+              media_live: snapshot.mediaLive
+            })
+          }).catch(function () {});
+        }
+      } catch (_endApi) {}
+      // Either party may post; client_message_id = call UUID makes it idempotent.
+      await postCallHistoryCard(snapshot);
     }
     if (!options.keepPermissionGuide) hidePermissionGuide();
     setCallRetryVisible(false);

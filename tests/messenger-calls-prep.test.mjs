@@ -355,7 +355,59 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   assert.match(screens, /ice_flush_outbound/);
   assert.match(screens, /resetCallSignalMachine/);
   assert.match(screens, /ensureIncomingListener\(true\)/);
-  assert.match(chat, /hm-wa-20261207a/);
+  assert.match(screens, /startRingTone\(\"outgoing\"\)|startRingTone\('outgoing'\)|startRingTone\("outgoing"\)/);
+  assert.match(screens, /startRingTone\(\"incoming\"\)/);
+  assert.match(screens, /postCallHistoryCard/);
+  assert.match(screens, /voice_ice_auto_restart/);
+  assert.match(chat, /hm-wa-20261207b/);
+  assert.match(chat, /hm-read-ring/);
+  const rich = read("havkar-messenger-rich.js");
+  assert.match(rich, /CALL_PREFIX|\[havkar-call\]/);
+  assert.match(rich, /encodeCall/);
+  assert.match(rich, /buildCallCard/);
+});
+
+test("call card encode keeps duration 0 unless media_live ended", () => {
+  const richSrc = read("havkar-messenger-rich.js");
+  const sandbox = {
+    console,
+    document: {
+      getElementById: () => null,
+      createElement: () => ({
+        style: {},
+        setAttribute() {},
+        appendChild() {},
+        textContent: ""
+      }),
+      head: { appendChild() {} }
+    }
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(richSrc, sandbox);
+  const api = sandbox.HAVKAR_MESSENGER_RICH;
+  assert.ok(api && typeof api.encodeCall === "function");
+  const enc = api.encodeCall({
+    call_id: "11111111-1111-4111-8111-111111111111",
+    modality: "voice",
+    status: "cancelled",
+    duration_sec: 55,
+    media_live: false
+  });
+  const parsed = api.parseCall(enc);
+  assert.equal(parsed.duration_sec, 0);
+  assert.equal(parsed.status, "cancelled");
+  const live = api.parseCall(
+    api.encodeCall({
+      call_id: "11111111-1111-4111-8111-111111111111",
+      modality: "video",
+      status: "ended",
+      duration_sec: 12,
+      media_live: true
+    })
+  );
+  assert.equal(live.duration_sec, 12);
+  assert.equal(live.modality, "video");
 });
 
 test("API route + vercel rewrite are wired; Dual-Inbox artifacts untouched in this suite", () => {
