@@ -89,8 +89,8 @@
   var lastLocalOffer = null;
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261206k";
-  var BUILD_ID = "hm-wa-20261206k";
+  var CACHE_BUST = "hm-wa-20261206l";
+  var BUILD_ID = "hm-wa-20261206l";
 
   /** Full call pipeline instrumentation — never silent. */
   function hmCallTrace(step, detail) {

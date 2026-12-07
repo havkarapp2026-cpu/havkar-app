@@ -27,7 +27,9 @@ const {
   resolveMeteredApiBase,
   mintMeteredCredentials,
   publicIceMintResult,
-  ephemeralMintAvailable: ephemeralFromTurn
+  ephemeralMintAvailable: ephemeralFromTurn,
+  clearEphemeralIceCache,
+  issueEphemeralIceServers
 } = require("../lib/messenger-turn-ephemeral.cjs");
 
 const CALLER = "11111111-1111-4111-8111-111111111111";
@@ -457,6 +459,81 @@ test("Metered mint uses official JSON body and never echoes secretKey or static 
     assert.equal(confused.ok, false);
     assert.equal(confused.error, "metered_secret_looks_like_turn_password");
   } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Metered mint retries after slot cleanup on 403 credential-cap style failure", async () => {
+  const originalFetch = globalThis.fetch;
+  let createAttempts = 0;
+  let deleteCalls = 0;
+  globalThis.fetch = async (url, init = {}) => {
+    const u = String(url);
+    if (u.includes("/api/v2/turn/credential/by_label")) {
+      deleteCalls += 1;
+      assert.equal(init.method, "DELETE");
+      return { ok: true, status: 200, json: async () => ({ deleted: 2 }) };
+    }
+    if (u.includes("/api/v1/turn/credential?") && init.method === "POST") {
+      createAttempts += 1;
+      if (createAttempts === 1) {
+        return { ok: false, status: 403, json: async () => ({ message: "limit" }) };
+      }
+      const payload = JSON.parse(init.body);
+      assert.equal(payload.label, "havkar-preview-slot");
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          username: "ephemeral-user-2",
+          password: "ephemeral-pass-2",
+          expiryInSeconds: 900,
+          label: payload.label,
+          apiKey: "cred-scoped-api-key-2"
+        })
+      };
+    }
+    if (u.includes("/api/v1/turn/credentials?apiKey=")) {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => [
+          { urls: "stun:stun.l.google.com:19302" },
+          {
+            urls: "turn:demoapp.metered.live:80",
+            username: "ephemeral-user-2",
+            credential: "ephemeral-pass-2"
+          }
+        ]
+      };
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  };
+
+  try {
+    clearEphemeralIceCache();
+    const env = {
+      HAVKAR_TURN_URL: "turn:demoapp.metered.live:80",
+      HAVKAR_TURN_USERNAME: "permanent-user",
+      HAVKAR_TURN_CREDENTIAL: "static-turn-password",
+      HAVKAR_TURN_API_SECRET: "metered-dashboard-secret-key",
+      HAVKAR_TURN_API_BASE: "https://demoapp.metered.live"
+    };
+    const minted = await mintMeteredCredentials(env, 900, { label: "havkar-preview-slot" });
+    assert.equal(minted.ok, true);
+    assert.equal(minted.slot_cleanup_retried, true);
+    assert.equal(minted.slot_cleanup_deleted >= 1, true);
+    assert.equal(createAttempts, 2);
+    assert.equal(deleteCalls >= 1, true);
+
+    const issued = await issueEphemeralIceServers(env, 900, { label: "havkar-preview-slot" });
+    assert.equal(issued.ok, true);
+    assert.equal(issued.cache_hit, false);
+    const cached = await issueEphemeralIceServers(env, 900, { label: "havkar-preview-slot" });
+    assert.equal(cached.ok, true);
+    assert.equal(cached.cache_hit, true);
+  } finally {
+    clearEphemeralIceCache();
     globalThis.fetch = originalFetch;
   }
 });
