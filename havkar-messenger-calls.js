@@ -22,11 +22,25 @@
     currentVideoDeviceId: null,
     pendingIce: [],
     remoteDescriptionSet: false,
+    remoteAnswerApplied: false,
+    localOfferApplied: false,
+    localAnswerApplied: false,
+    remoteOfferSdp: null,
     iceConnected: false,
     lastIceState: "new",
     lastConnectionState: "new",
+    iceTransportPolicy: "all",
     handlers: null
   };
+
+  function signalingState() {
+    return state.pc ? state.pc.signalingState : "closed";
+  }
+
+  function sdpFingerprint(desc) {
+    if (!desc) return "";
+    return String(desc.type || "") + ":" + String(desc.sdp || "").slice(0, 120);
+  }
 
   function assertAuthorizedSession(session) {
     if (!session || typeof session !== "object") {
@@ -43,11 +57,20 @@
     }
   }
 
-  function iceFromSession(session) {
-    return {
+  function iceFromSession(session, options) {
+    options = options || {};
+    var policy =
+      options.iceTransportPolicy ||
+      session.iceTransportPolicy ||
+      state.iceTransportPolicy ||
+      "all";
+    var cfg = {
       iceServers: session.iceServers,
-      iceCandidatePoolSize: 2
+      iceCandidatePoolSize: 2,
+      iceTransportPolicy: policy === "relay" ? "relay" : "all"
     };
+    state.iceTransportPolicy = cfg.iceTransportPolicy;
+    return cfg;
   }
 
   function classifyMediaError(err) {
@@ -284,12 +307,16 @@
     state.session = session;
     state.pendingIce = [];
     state.remoteDescriptionSet = false;
+    state.remoteAnswerApplied = false;
+    state.localOfferApplied = false;
+    state.localAnswerApplied = false;
+    state.remoteOfferSdp = null;
     state.iceConnected = false;
     state.lastIceState = "new";
     state.lastConnectionState = "new";
     if (handlers.onLocalStream) handlers.onLocalStream(local);
 
-    var pc = new RTCPeerConnection(iceFromSession(session));
+    var pc = new RTCPeerConnection(iceFromSession(session, options));
     state.pc = pc;
     state.remoteStream = new MediaStream();
     wirePeerHandlers(pc, handlers);
@@ -303,35 +330,116 @@
 
   async function createOffer(options) {
     if (!state.pc) throw new Error("peer_not_started");
+    var sig = state.pc.signalingState;
+    // Allow initial offer (stable) or ICE restart / renegotiation from stable/have-local-offer.
+    if (sig !== "stable" && sig !== "have-local-offer") {
+      throw new Error("wrong_state_for_offer:" + sig);
+    }
     var offer = await state.pc.createOffer(options || {});
     await state.pc.setLocalDescription(offer);
+    state.localOfferApplied = true;
+    state.localAnswerApplied = false;
+    state.remoteAnswerApplied = false;
     return offer;
   }
 
   async function acceptRemoteDescription(desc) {
     if (!state.pc) throw new Error("peer_not_started");
+    if (!desc || !desc.type || !desc.sdp) {
+      throw new Error("remote_description_required");
+    }
+    var type = String(desc.type);
+    var sig = state.pc.signalingState;
+    var fp = sdpFingerprint(desc);
+
+    // Idempotent guards — duplicate offer/answer must not call setLocal/Remote again.
+    if (type === "answer") {
+      if (state.remoteAnswerApplied || sig === "stable") {
+        return { ok: true, ignored: true, reason: "answer_already_applied", signalingState: sig };
+      }
+      if (sig !== "have-local-offer") {
+        throw new Error("wrong_state_for_remote_answer:" + sig);
+      }
+    }
+    if (type === "offer") {
+      if (state.remoteOfferSdp && state.remoteOfferSdp === fp && sig === "have-remote-offer") {
+        return { ok: true, ignored: true, reason: "duplicate_offer", signalingState: sig };
+      }
+      // Already answered this call's remote offer — ignore stale re-offers until renegotiation.
+      if (state.localAnswerApplied && sig === "stable") {
+        return { ok: true, ignored: true, reason: "already_answered_stable", signalingState: sig };
+      }
+      if (sig !== "stable" && sig !== "have-local-offer") {
+        // have-remote-offer with different SDP: ignore older duplicate from dual-channel fanout.
+        if (sig === "have-remote-offer") {
+          return { ok: true, ignored: true, reason: "offer_inflight", signalingState: sig };
+        }
+        throw new Error("wrong_state_for_remote_offer:" + sig);
+      }
+      // Perfect negotiation (polite callee): roll back local offer on glare.
+      if (sig === "have-local-offer" && typeof state.pc.setLocalDescription === "function") {
+        try {
+          await state.pc.setLocalDescription({ type: "rollback" });
+        } catch (_rb) {
+          return {
+            ok: false,
+            ignored: true,
+            reason: "glare_rollback_failed",
+            signalingState: state.pc.signalingState
+          };
+        }
+      }
+    }
+
     await state.pc.setRemoteDescription(desc);
     state.remoteDescriptionSet = true;
+    if (type === "answer") {
+      state.remoteAnswerApplied = true;
+      state.localOfferApplied = true;
+    }
+    if (type === "offer") {
+      state.remoteOfferSdp = fp;
+      state.localAnswerApplied = false;
+    }
     await flushPendingIce();
+    return { ok: true, ignored: false, signalingState: state.pc.signalingState };
   }
 
   async function createAnswer() {
     if (!state.pc) throw new Error("peer_not_started");
+    var sig = state.pc.signalingState;
+    if (sig !== "have-remote-offer") {
+      // Duplicate answer after dual-channel offer fanout — safe no-op for callers that check.
+      if (sig === "stable" && state.localAnswerApplied) {
+        var local = state.pc.localDescription;
+        return {
+          type: local && local.type,
+          sdp: local && local.sdp,
+          ignored: true,
+          reason: "answer_already_local"
+        };
+      }
+      throw new Error("wrong_state_for_answer:" + sig);
+    }
     var answer = await state.pc.createAnswer();
     await state.pc.setLocalDescription(answer);
+    state.localAnswerApplied = true;
     return answer;
   }
 
   async function addIceCandidate(candidate) {
-    if (!state.pc || !candidate) return;
+    if (!state.pc || !candidate) return { ok: true, queued: false };
+    // Queue until remote SDP is applied. Caller: answer; callee: offer.
     if (!state.remoteDescriptionSet) {
       state.pendingIce.push(candidate);
-      return;
+      return { ok: true, queued: true };
     }
     try {
       await state.pc.addIceCandidate(candidate);
+      return { ok: true, queued: false };
     } catch (_e) {
       state.pendingIce.push(candidate);
+      return { ok: false, queued: true, error: "add_ice_deferred" };
     }
   }
 
@@ -405,11 +513,18 @@
    */
   async function restartIce() {
     if (!state.pc) throw new Error("peer_not_started");
+    if (state.pc.signalingState !== "stable" && state.pc.signalingState !== "have-local-offer") {
+      throw new Error("wrong_state_for_ice_restart:" + state.pc.signalingState);
+    }
     if (typeof state.pc.restartIce === "function") {
       state.pc.restartIce();
     }
     var offer = await state.pc.createOffer({ iceRestart: true });
     await state.pc.setLocalDescription(offer);
+    state.localOfferApplied = true;
+    state.localAnswerApplied = false;
+    state.remoteAnswerApplied = false;
+    state.remoteDescriptionSet = false;
     state.iceConnected = false;
     return offer;
   }
@@ -420,10 +535,15 @@
         ice: state.lastIceState,
         connection: state.lastConnectionState,
         iceConnected: state.iceConnected,
+        iceTransportPolicy: state.iceTransportPolicy,
+        signalingState: "closed",
         inboundAudioBytes: 0,
         inboundVideoBytes: 0,
         outboundAudioBytes: 0,
-        outboundVideoBytes: 0
+        outboundVideoBytes: 0,
+        selectedLocalCandidateType: null,
+        selectedRemoteCandidateType: null,
+        selectedPairRelay: false
       };
     }
     var summary = {
@@ -433,14 +553,21 @@
         state.iceConnected ||
         state.pc.iceConnectionState === "connected" ||
         state.pc.iceConnectionState === "completed",
+      iceTransportPolicy: state.iceTransportPolicy,
+      signalingState: state.pc.signalingState,
       inboundAudioBytes: 0,
       inboundVideoBytes: 0,
       outboundAudioBytes: 0,
-      outboundVideoBytes: 0
+      outboundVideoBytes: 0,
+      selectedLocalCandidateType: null,
+      selectedRemoteCandidateType: null,
+      selectedPairRelay: false
     };
     try {
       var stats = await state.pc.getStats();
+      var byId = {};
       stats.forEach(function (report) {
+        byId[report.id] = report;
         if (report.type === "inbound-rtp" && !report.isRemote) {
           if (report.kind === "audio" || report.mediaType === "audio") {
             summary.inboundAudioBytes += Number(report.bytesReceived || 0);
@@ -458,6 +585,22 @@
           }
         }
       });
+      stats.forEach(function (report) {
+        if (report.type !== "candidate-pair") return;
+        if (!(report.selected || report.nominated) && report.state !== "succeeded") return;
+        if (report.state && report.state !== "succeeded" && !report.selected) return;
+        var local = byId[report.localCandidateId];
+        var remote = byId[report.remoteCandidateId];
+        if (local && local.candidateType) {
+          summary.selectedLocalCandidateType = local.candidateType;
+        }
+        if (remote && remote.candidateType) {
+          summary.selectedRemoteCandidateType = remote.candidateType;
+        }
+        summary.selectedPairRelay =
+          summary.selectedLocalCandidateType === "relay" ||
+          summary.selectedRemoteCandidateType === "relay";
+      });
     } catch (_e) {}
     return summary;
   }
@@ -472,6 +615,10 @@
     }
     if (state.pc) {
       try {
+        state.pc.onicecandidate = null;
+        state.pc.ontrack = null;
+        state.pc.onconnectionstatechange = null;
+        state.pc.oniceconnectionstatechange = null;
         state.pc.close();
       } catch (_e) {}
     }
@@ -482,9 +629,14 @@
     state.cameraOff = false;
     state.pendingIce = [];
     state.remoteDescriptionSet = false;
+    state.remoteAnswerApplied = false;
+    state.localOfferApplied = false;
+    state.localAnswerApplied = false;
+    state.remoteOfferSdp = null;
     state.iceConnected = false;
     state.lastIceState = "closed";
     state.lastConnectionState = "closed";
+    state.iceTransportPolicy = "all";
     state.handlers = null;
   }
 
@@ -529,6 +681,11 @@
         iceConnected: state.iceConnected,
         pendingIceCount: state.pendingIce.length,
         remoteDescriptionSet: state.remoteDescriptionSet,
+        remoteAnswerApplied: state.remoteAnswerApplied,
+        localOfferApplied: state.localOfferApplied,
+        localAnswerApplied: state.localAnswerApplied,
+        signalingState: state.pc ? state.pc.signalingState : "closed",
+        iceTransportPolicy: state.iceTransportPolicy,
         hasLocalStream: Boolean(state.localStream),
         hasRemoteStream: Boolean(
           state.remoteStream && state.remoteStream.getTracks().length

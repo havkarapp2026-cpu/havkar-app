@@ -339,6 +339,23 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   });
   assert.equal(denied.code, "permission_denied");
   assert.match(denied.fa, /Chrome|مجوز|میکروفون/);
+
+  // Offer/answer race + hangup cleanup + TURN stats (Owner physical ice_failed fix).
+  assert.match(client, /wrong_state_for_answer/);
+  assert.match(client, /answer_already_applied/);
+  assert.match(client, /duplicate_offer/);
+  assert.match(client, /selectedPairRelay/);
+  assert.match(client, /selectedLocalCandidateType/);
+  assert.match(client, /iceTransportPolicy/);
+  assert.match(screens, /callLocalAnswerSent/);
+  assert.match(screens, /callRemoteAnswerApplied/);
+  assert.match(screens, /pendingOutboundIce/);
+  assert.match(screens, /offer_ignored_already_answered/);
+  assert.match(screens, /answer_ignored_duplicate/);
+  assert.match(screens, /ice_flush_outbound/);
+  assert.match(screens, /resetCallSignalMachine/);
+  assert.match(screens, /ensureIncomingListener\(true\)/);
+  assert.match(chat, /hm-wa-20261207a/);
 });
 
 test("API route + vercel rewrite are wired; Dual-Inbox artifacts untouched in this suite", () => {

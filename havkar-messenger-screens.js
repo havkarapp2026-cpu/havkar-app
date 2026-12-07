@@ -87,10 +87,16 @@
   var callRemoteAnswered = false;
   var callStatsTimer = null;
   var lastLocalOffer = null;
+  /** Per-call signaling state machine — prevents dual-channel offer/answer races. */
+  var callLocalAnswerSent = false;
+  var callRemoteAnswerApplied = false;
+  var callPeerSessionReady = false;
+  var pendingOutboundIce = [];
+  var callSignalGeneration = 0;
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261206n";
-  var BUILD_ID = "hm-wa-20261206n";
+  var CACHE_BUST = "hm-wa-20261207a";
+  var BUILD_ID = "hm-wa-20261207a";
 
   /** Full call pipeline instrumentation — never silent. */
   function hmCallTrace(step, detail) {
@@ -1410,6 +1416,42 @@
     callSessionChannel = null;
   }
 
+  function resetCallSignalMachine() {
+    callAwaitingOffer = false;
+    callLocalAnswerSent = false;
+    callRemoteAnswerApplied = false;
+    callPeerSessionReady = false;
+    pendingOutboundIce = [];
+    callSignalGeneration += 1;
+    lastLocalOffer = null;
+  }
+
+  async function flushOutboundIce(user) {
+    if (!callActive || !pendingOutboundIce.length) return;
+    var queued = pendingOutboundIce.splice(0, pendingOutboundIce.length);
+    hmCallTrace("ice_flush_outbound", { count: queued.length });
+    for (var i = 0; i < queued.length; i += 1) {
+      await emitIceCandidate(queued[i], user);
+    }
+  }
+
+  async function emitIceCandidate(candidateJson, user) {
+    if (!callActive || !candidateJson) return;
+    var payload = {
+      kind: "ice_candidate",
+      call_id: callActive.sessionId,
+      conversation_id: callActive.conversationId,
+      from_user_id: user && user.id,
+      to_user_id: callActive.peerId,
+      candidate: candidateJson
+    };
+    // Dual-channel: session (primary) + user (covers early ICE before callee joins).
+    await sendCallSignal("session", payload);
+    if (callActive.peerId) {
+      await sendCallSignal({ kind: "user", userId: callActive.peerId }, payload);
+    }
+  }
+
   async function stopCallLocalMedia() {
     stopRingTone();
     stopCallStatsTimer();
@@ -1418,10 +1460,10 @@
     } catch (_e) {}
     callTimer = null;
     callSeconds = 0;
-    callAwaitingOffer = false;
     callMediaConnected = false;
     callMediaBytesLive = false;
     callRemoteAnswered = false;
+    resetCallSignalMachine();
     try {
       var timerElReset = $("hmCallShellTimer");
       if (timerElReset) {
@@ -1440,6 +1482,7 @@
       } catch (_e3) {}
     }
     callLocalStream = null;
+    // Tear down session + ensure user-channel listener stays for next ring.
     await leaveCallChannels();
     if (callActive && callActive.sessionId) {
       try {
@@ -1464,7 +1507,10 @@
     }
     callActive = null;
     callPeerName = "";
-    lastLocalOffer = null;
+    // Re-bind user incoming listener so hangup does not leave a dead channel.
+    try {
+      await ensureIncomingListener(true);
+    } catch (_rebind) {}
   }
 
   async function joinCallSessionChannel(callId, handlers) {
@@ -1639,14 +1685,14 @@
       },
       onIceCandidate: function (candidate) {
         if (!candidate || !callActive) return;
-        sendCallSignal("session", {
-          kind: "ice_candidate",
-          call_id: callActive.sessionId,
-          conversation_id: callActive.conversationId,
-          from_user_id: user && user.id,
-          to_user_id: callActive.peerId,
-          candidate: candidate.toJSON ? candidate.toJSON() : candidate
-        });
+        var json = candidate.toJSON ? candidate.toJSON() : candidate;
+        // Caller: buffer until callee accepted / joined session (avoids early ICE loss).
+        if (callActive.role === "caller" && !callPeerSessionReady) {
+          pendingOutboundIce.push(json);
+          hmCallTrace("ice_buffered", { pending: pendingOutboundIce.length });
+          return;
+        }
+        emitIceCandidate(json, user);
       }
     };
   }
@@ -1770,9 +1816,9 @@
     if (!user) return;
     if (payload.to_user_id && String(payload.to_user_id) !== String(user.id)) return;
     if (payload.kind === "ringing" || payload.kind === "offer") {
-      if (callActive && callActive.sessionId === payload.call_id) {
-        // Already in this call (e.g. accepted on ringing; offer arrives on user channel too)
-        if (payload.kind === "offer" && payload.sdp && callAwaitingOffer) {
+      if (callActive && String(callActive.sessionId) === String(payload.call_id)) {
+        // Same call: route offer (and any late dual-channel copy) into session SM.
+        if (payload.kind === "offer" && payload.sdp) {
           await handleSessionSignal(payload);
         }
         return;
@@ -1783,7 +1829,7 @@
     }
     if (
       callActive &&
-      payload.call_id === callActive.sessionId &&
+      String(payload.call_id) === String(callActive.sessionId) &&
       (payload.kind === "accepted" ||
         payload.kind === "answer" ||
         payload.kind === "ice_candidate" ||
@@ -1793,11 +1839,36 @@
       return;
     }
     if (payload.kind === "hangup" || payload.kind === "reject") {
-      if (pendingIncoming && payload.call_id === pendingIncoming.call_id) {
+      if (pendingIncoming && String(payload.call_id) === String(pendingIncoming.call_id)) {
         hideIncomingBanner();
         if (typeof showToast === "function") showToast("تماس لغو شد", "info");
       }
+      if (callActive && String(payload.call_id) === String(callActive.sessionId)) {
+        await handleSessionSignal(payload);
+      }
     }
+  }
+
+  async function sendAnswerSignal(user, answer) {
+    if (!callActive || !answer || !answer.sdp) return false;
+    if (answer.ignored) {
+      hmCallTrace("answer_ignored_local", { reason: answer.reason || "duplicate" });
+      return false;
+    }
+    var payload = {
+      kind: "answer",
+      call_id: callActive.sessionId,
+      conversation_id: callActive.conversationId,
+      from_user_id: user && user.id,
+      to_user_id: callActive.peerId,
+      sdp: { type: answer.type, sdp: answer.sdp }
+    };
+    await sendCallSignal("session", payload);
+    if (callActive.peerId) {
+      await sendCallSignal({ kind: "user", userId: callActive.peerId }, payload);
+    }
+    callLocalAnswerSent = true;
+    return true;
   }
 
   async function handleSessionSignal(payload) {
@@ -1807,54 +1878,94 @@
     if (payload.from_user_id && user && String(payload.from_user_id) === String(user.id)) {
       return;
     }
+    // Stale session guard — ignore signals for a previous call id.
+    if (
+      callActive &&
+      payload.call_id &&
+      String(payload.call_id) !== String(callActive.sessionId) &&
+      payload.kind !== "ringing"
+    ) {
+      hmCallTrace("signal_stale_session", {
+        kind: payload.kind,
+        got: payload.call_id,
+        active: callActive.sessionId
+      });
+      return;
+    }
     try {
       if (payload.kind === "accepted" && callActive && callActive.role === "caller") {
-        // Callee joined late — re-send last offer on session channel
-        if (lastLocalOffer && lastLocalOffer.call_id === callActive.sessionId) {
+        callPeerSessionReady = true;
+        // Re-send offer only if answer has not arrived yet (callee may have missed first).
+        if (
+          !callRemoteAnswerApplied &&
+          lastLocalOffer &&
+          lastLocalOffer.call_id === callActive.sessionId
+        ) {
           await sendCallSignal("session", lastLocalOffer);
           setCallNote("طرف مقابل قبول کرد · offer دوباره ارسال شد");
+          hmCallTrace("offer_resent_on_accepted", { call_id: callActive.sessionId });
+        } else {
+          hmCallTrace("accepted_skip_resend", {
+            remoteAnswerApplied: callRemoteAnswerApplied
+          });
         }
+        await flushOutboundIce(user);
       } else if (payload.kind === "answer" && payload.sdp) {
-        await api.acceptRemoteDescription(payload.sdp);
+        if (callRemoteAnswerApplied) {
+          hmCallTrace("answer_ignored_duplicate", { call_id: payload.call_id });
+          return;
+        }
+        var answerResult = await api.acceptRemoteDescription(payload.sdp);
+        if (answerResult && answerResult.ignored) {
+          hmCallTrace("answer_ignored_pc", answerResult);
+          return;
+        }
+        callRemoteAnswerApplied = true;
+        callPeerSessionReady = true;
         markCallRemoteAnswered((callActive && callActive.modality) || "voice");
         setCallNote("پاسخ SDP دریافت شد · در حال اتصال ICE…");
         stopRingTone();
+        await flushOutboundIce(user);
       } else if (
         payload.kind === "offer" &&
         payload.sdp &&
         callActive &&
         callActive.role === "callee"
       ) {
+        if (callLocalAnswerSent) {
+          hmCallTrace("offer_ignored_already_answered", {
+            call_id: payload.call_id,
+            signaling: api.getState && api.getState().signalingState
+          });
+          return;
+        }
         callAwaitingOffer = false;
         if (payload.iceServers && payload.iceServers.length && callActive) {
           callActive.iceServers = payload.iceServers;
         }
-        await api.acceptRemoteDescription(payload.sdp);
+        var offerResult = await api.acceptRemoteDescription(payload.sdp);
+        if (offerResult && offerResult.ignored) {
+          hmCallTrace("offer_ignored_pc", offerResult);
+          return;
+        }
         var answer = await api.createAnswer();
-        await sendCallSignal("session", {
-          kind: "answer",
-          call_id: callActive.sessionId,
-          conversation_id: callActive.conversationId,
-          from_user_id: user && user.id,
-          to_user_id: callActive.peerId,
-          sdp: { type: answer.type, sdp: answer.sdp }
-        });
+        await sendAnswerSignal(user, answer);
+        callPeerSessionReady = true;
         markCallRemoteAnswered((callActive && callActive.modality) || "voice");
         setCallNote("پاسخ ارسال شد · ICE در حال مذاکره");
       } else if (payload.kind === "ice_candidate" && payload.candidate) {
         await api.addIceCandidate(payload.candidate);
       } else if (payload.kind === "ice_restart" && payload.sdp && callActive) {
-        await api.acceptRemoteDescription(payload.sdp);
+        callLocalAnswerSent = false;
+        callRemoteAnswerApplied = false;
+        var restartResult = await api.acceptRemoteDescription(payload.sdp);
+        if (restartResult && restartResult.ignored) {
+          hmCallTrace("ice_restart_ignored", restartResult);
+          return;
+        }
         if (callActive.role === "callee") {
           var reAnswer = await api.createAnswer();
-          await sendCallSignal("session", {
-            kind: "answer",
-            call_id: callActive.sessionId,
-            conversation_id: callActive.conversationId,
-            from_user_id: user && user.id,
-            to_user_id: callActive.peerId,
-            sdp: { type: reAnswer.type, sdp: reAnswer.sdp }
-          });
+          await sendAnswerSignal(user, reAnswer);
         }
         setCallNote("اتصال مجدد ICE…");
       } else if (payload.kind === "hangup" || payload.kind === "reject") {
@@ -1968,7 +2079,7 @@
     callMediaConnected = false;
     callMediaBytesLive = false;
     callRemoteAnswered = false;
-    callAwaitingOffer = false;
+    resetCallSignalMachine();
     // Never start duration counter while still ringing / connecting.
     try {
       if (callTimer) clearInterval(callTimer);
@@ -2168,6 +2279,11 @@
       attachLocalPreview(localStream, modality);
       applyCallModeChrome(modality, callRemoteAnswered ? "connecting" : "ringing");
       setCallRetryVisible(false);
+      // New PC — reset SDP answer flags for this generation (keep same call_id).
+      callLocalAnswerSent = false;
+      callRemoteAnswerApplied = false;
+      pendingOutboundIce = [];
+      if (callActive.role === "caller") callPeerSessionReady = false;
       await global.HAVKAR_MESSENGER_CALLS.startPeer(
         {
           id: callActive.sessionId,
@@ -2203,6 +2319,7 @@
         setCallNote("در حال زنگ زدن به " + peerName + " · منتظر قبول");
       } else {
         callAwaitingOffer = true;
+        callPeerSessionReady = true;
         await sendCallSignal("session", {
           kind: "accepted",
           call_id: callActive.sessionId,
@@ -2240,6 +2357,7 @@
     callMediaConnected = false;
     callMediaBytesLive = false;
     callRemoteAnswered = false;
+    resetCallSignalMachine();
 
     var shell = $("hmCallShell");
     if (shell) {
@@ -2278,6 +2396,8 @@
 
     try {
       await joinCallSessionChannel(session.id, { onSignal: handleSessionSignal });
+      // Callee is on session channel — peer-ready for outbound ICE.
+      callPeerSessionReady = true;
 
       var localStream;
       try {
@@ -2340,18 +2460,19 @@
 
       if (payload.sdp) {
         callAwaitingOffer = false;
-        await global.HAVKAR_MESSENGER_CALLS.acceptRemoteDescription(payload.sdp);
-        var answer = await global.HAVKAR_MESSENGER_CALLS.createAnswer();
-        await sendCallSignal("session", {
-          kind: "answer",
-          call_id: session.id,
-          conversation_id: session.conversation_id,
-          from_user_id: user && user.id,
-          to_user_id: payload.from_user_id,
-          sdp: { type: answer.type, sdp: answer.sdp }
-        });
-        markCallRemoteAnswered(modality);
-        setCallNote("پاسخ ارسال شد · ICE در حال مذاکره · " + peerName);
+        if (!callLocalAnswerSent) {
+          var offerApply = await global.HAVKAR_MESSENGER_CALLS.acceptRemoteDescription(
+            payload.sdp
+          );
+          if (!(offerApply && offerApply.ignored)) {
+            var answer = await global.HAVKAR_MESSENGER_CALLS.createAnswer();
+            await sendAnswerSignal(user, answer);
+            markCallRemoteAnswered(modality);
+            setCallNote("پاسخ ارسال شد · ICE در حال مذاکره · " + peerName);
+          } else {
+            hmCallTrace("accept_offer_ignored", offerApply);
+          }
+        }
       } else {
         callAwaitingOffer = true;
         setCallNote("قبول شد · منتظر offer از " + peerName + "…");
@@ -2360,6 +2481,7 @@
     } catch (err) {
       setCallNote("قبول ناموفق: " + ((err && err.message) || "error"));
       callAwaitingOffer = false;
+      hmCallTrace("accept_fail", { error: (err && err.message) || "error" });
     }
   }
 
@@ -2371,17 +2493,23 @@
     var user = await currentUser();
     try {
       setCallNote("در حال اتصال مجدد ICE…");
+      callLocalAnswerSent = false;
+      callRemoteAnswerApplied = false;
       var offer = await global.HAVKAR_MESSENGER_CALLS.restartIce();
-      await sendCallSignal("session", {
+      var restartPayload = {
         kind: "ice_restart",
         call_id: callActive.sessionId,
         conversation_id: callActive.conversationId,
         from_user_id: user && user.id,
         to_user_id: callActive.peerId,
         sdp: { type: offer.type, sdp: offer.sdp }
-      });
-      // Also send as offer so older peers can renegotiate
-      await sendCallSignal("session", {
+      };
+      // Single restart signal only — dual offer+restart caused setLocalDescription races.
+      await sendCallSignal("session", restartPayload);
+      if (callActive.peerId) {
+        await sendCallSignal({ kind: "user", userId: callActive.peerId }, restartPayload);
+      }
+      lastLocalOffer = {
         kind: "offer",
         call_id: callActive.sessionId,
         conversation_id: callActive.conversationId,
@@ -2389,10 +2517,11 @@
         to_user_id: callActive.peerId,
         modality: callActive.modality,
         sdp: { type: offer.type, sdp: offer.sdp }
-      });
+      };
       if (typeof showToast === "function") showToast("درخواست اتصال مجدد ارسال شد", "info");
     } catch (err) {
       setCallNote("اتصال مجدد ناموفق: " + ((err && err.message) || "error"));
+      hmCallTrace("reconnect_fail", { error: (err && err.message) || "error" });
     }
   }
 
