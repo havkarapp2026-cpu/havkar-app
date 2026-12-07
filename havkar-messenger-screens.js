@@ -106,8 +106,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261207k";
-  var BUILD_ID = "hm-wa-20261207k";
+  var CACHE_BUST = "hm-wa-20261207l";
+  var BUILD_ID = "hm-wa-20261207l";
   var lastKnownUserId = null;
   var lastIncomingUiAtMs = 0;
   var lastHangupLocalAtMs = 0;
