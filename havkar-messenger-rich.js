@@ -188,7 +188,7 @@
   function buildCallCard(call) {
     ensureStyles();
     var card = document.createElement("div");
-    card.className = "havkar-call-card";
+    card.className = "havkar-call-card havkar-call-card-compact";
     card.setAttribute("data-modality", call.modality);
     card.setAttribute("data-status", call.status);
     var icon = document.createElement("div");
@@ -218,7 +218,12 @@
       (statusFa[call.status] || call.status) +
       " · مدت " +
       dur +
-      (when ? " · " + when.replace("T", " ").slice(0, 19) : "");
+      (when ? " · " + when.replace("T", " ").slice(0, 16) : "");
+    // UUID only in details (Owner: compact rows, not letter-cards with full id).
+    var details = document.createElement("details");
+    details.className = "havkar-call-card-details";
+    var sum = document.createElement("summary");
+    sum.textContent = "جزئیات";
     var idLine = document.createElement("div");
     idLine.className = "havkar-call-card-id";
     var idFull = String(call.call_id || "");
@@ -255,9 +260,11 @@
     });
     idLine.appendChild(idLabel);
     idLine.appendChild(copyBtn);
+    details.appendChild(sum);
+    details.appendChild(idLine);
     body.appendChild(title);
     body.appendChild(meta);
-    body.appendChild(idLine);
+    body.appendChild(details);
     card.appendChild(icon);
     card.appendChild(body);
     return card;
@@ -310,17 +317,25 @@
       ".havkar-live-bar[hidden]{display:none!important}" +
       ".havkar-live-bar button{min-height:36px;border:0;border-radius:10px;background:#c62828;color:#fff;font-weight:800;padding:0 12px;cursor:pointer}" +
       ".havkar-loc-card.is-expired{opacity:.72;filter:grayscale(.15)}" +
-      ".havkar-call-card{display:flex;gap:10px;align-items:flex-start;border:1px solid #cfe0d3;border-radius:14px;padding:10px 12px;background:linear-gradient(160deg,#f3faf4,#e8f5e9);max-width:min(100%,300px)}" +
+      ".havkar-call-card{display:flex;gap:8px;align-items:center;border:1px solid #cfe0d3;border-radius:12px;padding:8px 10px;background:linear-gradient(160deg,#f3faf4,#e8f5e9);max-width:min(100%,280px)}" +
+      ".havkar-call-card-compact{min-height:0}" +
       ".havkar-call-card[data-modality=video]{background:linear-gradient(160deg,#102018,#0a140e);border-color:#2e7d32;color:#e8f5e9}" +
       ".havkar-call-card[data-modality=video] .havkar-call-card-meta,.havkar-call-card[data-modality=video] .havkar-call-card-id{color:#a5d6a7}" +
-      ".havkar-call-card-icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#2ee54d;color:#06210f;font-size:1.1rem;flex:0 0 auto}" +
+      ".havkar-call-card-icon{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#2ee54d;color:#06210f;font-size:.95rem;flex:0 0 auto}" +
       ".havkar-call-card[data-status=failed] .havkar-call-card-icon,.havkar-call-card[data-status=missed] .havkar-call-card-icon,.havkar-call-card[data-status=rejected] .havkar-call-card-icon{background:#ef9a9a;color:#b71c1c}" +
-      ".havkar-call-card-body strong{display:block;font-size:.9rem;color:#1b5e20}" +
+      ".havkar-call-card-body{flex:1;min-width:0}" +
+      ".havkar-call-card-body strong{display:block;font-size:.82rem;color:#1b5e20;line-height:1.3}" +
       ".havkar-call-card[data-modality=video] .havkar-call-card-body strong{color:#c8e6c9}" +
-      ".havkar-call-card-meta{margin-top:4px;font-size:.78rem;color:#456;line-height:1.35}" +
-      ".havkar-call-card-id{margin-top:6px;font-size:.68rem;color:#789;font-family:ui-monospace,monospace;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}" +
+      ".havkar-call-card-meta{margin-top:2px;font-size:.72rem;color:#456;line-height:1.3}" +
+      ".havkar-call-card-details{margin-top:4px}" +
+      ".havkar-call-card-details>summary{cursor:pointer;font-size:.7rem;color:#2e7d32;font-weight:700;list-style:none}" +
+      ".havkar-call-card-details>summary::-webkit-details-marker{display:none}" +
+      ".havkar-call-card-id{margin-top:4px;font-size:.65rem;color:#789;font-family:ui-monospace,monospace;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}" +
       ".havkar-call-id-copy{border:1px solid #2ee54d;background:#e8f5e9;color:#1b5e20;border-radius:8px;padding:2px 8px;font-size:.7rem;cursor:pointer}" +
-      ".havkar-call-card[data-modality=video] .havkar-call-id-copy{background:#14321c;color:#c8e6c9;border-color:#2e7d32}";
+      ".havkar-call-card[data-modality=video] .havkar-call-id-copy{background:#14321c;color:#c8e6c9;border-color:#2e7d32}" +
+      ".havkar-voice-note{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;background:#e8f5e9;max-width:min(100%,240px)}" +
+      ".havkar-voice-note audio{width:160px;height:32px}" +
+      ".havkar-voice-note-label{font-size:.75rem;font-weight:700;color:#1b5e20;white-space:nowrap}";
     document.head.appendChild(style);
   }
 
@@ -443,9 +458,16 @@
         vid.playsInline = true;
         card.appendChild(vid);
       } else if (kind === "audio" || /^audio\//.test(mime)) {
+        // Compact voice-note bubble — never show technical filenames.
+        card.className = "havkar-media-card havkar-voice-note";
+        var vLabel = document.createElement("span");
+        vLabel.className = "havkar-voice-note-label";
+        vLabel.textContent = "پیام صوتی";
         var aud = document.createElement("audio");
         aud.src = media.url;
         aud.controls = true;
+        aud.preload = "metadata";
+        card.appendChild(vLabel);
         card.appendChild(aud);
       } else if (isPdf) {
         var pdfLabel = document.createElement("div");
@@ -455,14 +477,23 @@
         pdfLabel.textContent = "📄 PDF";
         card.appendChild(pdfLabel);
       }
-      var link = document.createElement("a");
-      link.href = media.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent =
-        media.name ||
-        (isPdf ? "باز کردن PDF" : kind === "image" ? "باز کردن عکس" : "باز کردن فایل");
-      card.appendChild(link);
+      if (!(kind === "audio" || /^audio\//.test(mime))) {
+        var link = document.createElement("a");
+        link.href = media.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent =
+          isPdf
+            ? "باز کردن PDF"
+            : kind === "image"
+              ? "باز کردن عکس"
+              : kind === "video"
+                ? "باز کردن ویدیو"
+                : media.name && !/\.(webm|ogg|mp3|m4a|wav)(?:$|\?)/i.test(media.name)
+                  ? media.name
+                  : "باز کردن فایل";
+        card.appendChild(link);
+      }
       textEl.appendChild(card);
       return true;
     }

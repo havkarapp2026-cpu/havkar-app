@@ -1,5 +1,5 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261207g";
+var HAVKAR_SW_VERSION = "havkar-sw-20261207h";
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();

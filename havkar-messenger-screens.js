@@ -102,8 +102,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261207g";
-  var BUILD_ID = "hm-wa-20261207g";
+  var CACHE_BUST = "hm-wa-20261207h";
+  var BUILD_ID = "hm-wa-20261207h";
   var lastKnownUserId = null;
   var lastIncomingUiAtMs = 0;
   var lastHangupLocalAtMs = 0;
@@ -920,14 +920,23 @@
         var dir = r.caller_id === (user && user.id) ? "خروجی" : "ورودی";
         var mod = r.modality === "video" ? "تصویری" : "صوتی";
         var st = statusFaHub[String(r.status || "").toLowerCase()] || "پایان‌یافته";
-        var idShort = String(r.id || "").slice(0, 8);
+        var idFull = String(r.id || "");
+        var when = String(r.created_at || "").replace("T", " ").slice(0, 16);
+        var durSec = Number(r.duration_sec || 0);
+        var durTxt =
+          r.status === "ended" && durSec > 0
+            ? " · " +
+              Math.floor(durSec / 60) +
+              ":" +
+              String(durSec % 60).padStart(2, "0")
+            : "";
         return (
           '<div class="hm-call-row" data-filter-status="' +
           escapeHtml(r.status || "") +
           '" data-filter-dir="' +
           (r.caller_id === (user && user.id) ? "out" : "in") +
           '" data-call-id="' +
-          escapeHtml(String(r.id || "")) +
+          escapeHtml(idFull) +
           '">' +
           '<i class="fas ' +
           (r.modality === "video" ? "fa-video" : "fa-phone") +
@@ -935,11 +944,14 @@
           "<div><strong>" +
           escapeHtml(mod + " · " + dir) +
           "</strong><span>" +
-          escapeHtml(st) +
-          " · " +
-          escapeHtml(String(r.created_at || "").replace("T", " ").slice(0, 19)) +
-          (idShort ? " · شناسه " + escapeHtml(idShort) + "…" : "") +
-          "</span></div></div>"
+          escapeHtml(st + durTxt + (when ? " · " + when : "")) +
+          "</span>" +
+          (idFull
+            ? '<details class="hm-call-row-details"><summary>جزئیات</summary><code class="hm-call-row-id">' +
+              escapeHtml(idFull) +
+              "</code></details>"
+            : "") +
+          "</div></div>"
         );
       })
       .join("");
@@ -4249,6 +4261,36 @@
     syncLanguageButtons: syncLanguageButtons,
     getCallTrace: function () {
       return callTraceLog.slice();
+    },
+    getCallLatencySummary: function () {
+      var by = {};
+      callTraceLog.forEach(function (row) {
+        if (row && row.step) by[row.step] = row;
+      });
+      function t(step) {
+        return by[step] && by[step].t ? by[step].t : null;
+      }
+      var create = t("ring_create") || t("session_create");
+      var incoming = t("incoming_ring");
+      var accept = t("accept_click");
+      var media = t("media_bytes_live");
+      var hangLocal = t("hangup_signal_sent") || t("close_shell_hidden");
+      var hangPeer = t("hangup_peer_ui");
+      return {
+        call_create_at: create,
+        signal_receive_or_incoming_ui_at: incoming,
+        accept_click_at: accept,
+        media_connected_at: media,
+        hangup_local_at: hangLocal,
+        hangup_remote_at: hangPeer,
+        create_to_incoming_ms:
+          create && incoming ? Math.max(0, incoming - create) : null,
+        accept_to_media_ms:
+          accept && media ? Math.max(0, media - accept) : null,
+        hangup_peer_ms:
+          hangLocal && hangPeer ? Math.max(0, hangPeer - hangLocal) : null,
+        stamps: by
+      };
     },
     hmCallTrace: hmCallTrace
   };
