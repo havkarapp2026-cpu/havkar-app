@@ -691,9 +691,19 @@
     fetchStatus: fetchStatus,
     assertAuthorizedSession: assertAuthorizedSession,
     getState: function () {
+      var audioTrack =
+        state.localStream &&
+        state.localStream.getAudioTracks &&
+        state.localStream.getAudioTracks()[0];
+      var videoTrack =
+        state.localStream &&
+        state.localStream.getVideoTracks &&
+        state.localStream.getVideoTracks()[0];
       return {
         muted: state.muted,
         cameraOff: state.cameraOff,
+        audioTrackEnabled: audioTrack ? audioTrack.enabled !== false : null,
+        videoTrackEnabled: videoTrack ? videoTrack.enabled !== false : null,
         hasSession: Boolean(state.session),
         connectionState: state.pc ? state.pc.connectionState : state.lastConnectionState,
         iceConnectionState: state.pc ? state.pc.iceConnectionState : state.lastIceState,

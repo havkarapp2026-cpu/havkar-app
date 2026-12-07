@@ -102,8 +102,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261207d";
-  var BUILD_ID = "hm-wa-20261207d";
+  var CACHE_BUST = "hm-wa-20261207e";
+  var BUILD_ID = "hm-wa-20261207e";
 
   /** Secure diagnostic gate — never show English tech under peer in normal UI. */
   function isSecureDiagEnabled() {
@@ -1625,7 +1625,23 @@
     }
   }
 
-  async function stopCallLocalMedia() {
+  async function stopCallLocalMedia(opts) {
+    opts = opts || {};
+    var onlySessionId = opts.onlySessionId || null;
+    // A newer call may have started while an older closeCallShell was awaiting.
+    // Never tear down media/PC/channels that already belong to a different session.
+    if (
+      onlySessionId &&
+      callActive &&
+      callActive.sessionId &&
+      String(callActive.sessionId) !== String(onlySessionId)
+    ) {
+      hmCallTrace("stop_media_skipped_superseded", {
+        closing: onlySessionId,
+        active: callActive.sessionId
+      });
+      return { skipped: true, reason: "superseded" };
+    }
     stopRingTone();
     stopCallStatsTimer();
     try {
@@ -1657,7 +1673,11 @@
     callLocalStream = null;
     // Tear down session + ensure user-channel listener stays for next ring.
     await leaveCallChannels();
-    if (callActive && callActive.sessionId) {
+    if (
+      callActive &&
+      callActive.sessionId &&
+      (!onlySessionId || String(callActive.sessionId) === String(onlySessionId))
+    ) {
       try {
         var client = await getClient();
         var sess = client && (await client.auth.getSession());
@@ -1677,13 +1697,14 @@
           }).catch(function () {});
         }
       } catch (_e4) {}
+      callActive = null;
+      callPeerName = "";
     }
-    callActive = null;
-    callPeerName = "";
     // Re-bind user incoming listener so hangup does not leave a dead channel.
     try {
       await ensureIncomingListener(true);
     } catch (_rebind) {}
+    return { skipped: false };
   }
 
   async function joinCallSessionChannel(callId, handlers) {
@@ -2328,11 +2349,12 @@
     }
 
     var session = started.body.session;
+    var activePeerId = session.callee_id || peer.peerId;
     callActive = {
       role: "caller",
       sessionId: session.id,
       conversationId: session.conversation_id,
-      peerId: session.callee_id || peer.peerId,
+      peerId: activePeerId,
       modality: modality,
       iceServers: session.iceServers
     };
@@ -2341,6 +2363,18 @@
     try {
       // 1) Join signaling FIRST and wait for SUBSCRIBED
       await joinCallSessionChannel(session.id, { onSignal: handleSessionSignal });
+      // Guard: a delayed close of a prior call must not leave us without callActive.
+      if (!callActive || String(callActive.sessionId) !== String(session.id)) {
+        callActive = {
+          role: "caller",
+          sessionId: session.id,
+          conversationId: session.conversation_id,
+          peerId: activePeerId,
+          modality: modality,
+          iceServers: session.iceServers
+        };
+        hmCallTrace("call_active_restored_after_join", { call_id: session.id });
+      }
 
       // 2) Ring peer BEFORE getUserMedia so callee hears ring even if mic denied
       var myName = publicDisplayName(user);
@@ -2349,14 +2383,14 @@
         call_id: session.id,
         conversation_id: session.conversation_id,
         from_user_id: user && user.id,
-        to_user_id: callActive.peerId,
+        to_user_id: activePeerId,
         from_display_name: myName,
         modality: modality,
         mode: session.mode,
         iceServers: session.iceServers
       };
       var ringOk = await sendCallSignal(
-        { kind: "user", userId: callActive.peerId },
+        { kind: "user", userId: activePeerId },
         ringingPayload
       );
       // Also publish on session channel so late-joining callee can catch ring/offer.
@@ -2423,7 +2457,7 @@
         call_id: session.id,
         conversation_id: session.conversation_id,
         from_user_id: user && user.id,
-        to_user_id: callActive.peerId,
+        to_user_id: activePeerId,
         from_display_name: myName,
         modality: modality,
         mode: session.mode,
@@ -2431,9 +2465,9 @@
         sdp: { type: offer.type, sdp: offer.sdp }
       };
       lastLocalOffer = offerPayload;
-      await sendCallSignal({ kind: "user", userId: callActive.peerId }, offerPayload);
+      await sendCallSignal({ kind: "user", userId: activePeerId }, offerPayload);
       await sendCallSignal("session", offerPayload);
-      hmCallTrace("ring_offer_sent", { peerId: callActive.peerId });
+      hmCallTrace("ring_offer_sent", { peerId: activePeerId });
       try {
         await dispatchIncomingCallPush({
           conversationId: session.conversation_id,
@@ -2913,10 +2947,13 @@
     options = options || {};
     var user = await currentUser();
     var snapshot = null;
-    if (callActive && callActive.sessionId) {
-      clearCallPushNotify(callActive.sessionId);
+    var closingSessionId =
+      (callActive && callActive.sessionId) || options.forceSessionId || null;
+    var closingPeerId = (callActive && callActive.peerId) || null;
+    if (closingSessionId) {
+      clearCallPushNotify(closingSessionId);
     }
-    if (callActive) {
+    if (callActive && closingSessionId) {
       var talkSec =
         callMediaBytesLive && callMediaLiveAtMs
           ? Math.max(0, Math.floor((Date.now() - callMediaLiveAtMs) / 1000))
@@ -2935,27 +2972,33 @@
       try {
         await sendCallSignal("session", {
           kind: "hangup",
-          call_id: callActive.sessionId,
-          conversation_id: callActive.conversationId,
+          call_id: closingSessionId,
+          conversation_id: snapshot.conversationId,
           from_user_id: user && user.id,
-          to_user_id: callActive.peerId
+          to_user_id: closingPeerId
         });
-        if (callActive.peerId) {
+        if (closingPeerId) {
           await sendCallSignal(
-            { kind: "user", userId: callActive.peerId },
+            { kind: "user", userId: closingPeerId },
             {
               kind: "hangup",
-              call_id: callActive.sessionId,
-              conversation_id: callActive.conversationId,
+              call_id: closingSessionId,
+              conversation_id: snapshot.conversationId,
               from_user_id: user && user.id,
-              to_user_id: callActive.peerId
+              to_user_id: closingPeerId
             }
           );
         }
       } catch (_e) {}
       // Persist end + duration to API/DB (client-reported; card is durable in messages).
       try {
-        await touchCallSessionServer(snapshot.status || "ended", snapshot.durationSec || 0);
+        // Only touch server for THIS close if active session still matches.
+        if (
+          callActive &&
+          String(callActive.sessionId) === String(closingSessionId)
+        ) {
+          await touchCallSessionServer(snapshot.status || "ended", snapshot.durationSec || 0);
+        }
         var client = await getClient();
         var sess = client && (await client.auth.getSession());
         var token =
@@ -2981,6 +3024,19 @@
       // Either party may post; client_message_id = call UUID makes it idempotent.
       await postCallHistoryCard(snapshot);
     }
+    // If a newer call replaced callActive during awaits above, do NOT hide/tear it down.
+    if (
+      closingSessionId &&
+      callActive &&
+      callActive.sessionId &&
+      String(callActive.sessionId) !== String(closingSessionId)
+    ) {
+      hmCallTrace("close_shell_aborted_superseded", {
+        closing: closingSessionId,
+        active: callActive.sessionId
+      });
+      return;
+    }
     if (!options.keepPermissionGuide) hidePermissionGuide();
     setCallRetryVisible(false);
     var shell = $("hmCallShell");
@@ -2990,7 +3046,7 @@
       shell.removeAttribute("data-call-error");
     }
     setCallRingPhase("idle");
-    await stopCallLocalMedia();
+    await stopCallLocalMedia({ onlySessionId: closingSessionId });
     ["hmCallMute", "hmCallCam", "hmCallSpeaker", "hmCallSwitch", "hmCallReconnect"].forEach(
       function (id) {
         var b = $(id);

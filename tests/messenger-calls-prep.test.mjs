@@ -359,7 +359,7 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   assert.match(screens, /startRingTone\(\"incoming\"\)/);
   assert.match(screens, /postCallHistoryCard/);
   assert.match(screens, /voice_ice_auto_restart/);
-  assert.match(chat, /hm-wa-20261207d/);
+  assert.match(chat, /hm-wa-20261207e/);
   assert.match(chat, /hm-read-ring/);
   const rich = read("havkar-messenger-rich.js");
   assert.match(rich, /CALL_PREFIX|\[havkar-call\]/);
