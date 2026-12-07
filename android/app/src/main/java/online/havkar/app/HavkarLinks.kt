@@ -14,18 +14,19 @@ object HavkarLinks {
     const val MESSENGER_PREVIEW_TIP_O_HOST =
         "havkar-app-git-cursor-messe-5d57ea-havkarapp2026-4055s-projects.vercel.app"
 
+    /** Phase-2 Preview alias (PR #379 · this branch). */
+    const val MESSENGER_PREVIEW_PHASE2_HOST =
+        "havkar-app-git-cursor-messe-ed8a05-havkarapp2026-4055s-projects.vercel.app"
+
     /** tip-m/n aliases kept for deep-link continuity during Owner sideload. */
     const val MESSENGER_PREVIEW_TIP_M_HOST =
         "havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app"
     const val MESSENGER_PREVIEW_TIP_N_HOST =
         "havkar-app-git-cursor-messe-623e35-havkarapp2026-4055s-projects.vercel.app"
 
-    /**
-     * Launcher start for experimental Phase-2 APK.
-     * Updated to Phase-2 Preview alias after deploy when known; tip-o is safe baseline.
-     */
+    /** Launcher start for experimental Phase-2 APK → this Preview. */
     const val PHASE2_START_URL =
-        "https://$MESSENGER_PREVIEW_TIP_O_HOST/messenger-owner-entry.html"
+        "https://$MESSENGER_PREVIEW_PHASE2_HOST/messenger-owner-entry.html"
 
     const val PHASE2_EXPERIMENTAL_SHELL = true
 
@@ -91,6 +92,7 @@ object HavkarLinks {
     fun isAppHost(host: String): Boolean {
         val h = host.lowercase().trim('.')
         if (
+            h == MESSENGER_PREVIEW_PHASE2_HOST ||
             h == MESSENGER_PREVIEW_TIP_O_HOST ||
             h == MESSENGER_PREVIEW_TIP_M_HOST ||
             h == MESSENGER_PREVIEW_TIP_N_HOST
@@ -116,7 +118,7 @@ object HavkarLinks {
     }
 
     fun buildIncomingDeepLink(conversationId: String, callId: String): String {
-        val host = MESSENGER_PREVIEW_TIP_O_HOST
+        val host = MESSENGER_PREVIEW_PHASE2_HOST
         val conv = conversationId.trim()
         val call = callId.trim()
         val q = StringBuilder("havkar_db=staging&hm_incoming_call=1")

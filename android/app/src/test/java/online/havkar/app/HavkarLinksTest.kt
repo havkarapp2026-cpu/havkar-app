@@ -29,13 +29,13 @@ class HavkarLinksTest {
     }
 
     @Test
-    fun phase2LauncherOpensTipOEntry() {
+    fun phase2LauncherOpensPhase2PreviewEntry() {
         assertEquals(
             HavkarLinks.PHASE2_START_URL,
             HavkarLinks.resolveLaunchUrl(null, launcherIntent = true)
         )
         assertTrue(HavkarLinks.PHASE2_START_URL.contains("messenger-owner-entry.html"))
-        assertTrue(HavkarLinks.PHASE2_START_URL.contains("5d57ea"))
+        assertTrue(HavkarLinks.PHASE2_START_URL.contains("ed8a05"))
     }
 
     @Test

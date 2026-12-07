@@ -50,6 +50,7 @@
                 <data android:scheme="https" android:host="havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app" />
                 <data android:scheme="https" android:host="havkar-app-git-cursor-messe-623e35-havkarapp2026-4055s-projects.vercel.app" />
                 <data android:scheme="https" android:host="havkar-app-git-cursor-messe-5d57ea-havkarapp2026-4055s-projects.vercel.app" />
+                <data android:scheme="https" android:host="havkar-app-git-cursor-messe-ed8a05-havkarapp2026-4055s-projects.vercel.app" />
             </intent-filter>
         </activity>
         <activity
