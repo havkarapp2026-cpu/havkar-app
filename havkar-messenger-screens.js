@@ -102,8 +102,13 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261207f";
-  var BUILD_ID = "hm-wa-20261207f";
+  var CACHE_BUST = "hm-wa-20261207g";
+  var BUILD_ID = "hm-wa-20261207g";
+  var lastKnownUserId = null;
+  var lastIncomingUiAtMs = 0;
+  var lastHangupLocalAtMs = 0;
+  var lastHangupPeerUiAtMs = 0;
+  var closeShellInFlight = null;
 
   /** Secure diagnostic gate — never show English tech under peer in normal UI. */
   function isSecureDiagEnabled() {
@@ -339,6 +344,7 @@
    */
   async function currentUser() {
     if (global.state && global.state.currentUser && global.state.currentUser.id) {
+      lastKnownUserId = String(global.state.currentUser.id);
       return global.state.currentUser;
     }
     var client = await getClient();
@@ -348,6 +354,7 @@
       var fromSession =
         sess && sess.data && sess.data.session && sess.data.session.user;
       if (fromSession) {
+        lastKnownUserId = String(fromSession.id);
         if (global.state) global.state.currentUser = fromSession;
         return fromSession;
       }
@@ -959,11 +966,25 @@
 
   /**
    * Patterned ring (not continuous drone).
-   * outgoing: 1s on / 2s off · incoming: double-pulse with pause.
+   * outgoing: 1s on / 2s off at 440Hz.
+   * incoming: classic slow double-ring (≠ outgoing) — 720/220/720 then long pause.
+   * Single oscillator only; never stack.
    */
   function startRingTone(kind) {
+    var nextKind = kind === "incoming" ? "incoming" : "outgoing";
+    // Same-call re-entry must not restart pattern (Owner: unnatural fast beeps).
+    if (
+      nextKind === "incoming" &&
+      ringKind === "incoming" &&
+      ringOsc &&
+      ringAudioCtx &&
+      ringPatternTimer
+    ) {
+      hmCallTrace("ring_pattern_reuse", { kind: nextKind });
+      return;
+    }
     stopRingTone();
-    ringKind = kind === "incoming" ? "incoming" : "outgoing";
+    ringKind = nextKind;
     try {
       var Ctx = window.AudioContext || window.webkitAudioContext;
       if (!Ctx) {
@@ -976,8 +997,9 @@
       }
       ringOsc = ringAudioCtx.createOscillator();
       ringGainNode = ringAudioCtx.createGain();
-      ringOsc.type = "sine";
-      ringOsc.frequency.value = ringKind === "incoming" ? 480 : 440;
+      // Incoming slightly brighter + softer envelope; outgoing plain 440.
+      ringOsc.type = ringKind === "incoming" ? "triangle" : "sine";
+      ringOsc.frequency.value = ringKind === "incoming" ? 520 : 440;
       ringGainNode.gain.value = 0;
       ringOsc.connect(ringGainNode);
       ringGainNode.connect(ringAudioCtx.destination);
@@ -986,27 +1008,40 @@
       var pattern =
         ringKind === "incoming"
           ? [
-              { on: 380, off: 160 },
-              { on: 380, off: 1400 }
+              { on: 720, off: 220, freq: 520 },
+              { on: 720, off: 2400, freq: 560 }
             ]
-          : [{ on: 1000, off: 2000 }];
+          : [{ on: 1000, off: 2000, freq: 440 }];
       var step = 0;
+      var peakGain = ringKind === "incoming" ? 0.038 : 0.045;
       function tick() {
-        if (!ringAudioCtx || !ringGainNode) return;
+        if (!ringAudioCtx || !ringGainNode || !ringOsc) return;
         var seg = pattern[step % pattern.length];
         step += 1;
         try {
+          if (seg.freq) ringOsc.frequency.setValueAtTime(seg.freq, ringAudioCtx.currentTime);
           ringGainNode.gain.cancelScheduledValues(ringAudioCtx.currentTime);
-          ringGainNode.gain.setValueAtTime(0.045, ringAudioCtx.currentTime);
+          ringGainNode.gain.setValueAtTime(0.0001, ringAudioCtx.currentTime);
+          ringGainNode.gain.linearRampToValueAtTime(
+            peakGain,
+            ringAudioCtx.currentTime + 0.04
+          );
           ringGainNode.gain.setValueAtTime(
-            0,
+            peakGain,
+            ringAudioCtx.currentTime + Math.max(0.05, seg.on / 1000 - 0.05)
+          );
+          ringGainNode.gain.linearRampToValueAtTime(
+            0.0001,
             ringAudioCtx.currentTime + seg.on / 1000
           );
         } catch (_e3) {}
         ringPatternTimer = setTimeout(tick, seg.on + seg.off);
       }
       tick();
-      hmCallTrace("ring_pattern_start", { kind: ringKind });
+      hmCallTrace("ring_pattern_start", {
+        kind: ringKind,
+        pattern: ringKind === "incoming" ? "double_slow" : "single_1s_2s"
+      });
     } catch (err) {
       hmCallTrace("ring_start_fail", {
         message: (err && err.message) || "ring_error"
@@ -2030,18 +2065,31 @@
   }
 
   function showIncomingBanner(payload) {
+    var alreadySame =
+      pendingIncoming &&
+      payload &&
+      payload.call_id &&
+      String(pendingIncoming.call_id) === String(payload.call_id);
     pendingIncoming = mergeIncomingPayload(pendingIncoming, payload);
     var banner = $("hmIncomingCall");
     if (!banner) return;
     banner.hidden = false;
     var modality = payload.modality === "video" ? "video" : "voice";
     banner.setAttribute("data-modality", modality);
+    lastIncomingUiAtMs = Date.now();
+    try {
+      global.__HM_INCOMING_UI_AT = lastIncomingUiAtMs;
+      global.__HM_INCOMING_CALL_ID = payload.call_id || null;
+    } catch (_lat) {}
     hmCallTrace("incoming_ring", {
       modality: modality,
-      call_id: payload.call_id
+      call_id: payload.call_id,
+      ui_at: lastIncomingUiAtMs,
+      reuse: !!alreadySame
     });
     var title = $("hmIncomingCallTitle");
     var sub = $("hmIncomingCallSub");
+    var avatarEl = $("hmIncomingCallAvatar");
     var peerName =
       payload.from_display_name ||
       (pendingIncoming && pendingIncoming.from_display_name) ||
@@ -2053,10 +2101,15 @@
     if (sub) {
       sub.textContent =
         modality === "video"
-          ? "ویدیو · قبول یا رد · تب پیام‌رسان باید باز باشد"
-          : "صوتی · قبول یا رد · تب پیام‌رسان باید باز باشد";
+          ? "ویدیو · قبول یا رد"
+          : "صوتی · قبول یا رد";
     }
-    startRingTone("incoming");
+    if (avatarEl) {
+      avatarEl.textContent = avatarLetter(peerName);
+      avatarEl.hidden = false;
+    }
+    // Only (re)start ring on first show for this call_id.
+    if (!alreadySame || !ringOsc) startRingTone("incoming");
   }
 
   function hideIncomingBanner(keepPending) {
@@ -2071,8 +2124,40 @@
 
   async function handleIncomingSignal(payload) {
     if (!payload || !payload.kind) return;
+    // Fast path for first ring: use cached user id so UI is not gated on auth await.
+    var cachedId = lastKnownUserId;
+    if (
+      (payload.kind === "ringing" || payload.kind === "offer") &&
+      cachedId &&
+      (!payload.to_user_id || String(payload.to_user_id) === String(cachedId))
+    ) {
+      if (callActive && String(callActive.sessionId) === String(payload.call_id)) {
+        if (payload.kind === "offer" && payload.sdp) {
+          await handleSessionSignal(payload);
+        }
+        return;
+      }
+      if (!callActive) {
+        showIncomingBanner(payload);
+      }
+      // Still refresh user cache in background; reject if mismatch.
+      currentUser()
+        .then(function (u) {
+          if (u && u.id) lastKnownUserId = String(u.id);
+          if (
+            u &&
+            payload.to_user_id &&
+            String(payload.to_user_id) !== String(u.id)
+          ) {
+            hideIncomingBanner();
+          }
+        })
+        .catch(function () {});
+      return;
+    }
     var user = await currentUser();
     if (!user) return;
+    lastKnownUserId = String(user.id);
     if (payload.to_user_id && String(payload.to_user_id) !== String(user.id)) return;
     if (payload.kind === "ringing" || payload.kind === "offer") {
       if (callActive && String(callActive.sessionId) === String(payload.call_id)) {
@@ -2228,6 +2313,16 @@
         }
         setCallNote("در حال اتصال مجدد…");
       } else if (payload.kind === "hangup" || payload.kind === "reject") {
+        lastHangupPeerUiAtMs = Date.now();
+        try {
+          global.__HM_HANGUP_PEER_UI_AT = lastHangupPeerUiAtMs;
+          global.__HM_HANGUP_PEER_CALL_ID = payload.call_id || null;
+        } catch (_hp) {}
+        hmCallTrace("hangup_peer_ui", {
+          kind: payload.kind,
+          call_id: payload.call_id,
+          at: lastHangupPeerUiAtMs
+        });
         setCallNote(
           payload.kind === "reject"
             ? "طرف مقابل رد کرد: " + (payload.reason || "reject")
@@ -2239,11 +2334,11 @@
             "info"
           );
         }
-        // Brief visible note before close — never silent snap with empty reason.
-        await new Promise(function (resolve) {
-          setTimeout(resolve, 700);
+        // Immediate peer close — no artificial delay (Owner ~5s lag).
+        await closeCallShell({
+          skipOutboundHangup: true,
+          callStatus: payload.kind === "reject" ? "rejected" : "ended"
         });
-        await closeCallShell();
       }
     } catch (err) {
       enterCallErrorState("سیگنال: " + ((err && err.message) || "error"), null);
@@ -2434,6 +2529,16 @@
         mode: session.mode,
         iceServers: session.iceServers
       };
+      var ringCreateAt = Date.now();
+      try {
+        global.__HM_RING_CREATE_AT = ringCreateAt;
+        global.__HM_RING_CREATE_CALL_ID = session.id;
+      } catch (_rc) {}
+      hmCallTrace("ring_create", {
+        call_id: session.id,
+        at: ringCreateAt,
+        modality: modality
+      });
       var ringOk = await sendCallSignal(
         { kind: "user", userId: activePeerId },
         ringingPayload
@@ -2445,7 +2550,7 @@
       setCallPeerUi(peerName, modality, "ringing");
       setCallNote(
         ringOk
-          ? "در حال زنگ زدن به " + peerName + "… شمارنده بعد از قبول"
+          ? "در حال زنگ زدن به " + peerName + " · منتظر قبول (شمارنده فقط بعد از رسانه واقعی)"
           : "زنگ ارسال نشد — گیرنده باید chat.html باز و آنلاین باشد"
       );
       if (!ringOk && typeof showToast === "function") {
@@ -2999,10 +3104,33 @@
 
   async function closeCallShell(options) {
     options = options || {};
-    var user = await currentUser();
-    var snapshot = null;
+    // Serialize closes for the same session; never block UI on card/push.
     var closingSessionId =
       (callActive && callActive.sessionId) || options.forceSessionId || null;
+    if (
+      closeShellInFlight &&
+      closingSessionId &&
+      String(closeShellInFlight) === String(closingSessionId)
+    ) {
+      hmCallTrace("close_shell_dedupe", { call_id: closingSessionId });
+      return;
+    }
+    closeShellInFlight = closingSessionId || "idle";
+    lastHangupLocalAtMs = Date.now();
+    try {
+      global.__HM_HANGUP_LOCAL_AT = lastHangupLocalAtMs;
+      global.__HM_HANGUP_LOCAL_CALL_ID = closingSessionId;
+    } catch (_hl) {}
+    stopRingTone();
+    hideIncomingBanner(true);
+
+    var user = null;
+    try {
+      user = await currentUser();
+      if (user && user.id) lastKnownUserId = String(user.id);
+    } catch (_cu) {}
+
+    var snapshot = null;
     var closingPeerId = (callActive && callActive.peerId) || null;
     var closingConversationId =
       (callActive && callActive.conversationId) || null;
@@ -3027,71 +3155,41 @@
         startedAt: callStartedAtIso,
         status: options.callStatus || (callMediaBytesLive ? "ended" : "cancelled")
       };
-      try {
-        await sendCallSignal("session", {
-          kind: "hangup",
-          call_id: closingSessionId,
-          conversation_id: snapshot.conversationId,
-          from_user_id: user && user.id,
-          to_user_id: closingPeerId
-        });
-        if (closingPeerId) {
-          await sendCallSignal(
-            { kind: "user", userId: closingPeerId },
-            {
-              kind: "hangup",
-              call_id: closingSessionId,
-              conversation_id: snapshot.conversationId,
-              from_user_id: user && user.id,
-              to_user_id: closingPeerId
-            }
-          );
-        }
-      } catch (_e) {}
-      // Persist end + duration to API/DB (client-reported; card is durable in messages).
-      try {
-        // Only touch server for THIS close if active session still matches.
-        if (
-          callActive &&
-          String(callActive.sessionId) === String(closingSessionId)
-        ) {
-          await touchCallSessionServer(snapshot.status || "ended", snapshot.durationSec || 0);
-        }
-        var client = await getClient();
-        var sess = client && (await client.auth.getSession());
-        var token =
-          sess && sess.data && sess.data.session && sess.data.session.access_token;
-        if (token) {
-          fetch("/api/messenger-calls", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: "Bearer " + token
-            },
-            body: JSON.stringify({
-              action: "messenger_calls_session_end",
-              call_id: snapshot.sessionId,
-              duration_sec: snapshot.durationSec,
-              status: snapshot.status,
-              modality: snapshot.modality,
-              media_live: snapshot.mediaLive
+      // Notify peer ASAP (unless we ARE the peer receiving hangup).
+      if (!options.skipOutboundHangup) {
+        try {
+          var hangupPayload = {
+            kind: "hangup",
+            call_id: closingSessionId,
+            conversation_id: snapshot.conversationId,
+            from_user_id: user && user.id,
+            to_user_id: closingPeerId
+          };
+          // Race: do not wait forever — peer latency target <1s under healthy link.
+          await Promise.race([
+            Promise.all([
+              sendCallSignal("session", hangupPayload),
+              closingPeerId
+                ? sendCallSignal(
+                    { kind: "user", userId: closingPeerId },
+                    hangupPayload
+                  )
+                : Promise.resolve()
+            ]),
+            new Promise(function (resolve) {
+              setTimeout(resolve, 600);
             })
-          }).catch(function () {});
-        }
-      } catch (_endApi) {}
-      // Either party may post; client_message_id = call UUID makes it idempotent.
-      await postCallHistoryCard(snapshot);
-      // Closed-browser: clear peer tray ring (same tag). Local SW already cleared above.
-      try {
-        await dispatchCallPushClear({
-          conversationId: snapshot.conversationId || closingConversationId,
-          callId: snapshot.sessionId || closingSessionId,
-          modality: snapshot.modality || closingModality,
-          event: snapshot.status === "ended" ? "ended" : "cancelled"
-        });
-      } catch (_pushClr) {}
+          ]);
+          hmCallTrace("hangup_signal_sent", {
+            call_id: closingSessionId,
+            at: Date.now(),
+            local_at: lastHangupLocalAtMs
+          });
+        } catch (_e) {}
+      }
     }
-    // If a newer call replaced callActive during awaits above, do NOT hide/tear it down.
+
+    // Hide shell IMMEDIATELY — card/push/touch must not block UI (Owner ~5s lag).
     if (
       closingSessionId &&
       callActive &&
@@ -3102,6 +3200,7 @@
         closing: closingSessionId,
         active: callActive.sessionId
       });
+      closeShellInFlight = null;
       return;
     }
     if (!options.keepPermissionGuide) hidePermissionGuide();
@@ -3113,7 +3212,12 @@
       shell.removeAttribute("data-call-error");
     }
     setCallRingPhase("idle");
-    await stopCallLocalMedia({ onlySessionId: closingSessionId });
+    hmCallTrace("close_shell_hidden", {
+      call_id: closingSessionId,
+      at: Date.now(),
+      since_local_ms: Date.now() - lastHangupLocalAtMs
+    });
+
     ["hmCallMute", "hmCallCam", "hmCallSpeaker", "hmCallSwitch", "hmCallReconnect"].forEach(
       function (id) {
         var b = $(id);
@@ -3136,6 +3240,74 @@
     if (avatar) avatar.hidden = false;
     var pip = $("hmCallShellPip");
     if (pip) pip.hidden = true;
+
+    // Background teardown + durable history (must not gate shell hide).
+    var bgSnapshot = snapshot;
+    var bgSessionId = closingSessionId;
+    var bgConv = closingConversationId;
+    var bgMod = closingModality;
+    Promise.resolve()
+      .then(function () {
+        return stopCallLocalMedia({ onlySessionId: bgSessionId });
+      })
+      .then(function () {
+        if (!bgSnapshot) return null;
+        try {
+          touchCallSessionServer(
+            bgSnapshot.status || "ended",
+            bgSnapshot.durationSec || 0
+          ).catch(function () {});
+        } catch (_t) {}
+        try {
+          var clientP = getClient();
+          return Promise.resolve(clientP).then(function (client) {
+            if (!client) return postCallHistoryCard(bgSnapshot);
+            return client.auth.getSession().then(function (sess) {
+              var token =
+                sess && sess.data && sess.data.session && sess.data.session.access_token;
+              if (token) {
+                fetch("/api/messenger-calls", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: "Bearer " + token
+                  },
+                  body: JSON.stringify({
+                    action: "messenger_calls_session_end",
+                    call_id: bgSnapshot.sessionId,
+                    duration_sec: bgSnapshot.durationSec,
+                    status: bgSnapshot.status,
+                    modality: bgSnapshot.modality,
+                    media_live: bgSnapshot.mediaLive
+                  })
+                }).catch(function () {});
+              }
+              return postCallHistoryCard(bgSnapshot);
+            });
+          });
+        } catch (_api) {
+          return postCallHistoryCard(bgSnapshot);
+        }
+      })
+      .then(function () {
+        if (!bgSnapshot) return null;
+        return dispatchCallPushClear({
+          conversationId: bgSnapshot.conversationId || bgConv,
+          callId: bgSnapshot.sessionId || bgSessionId,
+          modality: bgSnapshot.modality || bgMod,
+          event: bgSnapshot.status === "ended" ? "ended" : "cancelled"
+        });
+      })
+      .catch(function (err) {
+        hmCallTrace("close_shell_bg_fail", {
+          message: (err && err.message) || "bg_fail"
+        });
+      })
+      .then(function () {
+        if (String(closeShellInFlight) === String(bgSessionId || "idle")) {
+          closeShellInFlight = null;
+        }
+      });
   }
 
   function toggleCallTrack(kind) {
