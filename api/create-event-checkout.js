@@ -320,6 +320,15 @@ function isFinanceApiRequest(req) {
   );
 }
 
+function isPecWorkerRequest(req) {
+  const url = String((req && req.url) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "pecWorker") ||
+      url.indexOf("havkarAction=pecWorker") !== -1 ||
+      url.indexOf("/api/havkar-pec-worker") !== -1
+  );
+}
+
 function isChatNotifyRequest(req) {
   const url = String((req && req.url) || "");
   return Boolean(
@@ -2172,6 +2181,20 @@ export default async function handler(req, res) {
     } catch (error) {
       console.error("HAVKAR map layers API error:", error && error.message);
       return sendError(res, 500, "Map layers API failed");
+    }
+  }
+
+  if (isPecWorkerRequest(req)) {
+    if (req.method !== "GET" && req.method !== "POST") {
+      res.setHeader("Allow", "GET, POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const { handler: pecWorkerHandler } = require("../lib/havkar-pec-worker-api.cjs");
+      return await pecWorkerHandler(req, res);
+    } catch (error) {
+      console.error("HAVKAR PEC worker API error:", error && error.message);
+      return sendError(res, 500, "PEC worker API failed");
     }
   }
 

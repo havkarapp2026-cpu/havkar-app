@@ -214,23 +214,31 @@ test("HAS-133 migration file exists with locks + RLS; forces gates OFF", () => {
 });
 
 test("HAS-133 worker API module exports handler", () => {
-  const handler = require("../api/havkar-pec-worker.js");
+  const { handler } = require("../lib/havkar-pec-worker-api.cjs");
   assert.equal(typeof handler, "function");
 });
 
-test("HAS-133 vercel.json stays Hobby-safe: no pec crons (capacity 2 daily already used)", () => {
+test("HAS-133 Hobby-safe: ≤12 api functions, no pec crons, rewrite to create-event-checkout", () => {
+  const apiFiles = fs
+    .readdirSync(path.join(root, "api"))
+    .filter((f) => f.endsWith(".js"));
+  assert.ok(
+    apiFiles.length <= 12,
+    "Hobby plan allows at most 12 Serverless Functions, got " + apiFiles.length
+  );
+  assert.equal(apiFiles.includes("havkar-pec-worker.js"), false);
   const v = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
   const crons = v.crons || [];
   assert.ok(crons.length <= 2, "Hobby plan allows at most 2 Cron Jobs");
   for (const c of crons) {
-    // Hobby: once per day only (no */N or bare hour field wildcards that run >1/day)
     assert.match(String(c.schedule || ""), /^\d{1,2} \d{1,2} \* \* \*$/);
     assert.equal(String(c.path || "").includes("havkar-pec-worker"), false);
   }
-  assert.ok(
-    fs.existsSync(path.join(root, "api/havkar-pec-worker.js")),
-    "PEC worker API remains for authenticated on-demand invoke"
+  const rewrite = (v.rewrites || []).find(
+    (r) => r.source === "/api/havkar-pec-worker"
   );
+  assert.ok(rewrite, "PEC worker public path must rewrite into existing function");
+  assert.match(String(rewrite.destination || ""), /havkarAction=pecWorker/);
 });
 
 test("HAS-133 conservazione: local XML is NOT legal conservazione", () => {
