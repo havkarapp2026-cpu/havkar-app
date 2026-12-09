@@ -233,13 +233,65 @@ test("HAS-126 report keeps live submit OFF and sample XSD green", () => {
   assert.equal(report.implemented.official_xsd_validation, true);
   assert.equal(report.implemented.conservazione_accredited_provider, false);
   assert.deepEqual(report.implemented.esito_registration_rc_ns_mc_ne_dt_at, true);
+  assert.equal(report.implemented.db_schema_deferred, true);
+  assert.equal(report.db_schema.deferred, true);
+  assert.equal(report.db_schema.backup_branch, "backup/has126-fatturapa-with-migration");
 });
 
-test("HAS-126 migration file exists and does not arm live submit", () => {
-  const mig = fs.readFileSync(
-    path.join(root, "supabase/migrations/20261209120000_has126_fatturapa_xsd_issuance.sql"),
-    "utf8"
+test("HAS-126 migration is deferred on PR branch (kept on backup); no silent drop", async (t) => {
+  const migPath = path.join(
+    root,
+    "supabase/migrations/20261209120000_has126_fatturapa_xsd_issuance.sql"
   );
+  const schema = issuance.describeHas126DbSchemaStatus();
+  assert.equal(schema.deferred, true);
+  assert.equal(schema.backup_branch, "backup/has126-fatturapa-with-migration");
+  assert.equal(schema.sdi_live_submit, false);
+  assert.equal(schema.tax_invoicing_auto_enabled, false);
+
+  // Without DB client → clear gated error, never throw
+  const viaDb = await issuance.allocateDocumentNumberViaDb(null, "tax_invoice", {
+    year: 2026
+  });
+  assert.equal(viaDb.ok, false);
+  assert.equal(viaDb.deferred, true);
+
+  // Missing RPC / relation → deferred, never crash
+  const missingRpc = await issuance.allocateDocumentNumberViaDb(
+    {
+      rpc: async () => ({
+        data: null,
+        error: { message: "Could not find the function", code: "PGRST202" }
+      })
+    },
+    "tax_invoice",
+    { year: 2026 }
+  );
+  assert.equal(missingRpc.ok, false);
+  assert.equal(missingRpc.error, "has126_db_schema_deferred");
+  assert.equal(missingRpc.deferred, true);
+
+  const probe = await issuance.probeHas126DbObjects({
+    from: () => ({
+      select: () =>
+        Promise.resolve({
+          data: null,
+          error: { message: "relation does not exist", code: "42P01" }
+        })
+    })
+  });
+  assert.equal(probe.present, false);
+  assert.equal(probe.deferred, true);
+
+  if (!fs.existsSync(migPath)) {
+    t.skip(
+      "HAS-126 SQL migration intentionally removed from PR; preserved on backup/has126-fatturapa-with-migration @ 7c57cff"
+    );
+    return;
+  }
+
+  // If migration is restored on this branch, keep prior content assertions.
+  const mig = fs.readFileSync(migPath, "utf8");
   assert.match(mig, /havkar_finance_document_sequences/);
   assert.match(mig, /havkar_finance_sdi_receipt_events/);
   assert.match(mig, /havkar_finance_conservazione_archive/);
