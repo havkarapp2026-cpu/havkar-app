@@ -233,21 +233,30 @@ test("HAS-126 report keeps live submit OFF and sample XSD green", () => {
   assert.equal(report.implemented.official_xsd_validation, true);
   assert.equal(report.implemented.conservazione_accredited_provider, false);
   assert.deepEqual(report.implemented.esito_registration_rc_ns_mc_ne_dt_at, true);
-  assert.equal(report.implemented.db_schema_deferred, true);
-  assert.equal(report.db_schema.deferred, true);
+  assert.equal(report.implemented.db_schema_deferred, false);
+  assert.equal(report.implemented.db_migration_in_repo, true);
+  assert.equal(report.db_schema.deferred, false);
+  assert.equal(report.db_schema.migration_in_repo, true);
   assert.equal(report.db_schema.backup_branch, "backup/has126-fatturapa-with-migration");
 });
 
-test("HAS-126 migration is deferred on PR branch (kept on backup); no silent drop", async (t) => {
+test("HAS-128 restores HAS-126 migration in-repo; DB helpers stay crash-safe if absent", async () => {
   const migPath = path.join(
     root,
     "supabase/migrations/20261209120000_has126_fatturapa_xsd_issuance.sql"
   );
+  const prereqPath = path.join(
+    root,
+    "supabase/migrations/20261209115900_has128_finance_prereqs_if_missing.sql"
+  );
   const schema = issuance.describeHas126DbSchemaStatus();
-  assert.equal(schema.deferred, true);
+  assert.equal(schema.deferred, false);
+  assert.equal(schema.migration_in_repo, true);
   assert.equal(schema.backup_branch, "backup/has126-fatturapa-with-migration");
   assert.equal(schema.sdi_live_submit, false);
   assert.equal(schema.tax_invoicing_auto_enabled, false);
+  assert.equal(fs.existsSync(migPath), true);
+  assert.equal(fs.existsSync(prereqPath), true);
 
   // Without DB client → clear gated error, never throw
   const viaDb = await issuance.allocateDocumentNumberViaDb(null, "tax_invoice", {
@@ -283,14 +292,6 @@ test("HAS-126 migration is deferred on PR branch (kept on backup); no silent dro
   assert.equal(probe.present, false);
   assert.equal(probe.deferred, true);
 
-  if (!fs.existsSync(migPath)) {
-    t.skip(
-      "HAS-126 SQL migration intentionally removed from PR; preserved on backup/has126-fatturapa-with-migration @ 7c57cff"
-    );
-    return;
-  }
-
-  // If migration is restored on this branch, keep prior content assertions.
   const mig = fs.readFileSync(migPath, "utf8");
   assert.match(mig, /havkar_finance_document_sequences/);
   assert.match(mig, /havkar_finance_sdi_receipt_events/);
@@ -302,6 +303,12 @@ test("HAS-126 migration is deferred on PR branch (kept on backup); no silent dro
   assert.match(mig, /CREATE TABLE IF NOT EXISTS/);
   assert.match(mig, /CREATE UNIQUE INDEX IF NOT EXISTS/);
   assert.match(mig, /ON CONFLICT \(feature_key\) DO UPDATE/);
+  assert.match(mig, /caller_is_owner/);
+
+  const prereq = fs.readFileSync(prereqPath, "utf8");
+  assert.match(prereq, /HAS-128/);
+  assert.match(prereq, /tax_invoicing_enabled = false/);
+  assert.match(prereq, /sdi_enabled = false/);
 });
 
 test("HAS-126 conservazione policy cites AdE free SdI-only scope without claiming portal adesione", () => {
