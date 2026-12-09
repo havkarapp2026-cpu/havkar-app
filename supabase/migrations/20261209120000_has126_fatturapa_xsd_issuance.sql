@@ -175,11 +175,15 @@ SET
   reason = EXCLUDED.reason,
   updated_at = now();
 
+-- Force-keep tax/SdI OFF. Notes append is guarded so re-runs stay idempotent.
 UPDATE public.havkar_finance_issuance_gates
 SET
   tax_invoicing_enabled = false,
   sdi_enabled = false,
-  notes = coalesce(notes, '') || ' HAS-126: XSD/sample/numbering/conservazione ops added; tax/RF19/Natura/Bollo/SdI live remain blocked.',
+  notes = CASE
+    WHEN coalesce(notes, '') LIKE '%HAS-126:%' THEN notes
+    ELSE coalesce(notes, '') || ' HAS-126: XSD/sample/numbering/conservazione ops added; tax/RF19/Natura/Bollo/SdI live remain blocked.'
+  END,
   updated_at = now()
 WHERE id = true;
 

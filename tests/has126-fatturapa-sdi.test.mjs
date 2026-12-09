@@ -246,4 +246,16 @@ test("HAS-126 migration file exists and does not arm live submit", () => {
   assert.match(mig, /sdi_live_submit/);
   assert.match(mig, /tax_invoicing_enabled = false/);
   assert.match(mig, /enabled = false/);
+  assert.match(mig, /LIKE '%HAS-126:%'/);
+  assert.match(mig, /CREATE TABLE IF NOT EXISTS/);
+  assert.match(mig, /CREATE UNIQUE INDEX IF NOT EXISTS/);
+  assert.match(mig, /ON CONFLICT \(feature_key\) DO UPDATE/);
+});
+
+test("HAS-126 conservazione policy cites AdE free SdI-only scope without claiming portal adesione", () => {
+  const policy = issuance.buildConservazionePolicy({});
+  assert.equal(policy.ade_free_conservazione_service.covers_only_sdi_transited_invoices, true);
+  assert.equal(policy.ade_free_conservazione_service.requires_adesione_accordo, true);
+  assert.equal(policy.ade_free_conservazione_service.ade_stated_retention_years, 15);
+  assert.equal(policy.accredited_conservazione_sostitutiva.claimed, false);
 });
