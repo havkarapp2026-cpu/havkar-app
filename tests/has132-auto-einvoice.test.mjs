@@ -92,7 +92,9 @@ test("HAS-132 mock submit succeeds and is marked test-only", async () => {
 
 test("HAS-132 PEC submit blocked when sdi_live_submit gate off", async () => {
   const pec = transmitter.createPecSdiTransmitter({
-    HAVKAR_PEC_API_TOKEN: "dummy-not-printed"
+    HAVKAR_PEC_SMTP_USER: "amirjalilnia@pec.it",
+    HAVKAR_PEC_SMTP_APP_PASSWORD: "dummy-not-printed",
+    HAVKAR_PEC_APP_PASSWORD_EXPIRES_AT: "2099-01-01T00:00:00.000Z"
   });
   assert.equal(pec.hasCredentials(), true);
   const res = await pec.submit(
