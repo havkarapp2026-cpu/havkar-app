@@ -39,6 +39,8 @@ label{display:block;font-size:13px;font-weight:650;margin:0 0 6px}
 input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;font:inherit}
 textarea{min-height:90px;resize:vertical}
 .grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
+#packagePayPanel .grid{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+#packagePayPanel .meta{overflow-wrap:anywhere;word-break:break-word}
 .status{margin:12px 0;padding:10px 12px;border-radius:12px;background:#eef6f1}
 .status.error{background:#fff1f0;color:var(--danger)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -111,8 +113,18 @@ textarea{min-height:90px;resize:vertical}
               <label for="payVatId">VAT / Partita IVA (EU B2B)</label>
               <input id="payVatId" maxlength="32" placeholder="e.g. DE123456789" autocomplete="off">
             </div>
+            <div>
+              <label for="payCodiceDestinatario" data-ads-i18n="codice_destinatario">Codice Destinatario (SdI)</label>
+              <input id="payCodiceDestinatario" maxlength="7" placeholder="0000000" autocomplete="off" inputmode="text" spellcheck="false">
+              <p class="meta" id="payCodiceHint" data-ads-i18n="codice_hint_b2c">B2C: default 0000000 only (candidate policy).</p>
+            </div>
+            <div>
+              <label for="payCustomerPec" data-ads-i18n="customer_pec">Customer PEC (optional B2C / required if no Codice for B2B)</label>
+              <input id="payCustomerPec" maxlength="256" type="email" placeholder="name@pec.example.it" autocomplete="off" spellcheck="false">
+              <p class="meta" data-ads-i18n="pec_hint">PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.</p>
+            </div>
           </div>
-          <p class="meta" style="margin-top:8px">EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim.</p>
+          <p class="meta" style="margin-top:8px" data-ads-i18n="sdi_routing_note">EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.</p>
           <div class="actions" style="margin-top:10px">
             <button class="btn" type="button" id="btnSelectPackage" data-ads-i18n="select_package">Select package</button>
             <button class="btn primary" type="button" id="btnPayPackage" data-ads-i18n="pay_package">Pay package</button>
@@ -608,14 +620,94 @@ textarea{min-height:90px;resize:vertical}
     const typeEl = document.getElementById("payCustomerType");
     const companyWrap = document.getElementById("payCompanyWrap");
     const vatWrap = document.getElementById("payVatWrap");
+    const codiceEl = document.getElementById("payCodiceDestinatario");
+    const codiceHint = document.getElementById("payCodiceHint");
     const isB2b = typeEl && String(typeEl.value || "") === "b2b";
     if (companyWrap) companyWrap.hidden = !isB2b;
     if (vatWrap) vatWrap.hidden = !isB2b;
+    if (codiceEl) {
+      if (!isB2b) {
+        codiceEl.value = "0000000";
+        codiceEl.readOnly = true;
+      } else {
+        codiceEl.readOnly = false;
+        var cur = String(codiceEl.value || "").trim().toUpperCase();
+        if (!cur || cur === "0000000") codiceEl.value = "";
+      }
+    }
+    if (codiceHint && window.HAVKAR_ADS_I18N) {
+      codiceHint.setAttribute(
+        "data-ads-i18n",
+        isB2b ? "codice_hint_b2b" : "codice_hint_b2c"
+      );
+      codiceHint.textContent = HAVKAR_ADS_I18N.t(
+        isB2b ? "codice_hint_b2b" : "codice_hint_b2c"
+      );
+    }
   }
   const payTypeEl = document.getElementById("payCustomerType");
   if (payTypeEl) {
     payTypeEl.addEventListener("change", syncPayCustomerFields);
     syncPayCustomerFields();
+  }
+
+  function validateAdsSdiRoutingClient(customerType, codice, pec) {
+    const type = String(customerType || "").toLowerCase();
+    const code = String(codice || "")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]/g, "")
+      .slice(0, 7);
+    const pecVal = String(pec || "").trim().toLowerCase();
+    const pecRe =
+      /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
+    if (type === "b2c") {
+      if (code && code !== "0000000") {
+        return {
+          ok: false,
+          error:
+            (window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("invalid_codice")) ||
+            "B2C Codice Destinatario must be 0000000"
+        };
+      }
+      if (pecVal && !pecRe.test(pecVal)) {
+        return {
+          ok: false,
+          error:
+            (window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("invalid_pec")) ||
+            "Invalid PEC email format"
+        };
+      }
+      return { ok: true, codice: "0000000", pec: pecVal };
+    }
+    if (type === "b2b") {
+      if (code && !/^[A-Z0-9]{7}$/.test(code)) {
+        return {
+          ok: false,
+          error:
+            (window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("invalid_codice")) ||
+            "Codice Destinatario must be exactly 7 alphanumeric characters"
+        };
+      }
+      if (pecVal && !pecRe.test(pecVal)) {
+        return {
+          ok: false,
+          error:
+            (window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("invalid_pec")) ||
+            "Invalid PEC email format"
+        };
+      }
+      if ((!code || code === "0000000") && !pecVal) {
+        return {
+          ok: false,
+          error:
+            (window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("b2b_routing_required")) ||
+            "B2B requires Codice Destinatario (7 chars) or customer PEC"
+        };
+      }
+      return { ok: true, codice: code || "0000000", pec: pecVal };
+    }
+    return { ok: false, error: "Select B2C or B2B before Ads Checkout." };
   }
 
   document.getElementById("btnPayPackage").addEventListener("click", async function () {
@@ -648,6 +740,12 @@ textarea{min-height:90px;resize:vertical}
     const vatId = String(
       (document.getElementById("payVatId") || {}).value || ""
     ).trim();
+    const codiceDestinatario = String(
+      (document.getElementById("payCodiceDestinatario") || {}).value || ""
+    ).trim();
+    const customerPec = String(
+      (document.getElementById("payCustomerPec") || {}).value || ""
+    ).trim();
     if (!/^[A-Z]{2}$/.test(customerCountry)) {
       setStatus("Billing country (ISO-2) is required before Ads Checkout.", true);
       return;
@@ -658,6 +756,15 @@ textarea{min-height:90px;resize:vertical}
     }
     if (customerType === "b2b" && companyName.length < 2) {
       setStatus("Legal / company name is required for B2B Ads Checkout.", true);
+      return;
+    }
+    const routing = validateAdsSdiRoutingClient(
+      customerType,
+      codiceDestinatario,
+      customerPec
+    );
+    if (!routing.ok) {
+      setStatus(routing.error, true);
       return;
     }
     const session = await supabase.auth.getSession();
@@ -679,7 +786,9 @@ textarea{min-height:90px;resize:vertical}
         customer_country: customerCountry,
         customer_type: customerType,
         company_name: companyName || null,
-        vat_id: vatId || null
+        vat_id: vatId || null,
+        codice_destinatario: routing.codice,
+        customer_pec: routing.pec || null
       })
     });
     const body = await response.json().catch(function () {

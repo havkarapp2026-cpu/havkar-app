@@ -62,7 +62,16 @@
     "pkg_global": "Global — 30 days — €199.99",
     "pkg_enterprise": "Enterprise — contractual only",
     "unpaid_not_public": "Unpaid advertisements are not published publicly.",
-    "lifecycle": "Lifecycle: advertiser → review → tariff → pay → publish"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Lifecycle: advertiser → review → tariff → pay → publish"
   },
   "fa": {
     "clear_all": "پاک کردن همه",
@@ -114,7 +123,16 @@
     "pkg_global": "جهانی — ۳۰ روز — €۱۹۹٫۹۹",
     "pkg_enterprise": "سازمانی — فقط قراردادی",
     "unpaid_not_public": "تبلیغات پرداخت‌نشده به‌صورت عمومی منتشر نمی‌شوند.",
-    "lifecycle": "چرخه: تبلیغ‌کننده → بررسی → تعرفه → پرداخت → انتشار"
+        "codice_destinatario": "کد دریافت‌کننده (Codice Destinatario)",
+    "customer_pec": "PEC مشتری",
+    "codice_hint_b2c": "B2C: فقط پیش‌فرض 0000000 (سیاست کاندید).",
+    "codice_hint_b2b": "B2B: ۷ کاراکتر حرفی‌عددی، یا به‌جای آن PEC.",
+    "pec_hint": "قالب ایمیل PEC. هرگز sdiXX@pec.fatturapa.it را به‌عنوان PEC مشتری وارد نکنید.",
+    "sdi_routing_note": "EU B2C و خارج اتحادیه خاموش می‌مانند. ایتالیا + EU B2B فقط پس از مسلح‌سازی Checkout. رسید/فاکتور Stripe ≠ ادعای SdI ایتالیا. صدور قانونی FatturaPA تا دروازه‌های مالیاتی و تأیید حسابدار خاموش است.",
+    "invalid_codice": "Codice Destinatario باید دقیقاً ۷ کاراکتر حرفی‌عددی باشد (B2C: فقط 0000000).",
+    "invalid_pec": "قالب ایمیل PEC مشتری نامعتبر است.",
+    "b2b_routing_required": "B2B به Codice Destinatario (۷ کاراکتر) یا PEC مشتری نیاز دارد.",
+"lifecycle": "چرخه: تبلیغ‌کننده → بررسی → تعرفه → پرداخت → انتشار"
   },
   "it": {
     "clear_all": "Cancella tutto",
@@ -166,7 +184,16 @@
     "pkg_global": "Global — 30 giorni — €199,99",
     "pkg_enterprise": "Enterprise — solo contrattuale",
     "unpaid_not_public": "Gli annunci non pagati non sono pubblicati pubblicamente.",
-    "lifecycle": "Ciclo: inserzionista → revisione → tariffa → pagamento → pubblicazione"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "PEC del cliente",
+    "codice_hint_b2c": "B2C: solo default 0000000 (policy candidata).",
+    "codice_hint_b2b": "B2B: 7 caratteri alfanumerici, oppure indicare la PEC.",
+    "pec_hint": "Formato email PEC. Non usare sdiXX@pec.fatturapa.it come PEC cliente.",
+    "sdi_routing_note": "EU B2C e Non-UE restano OFF. Italia + EU B2B solo se Owner arma Checkout. PDF Stripe ≠ pretesa SdI. Emissione legale FatturaPA DISABILITATA finché gate fiscali + commercialista non approvano.",
+    "invalid_codice": "Il Codice Destinatario deve essere di 7 caratteri alfanumerici (B2C: solo 0000000).",
+    "invalid_pec": "Formato email PEC cliente non valido.",
+    "b2b_routing_required": "B2B richiede Codice Destinatario (7 caratteri) o PEC cliente.",
+"lifecycle": "Ciclo: inserzionista → revisione → tariffa → pagamento → pubblicazione"
   },
   "ar": {
     "clear_all": "مسح الكل",
@@ -218,7 +245,16 @@
     "pkg_global": "عالمي — ٣٠ يومًا — €199.99",
     "pkg_enterprise": "مؤسسي — تعاقدي فقط",
     "unpaid_not_public": "الإعلانات غير المدفوعة لا تُنشر للعامة.",
-    "lifecycle": "المسار: معلن → مراجعة → تعرفة → دفع → نشر"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "المسار: معلن → مراجعة → تعرفة → دفع → نشر"
   },
   "de": {
     "clear_all": "Alles löschen",
@@ -270,7 +306,16 @@
     "pkg_global": "Global — 30 Tage — €199,99",
     "pkg_enterprise": "Enterprise — nur vertraglich",
     "unpaid_not_public": "Unbezahlte Anzeigen werden nicht öffentlich veröffentlicht.",
-    "lifecycle": "Ablauf: Werbekunde → Prüfung → Tarif → Zahlung → Veröffentlichung"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Ablauf: Werbekunde → Prüfung → Tarif → Zahlung → Veröffentlichung"
   },
   "fr": {
     "clear_all": "Tout effacer",
@@ -322,7 +367,16 @@
     "pkg_global": "Global — 30 jours — €199,99",
     "pkg_enterprise": "Enterprise — contractuel uniquement",
     "unpaid_not_public": "Les annonces non payées ne sont pas publiées publiquement.",
-    "lifecycle": "Cycle : annonceur → revue → tarif → paiement → publication"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Cycle : annonceur → revue → tarif → paiement → publication"
   },
   "es": {
     "clear_all": "Borrar todo",
@@ -374,7 +428,16 @@
     "pkg_global": "Global — 30 días — €199,99",
     "pkg_enterprise": "Enterprise — solo contractual",
     "unpaid_not_public": "Los anuncios no pagados no se publican públicamente.",
-    "lifecycle": "Ciclo: anunciante → revisión → tarifa → pago → publicación"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Ciclo: anunciante → revisión → tarifa → pago → publicación"
   },
   "pt": {
     "clear_all": "Limpar tudo",
@@ -426,7 +489,16 @@
     "pkg_global": "Global — 30 dias — €199,99",
     "pkg_enterprise": "Enterprise — apenas contratual",
     "unpaid_not_public": "Anúncios não pagos não são publicados publicamente.",
-    "lifecycle": "Ciclo: anunciante → revisão → tarifa → pagamento → publicação"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Ciclo: anunciante → revisão → tarifa → pagamento → publicação"
   },
   "nl": {
     "clear_all": "Alles wissen",
@@ -478,7 +550,16 @@
     "pkg_global": "Global — 30 dagen — €199,99",
     "pkg_enterprise": "Enterprise — alleen contractueel",
     "unpaid_not_public": "Onbetaalde advertenties worden niet openbaar gepubliceerd.",
-    "lifecycle": "Cyclus: adverteerder → review → tarief → betalen → publiceren"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Cyclus: adverteerder → review → tarief → betalen → publiceren"
   },
   "sv": {
     "clear_all": "Rensa alla",
@@ -530,7 +611,16 @@
     "pkg_global": "Global — 30 dagar — €199,99",
     "pkg_enterprise": "Enterprise — endast avtalsmässigt",
     "unpaid_not_public": "Obetalda annonser publiceras inte offentligt.",
-    "lifecycle": "Livscykel: annonsör → granskning → tariff → betalning → publicering"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Livscykel: annonsör → granskning → tariff → betalning → publicering"
   },
   "pl": {
     "clear_all": "Wyczyść wszystko",
@@ -582,7 +672,16 @@
     "pkg_global": "Global — 30 dni — €199,99",
     "pkg_enterprise": "Enterprise — tylko umownie",
     "unpaid_not_public": "Nieopłacone reklamy nie są publikowane publicznie.",
-    "lifecycle": "Cykl: reklamodawca → przegląd → taryfa → płatność → publikacja"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Cykl: reklamodawca → przegląd → taryfa → płatność → publikacja"
   },
   "id": {
     "clear_all": "Hapus semua",
@@ -634,7 +733,16 @@
     "pkg_global": "Global — 30 hari — €199,99",
     "pkg_enterprise": "Enterprise — hanya kontraktual",
     "unpaid_not_public": "Iklan belum dibayar tidak dipublikasikan secara publik.",
-    "lifecycle": "Siklus: pengiklan → tinjau → tarif → bayar → terbit"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Siklus: pengiklan → tinjau → tarif → bayar → terbit"
   },
   "zh": {
     "clear_all": "全部清除",
@@ -686,7 +794,16 @@
     "pkg_global": "Global — 30天 — €199.99",
     "pkg_enterprise": "Enterprise — 仅合同",
     "unpaid_not_public": "未付款广告不会公开发布。",
-    "lifecycle": "流程：广告主 → 审核 → 套餐 → 支付 → 发布"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "流程：广告主 → 审核 → 套餐 → 支付 → 发布"
   },
   "ja": {
     "clear_all": "すべてクリア",
@@ -738,7 +855,16 @@
     "pkg_global": "Global — 30日 — €199.99",
     "pkg_enterprise": "Enterprise — 契約のみ",
     "unpaid_not_public": "未払いの広告は公開されません。",
-    "lifecycle": "流れ：広告主 → 審査 → 料金 → 支払い → 公開"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "流れ：広告主 → 審査 → 料金 → 支払い → 公開"
   },
   "ko": {
     "clear_all": "모두 지우기",
@@ -790,7 +916,16 @@
     "pkg_global": "Global — 30일 — €199.99",
     "pkg_enterprise": "Enterprise — 계약만",
     "unpaid_not_public": "미결제 광고는 공개되지 않습니다.",
-    "lifecycle": "흐름: 광고주 → 검토 → 요금 → 결제 → 게시"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "흐름: 광고주 → 검토 → 요금 → 결제 → 게시"
   },
   "hi": {
     "clear_all": "सभी साफ़ करें",
@@ -842,7 +977,16 @@
     "pkg_global": "Global — 30 दिन — €199.99",
     "pkg_enterprise": "Enterprise — केवल अनुबंध",
     "unpaid_not_public": "अवैतनिक विज्ञापन सार्वजनिक रूप से प्रकाशित नहीं होते।",
-    "lifecycle": "चक्र: विज्ञापनदाता → समीक्षा → टैरिफ़ → भुगतान → प्रकाशन"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "चक्र: विज्ञापनदाता → समीक्षा → टैरिफ़ → भुगतान → प्रकाशन"
   },
   "ru": {
     "clear_all": "Очистить всё",
@@ -894,7 +1038,16 @@
     "pkg_global": "Global — 30 дней — €199,99",
     "pkg_enterprise": "Enterprise — только по договору",
     "unpaid_not_public": "Неоплаченные объявления не публикуются.",
-    "lifecycle": "Цикл: рекламодатель → проверка → тариф → оплата → публикация"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Цикл: рекламодатель → проверка → тариф → оплата → публикация"
   },
   "tr": {
     "clear_all": "Tümünü temizle",
@@ -946,7 +1099,16 @@
     "pkg_global": "Global — 30 gün — €199,99",
     "pkg_enterprise": "Enterprise — yalnızca sözleşmeli",
     "unpaid_not_public": "Ödenmemiş reklamlar herkese açık yayınlanmaz.",
-    "lifecycle": "Döngü: reklamveren → inceleme → tarife → ödeme → yayın"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Döngü: reklamveren → inceleme → tarife → ödeme → yayın"
   },
   "ur": {
     "clear_all": "سب صاف کریں",
@@ -998,7 +1160,16 @@
     "pkg_global": "Global — 30 دن — €199.99",
     "pkg_enterprise": "Enterprise — صرف معاہدہ",
     "unpaid_not_public": "غیر ادا شدہ اشتہارات عوامی طور پر شائع نہیں ہوتے۔",
-    "lifecycle": "چکر: مشتہر → جائزہ → نرخ → ادائیگی → اشاعت"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "چکر: مشتہر → جائزہ → نرخ → ادائیگی → اشاعت"
   },
   "ckb": {
     "clear_all": "سڕینەوەی هەموو",
@@ -1050,7 +1221,16 @@
     "pkg_global": "Global — ٣٠ ڕۆژ — €199.99",
     "pkg_enterprise": "Enterprise — تەنها گرێبەست",
     "unpaid_not_public": "ڕیکلامی نەدراو بە گشتی بڵاو ناکرێتەوە.",
-    "lifecycle": "سووڕ: ڕیکلامکەر → پێداچوونەوە → نرخ → پارەدان → بڵاوکردنەوە"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "سووڕ: ڕیکلامکەر → پێداچوونەوە → نرخ → پارەدان → بڵاوکردنەوە"
   },
   "kmr": {
     "clear_all": "Hemûyan paqij bike",
@@ -1102,7 +1282,16 @@
     "pkg_global": "Global — 30 roj — €199.99",
     "pkg_enterprise": "Enterprise — tenê peymanî",
     "unpaid_not_public": "Reklamên nehatine dayîn bi gelemperî nayên weşandin.",
-    "lifecycle": "Çerx: reklamker → nirxandin → tarîf → dayîn → weşandin"
+        "codice_destinatario": "Codice Destinatario (SdI)",
+    "customer_pec": "Customer PEC",
+    "codice_hint_b2c": "B2C: default 0000000 only (candidate policy).",
+    "codice_hint_b2b": "B2B: 7 alphanumeric chars, or provide PEC instead.",
+    "pec_hint": "PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.",
+    "sdi_routing_note": "EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.",
+    "invalid_codice": "Codice Destinatario must be exactly 7 alphanumeric characters (B2C: 0000000 only).",
+    "invalid_pec": "Invalid customer PEC email format.",
+    "b2b_routing_required": "B2B requires Codice Destinatario (7 chars) or customer PEC.",
+"lifecycle": "Çerx: reklamker → nirxandin → tarîf → dayîn → weşandin"
   }
 };
 

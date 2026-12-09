@@ -569,11 +569,20 @@ assert.match(api, /copy_summary/);
 assert.match(api, /application\/zip/);
 assert.match(api, /havkar-accountant-pack\.zip/);
 assert.match(api, /einvoice_xml_draft/);
+assert.match(api, /einvoice_xml_test_export/);
+assert.match(api, /einvoice_draft_view/);
+assert.match(api, /einvoice_submission_status/);
+assert.match(api, /has129_einvoice_ui/);
 assert.match(api, /legal_invoicing_readiness/);
 assert.match(api, /vies_check/);
 assert.match(api, /isOwnerIdentity\(user\) === true/);
 assert.doesNotMatch(api, /SUPABASE_ANON_KEY/);
 assert.doesNotMatch(api, /owner-report\.pdf_base64/);
+
+const ownerPageHas129 = fs.readFileSync(path.join(root, "owner-finance.html"), "utf8");
+assert.match(ownerPageHas129, /LEGAL ISSUANCE DISABLED/);
+assert.match(ownerPageHas129, /has129Btn/);
+assert.match(ownerPageHas129, /einvoice_xml_test_export/);
 
 const migration = fs.readFileSync(
   path.join(root, "supabase/migrations/20261201180000_owner_finance_center.sql"),

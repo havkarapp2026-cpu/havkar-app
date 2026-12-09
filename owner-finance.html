@@ -419,16 +419,27 @@
       <div class="table-wrap" id="invoicesWrap"></div>
       <div id="searchResults" style="margin-top:12px"></div>
     </div>
+    <div class="card" id="has129LegalBannerCard">
+      <h2>صدور قانونی فاکتور الکترونیکی</h2>
+      <p id="has129LegalBanner" class="message err" style="margin:0">صدور قانونی خاموش است · دروازه‌های مالیاتی OFF · بدون ارسال SdI · RF19/Natura/Bollo/footer فقط کاندید تا تأیید Giovanni Fazio</p>
+      <span class="badge off" id="has129LegalBadge">LEGAL ISSUANCE DISABLED</span>
+      <p id="has129SchemaNote" class="note"></p>
+    </div>
     <div class="card">
-      <h2>FatturaPA / SdI (HAS-78)</h2>
+      <h2>FatturaPA / SdI (HAS-78 · HAS-129 UI)</h2>
       <p id="gatesNote" class="note"></p>
       <span class="badge" id="gatesBadge"></span>
       <p id="pecPathNote" class="note"></p>
-      <p class="note">وضعیت‌های واقعی SdI: ready · pending_send · sent · accepted · rejected · needs_correction · XML وقتی Partita+دروازه اجازه دهند · ارسال زنده فقط از PEC مالک پس از تأیید فاکتور · پذیرش جعلی ممنوع · تفکیک درآمد Ads / کمیسیون Events ۵٪ / GMV برگزارکننده.</p>
+      <p class="note">وضعیت‌های واقعی SdI: ready · pending_send · sent · accepted · rejected · needs_correction · XML وقتی Partita+دروازه اجازه دهند · ارسال زنده فقط از PEC مالک پس از تأیید فاکتور · پذیرش جعلی ممنوع · تفکیک درآمد Ads / کمیسیون Events ۵٪ / GMV برگزارکننده · خروجی XML آزمایشی = TEST-ONLY / غیرقابل ارسال.</p>
       <div class="toolbar" style="margin-top:8px">
         <button type="button" id="has78Btn" class="secondary">وضعیت HAS-78 FatturaPA/PEC</button>
+        <button type="button" id="has129Btn" class="secondary">وضعیت HAS-129 UI</button>
+        <button type="button" id="has129TestXmlBtn" class="ghost">دانلود XML آزمایشی (TEST-ONLY)</button>
       </div>
       <pre class="out" id="has78Out" style="margin-top:8px"></pre>
+      <pre class="out" id="has129Out" style="margin-top:8px"></pre>
+      <pre class="out" id="has129DraftOut" style="margin-top:8px"></pre>
+      <pre class="out" id="has129StatusOut" style="margin-top:8px"></pre>
     </div>
   </section>
 
@@ -920,6 +931,8 @@
         "</td><td>" + esc(row.invoice_status || row.status || "—") + "</td><td>" +
         esc(row.issue_date || "—") + "</td><td>" + euros(row.amount_cents) + "</td><td>" +
         esc(row.sdi_status || "نامشخص") + "</td><td>" +
+        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='draft'>پیش‌نویس</button> " +
+        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='status'>وضعیت</button> " +
         "<button type='button' class='tiny' data-doc='" + esc(row.id) + "' data-fmt='pdf'>PDF</button> " +
         "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='xml'>XML</button>" +
         "</td></tr>";
@@ -933,17 +946,58 @@
         var id = btn.getAttribute("data-doc");
         var fmt = btn.getAttribute("data-fmt");
         try {
+          if (fmt === "draft") {
+            var draft = await api("einvoice_draft_view", { id: id });
+            document.getElementById("has129DraftOut").textContent =
+              "پیش‌نویس #" + id + " · صدور قانونی=" +
+              (draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "روشن" : "خاموش") +
+              " · SdI=" + (draft.sdi_status || "—") +
+              "\n" + JSON.stringify({
+                document_number: draft.document_number,
+                invoice_status: draft.invoice_status,
+                sdi_status: draft.sdi_status,
+                customer_summary: draft.customer_summary,
+                candidate_tax: draft.candidate_tax,
+                db_schema_deferred: draft.db_schema && draft.db_schema.deferred
+              }, null, 2);
+            showSection("invoices");
+            message.className = "message ok";
+            message.textContent = "نمای پیش‌نویس فاکتور (بدون افشای PII کامل).";
+            return;
+          }
+          if (fmt === "status") {
+            var st = await api("einvoice_submission_status", { id: id });
+            document.getElementById("has129StatusOut").textContent =
+              "وضعیت/تاریخچه #" + id +
+              " · schema_deferred=" + (st.schema_deferred ? "بله" : "خیر") +
+              " · history=" + (st.history_count || 0) +
+              "\n" + JSON.stringify({
+                invoice_status: st.invoice_status,
+                sdi_status: st.sdi_status,
+                history: st.history,
+                schema_error: st.schema_error,
+                note: st.note
+              }, null, 2);
+            showSection("invoices");
+            message.className = "message ok";
+            message.textContent = st.schema_deferred
+              ? "تاریخچه SdI به‌خاطر نبود اسکیما HAS-126 به‌صورت graceful کم‌رنگ شد."
+              : "وضعیت ارسال/تاریخچه بارگذاری شد.";
+            return;
+          }
           if (fmt === "xml") {
             await downloadBlob(
               "/api/finance?action=einvoice_xml_draft&id=" + id,
-              "havkar-doc-" + id + "-draft.xml"
+              "havkar-doc-" + id + "-DRAFT-NOT-SDI.xml"
             );
-          } else {
-            await downloadBlob(
-              "/api/finance?action=document&id=" + id + "&format=pdf",
-              "havkar-doc-" + id + ".pdf"
-            );
+            message.className = "message ok";
+            message.textContent = "XML پیش‌نویس دانلود شد (NOT SdI / دروازه مالیاتی رعایت می‌شود).";
+            return;
           }
+          await downloadBlob(
+            "/api/finance?action=document&id=" + id + "&format=pdf",
+            "havkar-doc-" + id + ".pdf"
+          );
           message.className = "message ok";
           message.textContent = "دانلود سند " + id + " انجام شد.";
         } catch (err) {
@@ -1086,6 +1140,16 @@
     if (pecEl) {
       pecEl.textContent =
         "مسیر رایگان اولویت HAS-78: PEC مالک amirjalilnia@pec.it ←→ مقصد رسمی SdI sdi01@pec.fatturapa.it (منبع AdE) · بدون API خودکار · Portale AdE مسیر ثانویه";
+    }
+    var legalBanner = document.getElementById("has129LegalBanner");
+    if (legalBanner) {
+      legalBanner.textContent =
+        "صدور قانونی فاکتور الکترونیکی خاموش است · tax_invoicing/SdI/RF19/Natura/Bollo تأییدنشده · بدون فاکتور واقعی · بدون ارسال SdI · XML آزمایشی فقط TEST-ONLY";
+    }
+    var legalBadge = document.getElementById("has129LegalBadge");
+    if (legalBadge) {
+      legalBadge.textContent = "LEGAL ISSUANCE DISABLED";
+      legalBadge.className = "badge off";
     }
 
     document.getElementById("reportOut").textContent = body.copy_summary || "";
@@ -1273,6 +1337,51 @@
           }, null, 2);
         message.className = "message ok";
         message.textContent = "گزارش HAS-78 بارگذاری شد (بدون ارسال واقعی SdI).";
+        showSection("invoices");
+      } catch (err) {
+        message.className = "message err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("has129Btn").onclick = async function () {
+      try {
+        var body = await api("has129_einvoice_ui");
+        var schemaNote = document.getElementById("has129SchemaNote");
+        if (schemaNote) {
+          schemaNote.textContent = body.schema_deferred
+            ? "اسکیمای HAS-126 روی این DB غایب است (has126_db_schema_deferred) — UI بدون crash کم‌رنگ می‌شود."
+            : "اسکیمای HAS-126 در دسترس است (یا probe موفق بود).";
+        }
+        document.getElementById("has129Out").textContent =
+          "HAS-129 UI · صدور قانونی=" +
+          (body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? "روشن" : "خاموش") +
+          " · schema_deferred=" + (body.schema_deferred ? "بله" : "خیر") +
+          " · Ads Codice/PEC collection=" +
+          (body.ui && body.ui.ads_codice_destinatario_collection ? "بله" : "خیر") +
+          "\n" + JSON.stringify({
+            ui: body.ui,
+            ads_routing_policy: body.ads_routing_policy,
+            candidate_tax: body.candidate_tax,
+            sdi: body.sdi,
+            db_schema: body.db_schema
+          }, null, 2);
+        message.className = "message ok";
+        message.textContent = "وضعیت HAS-129 UI بارگذاری شد (بدون صدور واقعی).";
+        showSection("invoices");
+      } catch (err) {
+        message.className = "message err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("has129TestXmlBtn").onclick = async function () {
+      try {
+        await downloadBlob(
+          "/api/finance?action=einvoice_xml_test_export",
+          "havkar-fatturapa-TEST-ONLY.xml"
+        );
+        message.className = "message ok";
+        message.textContent =
+          "XML آزمایشی TEST-ONLY دانلود شد — غیرقابل ارسال به SdI · بدون شماره‌گذاری واقعی.";
         showSection("invoices");
       } catch (err) {
         message.className = "message err";

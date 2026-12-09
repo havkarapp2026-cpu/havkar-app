@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HAS-129 UI harness (local visual QA)</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --hk-green:#146c2e; --hk-green-2:#1b8a3c; --hk-green-deep:#0d4a1f;
+    --hk-mint:#e7f6eb; --hk-bg:#f4faf5; --hk-card:#ffffff; --hk-ink:#102418;
+    --hk-muted:#4d6556; --hk-danger:#a11919; --hk-line:#cfe6d4; --hk-surface:#f7fcf8;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:"Vazirmatn","IBM Plex Sans",Tahoma,sans-serif;color:var(--hk-ink);
+    background:linear-gradient(180deg,#eef8f1 0%,var(--hk-bg) 35%,#f8fcf9 100%);
+    padding:14px;
+  }
+  .card{background:var(--hk-card);border:1px solid var(--hk-line);border-radius:18px;padding:14px;margin:0 0 14px;box-shadow:0 10px 30px rgba(16,36,24,.05)}
+  h1{margin:0 0 8px;font-size:1.25rem}
+  h2{margin:0 0 8px;font-size:1.05rem}
+  .note{color:var(--hk-muted);font-size:.9rem;line-height:1.45}
+  .message.err{background:#fdecec;border:1px solid #f0c2c2;color:var(--hk-danger);border-radius:12px;padding:10px 12px}
+  .badge{display:inline-flex;align-items:center;border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700;background:var(--hk-mint);border:1px solid var(--hk-line);margin-top:8px}
+  .badge.off{background:#fff3e8;border-color:#f0d2a8;color:#8a4b00}
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  button{border:0;border-radius:12px;padding:11px 12px;font:inherit;font-weight:800;cursor:pointer;background:var(--hk-green);color:#fff;min-height:44px}
+  button.secondary{background:#fff;color:var(--hk-green);border:1px solid var(--hk-green)}
+  button.ghost{background:var(--hk-mint);color:var(--hk-green-deep);border:1px solid var(--hk-line)}
+  button.tiny{min-height:36px;padding:6px 10px;font-size:.82rem}
+  label{display:block;font-weight:700;font-size:.85rem;margin:8px 0 4px}
+  input,select{width:100%;border:1px solid var(--hk-line);border-radius:12px;padding:11px 12px;font:inherit}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:640px){.grid{grid-template-columns:1fr}}
+  table{width:100%;border-collapse:collapse;font-size:.9rem}
+  th,td{border-bottom:1px solid var(--hk-line);padding:8px;text-align:right}
+  .meta{color:var(--hk-muted);font-size:.82rem}
+  .out{background:var(--hk-surface);border:1px solid var(--hk-line);border-radius:12px;padding:10px;white-space:pre-wrap;font-size:.82rem;overflow:auto}
+  .viewport-tag{position:sticky;top:0;z-index:2;background:#102418;color:#fff;padding:8px 12px;border-radius:10px;margin-bottom:12px;font-weight:700}
+</style>
+</head>
+<body>
+  <div class="viewport-tag" id="vpTag">HAS-129 harness</div>
+
+  <div class="card" id="has129LegalBannerCard">
+    <h2>صدور قانونی فاکتور الکترونیکی</h2>
+    <p id="has129LegalBanner" class="message err" style="margin:0">صدور قانونی خاموش است · دروازه‌های مالیاتی OFF · بدون ارسال SdI · RF19/Natura/Bollo/footer فقط کاندید تا تأیید Giovanni Fazio</p>
+    <span class="badge off" id="has129LegalBadge">LEGAL ISSUANCE DISABLED</span>
+    <p id="has129SchemaNote" class="note">اسکیمای HAS-126 روی Production غایب است (has126_db_schema_deferred) — UI بدون crash کم‌رنگ می‌شود.</p>
+  </div>
+
+  <div class="card">
+    <h2>FatturaPA / SdI (HAS-78 · HAS-129 UI)</h2>
+    <p class="note">وضعیت‌های واقعی SdI · XML وقتی Partita+دروازه اجازه دهند · خروجی XML آزمایشی = TEST-ONLY / غیرقابل ارسال.</p>
+    <div class="toolbar">
+      <button type="button" class="secondary">وضعیت HAS-78 FatturaPA/PEC</button>
+      <button type="button" class="secondary">وضعیت HAS-129 UI</button>
+      <button type="button" class="ghost">دانلود XML آزمایشی (TEST-ONLY)</button>
+    </div>
+    <table class="docs-table" style="margin-top:12px">
+      <thead><tr><th>شماره</th><th>وضعیت</th><th>SdI</th><th>عملیات</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>FT-DRAFT-1</td><td>draft</td><td>not_applicable</td>
+          <td>
+            <button type="button" class="tiny secondary">پیش‌نویس</button>
+            <button type="button" class="tiny secondary">وضعیت</button>
+            <button type="button" class="tiny">PDF</button>
+            <button type="button" class="tiny secondary">XML</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" id="adsPayCard">
+    <h2>Owner FINAL Ads packages — Codice Destinatario / PEC</h2>
+    <div class="grid">
+      <div>
+        <label for="payCustomerType">Customer type</label>
+        <select id="payCustomerType">
+          <option value="b2c">B2C — individual</option>
+          <option value="b2b">B2B — business</option>
+        </select>
+      </div>
+      <div>
+        <label for="payCodiceDestinatario">Codice Destinatario (SdI)</label>
+        <input id="payCodiceDestinatario" maxlength="7" value="0000000" readonly>
+        <p class="meta" id="payCodiceHint">B2C: فقط پیش‌فرض 0000000 (سیاست کاندید).</p>
+      </div>
+      <div>
+        <label for="payCustomerPec">Customer PEC</label>
+        <input id="payCustomerPec" maxlength="256" type="email" placeholder="name@pec.example.it">
+        <p class="meta">قالب ایمیل PEC. هرگز sdiXX@pec.fatturapa.it را به‌عنوان PEC مشتری وارد نکنید.</p>
+      </div>
+    </div>
+    <p class="meta" style="margin-top:8px">Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval. Stripe PDF ≠ Italian SdI claim.</p>
+    <div class="toolbar">
+      <button type="button" id="btnValidate">Validate routing</button>
+    </div>
+    <pre class="out" id="out"></pre>
+  </div>
+
+<script>
+(function () {
+  var tag = document.getElementById("vpTag");
+  tag.textContent = "HAS-129 harness · " + window.innerWidth + "×" + window.innerHeight;
+  window.addEventListener("resize", function () {
+    tag.textContent = "HAS-129 harness · " + window.innerWidth + "×" + window.innerHeight;
+  });
+  function sync() {
+    var isB2b = document.getElementById("payCustomerType").value === "b2b";
+    var codice = document.getElementById("payCodiceDestinatario");
+    var hint = document.getElementById("payCodiceHint");
+    if (!isB2b) {
+      codice.value = "0000000";
+      codice.readOnly = true;
+      hint.textContent = "B2C: فقط پیش‌فرض 0000000 (سیاست کاندید).";
+    } else {
+      codice.readOnly = false;
+      if (codice.value === "0000000") codice.value = "";
+      hint.textContent = "B2B: ۷ کاراکتر حرفی‌عددی، یا به‌جای آن PEC.";
+    }
+  }
+  document.getElementById("payCustomerType").addEventListener("change", sync);
+  document.getElementById("btnValidate").onclick = function () {
+    var type = document.getElementById("payCustomerType").value;
+    var code = String(document.getElementById("payCodiceDestinatario").value || "").trim().toUpperCase();
+    var pec = String(document.getElementById("payCustomerPec").value || "").trim().toLowerCase();
+    var pecRe = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
+    var result = { ok: true, type: type, code: code, pec_present: Boolean(pec), legal_issuance_enabled: false };
+    if (type === "b2c" && code && code !== "0000000") result = { ok: false, error: "b2c_codice_must_be_0000000" };
+    else if (type === "b2b") {
+      if (code && !/^[A-Z0-9]{7}$/.test(code)) result = { ok: false, error: "invalid_codice" };
+      else if (pec && !pecRe.test(pec)) result = { ok: false, error: "invalid_pec" };
+      else if ((!code || code === "0000000") && !pec) result = { ok: false, error: "b2b_requires_codice_or_pec" };
+    }
+    document.getElementById("out").textContent = JSON.stringify(result, null, 2);
+  };
+  sync();
+})();
+</script>
+</body>
+</html>
