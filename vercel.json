@@ -233,14 +233,6 @@
     {
       "path": "/api/travel-life?action=dispatch_reminders",
       "schedule": "20 6 * * *"
-    },
-    {
-      "path": "/api/havkar-pec-worker?action=poll_imap",
-      "schedule": "15 * * * *"
-    },
-    {
-      "path": "/api/havkar-pec-worker?action=process_queue",
-      "schedule": "45 * * * *"
     }
   ]
 }

@@ -218,11 +218,19 @@ test("HAS-133 worker API module exports handler", () => {
   assert.equal(typeof handler, "function");
 });
 
-test("HAS-133 vercel.json registers pec worker crons", () => {
+test("HAS-133 vercel.json stays Hobby-safe: no pec crons (capacity 2 daily already used)", () => {
   const v = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
-  const paths = (v.crons || []).map((c) => c.path);
-  assert.ok(paths.some((p) => p.includes("havkar-pec-worker") && p.includes("poll_imap")));
-  assert.ok(paths.some((p) => p.includes("havkar-pec-worker") && p.includes("process_queue")));
+  const crons = v.crons || [];
+  assert.ok(crons.length <= 2, "Hobby plan allows at most 2 Cron Jobs");
+  for (const c of crons) {
+    // Hobby: once per day only (no */N or bare hour field wildcards that run >1/day)
+    assert.match(String(c.schedule || ""), /^\d{1,2} \d{1,2} \* \* \*$/);
+    assert.equal(String(c.path || "").includes("havkar-pec-worker"), false);
+  }
+  assert.ok(
+    fs.existsSync(path.join(root, "api/havkar-pec-worker.js")),
+    "PEC worker API remains for authenticated on-demand invoke"
+  );
 });
 
 test("HAS-133 conservazione: local XML is NOT legal conservazione", () => {

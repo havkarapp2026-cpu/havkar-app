@@ -1,8 +1,10 @@
 "use strict";
 
 /**
- * HAS-133 — Vercel cron/worker for PEC queue + IMAP poll.
+ * HAS-133 — Authenticated PEC queue + IMAP poll worker.
  * Auth: Authorization: Bearer $HAVKAR_PEC_WORKER_SECRET
+ * Scheduling: NOT registered in vercel.json on Hobby (plan allows only 2 daily
+ * crons; those slots are already used). Invoke on-demand or after Pro upgrade.
  * Dormant: refuses live send unless sdi_live_submit feature + tax gates are on.
  * Never prints secrets. Short-lived IMAP only.
  */
