@@ -111,8 +111,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261211s";
-  var BUILD_ID = "hm-wa-20261211s";
+  var CACHE_BUST = "hm-wa-20261211t";
+  var BUILD_ID = "hm-wa-20261211t";
   var lastKnownUserId = null;
   var lastIncomingUiAtMs = 0;
   var lastHangupLocalAtMs = 0;
@@ -642,7 +642,10 @@
       all: "همه",
       unread: "خوانده‌نشده",
       groups: "گروه‌ها",
-      noMessages: "هنوز پیامی نیست"
+      noMessages: "هنوز پیامی نیست",
+      retry: "تلاش دوباره",
+      send: "ارسال",
+      typeMessage: "پیام بنویسید…"
     },
     it: {
       share: "Condividi",
@@ -662,7 +665,11 @@
       market: "Mercato",
       all: "Tutti",
       unread: "Non letti",
-      groups: "Gruppi"
+      groups: "Gruppi",
+      noMessages: "Ancora nessun messaggio",
+      retry: "Riprova",
+      send: "Invia",
+      typeMessage: "Scrivi un messaggio…"
     },
     en: {
       share: "Share",
@@ -682,7 +689,11 @@
       market: "Market",
       all: "All",
       unread: "Unread",
-      groups: "Groups"
+      groups: "Groups",
+      noMessages: "No messages yet",
+      retry: "Try again",
+      send: "Send",
+      typeMessage: "Type a message…"
     }
   };
 
@@ -713,6 +724,15 @@
     });
     var contactsBtn = document.querySelector("#actionContacts [data-hm-i18n='contacts']");
     if (contactsBtn && pack.contacts) contactsBtn.textContent = pack.contacts;
+    var msgInput = $("messageInput");
+    if (msgInput && pack.typeMessage) {
+      msgInput.setAttribute("placeholder", pack.typeMessage);
+      msgInput.setAttribute("aria-label", pack.typeMessage);
+    }
+    var sendBtn = $("sendButton");
+    if (sendBtn && pack.send) sendBtn.setAttribute("aria-label", pack.send);
+    document.documentElement.setAttribute("lang", code);
+    document.documentElement.setAttribute("dir", code === "fa" ? "rtl" : "ltr");
     var personalTab = $("inboxTabPersonal");
     var marketTab = $("inboxTabMarket");
     if (personalTab) {
@@ -4176,6 +4196,12 @@
             lang === "fa" || lang === "ar" || lang === "ur" ? "rtl" : "ltr"
           );
           syncLanguageButtons(lang);
+          applyHmI18n(lang);
+          if (typeof global.applyHmChatChromeI18n === "function") {
+            try {
+              global.applyHmChatChromeI18n();
+            } catch (_chromeI18n) {}
+          }
           if (typeof global.applyTranslations === "function") {
             try {
               global.applyTranslations(lang);

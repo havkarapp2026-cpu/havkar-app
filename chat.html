@@ -33,8 +33,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261211s">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261211s"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261211t">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261211t"></script>
 <script>
 (function () {
   try {
@@ -49,7 +49,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-wa-20261211s";
+    var SW_URL = "/sw.js?v=hm-wa-20261211t";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -2022,16 +2022,34 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
         padding-bottom:calc(7px + env(safe-area-inset-bottom));
     }
 
-    .message-input,
-    .send-btn,
-    .translate-btn{
-        height:46px;
+    /* Never force a fixed height on the textarea — that shrunk the composer
+       on short phone viewports and made typing nearly unusable. */
+    .message-input{
+        min-height:48px;
+        height:auto;
+        font-size:16px;
+        padding:12px 14px;
     }
 
     .send-btn,
-    .translate-btn{
+    .translate-btn,
+    #hmMicButton,
+    #attachMenuButton,
+    #shareListingButton{
         width:46px;
         min-width:46px;
+        height:46px;
+    }
+}
+
+@media (max-width:900px){
+    .message-input-area{
+        min-height:72px;
+        gap:8px;
+    }
+    .message-input{
+        min-height:52px;
+        font-size:16px;
     }
 }
 
@@ -2148,8 +2166,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261211s" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-wa-20261211s</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261211t" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-wa-20261211t</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2372,7 +2390,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261211s</code>
+      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261211t</code>
       <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -2839,7 +2857,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     <div id="hmCallGlowRing" class="hm-call-glow-ring" data-ring="idle">
       <img
         class="hm-call-glow-ring-img"
-        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261211s"
+        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261211t"
         alt=""
         width="512"
         height="512"
@@ -2924,8 +2942,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-wa-20261211s"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261211s"></script>
+<script src="/havkar-messenger-share.js?v=hm-wa-20261211t"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261211t"></script>
 <script>
 "use strict";
 
@@ -2951,7 +2969,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261211s";
+    "hm-wa-20261211t";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "412529a";
 const HAVKAR_MESSENGER_PR =
@@ -3119,6 +3137,111 @@ const EMOJI_RECENT_KEY =
 
 const EMOJI_RECENT_LIMIT = 48;
 
+const HM_CHAT_UI_I18N = {
+    fa: {
+        loadMessagesTimeout: "بارگذاری پیام‌ها طولانی شد.",
+        loadMessagesFailed: "بارگذاری پیام‌ها ممکن نشد.",
+        tryAgain: "تلاش دوباره",
+        sendTimeout: "ارسال پیام طولانی شد.",
+        sendTimeoutRetry: "زمان تمام شد. دوباره بفرستید.",
+        sendBlocked: "پیام مسدود است: مسدودسازی کاربر مانع ارسال است.",
+        sendFailed: "پیام ارسال نشد",
+        sendNotSavedRetry: "پیام ذخیره نشد. دوباره تلاش کنید.",
+        sentOriginalAfterTranslateFail: "پیام اصلی ذخیره شد (ترجمه رد شد).",
+        translatedSent: "پیام ترجمه‌شده ارسال شد.",
+        messageCopied: "پیام کپی شد.",
+        placeholderCompose: "پیام بنویسید…",
+        deletedMessage: "این پیام حذف شد",
+        replyQuote: "↩ پاسخ به پیام",
+        editedTag: "ویرایش‌شده"
+    },
+    it: {
+        loadMessagesTimeout: "Caricamento messaggi scaduto.",
+        loadMessagesFailed: "Impossibile caricare i messaggi.",
+        tryAgain: "Riprova",
+        sendTimeout: "Invio del messaggio scaduto.",
+        sendTimeoutRetry: "Tempo scaduto. Riprova.",
+        sendBlocked: "Messaggio bloccato: il blocco utente impedisce l'invio.",
+        sendFailed: "Messaggio non inviato",
+        sendNotSavedRetry: "Messaggio non salvato. Riprova.",
+        sentOriginalAfterTranslateFail: "Messaggio originale salvato (traduzione saltata).",
+        translatedSent: "Messaggio tradotto inviato.",
+        messageCopied: "Messaggio copiato.",
+        placeholderCompose: "Scrivi un messaggio…",
+        deletedMessage: "Questo messaggio è stato eliminato",
+        replyQuote: "↩ Risposta al messaggio",
+        editedTag: "Modificato"
+    },
+    en: {
+        loadMessagesTimeout: "Message loading timed out.",
+        loadMessagesFailed: "Unable to load messages.",
+        tryAgain: "Try Again",
+        sendTimeout: "Sending the message timed out.",
+        sendTimeoutRetry: "Timed out. Retry send.",
+        sendBlocked: "Message blocked: this user block prevents sending.",
+        sendFailed: "Message could not be sent",
+        sendNotSavedRetry: "Message not saved. Retry.",
+        sentOriginalAfterTranslateFail: "Original message saved (translation skipped).",
+        translatedSent: "Translated message sent.",
+        messageCopied: "Message copied.",
+        placeholderCompose: "Type a message…",
+        deletedMessage: "This message was deleted",
+        replyQuote: "↩ Reply to message",
+        editedTag: "Edited"
+    }
+};
+
+function hmUiLang(){
+    try{
+        const raw = String(
+            localStorage.getItem("havkar_language") ||
+            localStorage.getItem("selectedLanguage") ||
+            localStorage.getItem("language") ||
+            document.documentElement.lang ||
+            "fa"
+        ).toLowerCase();
+        if(raw.indexOf("it") === 0) return "it";
+        if(raw.indexOf("en") === 0) return "en";
+        if(raw.indexOf("fa") === 0) return "fa";
+        return "fa";
+    }catch(_e){
+        return "fa";
+    }
+}
+
+function hmUiText(key, fallback){
+    const pack =
+        HM_CHAT_UI_I18N[hmUiLang()] ||
+        HM_CHAT_UI_I18N.en;
+    return (pack && pack[key]) || fallback || key;
+}
+
+function applyHmChatChromeI18n(){
+    /* also assigned on window below */
+    const input = $("messageInput");
+    if(input){
+        input.setAttribute(
+            "placeholder",
+            hmUiText("placeholderCompose", "Type a message…")
+        );
+        input.setAttribute(
+            "aria-label",
+            hmUiText("placeholderCompose", "Type a message…")
+        );
+    }
+    const dir =
+        hmUiLang() === "fa" ? "rtl" : "ltr";
+    try{
+        document.documentElement.setAttribute("dir", dir);
+        document.documentElement.setAttribute("lang", hmUiLang());
+        const shell = document.getElementById("havkarChatApp") || document.body;
+        if(shell) shell.setAttribute("dir", dir);
+    }catch(_dirErr){}
+}
+
+
+window.applyHmChatChromeI18n = applyHmChatChromeI18n;
+window.hmUiText = hmUiText;
 
 /* =========================================================
    STATE
@@ -3171,6 +3294,8 @@ const state = {
     dualInboxServer:false,
 
     pendingDraft:"",
+
+    pendingClientMessageId:null,
 
     lastSendError:null,
 
@@ -7409,8 +7534,14 @@ async function loadMessages(
                     ${
                         error?.message ===
                         "REQUEST_TIMEOUT"
-                            ? "Message loading timed out."
-                            : "Unable to load messages."
+                            ? hmUiText(
+                                "loadMessagesTimeout",
+                                "Message loading timed out."
+                              )
+                            : hmUiText(
+                                "loadMessagesFailed",
+                                "Unable to load messages."
+                              )
                     }
                 </p>
 
@@ -7419,7 +7550,7 @@ async function loadMessages(
                     class="retry-button"
                     type="button">
 
-                    Try Again
+                    ${hmUiText("tryAgain", "Try Again")}
 
                 </button>
 
@@ -7552,6 +7683,10 @@ function appendMessage(
     }
 
     const sent =
+        !!(
+            state.currentUser &&
+            state.currentUser.id
+        ) &&
         String(
             message.sender_id
         ) ===
@@ -7631,10 +7766,14 @@ function appendMessage(
             message.message_text ||
             ""
         );
-    paintMessengerMessageText(
-        text,
-        rawMessageText
-    );
+    /* Must capture return value — bare `shareRendered` was an undeclared
+       ReferenceError on received messages, so loadMessages showed
+       "Unable to load messages" while the list preview still worked. */
+    const shareRendered =
+        paintMessengerMessageText(
+            text,
+            rawMessageText
+        );
 
     const translated =
         String(
@@ -9059,10 +9198,15 @@ async function sendMessage(
 
             }catch(translateError){
 
+                /* Auto-translate must NEVER block saving the original. */
                 translationFailed =
                     true;
-
-                throw translateError;
+                translatedText =
+                    null;
+                console.warn(
+                    "[HAVKAR] Translation skipped; sending original:",
+                    translateError
+                );
 
             }
 
@@ -9072,9 +9216,10 @@ async function sendMessage(
                 MAX_MESSAGE_LENGTH
             ){
 
-                throw new Error(
-                    "Translated message is too long."
-                );
+                translationFailed =
+                    true;
+                translatedText =
+                    null;
 
             }
 
@@ -9091,8 +9236,13 @@ async function sendMessage(
 
         }
 
+        /* Reuse the same client id across Retry so RPC idempotency holds. */
+        if(!state.pendingClientMessageId){
+            state.pendingClientMessageId =
+                newClientMessageId();
+        }
         const clientMessageId =
-            newClientMessageId();
+            state.pendingClientMessageId;
 
         const rpcPayload = {
             p_conversation_id:
@@ -9142,9 +9292,24 @@ async function sendMessage(
             );
         }
 
+        if(!saved.conversation_id && state.currentConversationId){
+            saved.conversation_id =
+                state.currentConversationId;
+        }
+        if(!saved.message_text){
+            saved.message_text =
+                originalText;
+        }
+        if(!saved.sender_id && state.currentUser){
+            saved.sender_id =
+                state.currentUser.id;
+        }
+
         // Only clear draft after confirmed persistence.
         input.value = "";
         state.pendingDraft = "";
+        state.pendingClientMessageId =
+            null;
         hideSendRetry();
         if(typeof clearHmReplyTarget === "function"){
             clearHmReplyTarget();
@@ -9157,15 +9322,39 @@ async function sendMessage(
             String(saved.id)
         ] = true;
 
-        appendMessage(
-            saved,
-            true
-        );
+        try{
+            appendMessage(
+                saved,
+                true
+            );
+        }catch(renderError){
+            console.error(
+                "[HAVKAR] Message saved but render failed:",
+                renderError
+            );
+            /* Persistence already succeeded — reload thread instead of Retry-dupe. */
+            try{
+                await loadMessages(
+                    state.currentConversationId
+                );
+            }catch(_reloadErr){}
+        }
 
-        if(state.autoTranslate && !opts.skipTranslate){
+        if(translationFailed){
+            showToast(
+                hmUiText(
+                    "sentOriginalAfterTranslateFail",
+                    "Original message saved (translation skipped)."
+                ),
+                "info"
+            );
+        }else if(state.autoTranslate && !opts.skipTranslate && translatedText){
 
             showToast(
-                "Translated message sent.",
+                hmUiText(
+                    "translatedSent",
+                    "Translated message sent."
+                ),
                 "success"
             );
 
@@ -9195,26 +9384,22 @@ async function sendMessage(
         state.lastSendError =
             message;
 
-        if(translationFailed){
-
-            showToast(
-                "Translation failed. Your original text was kept — tap Retry to send without translation, or fix translation settings.",
-                "error"
-            );
-            showSendRetry(
-                "Translation failed. Retry sends the original text."
-            );
-
-        }else if(
+        if(
             message === "REQUEST_TIMEOUT"
         ){
 
             showToast(
-                "Sending the message timed out.",
+                hmUiText(
+                    "sendTimeout",
+                    "Sending the message timed out."
+                ),
                 "error"
             );
             showSendRetry(
-                "Timed out. Retry send."
+                hmUiText(
+                    "sendTimeoutRetry",
+                    "Timed out. Retry send."
+                )
             );
 
         }else if(
@@ -9224,14 +9409,20 @@ async function sendMessage(
         ){
 
             showToast(
-                "Message blocked: this user block prevents sending.",
+                hmUiText(
+                    "sendBlocked",
+                    "Message blocked: this user block prevents sending."
+                ),
                 "error"
             );
 
         }else{
 
             showToast(
-                "Message could not be sent" +
+                hmUiText(
+                    "sendFailed",
+                    "Message could not be sent"
+                ) +
                 (
                     message
                         ? ": " + message
@@ -9240,7 +9431,10 @@ async function sendMessage(
                 "error"
             );
             showSendRetry(
-                "Message not saved. Retry."
+                hmUiText(
+                    "sendNotSavedRetry",
+                    "Message not saved. Retry."
+                )
             );
 
         }
@@ -10170,7 +10364,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-wa-20261211s",
+                "/sw.js?v=hm-wa-20261211t",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -13092,6 +13286,10 @@ async function startPage(){
 
     setupEvents();
 
+    try{
+        applyHmChatChromeI18n();
+    }catch(_chromeBoot){}
+
     syncInboxChrome();
     refreshContactsConsentCard();
 
@@ -13652,7 +13850,7 @@ window.addEventListener(
         state.messagesById[String(message.id)] = message;
         if (message.deleted_at) {
           var delRow = document.querySelector('[data-message-id="' + String(message.id) + '"] .message-text');
-          if (delRow) delRow.textContent = "این پیام حذف شد";
+          if (delRow) delRow.textContent = hmUiText("deletedMessage", "This message was deleted");
           return;
         }
         var bubble = document.querySelector('[data-message-id="' + String(message.id) + '"].message') ||
@@ -13662,13 +13860,13 @@ window.addEventListener(
         if (message.reply_to_message_id && !bubble.querySelector(".hm-reply-quote")) {
           var q = document.createElement("div");
           q.className = "hm-reply-quote";
-          q.textContent = "↩ پاسخ به پیام";
+          q.textContent = hmUiText("replyQuote", "↩ Reply to message");
           bubble.insertBefore(q, bubble.firstChild);
         }
         if (message.edited_at && !bubble.querySelector(".hm-edited-tag")) {
           var ed = document.createElement("span");
           ed.className = "hm-edited-tag";
-          ed.textContent = "ویرایش‌شده";
+          ed.textContent = hmUiText("editedTag", "Edited");
           bubble.appendChild(ed);
         }
       } catch (_e) {}
@@ -13722,9 +13920,9 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261211s"></script>
-<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261211s"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261211s"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261211t"></script>
+<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261211t"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261211t"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
