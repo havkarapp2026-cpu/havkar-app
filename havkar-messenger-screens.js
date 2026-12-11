@@ -123,6 +123,11 @@
       videoCall: "تماس تصویری",
       waitingSession: "در انتظار جلسه…",
       incoming: "تماس ورودی",
+      incomingVoiceFrom: "تماس صوتی از ",
+      incomingVideoFrom: "تماس تصویری از ",
+      incomingVoiceHint: "صوتی · قبول یا رد",
+      incomingVideoHint: "ویدیو · قبول یا رد",
+      otherTabIncoming: "تماس ورودی در تب دیگر نمایش داده می‌شود",
       accept: "قبول",
       reject: "رد",
       connecting: "در حال برقراری ارتباط…",
@@ -132,6 +137,8 @@
       failed: "تماس ناموفق",
       permissionDenied:
         "مرورگر اجازه میکروفون/دوربین نداد. از قفل کنار آدرس → مجوزها → اجازه، سپس تلاش دوباره.",
+      permTitle: "مجوز میکروفون / دوربین",
+      permClose: "متوجه شدم",
       waitingMedia: "قبول شد · منتظر فعال شدن رسانه…",
       mediaReady: "رسانه آماده",
       reconnecting: "در حال اتصال مجدد…",
@@ -146,6 +153,11 @@
       videoCall: "Videochiamata",
       waitingSession: "In attesa della sessione…",
       incoming: "Chiamata in arrivo",
+      incomingVoiceFrom: "Chiamata vocale da ",
+      incomingVideoFrom: "Videochiamata da ",
+      incomingVoiceHint: "Audio · Accetta o rifiuta",
+      incomingVideoHint: "Video · Accetta o rifiuta",
+      otherTabIncoming: "La chiamata in arrivo è mostrata in un’altra scheda",
       accept: "Accetta",
       reject: "Rifiuta",
       connecting: "Connessione in corso…",
@@ -155,6 +167,8 @@
       failed: "Chiamata non riuscita",
       permissionDenied:
         "Il browser ha negato microfono/fotocamera. Tocca il lucchetto accanto all’indirizzo → Autorizzazioni → Consenti, poi riprova.",
+      permTitle: "Autorizzazione microfono / fotocamera",
+      permClose: "Ho capito",
       waitingMedia: "Accettata · in attesa dei media…",
       mediaReady: "Media pronti",
       reconnecting: "Riconnessione…",
@@ -169,6 +183,11 @@
       videoCall: "Video call",
       waitingSession: "Waiting for session…",
       incoming: "Incoming call",
+      incomingVoiceFrom: "Voice call from ",
+      incomingVideoFrom: "Video call from ",
+      incomingVoiceHint: "Voice · Accept or decline",
+      incomingVideoHint: "Video · Accept or decline",
+      otherTabIncoming: "Incoming call is shown in another tab",
       accept: "Accept",
       reject: "Decline",
       connecting: "Connecting…",
@@ -178,6 +197,8 @@
       failed: "Call failed",
       permissionDenied:
         "Browser denied mic/camera. Tap the lock beside the address → Permissions → Allow, then retry.",
+      permTitle: "Mic / camera permission",
+      permClose: "Got it",
       waitingMedia: "Accepted · waiting for media…",
       mediaReady: "Media ready",
       reconnecting: "Reconnecting…",
@@ -232,12 +253,38 @@
         ["hmCallMute", "permissionDenied"],
         ["hmCallShellEnd", "ending"]
       ].forEach(function () {});
-      var acceptBtn = $("hmIncomingAccept");
-      if (acceptBtn) acceptBtn.setAttribute("aria-label", callT("accept", "Accept"));
-      var rejectBtn = $("hmIncomingReject");
-      if (rejectBtn) rejectBtn.setAttribute("aria-label", callT("reject", "Decline"));
+      function setBtnLabel(el, label) {
+        if (!el) return;
+        el.setAttribute("aria-label", label);
+        var icon = el.querySelector("i");
+        el.textContent = "";
+        if (icon) el.appendChild(icon);
+        el.appendChild(document.createTextNode(" " + label));
+      }
+      setBtnLabel($("hmIncomingAccept"), callT("accept", "Accept"));
+      setBtnLabel($("hmIncomingReject"), callT("reject", "Decline"));
       var endBtn = $("hmCallShellEnd");
       if (endBtn) endBtn.setAttribute("aria-label", callT("ending", "End"));
+      var incomingCard = document.querySelector("#hmIncomingCall .hm-incoming-card");
+      if (incomingCard) {
+        incomingCard.setAttribute(
+          "dir",
+          callUiLang() === "fa" || callUiLang() === "ar" ? "rtl" : "ltr"
+        );
+      }
+      var permTitle = $("hmMediaPermissionTitle");
+      if (permTitle) permTitle.textContent = callT("permTitle", "Mic / camera permission");
+      var permBody = $("hmMediaPermissionBody");
+      if (permBody) permBody.textContent = callT("permissionDenied", "");
+      var permClose = $("hmMediaPermissionClose");
+      if (permClose) permClose.textContent = callT("permClose", "Got it");
+      var permCard = document.querySelector("#hmMediaPermissionGuide .hm-media-permission-card");
+      if (permCard) {
+        permCard.setAttribute(
+          "dir",
+          callUiLang() === "fa" || callUiLang() === "ar" ? "rtl" : "ltr"
+        );
+      }
     } catch (_i18n) {}
   }
   var lastIncomingUiAtMs = 0;
@@ -2496,7 +2543,10 @@
         var other = $("hmCallOtherTabNote");
         if (other) {
           other.hidden = false;
-          other.textContent = "تماس ورودی در تب دیگر نمایش داده می‌شود";
+          other.textContent = callT(
+            "otherTabIncoming",
+            "Incoming call is shown in another tab"
+          );
         }
         return;
       }
@@ -2512,6 +2562,7 @@
     try {
       global.__HM_INCOMING_UI_AT = lastIncomingUiAtMs;
       global.__HM_INCOMING_CALL_ID = payload.call_id || null;
+      global.__HM_RING_UI_AT = lastIncomingUiAtMs;
     } catch (_lat) {}
     hmCallTrace("incoming_ring", {
       modality: modality,
@@ -2525,17 +2576,20 @@
     var peerName =
       payload.from_display_name ||
       (pendingIncoming && pendingIncoming.from_display_name) ||
-      "مخاطب HAVKAR";
+      callT("peerFallback", "Contact");
     if (title) {
       title.textContent =
-        (modality === "video" ? "تماس تصویری از " : "تماس صوتی از ") + peerName;
+        (modality === "video"
+          ? callT("incomingVideoFrom", "Video call from ")
+          : callT("incomingVoiceFrom", "Voice call from ")) + peerName;
     }
     if (sub) {
       sub.textContent =
         modality === "video"
-          ? "ویدیو · قبول یا رد"
-          : "صوتی · قبول یا رد";
+          ? callT("incomingVideoHint", "Video · Accept or decline")
+          : callT("incomingVoiceHint", "Voice · Accept or decline");
     }
+    applyCallShellI18n();
     if (avatarEl) {
       avatarEl.textContent = avatarLetter(peerName);
       avatarEl.hidden = false;

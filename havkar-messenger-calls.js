@@ -59,8 +59,18 @@
 
   function iceFromSession(session, options) {
     options = options || {};
+    var forceRelay = false;
+    try {
+      forceRelay =
+        options.preferRelay === true ||
+        root.__HM_FORCE_RELAY === true ||
+        (typeof window !== "undefined" && window.__HM_FORCE_RELAY === true);
+    } catch (_e) {
+      forceRelay = options.preferRelay === true;
+    }
     var policy =
       options.iceTransportPolicy ||
+      (forceRelay ? "relay" : null) ||
       session.iceTransportPolicy ||
       state.iceTransportPolicy ||
       "all";

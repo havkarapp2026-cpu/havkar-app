@@ -222,24 +222,63 @@ async function run() {
     const bobIncoming = await bob.evaluate(() => {
       const banner = document.getElementById("hmIncomingCall");
       const accept = document.getElementById("hmIncomingAccept");
+      const title = document.getElementById("hmIncomingCallTitle");
+      const acceptLabel = accept && (accept.textContent || "").trim();
       return {
         bannerVisible: !!(banner && !banner.hidden),
         acceptVisible: !!(accept && !accept.hidden),
-        ringUiAt: window.__HM_RING_UI_AT || null,
-        pending: !!(window.pendingIncoming || (window.__HM_PENDING_INCOMING))
+        title: title && title.textContent,
+        acceptLabel,
+        htmlLang: document.documentElement.getAttribute("lang"),
+        ringUiAt:
+          window.__HM_RING_UI_AT ||
+          window.__HM_INCOMING_UI_AT ||
+          null,
+        pending: !!(window.pendingIncoming || window.__HM_PENDING_INCOMING)
       };
     });
     results.steps.push({ step: "bob_incoming", bobIncoming });
 
     let mediaProof = null;
     if (bobIncoming.bannerVisible || bobIncoming.acceptVisible) {
+      const createAt = await alice.evaluate(
+        () => window.__HM_RING_CREATE_AT || null
+      );
       const latencyMs =
-        bobIncoming.ringUiAt && start.createAt
-          ? Math.max(0, bobIncoming.ringUiAt - start.createAt)
-          : null;
-      results.steps.push({ step: "ring_latency_ms", latencyMs });
+        bobIncoming.ringUiAt && createAt
+          ? Math.max(0, bobIncoming.ringUiAt - createAt)
+          : bobIncoming.ringUiAt && start.createAt
+            ? Math.max(0, bobIncoming.ringUiAt - start.createAt)
+            : null;
+      results.steps.push({
+        step: "ring_latency_ms",
+        latencyMs,
+        createAt,
+        ringUiAt: bobIncoming.ringUiAt
+      });
+      // Italian chrome: Accept must not be hard-coded Persian.
+      if (bobIncoming.acceptLabel) {
+        must(
+          !/پذیرش|رد کردن|تماس/.test(bobIncoming.acceptLabel),
+          "Italian Accept label leaked Persian: " + bobIncoming.acceptLabel
+        );
+      }
       await bob.click("#hmIncomingAccept").catch(() => {});
-      await bob.waitForTimeout(8000);
+      // Sample getStats twice so inboundAudioDelta can prove live flow.
+      await bob.waitForTimeout(4000);
+      await Promise.all([
+        alice.evaluate(async () => {
+          if (window.HAVKAR_MESSENGER_CALLS?.getMediaStatsSummary) {
+            await window.HAVKAR_MESSENGER_CALLS.getMediaStatsSummary();
+          }
+        }),
+        bob.evaluate(async () => {
+          if (window.HAVKAR_MESSENGER_CALLS?.getMediaStatsSummary) {
+            await window.HAVKAR_MESSENGER_CALLS.getMediaStatsSummary();
+          }
+        })
+      ]);
+      await bob.waitForTimeout(5000);
       mediaProof = await Promise.all([
         alice.evaluate(async () => {
           if (!window.HAVKAR_MESSENGER_CALLS || !window.HAVKAR_MESSENGER_CALLS.getMediaStatsSummary) {
@@ -255,6 +294,14 @@ async function run() {
         })
       ]);
       results.steps.push({ step: "media_stats", mediaProof });
+      // Hang up from Alice.
+      await alice.evaluate(() => {
+        const btn =
+          document.getElementById("hmCallHangup") ||
+          document.querySelector("[data-hm-hangup]");
+        if (btn) btn.click();
+      });
+      await bob.waitForTimeout(2000);
     } else {
       results.steps.push({
         step: "incoming_not_shown",
