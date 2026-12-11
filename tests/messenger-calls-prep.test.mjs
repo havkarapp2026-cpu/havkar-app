@@ -400,7 +400,7 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   assert.match(screens, /touchCallSessionServer\(\s*[\s\S]*bgSnapshot/);
   assert.match(screens, /havkar_open_incoming_call/);
   assert.match(screens, /duration_sec,caller_id/);
-  assert.match(chat, /hm-wa-20261211q/);
+  assert.match(chat, /hm-wa-20261211r/);
   assert.match(chat, /hm-read-ring/);
   const touchSql = read(
     "supabase/migrations/20261207_messenger_call_touch_role_end_fix.sql"
@@ -773,4 +773,39 @@ test("classifyStun438 marks challenge-then-438 as non-definitive outage", () => 
   assert.equal(d.vercel_udp_unreachable, false);
   assert.equal(d.definitive_metered_outage, false);
   assert.equal(d.permanent_also_438, true);
+});
+
+test("Stage138 TURN security: ephemeral mint never exposes permanent TURN secrets", async () => {
+  const env = {
+    HAVKAR_MESSENGER_CALLS_ENABLED: "true",
+    HAVKAR_MESSENGER_CALLS_OWNER_AUTHORIZED: "true",
+    HAVKAR_MESSENGER_CALLS_ALLOW_STUN_ONLY: "true",
+    HAVKAR_TURN_URL: "turn:example.metered.ca:80",
+    HAVKAR_TURN_USERNAME: "permanent-user",
+    HAVKAR_TURN_CREDENTIAL: "permanent-secret-do-not-leak",
+    HAVKAR_TURN_API_SECRET: "metered-secret-key",
+    HAVKAR_TURN_API_BASE: "https://example.metered.live"
+  };
+  // Without working mint API, session must not fall back to permanent creds.
+  const created = await createMessengerCallSession(
+    {
+      caller_id: CALLER,
+      callee_id: CALLEE,
+      conversation_id: CONV,
+      membership_ids: [CALLER, CALLEE],
+      blocked_peer_ids: [],
+      is_group: false,
+      modality: "voice"
+    },
+    env
+  );
+  const blob = JSON.stringify(created);
+  assert.ok(!blob.includes("permanent-secret-do-not-leak"));
+  assert.ok(!blob.includes("permanent-user"));
+  assert.ok(!blob.includes("metered-secret-key"));
+  if (created.ok) {
+    assert.notEqual(created.session.ice_mode, "permanent");
+  } else {
+    assert.equal(created.permanent_credentials_exposed, false);
+  }
 });
