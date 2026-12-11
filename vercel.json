@@ -35,6 +35,15 @@
       ]
     },
     {
+      "source": "/(chat|calls|messenger-preview-login|messenger-welcome|messenger-owner-entry)\\.html",
+      "headers": [
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(self)"
+        }
+      ]
+    },
+    {
       "source": "/sw.js",
       "headers": [
         {
@@ -44,7 +53,7 @@
       ]
     },
     {
-      "source": "/(index|events|tickets|travel-share|about|admin|profile|support|staff|ai|havkar-ai|chat|product|checkout-currency|ad-details|buy-sell|jobs|services|wallet|accommodation|ads|delivery|transport|language|reviews|login|signup|history|market|trade|notifications|verification-review|finance|post-ad|search|saved|privacy|terms|alerts)\\.html",
+      "source": "/(index|events|tickets|travel-share|about|admin|profile|support|staff|ai|havkar-ai|chat|product|checkout-currency|ad-details|buy-sell|jobs|services|wallet|accommodation|ads|delivery|transport|language|reviews|login|signup|history|market|trade|notifications|verification-review|finance|post-ad|search|saved|privacy|terms|alerts|messenger-owner-entry|messenger-welcome|messenger-preview-login)\\.html",
       "headers": [
         {
           "key": "Cache-Control",
@@ -143,6 +152,10 @@
     {
       "source": "/api/chat-notify",
       "destination": "/api/create-event-checkout?havkarAction=chatNotify"
+    },
+    {
+      "source": "/api/messenger-calls",
+      "destination": "/api/create-event-checkout?havkarAction=messengerCalls"
     },
     {
       "source": "/api/currency-matrix",
