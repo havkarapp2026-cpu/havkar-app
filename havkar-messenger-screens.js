@@ -111,8 +111,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261211u";
-  var BUILD_ID = "hm-wa-20261211u";
+  var CACHE_BUST = "hm-wa-20261211v";
+  var BUILD_ID = "hm-wa-20261211v";
   var lastKnownUserId = null;
   var lastIncomingUiAtMs = 0;
   var lastHangupLocalAtMs = 0;
@@ -633,7 +633,7 @@
       themeDark: "تیره زمردی",
       themeLight: "روشن زمردی",
       settings: "تنظیمات",
-      chats: "گفتگوها",
+      chats: "گفت‌وگو",
       calls: "تماس‌ها",
       channels: "کانال‌ها",
       communities: "اجتماعات",
@@ -645,7 +645,13 @@
       noMessages: "هنوز پیامی نیست",
       retry: "تلاش دوباره",
       send: "ارسال",
-      typeMessage: "پیام بنویسید…"
+      typeMessage: "پیام بنویسید…",
+      personalMessage: "پیام شخصی",
+      marketChat: "گفتگوی بازار",
+      typing: "در حال نوشتن…",
+      online: "آنلاین",
+      personalInbox: "صندوق شخصی",
+      marketInbox: "صندوق بازار"
     },
     it: {
       share: "Condividi",
@@ -669,7 +675,13 @@
       noMessages: "Ancora nessun messaggio",
       retry: "Riprova",
       send: "Invia",
-      typeMessage: "Scrivi un messaggio…"
+      typeMessage: "Scrivi un messaggio…",
+      personalMessage: "Messaggio personale",
+      marketChat: "Chat mercato",
+      typing: "Sta scrivendo…",
+      online: "Online",
+      personalInbox: "Posta personale",
+      marketInbox: "Posta mercato"
     },
     en: {
       share: "Share",
@@ -693,7 +705,13 @@
       noMessages: "No messages yet",
       retry: "Try again",
       send: "Send",
-      typeMessage: "Type a message…"
+      typeMessage: "Type a message…",
+      personalMessage: "Personal message",
+      marketChat: "Market chat",
+      typing: "Typing…",
+      online: "Online",
+      personalInbox: "Personal inbox",
+      marketInbox: "Market inbox"
     }
   };
 
@@ -4806,6 +4824,13 @@
           lang === "fa" || lang === "ar" || lang === "ur" ? "rtl" : "ltr"
         );
         syncLanguageButtons(lang);
+        syncLanguageButtons(lang);
+        applyHmI18n(lang);
+        if (typeof global.applyHmChatChromeI18n === "function") {
+          try {
+            global.applyHmChatChromeI18n();
+          } catch (_chromeI18n) {}
+        }
         if (typeof global.applyTranslations === "function") {
           try {
             global.applyTranslations(lang);
