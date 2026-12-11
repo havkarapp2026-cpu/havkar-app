@@ -111,8 +111,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261211v";
-  var BUILD_ID = "hm-wa-20261211v";
+  var CACHE_BUST = "hm-wa-20261211x";
+  var BUILD_ID = "hm-wa-20261211x";
   var lastKnownUserId = null;
   var lastIncomingUiAtMs = 0;
   var lastHangupLocalAtMs = 0;
@@ -4211,14 +4211,43 @@
           document.documentElement.setAttribute("lang", lang);
           document.documentElement.setAttribute(
             "dir",
-            lang === "fa" || lang === "ar" || lang === "ur" ? "rtl" : "ltr"
+            lang === "fa" ||
+              lang === "ar" ||
+              lang === "ckb" ||
+              lang === "ur" ||
+              lang === "he"
+              ? "rtl"
+              : "ltr"
           );
+          try {
+            if (document.body) {
+              document.body.setAttribute(
+                "dir",
+                document.documentElement.getAttribute("dir") || "ltr"
+              );
+            }
+          } catch (_bodyDir) {}
           syncLanguageButtons(lang);
           applyHmI18n(lang);
           if (typeof global.applyHmChatChromeI18n === "function") {
             try {
               global.applyHmChatChromeI18n();
             } catch (_chromeI18n) {}
+          }
+          if (typeof global.hmSyncTranslationTargetToUiLang === "function") {
+            try {
+              global.hmSyncTranslationTargetToUiLang(true);
+            } catch (_syncT) {}
+          }
+          if (typeof global.updateTranslationUI === "function") {
+            try {
+              global.updateTranslationUI();
+            } catch (_tu) {}
+          }
+          if (typeof global.hmEnsureIncomingTranslations === "function") {
+            try {
+              global.hmEnsureIncomingTranslations();
+            } catch (_ens) {}
           }
           if (typeof global.applyTranslations === "function") {
             try {
@@ -4816,20 +4845,53 @@
           localStorage.setItem("selectedLanguage", lang);
           localStorage.setItem("language", lang);
           sessionStorage.setItem("havkar_language", lang);
-          localStorage.setItem("havkar_language_dir", lang === "fa" ? "rtl" : "ltr");
+          localStorage.setItem(
+            "havkar_language_dir",
+            lang === "fa" || lang === "ar" || lang === "ckb" || lang === "ur" || lang === "he"
+              ? "rtl"
+              : "ltr"
+          );
         } catch (_e) {}
         document.documentElement.setAttribute("lang", lang);
         document.documentElement.setAttribute(
           "dir",
-          lang === "fa" || lang === "ar" || lang === "ur" ? "rtl" : "ltr"
+          lang === "fa" ||
+            lang === "ar" ||
+            lang === "ckb" ||
+            lang === "ur" ||
+            lang === "he"
+            ? "rtl"
+            : "ltr"
         );
-        syncLanguageButtons(lang);
+        try {
+          if (document.body) {
+            document.body.setAttribute(
+              "dir",
+              document.documentElement.getAttribute("dir") || "ltr"
+            );
+          }
+        } catch (_bodyDir2) {}
         syncLanguageButtons(lang);
         applyHmI18n(lang);
         if (typeof global.applyHmChatChromeI18n === "function") {
           try {
             global.applyHmChatChromeI18n();
           } catch (_chromeI18n) {}
+        }
+        if (typeof global.hmSyncTranslationTargetToUiLang === "function") {
+          try {
+            global.hmSyncTranslationTargetToUiLang(true);
+          } catch (_syncT) {}
+        }
+        if (typeof global.updateTranslationUI === "function") {
+          try {
+            global.updateTranslationUI();
+          } catch (_tu) {}
+        }
+        if (typeof global.hmEnsureIncomingTranslations === "function") {
+          try {
+            global.hmEnsureIncomingTranslations();
+          } catch (_ens) {}
         }
         if (typeof global.applyTranslations === "function") {
           try {

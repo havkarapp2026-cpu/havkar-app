@@ -32,16 +32,16 @@ function loadChatHelpers(viewerLang) {
   return ctx;
 }
 
-test("tip marker is hm-wa-20261211v", () => {
-  assert.match(chat, /hm-wa-20261211v/);
-  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261211v"/);
-  assert.match(sw, /havkar-sw-20261211v/);
+test("tip marker is hm-wa-20261211x", () => {
+  assert.match(chat, /hm-wa-20261211x/);
+  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261211x"/);
+  assert.match(sw, /havkar-sw-20261211x/);
   assert.doesNotMatch(chat, /hm-wa-20261211u/);
 });
 
 test("autoTranslate defaults ON for recipient device", () => {
   assert.match(chat, /autoTranslate:\s*true/);
-  assert.match(chat, /havkar_chat_translation_v2/);
+  assert.match(chat, /havkar_chat_translation_v3/);
   assert.match(chat, /state\.autoTranslate !== false/);
 });
 
@@ -103,8 +103,7 @@ test("smart-translate has compact auto path for chat", () => {
 });
 
 test("WhatsApp-dense message spacing", () => {
-  assert.match(chat, /\.message-row\{[\s\S]*?margin-bottom:\s*2px/);
-  assert.match(chat, /\.chat-messages\{[\s\S]*?padding:\s*8px 10px 12px/);
+  assert.match(chat, /margin:\s*0 0 1px 0\s*!important/);
   assert.match(chat, /\.reaction-bar\{[\s\S]*?display:\s*none/);
   assert.match(chat, /\.reaction-bar:not\(:empty\)\{[\s\S]*?display:\s*flex/);
 });

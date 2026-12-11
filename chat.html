@@ -23,18 +23,44 @@
       sessionStorage.getItem("havkar_language") ||
       ""
     ).toLowerCase();
-    if (!lang || lang === "fa" || lang.indexOf("fa") === 0 || lang === "ar" || lang === "ckb") {
+    var rtl =
+      !lang ||
+      lang === "fa" ||
+      lang.indexOf("fa") === 0 ||
+      lang === "ar" ||
+      lang.indexOf("ar") === 0 ||
+      lang === "ckb" ||
+      lang === "ur" ||
+      lang === "he";
+    var ltrUi =
+      lang.indexOf("it") === 0 ||
+      lang.indexOf("en") === 0 ||
+      lang === "sv" ||
+      lang === "de" ||
+      lang === "fr" ||
+      lang === "es" ||
+      lang === "tr" ||
+      lang === "ku" ||
+      lang === "kmr";
+    if (ltrUi) {
+      document.documentElement.setAttribute("dir", "ltr");
+      document.documentElement.setAttribute("lang", lang.slice(0, 2));
+    } else if (rtl) {
       document.documentElement.setAttribute("dir", "rtl");
       if (!lang || lang === "fa" || lang.indexOf("fa") === 0) {
         document.documentElement.setAttribute("lang", "fa");
+      } else {
+        document.documentElement.setAttribute("lang", lang.slice(0, 3) === "ckb" ? "ckb" : lang.slice(0, 2));
       }
     }
   } catch (_e) {}
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261211v">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261211v"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261211x">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261211x"></script>
+<!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
+<script src="/havkar-smart-translate.js?v=hm-wa-20261211x"></script>
 <script>
 (function () {
   try {
@@ -49,7 +75,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-wa-20261211v";
+    var SW_URL = "/sw.js?v=hm-wa-20261211x";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -873,10 +899,12 @@ html[dir="ltr"] .chat-item,
 
 .chat-screen{
     position:fixed;
-    inset:0;
+    left:0;
+    right:0;
+    top:var(--hm-app-offset-top, 0px);
     width:100%;
-    height:100vh;
-    height:100dvh;
+    height:var(--hm-app-height, 100dvh);
+    max-height:var(--hm-app-height, 100dvh);
     display:none;
     flex-direction:column;
     background:#f5f6f5;
@@ -1224,13 +1252,17 @@ html[dir="ltr"] .chat-item,
     align-items:center;
     justify-content:center;
     gap:6px;
-    min-height:29px;
-    padding:5px 12px;
+    min-height:22px;
+    padding:3px 10px;
     background:#eef7e8;
     border-bottom:1px solid #dcebd3;
     color:#4d7f39;
     font-size:11px;
     font-weight:700;
+}
+.message-translation.hm-same-lang-hidden,
+.hk-chat-auto-translation.hm-same-lang-hidden{
+    display:none !important;
 }
 
 .translation-active-bar.show{
@@ -1248,9 +1280,10 @@ html[dir="ltr"] .chat-item,
     width:100%;
     overflow-y:auto;
     overflow-x:hidden;
-    /* WhatsApp-like density: tight vertical padding, no flex gap. */
-    padding:8px 10px 12px;
-    gap:0;
+    /* WhatsApp-dense at EVERY width (phone + tablet + desktop). */
+    padding:4px 8px 8px !important;
+    gap:0 !important;
+    row-gap:0 !important;
     -webkit-overflow-scrolling:touch;
     overscroll-behavior:contain;
     display:flex;
@@ -1261,7 +1294,8 @@ html[dir="ltr"] .chat-item,
     width:100%;
     display:flex;
     flex:0 0 auto;
-    margin-bottom:2px;
+    margin:0 0 1px 0 !important;
+    padding:0 !important;
 }
 
 .message-row.sent{
@@ -1280,6 +1314,10 @@ html[dir="ltr"] .chat-item,
     display:flex;
     flex-direction:column;
     align-items:flex-end;
+    margin:0 !important;
+    padding:0 !important;
+    gap:0 !important;
+    row-gap:0 !important;
 }
 
 .message-row.received .message-wrap{
@@ -1294,11 +1332,12 @@ html[dir="ltr"] .chat-item,
     position:relative;
     width:fit-content;
     max-width:100%;
-    padding:5px 10px 4px;
-    border-radius:14px;
-    box-shadow:0 1px 3px rgba(0,0,0,.06);
+    margin:0 !important;
+    padding:4px 9px 3px !important;
+    border-radius:12px;
+    box-shadow:0 1px 2px rgba(0,0,0,.06) !important;
     font-size:14.5px;
-    line-height:1.35;
+    line-height:1.3 !important;
     word-break:break-word;
     overflow-wrap:anywhere;
     z-index:2;
@@ -1742,6 +1781,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
 .message-input-area{
     flex:0 0 auto;
     width:100%;
+    min-width:0;
     min-height:68px;
     padding:
         9px
@@ -1749,32 +1789,57 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
         calc(9px + env(safe-area-inset-bottom));
     display:flex;
     align-items:flex-end;
+    flex-wrap:nowrap;
     gap:6px;
     background:#fff;
     border-top:1px solid #ddd;
     box-shadow:0 -3px 12px rgba(0,0,0,.08);
     z-index:30;
+    overflow:visible;
+    box-sizing:border-box;
 }
-/* Text field must dominate the composer row on phones. */
-.message-input-area .message-input{
+/* Text field must dominate the composer row on phones — never force vw min-width. */
+.message-input-area .message-input,
+#messageInput{
     flex:1 1 auto;
     min-width:0;
     width:auto;
+    unicode-bidi:plaintext;
+}
+.message-input-area > button,
+#hmMicButton,
+#sendButton{
+    flex:0 0 auto;
+    flex-shrink:0;
 }
 
 .message-text,
-.message-text-translated{
+.message-text-translated,
+.hk-chat-auto-body,
+.hk-chat-auto-translation,
+.message-preview,
+#hmReplyText,
+.hm-reply-preview #hmReplyText{
     unicode-bidi:plaintext;
     white-space:pre-wrap;
     overflow-wrap:anywhere;
     word-break:break-word;
 }
+.message-preview{
+    white-space:nowrap;
+}
 .message-text[dir="rtl"],
-.message-text-translated[dir="rtl"]{
+.message-text-translated[dir="rtl"],
+.hk-chat-auto-body[dir="rtl"],
+#hmReplyText[dir="rtl"],
+.message-preview[dir="rtl"]{
     text-align:right;
 }
 .message-text[dir="ltr"],
-.message-text-translated[dir="ltr"]{
+.message-text-translated[dir="ltr"],
+.hk-chat-auto-body[dir="ltr"],
+#hmReplyText[dir="ltr"],
+.message-preview[dir="ltr"]{
     text-align:left;
 }
 
@@ -2061,51 +2126,134 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
         gap:5px;
         padding-left:8px;
         padding-right:8px;
+        overflow:visible;
     }
-    .message-input{
-        flex:1 1 0 !important;
-        min-width:42vw !important;
+    .message-input,
+    #messageInput{
+        flex:1 1 auto !important;
+        min-width:0 !important;
         width:auto !important;
+        max-width:none !important;
         min-height:52px;
         font-size:16px;
         padding:12px 12px;
     }
-    .message-input-area > button{
-        flex:0 0 auto;
+    .message-input-area > button,
+    #hmMicButton,
+    #sendButton{
+        flex:0 0 auto !important;
+        flex-shrink:0 !important;
         width:42px;
         min-width:42px;
         height:42px;
     }
-    /* Keep translation settings out of the cramped composer row on phones. */
-    #translationSettingsButton{
-        display:none;
+    /* Real id is translateSettingsButton (typo used to leave it visible). */
+    #translateSettingsButton,
+    #translationSettingsButton,
+    #shareContentButton,
+    #shareListingButton{
+        display:none !important;
     }
 }
 
 @media (max-width:480px){
     .message-row{
-        margin-bottom:2px;
+        margin:0 0 1px 0 !important;
     }
-    .message-input{
-        min-width:48vw !important;
+    .message-input,
+    #messageInput{
+        min-width:0 !important;
     }
-    #shareListingButton{
-        display:none;
+    .message-input-area{
+        gap:4px;
+        padding-left:6px;
+        padding-right:6px;
+    }
+    .message-input-area .emoji-btn,
+    #attachMenuButton{
+        width:36px;
+        min-width:36px;
+        height:36px;
+    }
+    #hmMicButton,
+    #sendButton{
+        width:40px;
+        min-width:40px;
+        height:40px;
     }
 }
 
-/* Tablets / large phones: keep WhatsApp-dense spacing (do not inflate). */
+@media (max-width:360px){
+    .message-input-area .emoji-btn,
+    #emojiPickerButton{
+        display:none !important;
+    }
+    #hmMicButton,
+    #sendButton{
+        width:38px;
+        min-width:38px;
+        height:38px;
+    }
+}
+
+/* visualViewport vars (--hm-app-height / --hm-app-offset-top) applied on .chat-screen above. */
+
+/*
+ * Tablets / iPad / desktop (600–1400+): NEVER inflate message spacing.
+ * Previous min-width rules and theme shadows made rows look sparse.
+ */
 @media (min-width:600px){
-    .chat-messages{
-        padding:10px 14px 14px;
+    .chat-messages,
+    #chatMessages{
+        padding:6px 12px 10px !important;
+        gap:0 !important;
+        row-gap:0 !important;
     }
     .message-row{
-        margin-bottom:2px;
+        margin:0 0 1px 0 !important;
+        padding:0 !important;
+    }
+    .message-wrap{
+        gap:0 !important;
+        margin:0 !important;
     }
     .message{
-        padding:6px 11px 4px;
-        line-height:1.35;
+        padding:4px 10px 3px !important;
+        line-height:1.3 !important;
+        box-shadow:0 1px 2px rgba(0,0,0,.08) !important;
     }
+}
+@media (min-width:768px){
+    .chat-messages,
+    #chatMessages{
+        padding:6px 14px 10px !important;
+    }
+    .message-row{ margin:0 0 1px 0 !important; }
+}
+@media (min-width:900px){
+    .chat-messages,
+    #chatMessages{
+        padding:6px 16px 10px !important;
+    }
+    .message-row{ margin:0 0 1px 0 !important; }
+}
+@media (min-width:1024px){
+    .chat-messages,
+    #chatMessages{
+        padding:6px 18px 10px !important;
+    }
+    .message-row{ margin:0 0 1px 0 !important; }
+}
+@media (min-width:1200px){
+    .chat-messages,
+    #chatMessages{
+        padding:6px 20px 10px !important;
+    }
+    .message-row{ margin:0 0 1px 0 !important; }
+}
+@media (hover:none) and (pointer:coarse){
+    .message-row{ margin:0 0 1px 0 !important; }
+    .message{ padding:4px 9px 3px !important; line-height:1.3 !important; }
 }
 
 @media(prefers-reduced-motion:reduce){
@@ -2221,8 +2369,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261211v" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-wa-20261211v</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261211x" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-wa-20261211x</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2445,7 +2593,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261211v</code>
+      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261211x</code>
       <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -2797,6 +2945,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
             id="messageInput"
             class="message-input"
             rows="1"
+            dir="auto"
             inputmode="text"
             enterkeyhint="send"
             placeholder="پیام بنویسید…"
@@ -2912,7 +3061,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     <div id="hmCallGlowRing" class="hm-call-glow-ring" data-ring="idle">
       <img
         class="hm-call-glow-ring-img"
-        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261211v"
+        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261211x"
         alt=""
         width="512"
         height="512"
@@ -2997,8 +3146,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-wa-20261211v"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261211v"></script>
+<script src="/havkar-messenger-share.js?v=hm-wa-20261211x"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261211x"></script>
 <script>
 "use strict";
 
@@ -3024,7 +3173,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261211v";
+    "hm-wa-20261211x";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "412529a";
 const HAVKAR_MESSENGER_PR =
@@ -3184,9 +3333,9 @@ const REQUEST_TIMEOUT = 20000;
 
 const TRANSLATION_TIMEOUT = 15000;
 
-/* v2: recipient-side auto-translate defaults ON (incoming → device language). */
+/* v3: target ALWAYS follows UI language (havkar_language); auto ON by default. */
 const TRANSLATION_STORAGE_KEY =
-    "havkar_chat_translation_v2";
+    "havkar_chat_translation_v3";
 
 const EMOJI_RECENT_KEY =
     "havkar_chat_emoji_recent_v1";
@@ -3241,7 +3390,12 @@ const HM_CHAT_UI_I18N = {
         marketHint: "خرید و فروش و کار — جدا از صندوق شخصی.",
         autoTranslateOn: "ترجمه خودکار: روشن",
         autoTranslateOff: "ترجمه خودکار: خاموش",
-        autoTranslateIncoming: "ترجمه خودکار پیام‌های دریافتی به زبان این دستگاه"
+        autoTranslateIncoming: "ترجمه خودکار پیام‌های دریافتی به زبان این دستگاه",
+        autoTranslateBarOn: "ترجمه خودکار ←",
+        autoTranslateBarOff: "ترجمه خودکار",
+        langNameFa: "فارسی",
+        langNameIt: "Italiano",
+        langNameEn: "English"
     },
     it: {
         loadMessagesTimeout: "Caricamento messaggi scaduto.",
@@ -3290,7 +3444,12 @@ const HM_CHAT_UI_I18N = {
         marketHint: "Compra/vendi e lavoro — separati dalla posta personale.",
         autoTranslateOn: "Traduzione automatica: attiva",
         autoTranslateOff: "Traduzione automatica: disattiva",
-        autoTranslateIncoming: "Traduci automaticamente i messaggi in arrivo nella lingua di questo dispositivo"
+        autoTranslateIncoming: "Traduci automaticamente i messaggi in arrivo nella lingua di questo dispositivo",
+        autoTranslateBarOn: "Traduzione automatica →",
+        autoTranslateBarOff: "Traduzione automatica",
+        langNameFa: "Persiano",
+        langNameIt: "Italiano",
+        langNameEn: "Inglese"
     },
     en: {
         loadMessagesTimeout: "Message loading timed out.",
@@ -3339,9 +3498,35 @@ const HM_CHAT_UI_I18N = {
         marketHint: "Buy/sell and jobs — separate from Personal inbox.",
         autoTranslateOn: "Auto Translate: On",
         autoTranslateOff: "Auto Translate: Off",
-        autoTranslateIncoming: "Auto-translate incoming messages into this device language"
+        autoTranslateIncoming: "Auto-translate incoming messages into this device language",
+        autoTranslateBarOn: "Auto Translate →",
+        autoTranslateBarOff: "Auto Translate",
+        langNameFa: "Persian",
+        langNameIt: "Italian",
+        langNameEn: "English"
     }
 };
+
+function hmUiLangDisplayName(code){
+    const lang = hmNormalizeLang(code || hmUiLang()) || "fa";
+    if(lang === "it") return hmUiText("langNameIt", "Italian");
+    if(lang === "en") return hmUiText("langNameEn", "English");
+    return hmUiText("langNameFa", "Persian");
+}
+
+/** Recipient translate target = UI language only (never a separate English default). */
+function hmSyncTranslationTargetToUiLang(persist){
+    const ui = hmUiLang();
+    state.translationTarget = ui;
+    try{
+        const hidden = $("translationTargetLanguage");
+        if(hidden) hidden.value = ui;
+    }catch(_e){}
+    if(persist){
+        try{ saveTranslationPreferences(); }catch(_s){}
+    }
+    return ui;
+}
 
 function hmUiLang(){
     try{
@@ -3354,11 +3539,89 @@ function hmUiLang(){
         ).toLowerCase();
         if(raw.indexOf("it") === 0) return "it";
         if(raw.indexOf("en") === 0) return "en";
+        if(raw.indexOf("ar") === 0) return "ar";
+        if(raw.indexOf("ckb") === 0) return "ckb";
+        if(raw.indexOf("ku") === 0 || raw.indexOf("kmr") === 0) return "ku";
+        if(raw.indexOf("ur") === 0) return "ur";
+        if(raw.indexOf("he") === 0) return "he";
+        if(raw.indexOf("sv") === 0) return "sv";
+        if(raw.indexOf("de") === 0) return "de";
+        if(raw.indexOf("fr") === 0) return "fr";
+        if(raw.indexOf("es") === 0) return "es";
+        if(raw.indexOf("tr") === 0) return "tr";
         if(raw.indexOf("fa") === 0) return "fa";
         return "fa";
     }catch(_e){
         return "fa";
     }
+}
+
+/** UI chrome direction from chosen language (not navigator, not body CSS force). */
+function hmUiChromeDir(langCode){
+    const code = hmNormalizeLang(langCode || hmUiLang()) || "fa";
+    if(
+        code === "fa" ||
+        code === "ar" ||
+        code === "ckb" ||
+        code === "ur" ||
+        code === "he"
+    ){
+        return "rtl";
+    }
+    return "ltr";
+}
+
+/**
+ * Per-text writing direction. Prefer explicit language; else script detect.
+ * Kurdish (ku/kmr) is LTR Latin by default; Arabic-script Kurdish → rtl.
+ */
+function hmTextDir(langCode, sample){
+    const code = String(langCode || "").toLowerCase();
+    const s = String(sample || "");
+    if(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(s)){
+        return "rtl";
+    }
+    if(/[\u0590-\u05FF]/.test(s)) return "rtl";
+    if(
+        code === "fa" ||
+        code === "ar" ||
+        code === "ckb" ||
+        code === "ur" ||
+        code === "he" ||
+        code.indexOf("fa") === 0 ||
+        code.indexOf("ar") === 0
+    ){
+        return "rtl";
+    }
+    if(
+        code === "en" ||
+        code === "it" ||
+        code === "sv" ||
+        code === "de" ||
+        code === "fr" ||
+        code === "es" ||
+        code === "tr" ||
+        code === "ku" ||
+        code === "kmr" ||
+        code === "nl" ||
+        code === "pt" ||
+        code === "pl" ||
+        code === "ru" ||
+        code === "zh" ||
+        code === "ja" ||
+        code === "ko"
+    ){
+        return "ltr";
+    }
+    if(/[A-Za-zÀ-öø-ÿ]/.test(s)) return "ltr";
+    return "auto";
+}
+
+function hmApplyTextDir(el, langCode, sample){
+    if(!el) return;
+    try{
+        el.setAttribute("dir", hmTextDir(langCode, sample));
+    }catch(_e){}
 }
 
 function hmUiText(key, fallback){
@@ -3375,6 +3638,10 @@ function hmNormalizeLang(code){
     if(raw.indexOf("it") === 0) return "it";
     if(raw.indexOf("en") === 0) return "en";
     if(raw.indexOf("ar") === 0) return "ar";
+    if(raw.indexOf("ckb") === 0) return "ckb";
+    if(raw.indexOf("kmr") === 0 || raw === "ku") return "ku";
+    if(raw.indexOf("ur") === 0) return "ur";
+    if(raw.indexOf("he") === 0) return "he";
     if(raw.indexOf("sv") === 0) return "sv";
     if(raw.indexOf("de") === 0) return "de";
     if(raw.indexOf("fr") === 0) return "fr";
@@ -3387,7 +3654,13 @@ function hmNormalizeLang(code){
 function hmGuessMessageLang(sample){
     const s = String(sample || "");
     if(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s)) return "fa";
-    if(/[àèéìíòóùú]/i.test(s) && /\b(il|la|di|che|non|per|una|sono|ciao|grazie)\b/i.test(s)) return "it";
+    /* Italian keywords alone are enough (Ciao/Agata often lack accents). */
+    if(
+        /\b(il|la|di|che|non|per|una|sono|ciao|grazie|agata|agatha|buongiorno|perché|prego|oggi|domani)\b/i.test(s) ||
+        (/[àèéìíòóùú]/i.test(s) && /[a-z]/i.test(s))
+    ){
+        return "it";
+    }
     if(/[A-Za-z]/.test(s)) return "en";
     return "";
 }
@@ -3442,9 +3715,7 @@ function hmUsefulStoredTranslation(message, viewerLang){
     /* fa→fa / it→it / any same-language noise — including old DB rows. */
     if(source && target && source === target) return null;
     if(source && viewer && source === viewer) return null;
-    if(translatedGuess && viewer && translatedGuess === viewer && source === viewer){
-        return null;
-    }
+    if(translatedGuess && source && translatedGuess === source) return null;
     if(
         viewer === "fa" &&
         hmLooksArabicScript(original) &&
@@ -3452,21 +3723,137 @@ function hmUsefulStoredTranslation(message, viewerLang){
     ){
         return null;
     }
-    if(
-        source &&
-        translatedGuess &&
-        source === translatedGuess &&
-        (!target || target === source)
-    ){
-        return null;
-    }
+    /* Stored EN/other target must not block recipient IT auto-translate. */
     if(target && viewer && target !== viewer) return null;
+    /* Require cross-language into THIS viewer. */
+    if(!(source && source !== viewer)) return null;
+    if(target === viewer){
+        return {
+            text: translated,
+            target: viewer,
+            source: source
+        };
+    }
+    if(translatedGuess && translatedGuess === viewer){
+        return {
+            text: translated,
+            target: viewer,
+            source: source
+        };
+    }
+    /* No trustworthy viewer-language translation stored. */
+    return null;
+}
 
-    return {
-        text: translated,
-        target: target || viewer,
-        source: source || ""
-    };
+/** Strip same-language / wrong-language translation DOM left from legacy rows. */
+function hmStripBadTranslationDom(root){
+    const scope = root || document;
+    try{
+        const viewer = hmUiLang();
+        scope.querySelectorAll(".message-translation, .hk-chat-auto-translation").forEach(function(block){
+            const row = block.closest(".message-row, .message-wrap, .message");
+            const textEl =
+                (row && row.querySelector(".message-text")) ||
+                block.parentElement;
+            if(!textEl) return;
+            const original = String(
+                textEl.childNodes && textEl.childNodes[0]
+                    ? textEl.childNodes[0].textContent || ""
+                    : textEl.textContent || ""
+            ).replace(block.textContent || "", "").trim() ||
+                String(
+                    (textEl.querySelector(".message-text-translated") &&
+                        textEl.childNodes[0] &&
+                        textEl.childNodes[0].textContent) ||
+                    ""
+                ).trim();
+            const body =
+                block.querySelector(".message-text-translated, .hk-chat-auto-body") ||
+                block;
+            const translated = String(body.textContent || "").trim();
+            const src = hmGuessMessageLang(original) ||
+                (hmLooksArabicScript(original) ? "fa" : "");
+            const dst = hmGuessMessageLang(translated);
+            if(
+                !translated ||
+                hmTextsEffectivelySame(original, translated) ||
+                (src && src === viewer) ||
+                (src && dst && src === dst) ||
+                (viewer === "fa" &&
+                    hmLooksArabicScript(original) &&
+                    hmLooksArabicScript(translated)) ||
+                (dst && dst !== viewer)
+            ){
+                block.classList.add("hm-same-lang-hidden");
+                try{ block.remove(); }catch(_rm){}
+            }
+        });
+    }catch(_e){}
+}
+
+/**
+ * Ensure every visible received bubble is auto-translated into UI language.
+ * Retries until HAVKAR_SMART_TRANSLATE is available (script-order race).
+ */
+function hmEnsureIncomingTranslations(options){
+    const opts = options || {};
+    const box = opts.root || $("chatMessages");
+    if(!box) return;
+    hmStripBadTranslationDom(box);
+    const viewerLang = hmUiLang();
+    hmSyncTranslationTargetToUiLang(false);
+    const autoOn = state.autoTranslate !== false;
+
+    function run(){
+        if(
+            !window.HAVKAR_SMART_TRANSLATE ||
+            typeof window.HAVKAR_SMART_TRANSLATE.mountOnChatMessage !== "function"
+        ){
+            return false;
+        }
+        const me = state.currentUser && state.currentUser.id;
+        box.querySelectorAll(".message-row.received .message").forEach(function(bubble){
+            if(!bubble || bubble.getAttribute("data-hk-auto-translate") === "1") return;
+            if(bubble.querySelector(".hk-chat-auto-translation, .message-translation")) return;
+            const textEl = bubble.querySelector(".message-text");
+            if(!textEl) return;
+            const original = String(
+                textEl.childNodes[0] && textEl.childNodes[0].nodeType === 3
+                    ? textEl.childNodes[0].textContent
+                    : (textEl.getAttribute("data-original-text") || textEl.textContent || "")
+            ).trim();
+            if(!original) return;
+            const guessed = hmGuessMessageLang(original);
+            if(guessed && guessed === viewerLang) return;
+            if(me && bubble.closest(".message-row.sent")) return;
+            try{
+                window.HAVKAR_SMART_TRANSLATE.mountOnChatMessage(
+                    bubble,
+                    {
+                        message_text: original,
+                        translated_text: "",
+                        translation_target_lang: null,
+                        translation_source_lang: guessed || null
+                    },
+                    {
+                        targetLanguage: viewerLang,
+                        autoTranslate: autoOn,
+                        compact: true
+                    }
+                );
+            }catch(_mount){}
+        });
+        return true;
+    }
+
+    if(run()) return;
+    let tries = 0;
+    const timer = window.setInterval(function(){
+        tries += 1;
+        if(run() || tries > 40){
+            window.clearInterval(timer);
+        }
+    }, 100);
 }
 
 function applyHmChatChromeI18n(){
@@ -3487,8 +3874,8 @@ function applyHmChatChromeI18n(){
         ["attachMenuButton", "aria-label", "attachments"],
         ["hmMicButton", "aria-label", "voiceMessage"],
         ["hmMicButton", "title", "voiceMessage"],
-        ["translationSettingsButton", "aria-label", "translationSettings"],
-        ["translationSettingsButton", "title", "translationSettings"]
+        ["translateSettingsButton", "aria-label", "translationSettings"],
+        ["translateSettingsButton", "title", "translationSettings"]
     ].forEach(function(row){
         const el = $(row[0]);
         if(el) el.setAttribute(row[1], hmUiText(row[2], row[2]));
@@ -3512,14 +3899,20 @@ function applyHmChatChromeI18n(){
         const span = label && label.querySelector("span");
         if(span) span.textContent = hmUiText(row[1], span.textContent);
     });
+    hmSyncTranslationTargetToUiLang(false);
+    try{
+        if(typeof updateTranslationUI === "function"){
+            updateTranslationUI();
+        }
+    }catch(_tu){}
     const autoLabel = $("autoTranslateLabel");
     if(autoLabel){
         autoLabel.textContent = state.autoTranslate
             ? hmUiText("autoTranslateOn", "Auto Translate: On")
             : hmUiText("autoTranslateOff", "Auto Translate: Off");
     }
-    const hintPanel = document.querySelector("#translationPanel .translation-hint, #translationPanel p");
-    if(hintPanel && /ترجم|Auto Translate|traduc/i.test(hintPanel.textContent || "")){
+    const hintPanel = document.querySelector("#translationPanel .translation-help, #translationPanel .translation-hint, #translationPanel p");
+    if(hintPanel){
         hintPanel.textContent = hmUiText(
             "autoTranslateIncoming",
             "Auto-translate incoming messages into this device language"
@@ -3535,19 +3928,92 @@ function applyHmChatChromeI18n(){
             refreshChatPresenceSubtitle();
         }
     }catch(_sub){}
-    const dir =
-        hmUiLang() === "fa" ? "rtl" : "ltr";
+    const ui = hmUiLang();
+    const dir = hmUiChromeDir(ui);
     try{
         document.documentElement.setAttribute("dir", dir);
-        document.documentElement.setAttribute("lang", hmUiLang());
+        document.documentElement.setAttribute("lang", ui);
         const shell = document.getElementById("havkarChatApp") || document.body;
-        if(shell) shell.setAttribute("dir", dir);
+        if(shell){
+            shell.setAttribute("dir", dir);
+            shell.setAttribute("lang", ui);
+        }
+        if(document.body){
+            document.body.setAttribute("dir", dir);
+            document.body.classList.add("messenger-theme");
+        }
+        if(input){
+            input.setAttribute("dir", "auto");
+            input.style.unicodeBidi = "plaintext";
+        }
+        try{
+            localStorage.setItem("havkar_language_dir", dir);
+        }catch(_ls){}
     }catch(_dirErr){}
 }
 
 
+function hmSyncComposerViewport(){
+    try{
+        const vv = window.visualViewport;
+        const root = document.documentElement;
+        if(!vv){
+            root.style.setProperty("--hm-app-height", window.innerHeight + "px");
+            root.style.setProperty("--hm-app-offset-top", "0px");
+            return;
+        }
+        root.style.setProperty("--hm-app-height", Math.max(200, Math.round(vv.height)) + "px");
+        root.style.setProperty("--hm-app-offset-top", Math.max(0, Math.round(vv.offsetTop)) + "px");
+        const area = document.querySelector(".message-input-area");
+        if(area){
+            area.style.visibility = "visible";
+            const send = document.getElementById("sendButton");
+            const mic = document.getElementById("hmMicButton");
+            if(send) send.style.display = "inline-grid";
+            if(mic) mic.style.display = "inline-grid";
+        }
+    }catch(_e){}
+}
+
+function hmBindComposerViewport(){
+    if(window.__hmVvBound) return;
+    window.__hmVvBound = true;
+    hmSyncComposerViewport();
+    try{
+        if(window.visualViewport){
+            window.visualViewport.addEventListener("resize", hmSyncComposerViewport);
+            window.visualViewport.addEventListener("scroll", hmSyncComposerViewport);
+        }
+        window.addEventListener("resize", hmSyncComposerViewport);
+        window.addEventListener("orientationchange", function(){
+            window.setTimeout(hmSyncComposerViewport, 50);
+            window.setTimeout(hmSyncComposerViewport, 300);
+        });
+        const input = document.getElementById("messageInput");
+        if(input){
+            input.addEventListener("focus", function(){
+                window.setTimeout(hmSyncComposerViewport, 50);
+                window.setTimeout(hmSyncComposerViewport, 300);
+            });
+            input.addEventListener("blur", function(){
+                window.setTimeout(hmSyncComposerViewport, 50);
+            });
+        }
+    }catch(_bind){}
+}
+
 window.applyHmChatChromeI18n = applyHmChatChromeI18n;
 window.hmUiText = hmUiText;
+window.hmUiLang = hmUiLang;
+window.hmUiChromeDir = hmUiChromeDir;
+window.hmTextDir = hmTextDir;
+window.hmApplyTextDir = hmApplyTextDir;
+window.hmSyncComposerViewport = hmSyncComposerViewport;
+window.hmBindComposerViewport = hmBindComposerViewport;
+window.hmSyncTranslationTargetToUiLang = hmSyncTranslationTargetToUiLang;
+window.hmEnsureIncomingTranslations = hmEnsureIncomingTranslations;
+window.hmStripBadTranslationDom = hmStripBadTranslationDom;
+window.updateTranslationUI = updateTranslationUI;
 
 /* =========================================================
    STATE
@@ -3586,7 +4052,7 @@ const state = {
     /* Recipient-device default ON: incoming messages auto-translate into havkar_language. */
     autoTranslate:true,
 
-    translationTarget:"en",
+    translationTarget:"fa",
 
     translating:false,
 
@@ -4023,43 +4489,31 @@ function withTimeout(
 function loadTranslationPreferences(){
 
     try{
-
-        const raw =
+        /* Migrate legacy v1/v2 prefs: keep only auto flag; target always = UI lang. */
+        let raw =
             localStorage.getItem(
                 TRANSLATION_STORAGE_KEY
             );
-
         if(!raw){
-            return;
+            raw =
+                localStorage.getItem("havkar_chat_translation_v2") ||
+                localStorage.getItem("havkar_chat_translation_v1") ||
+                "";
         }
 
-        const saved =
-            JSON.parse(raw);
-
-        if(
-            saved &&
-            typeof saved === "object"
-        ){
-
-            state.autoTranslate =
-                saved.autoTranslate === true;
-
-            if(
-                typeof saved.target === "string" &&
-                saved.target.trim()
-            ){
-
-                const savedTarget =
-                    saved.target.trim();
-
-                state.translationTarget =
-                    savedTarget === "ku"
-                        ? "kmr"
-                        : savedTarget;
-
+        if(raw){
+            const saved = JSON.parse(raw);
+            if(saved && typeof saved === "object"){
+                /* Default ON. Only honor explicit false. */
+                state.autoTranslate =
+                    saved.autoTranslate !== false;
             }
-
+        }else{
+            state.autoTranslate = true;
         }
+
+        /* CRITICAL: never keep a separate English (or other) target vs UI language. */
+        hmSyncTranslationTargetToUiLang(true);
 
     }catch(error){
 
@@ -4067,6 +4521,8 @@ function loadTranslationPreferences(){
             "[HAVKAR] Translation preferences could not be loaded:",
             error
         );
+        state.autoTranslate = true;
+        try{ hmSyncTranslationTargetToUiLang(false); }catch(_s){}
 
     }
 
@@ -4336,6 +4792,9 @@ function updateTranslationUI(){
     const activeText =
         $("translationActiveText");
 
+    /* Bar + picker always follow chosen UI language (Agata=it, Amir=fa). */
+    hmSyncTranslationTargetToUiLang(false);
+
     syncTranslationLanguageButton();
 
     if(panel){
@@ -4363,9 +4822,10 @@ function updateTranslationUI(){
 
         settingsButton.setAttribute(
             "aria-label",
-            state.autoTranslate
-                ? "Auto Translate is on"
-                : "Translation settings"
+            hmUiText(
+                "translationSettings",
+                "Translation settings"
+            )
         );
 
     }
@@ -4396,25 +4856,7 @@ function updateTranslationUI(){
     }
 
     if(target){
-
-        const exists =
-            getTranslationLanguage(
-                state.translationTarget
-            );
-
-        if(exists){
-
-            target.value =
-                state.translationTarget;
-
-        }else{
-
-            state.translationTarget =
-                "en";
-            target.value = "en";
-
-        }
-
+        target.value = hmUiLang();
     }
 
     if(activeBar){
@@ -4431,13 +4873,29 @@ function updateTranslationUI(){
         activeText.textContent =
             state.autoTranslate
                 ? (
-                    "Auto Translate → " +
-                    getTranslationLanguageName(
-                        state.translationTarget
-                    )
+                    hmUiText(
+                        "autoTranslateBarOn",
+                        "Auto Translate →"
+                    ) +
+                    " " +
+                    hmUiLangDisplayName(hmUiLang())
                 )
-                : "Auto Translate";
+                : hmUiText(
+                    "autoTranslateBarOff",
+                    "Auto Translate"
+                );
 
+    }
+
+    const titleEl =
+        document.querySelector(
+            "#translationPanel .translation-title span"
+        );
+    if(titleEl){
+        titleEl.textContent = hmUiText(
+            "messageTranslation",
+            "Message Translation"
+        );
     }
 
 }
@@ -4493,32 +4951,43 @@ function changeTranslationTarget(
     value
 ){
 
+    /* Recipient mode: changing translate target means changing UI language. */
     const target =
-        String(value || "")
-            .trim();
+        hmNormalizeLang(value) || hmUiLang();
 
     if(!target){
         return;
     }
 
-    state.translationTarget =
-        target;
+    try{
+        localStorage.setItem("havkar_language", target);
+        localStorage.setItem("selectedLanguage", target);
+        localStorage.setItem("language", target);
+        sessionStorage.setItem("havkar_language", target);
+        document.documentElement.setAttribute("lang", target);
+        document.documentElement.setAttribute(
+            "dir",
+            target === "fa" ? "rtl" : "ltr"
+        );
+    }catch(_e){}
 
+    state.translationTarget = target;
     saveTranslationPreferences();
-
+    try{
+        if(typeof applyHmChatChromeI18n === "function"){
+            applyHmChatChromeI18n();
+        }
+    }catch(_c){}
     updateTranslationUI();
+    hmEnsureIncomingTranslations();
 
     if(state.autoTranslate){
-
         showToast(
-            "Messages will be translated to " +
-            getTranslationLanguageName(
-                state.translationTarget
-            ) +
-            ".",
+            hmUiText("autoTranslateBarOn", "Auto Translate →") +
+            " " +
+            hmUiLangDisplayName(target),
             "success"
         );
-
     }
 
 }
@@ -6737,18 +7206,26 @@ function createConversationElement(
                 tick = "✓ ";
             }
         }
+        const previewBody = formatMessagePreviewText(
+            conversation.lastMessage.message_text ||
+            ""
+        );
         preview.textContent =
             tick +
             prefix +
-            formatMessagePreviewText(
-                conversation.lastMessage.message_text ||
-                ""
-            );
+            previewBody;
+        hmApplyTextDir(
+            preview,
+            conversation.lastMessage.translation_source_lang ||
+                conversation.lastMessage.detected_lang,
+            previewBody
+        );
 
     }else{
 
         preview.textContent =
             "هنوز پیامی نیست";
+        preview.setAttribute("dir", "auto");
 
     }
 
@@ -7940,6 +8417,11 @@ function renderMessages(
         }
     );
 
+    try{
+        hmStripBadTranslationDom($("chatMessages"));
+        hmEnsureIncomingTranslations();
+    }catch(_ens){}
+
     scrollMessagesToBottom();
 
 }
@@ -8065,18 +8547,9 @@ function appendMessage(
     text.className =
         "message-text";
 
-    function havkarTextDir(langCode, sample){
-        const code = String(langCode || "").toLowerCase();
-        if(["fa","ar","ckb","he","ur"].includes(code)) return "rtl";
-        if(["en","it","sv","de","fr","es","tr","ku","kmr","nl","pt","pl","ru","zh","ja","ko"].includes(code)) return "ltr";
-        const s = String(sample || "");
-        if(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s)) return "rtl";
-        return "auto";
-    }
-
     text.setAttribute(
         "dir",
-        havkarTextDir(
+        hmTextDir(
             message.translation_source_lang,
             message.message_text
         )
@@ -8119,7 +8592,7 @@ function appendMessage(
 
         translationBlock.setAttribute(
             "dir",
-            havkarTextDir(
+            hmTextDir(
                 usefulStored.target ||
                     message.translation_target_lang,
                 translated
@@ -8161,7 +8634,7 @@ function appendMessage(
 
         translatedEl.setAttribute(
             "dir",
-            havkarTextDir(
+            hmTextDir(
                 usefulStored.target ||
                     message.translation_target_lang,
                 translated
@@ -8186,38 +8659,47 @@ function appendMessage(
     }
 
     /*
-     * Recipient-side translation: target = THIS device language (havkar_language).
-     * Auto-translates incoming when source ≠ viewer language.
-     * Skip when a useful stored translation was already painted above.
+     * Recipient-side translation: target = THIS device UI language only.
+     * Always schedule ensure (handles SMART_TRANSLATE race + load/realtime).
      */
     try {
-        if (
-            !sent &&
-            !shareRendered &&
-            !usefulStored &&
-            window.HAVKAR_SMART_TRANSLATE &&
-            typeof window.HAVKAR_SMART_TRANSLATE.mountOnChatMessage ===
-                "function"
-        ) {
-            window.HAVKAR_SMART_TRANSLATE.mountOnChatMessage(
-                bubble,
-                Object.assign(
-                    {},
-                    message,
-                    {
-                        /* Force recipient path; ignore wrong/same-lang stored fields. */
-                        translated_text: "",
-                        translation_target_lang: null
-                    }
-                ),
-                {
-                    targetLanguage: viewerLang,
-                    /* Default ON for recipient device language (havkar_language). */
-                    autoTranslate:
-                        state.autoTranslate !== false,
-                    compact: true
+        if (!sent && !shareRendered && !usefulStored) {
+            text.setAttribute("data-original-text", rawMessageText);
+            const mountIncoming = function () {
+                if (
+                    !window.HAVKAR_SMART_TRANSLATE ||
+                    typeof window.HAVKAR_SMART_TRANSLATE.mountOnChatMessage !==
+                        "function"
+                ) {
+                    return false;
                 }
-            );
+                window.HAVKAR_SMART_TRANSLATE.mountOnChatMessage(
+                    bubble,
+                    Object.assign(
+                        {},
+                        message,
+                        {
+                            translated_text: "",
+                            translation_target_lang: null
+                        }
+                    ),
+                    {
+                        targetLanguage: hmUiLang(),
+                        autoTranslate: state.autoTranslate !== false,
+                        compact: true
+                    }
+                );
+                return true;
+            };
+            if (!mountIncoming()) {
+                let tries = 0;
+                const timer = window.setInterval(function () {
+                    tries += 1;
+                    if (mountIncoming() || tries > 40) {
+                        window.clearInterval(timer);
+                    }
+                }, 100);
+            }
         }
     } catch (_smartTranslateError) {}
 
@@ -10633,7 +11115,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-wa-20261211v",
+                "/sw.js?v=hm-wa-20261211x",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -10899,6 +11381,21 @@ function updateRenderedMessage(
                 textEl,
                 preferred
             );
+            try{
+                textEl.setAttribute(
+                    "data-original-text",
+                    String(message.message_text || preferred || "")
+                );
+                bubble.removeAttribute("data-hk-auto-translate");
+                hmStripBadTranslationDom(bubble);
+                const sentRow =
+                    bubble.closest(".message-row.sent");
+                if(!sentRow){
+                    hmEnsureIncomingTranslations({
+                        root: bubble.closest("#chatMessages") || $("chatMessages")
+                    });
+                }
+            }catch(_tr){}
         }
         if(
             message.edited_at &&
@@ -10913,7 +11410,7 @@ function updateRenderedMessage(
             ed.className =
                 "hm-edited-tag";
             ed.textContent =
-                "ویرایش‌شده";
+                hmUiText("editedTag", "Edited");
             bubble.appendChild(ed);
         }
     }
@@ -13559,6 +14056,10 @@ async function startPage(){
         applyHmChatChromeI18n();
     }catch(_chromeBoot){}
 
+    try{
+        hmBindComposerViewport();
+    }catch(_vvBoot){}
+
     syncInboxChrome();
     refreshContactsConsentCard();
 
@@ -13870,7 +14371,7 @@ window.addEventListener(
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
 <script src="/havkar-i18n.js"></script>
-<script src="/havkar-smart-translate.js?v=hm-wa-20261211v"></script>
+<!-- havkar-smart-translate.js loaded early in <head> for recipient auto-translate -->
 
 <script src="/havkar-page-back.js"></script>
 
@@ -13906,6 +14407,11 @@ window.addEventListener(
     var txt = $("hmReplyText");
     if (box && txt && state.replyToMessageId) {
       txt.textContent = state.replyToPreview || state.replyToMessageId;
+      if (typeof window.hmApplyTextDir === "function") {
+        window.hmApplyTextDir(txt, "", state.replyToPreview);
+      } else {
+        txt.setAttribute("dir", "auto");
+      }
       box.classList.add("on");
     }
   };
@@ -14189,9 +14695,9 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261211v"></script>
-<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261211v"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261211v"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261211x"></script>
+<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261211x"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261211x"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

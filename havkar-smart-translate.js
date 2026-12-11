@@ -319,6 +319,21 @@
     var body = document.createElement("div");
     body.className = "hk-chat-auto-body";
     body.textContent = translated;
+    function applyDir(sample, langHint) {
+      var dir = "auto";
+      try {
+        if (typeof window.hmTextDir === "function") {
+          dir = window.hmTextDir(langHint || viewerLang || "", sample || "");
+        } else {
+          var s = String(sample || "");
+          if (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s)) dir = "rtl";
+          else if (/[A-Za-zÀ-öø-ÿ]/.test(s)) dir = "ltr";
+        }
+      } catch (_d) {}
+      body.setAttribute("dir", dir);
+      block.setAttribute("dir", dir);
+    }
+    applyDir(translated, viewerLang);
 
     var toggle = document.createElement("button");
     toggle.type = "button";
@@ -329,9 +344,11 @@
       showingOriginal = !showingOriginal;
       if (showingOriginal) {
         body.textContent = original;
+        applyDir(original, "");
         toggle.textContent = t("Show translation");
       } else {
         body.textContent = translated;
+        applyDir(translated, viewerLang);
         toggle.textContent = t("View original");
       }
     });

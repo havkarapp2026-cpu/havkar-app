@@ -14,7 +14,7 @@
     "https://havkar-app-git-cursor-messe-5d57ea-havkarapp2026-4055s-projects.vercel.app";
   var PRODUCTION_ORIGIN = "https://havkar.online";
   var STALE_PREVIEW_RE = /daca79|fec6f7|havkar-app-git-cursor-messe-(?!5d57ea)/i;
-  var BUILD_DELIVERY = "hm-wa-20261211v";
+  var BUILD_DELIVERY = "hm-wa-20261211x";
 
   function isPreviewHost(host) {
     host = String(host || "").toLowerCase();
