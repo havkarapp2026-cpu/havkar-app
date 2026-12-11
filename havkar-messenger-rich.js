@@ -9,6 +9,7 @@
   var MEDIA_PREFIX = "[havkar-media]";
   var DELETED_MARKER = "[havkar-deleted]";
   var LIVE_PREFIX = "[havkar-live-location]";
+  var CALL_PREFIX = "[havkar-call]";
 
   function trim(v) {
     return String(v == null ? "" : v).trim();
@@ -95,7 +96,8 @@
       JSON.stringify({
         v: 1,
         kind: kind.slice(0, 24),
-        url: url.slice(0, 800),
+        // Signed Supabase URLs often exceed 800 chars; keep enough for token.
+        url: url.slice(0, 2400),
         name: trim(item.name).slice(0, 160),
         mime: trim(item.mime).slice(0, 80)
       })
@@ -116,6 +118,298 @@
 
   function isDeleted(text) {
     return trim(text) === DELETED_MARKER;
+  }
+
+  function encodeCall(item) {
+    var callId = trim(item && item.call_id);
+    var modality = trim(item && item.modality) === "video" ? "video" : "voice";
+    var status = trim(item && item.status) || "ended";
+    var allowed = {
+      ended: 1,
+      rejected: 1,
+      failed: 1,
+      cancelled: 1,
+      missed: 1
+    };
+    if (!callId) throw new Error("call_id_required");
+    if (!allowed[status]) status = "ended";
+    var mediaLive = Boolean(item && item.media_live);
+    // Talk duration only when media actually went live; otherwise 0 (ring time ≠ talk).
+    var durationSec =
+      status === "ended" && mediaLive
+        ? Math.max(0, Math.floor(Number(item && item.duration_sec) || 0))
+        : 0;
+    return (
+      CALL_PREFIX +
+      JSON.stringify({
+        v: 1,
+        call_id: callId.slice(0, 64),
+        modality: modality,
+        direction: trim(item.direction) === "in" ? "in" : "out",
+        status: status,
+        duration_sec: durationSec,
+        media_live: mediaLive,
+        started_at: trim(item.started_at).slice(0, 40),
+        ended_at: trim(item.ended_at).slice(0, 40),
+        peer_name: trim(item.peer_name).slice(0, 80)
+      })
+    );
+  }
+
+  function parseCall(text) {
+    var raw = trim(text);
+    if (raw.indexOf(CALL_PREFIX) !== 0) return null;
+    try {
+      var obj = JSON.parse(raw.slice(CALL_PREFIX.length));
+      if (!obj || !obj.call_id) return null;
+      return {
+        call_id: trim(obj.call_id),
+        modality: obj.modality === "video" ? "video" : "voice",
+        direction: obj.direction === "in" ? "in" : "out",
+        status: trim(obj.status) || "ended",
+        duration_sec: Math.max(0, Math.floor(Number(obj.duration_sec) || 0)),
+        media_live: Boolean(obj.media_live),
+        started_at: trim(obj.started_at),
+        ended_at: trim(obj.ended_at),
+        peer_name: trim(obj.peer_name)
+      };
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function formatCallDuration(sec) {
+    var n = Math.max(0, Math.floor(Number(sec) || 0));
+    var m = Math.floor(n / 60);
+    var s = n % 60;
+    return m + ":" + String(s).padStart(2, "0");
+  }
+
+  function resolvePreviewLang(lang) {
+    var raw = String(lang == null ? "" : lang).toLowerCase();
+    if (!raw) {
+      try {
+        raw = String(
+          (typeof localStorage !== "undefined" &&
+            (localStorage.getItem("havkar_language") ||
+              localStorage.getItem("selectedLanguage") ||
+              localStorage.getItem("language"))) ||
+            (typeof document !== "undefined" && document.documentElement && document.documentElement.lang) ||
+            "fa"
+        ).toLowerCase();
+      } catch (_e) {
+        raw = "fa";
+      }
+    }
+    if (raw.indexOf("it") === 0) return "it";
+    if (raw.indexOf("en") === 0) return "en";
+    return "fa";
+  }
+
+  var CALL_PREVIEW_I18N = {
+    fa: {
+      voice: "صوتی",
+      video: "تصویری",
+      inbound: "ورودی",
+      outbound: "خروجی",
+      callPrefix: "تماس",
+      missed: "تماس ازدست‌رفته",
+      rejected: "تماس ردشده",
+      cancelled: "تماس لغو شده",
+      failed: "تماس ناموفق",
+      ringing: "در حال زنگ",
+      accepted: "در حال تماس",
+      answered: "پاسخ‌داده‌شده",
+      fallback: "تماس",
+      details: "جزئیات"
+    },
+    en: {
+      voice: "voice",
+      video: "video",
+      inbound: "incoming",
+      outbound: "outgoing",
+      callPrefix: "Call",
+      missed: "Missed call",
+      rejected: "Rejected call",
+      cancelled: "Cancelled call",
+      failed: "Failed call",
+      ringing: "Ringing",
+      accepted: "In call",
+      answered: "Answered",
+      fallback: "Call",
+      details: "Details"
+    },
+    it: {
+      voice: "vocale",
+      video: "video",
+      inbound: "in arrivo",
+      outbound: "in uscita",
+      callPrefix: "Chiamata",
+      missed: "Chiamata persa",
+      rejected: "Chiamata rifiutata",
+      cancelled: "Chiamata annullata",
+      failed: "Chiamata non riuscita",
+      ringing: "In squillo",
+      accepted: "In chiamata",
+      answered: "Risposta",
+      fallback: "Chiamata",
+      details: "Dettagli"
+    }
+  };
+
+  function normalizeCallPreviewStatus(status) {
+    var st = trim(status).toLowerCase();
+    if (st === "answered" || st === "completed" || st === "complete") return "ended";
+    if (st === "decline" || st === "declined") return "rejected";
+    if (st === "cancel" || st === "canceled") return "cancelled";
+    if (st === "miss" || st === "no_answer" || st === "no-answer") return "missed";
+    if (st === "error") return "failed";
+    return st || "ended";
+  }
+
+  /**
+   * Human list/search/notification preview for call payloads.
+   * Never returns raw [havkar-call] JSON / call_id.
+   */
+  function formatCallPreview(input, lang) {
+    var code = resolvePreviewLang(lang);
+    var pack = CALL_PREVIEW_I18N[code] || CALL_PREVIEW_I18N.fa;
+    var call =
+      input && typeof input === "object" && input.call_id
+        ? {
+            call_id: trim(input.call_id),
+            modality: input.modality === "video" ? "video" : "voice",
+            direction: input.direction === "in" ? "in" : "out",
+            status: normalizeCallPreviewStatus(input.status),
+            duration_sec: Math.max(0, Math.floor(Number(input.duration_sec) || 0)),
+            media_live: Boolean(input.media_live)
+          }
+        : parseCall(input);
+    if (!call) {
+      if (typeof input === "string" && trim(input).indexOf(CALL_PREFIX) === 0) {
+        return pack.fallback;
+      }
+      return null;
+    }
+    var status = normalizeCallPreviewStatus(call.status);
+    var mod = call.modality === "video" ? pack.video : pack.voice;
+    var dir = call.direction === "in" ? pack.inbound : pack.outbound;
+    var base;
+    if (status === "missed") {
+      base = pack.missed;
+    } else if (status === "rejected") {
+      base = pack.rejected;
+    } else if (status === "cancelled") {
+      base = pack.cancelled;
+    } else if (status === "failed") {
+      base = pack.failed;
+    } else if (status === "ringing") {
+      base = pack.callPrefix + " " + mod + " " + dir + " · " + pack.ringing;
+    } else if (status === "accepted" || status === "media_live") {
+      base = pack.callPrefix + " " + mod + " " + dir + " · " + pack.accepted;
+    } else {
+      // ended / answered — Owner examples: تماس صوتی ورودی / تماس تصویری خروجی
+      base = pack.callPrefix + " " + mod + " " + dir;
+    }
+    if (
+      status === "ended" &&
+      call.media_live &&
+      call.duration_sec > 0
+    ) {
+      base += " · " + formatCallDuration(call.duration_sec);
+    }
+    return base;
+  }
+
+  function buildCallCard(call) {
+    ensureStyles();
+    var card = document.createElement("div");
+    card.className = "havkar-call-card havkar-call-card-compact havkar-call-row";
+    card.setAttribute("data-modality", call.modality);
+    card.setAttribute("data-status", call.status);
+    card.setAttribute("data-direction", call.direction);
+    var icon = document.createElement("div");
+    icon.className = "havkar-call-card-icon";
+    icon.setAttribute("aria-hidden", "true");
+    // Compact professional glyph — not emoji letter-cards; not a read-receipt ring.
+    icon.textContent =
+      call.modality === "video"
+        ? call.direction === "in"
+          ? "↙"
+          : "↗"
+        : call.direction === "in"
+          ? "↓"
+          : "↑";
+    var body = document.createElement("div");
+    body.className = "havkar-call-card-body";
+    var title = document.createElement("strong");
+    var previewLang = resolvePreviewLang();
+    var pack = CALL_PREVIEW_I18N[previewLang] || CALL_PREVIEW_I18N.fa;
+    // Thread card title stays human; UUID only under Details.
+    title.textContent =
+      formatCallPreview(call, previewLang) ||
+      pack.fallback;
+    var meta = document.createElement("div");
+    meta.className = "havkar-call-card-meta";
+    var when = call.ended_at || call.started_at || "";
+    var whenShort = when ? when.replace("T", " ").slice(0, 16) : "";
+    var dur =
+      call.media_live && call.status === "ended" && call.duration_sec > 0
+        ? formatCallDuration(call.duration_sec)
+        : "";
+    meta.textContent =
+      (whenShort || "زمان نامشخص") + (dur ? " · " + dur : "");
+    // UUID / tech ids only inside details — never in the chat list row text.
+    var details = document.createElement("details");
+    details.className = "havkar-call-card-details";
+    var sum = document.createElement("summary");
+    sum.textContent = pack.details;
+    var idLine = document.createElement("div");
+    idLine.className = "havkar-call-card-id";
+    var idFull = String(call.call_id || "");
+    var idLabel = document.createElement("span");
+    idLabel.textContent =
+      (previewLang === "en" ? "ID: " : previewLang === "it" ? "ID: " : "شناسه: ") +
+      idFull;
+    idLabel.style.wordBreak = "break-all";
+    var copyBtn = document.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "havkar-call-id-copy";
+    copyBtn.textContent = "کپی";
+    copyBtn.setAttribute("aria-label", "کپی شناسه تماس");
+    copyBtn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      var done = function () {
+        copyBtn.textContent = "کپی شد";
+        setTimeout(function () {
+          copyBtn.textContent = "کپی";
+        }, 1200);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(idFull).then(done).catch(function () {
+          try {
+            var ta = document.createElement("textarea");
+            ta.value = idFull;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+            done();
+          } catch (_e) {}
+        });
+      }
+    });
+    idLine.appendChild(idLabel);
+    idLine.appendChild(copyBtn);
+    details.appendChild(sum);
+    details.appendChild(idLine);
+    body.appendChild(title);
+    body.appendChild(meta);
+    body.appendChild(details);
+    card.appendChild(icon);
+    card.appendChild(body);
+    return card;
   }
 
   function osmEmbedUrl(lat, lng) {
@@ -155,7 +449,8 @@
       ".havkar-loc-card .actions a,.havkar-loc-card .actions button{min-height:36px;border-radius:10px;border:1px solid #2e7d32;background:#fff;color:#1b5e20;font-weight:700;padding:0 10px;text-decoration:none;font-size:.78rem;cursor:pointer}" +
       ".havkar-media-card{border:1px solid #cfe0d3;border-radius:14px;padding:10px;background:#f7fbf7;max-width:min(100%,280px)}" +
       ".havkar-media-card img,.havkar-media-card video{max-width:100%;border-radius:10px;display:block}" +
-      ".havkar-media-card a{color:#1b5e20;font-weight:700}" +
+      ".havkar-media-card img{width:100%;max-height:360px;min-height:80px;object-fit:contain;background:#e8f5e9}" +
+      ".havkar-media-card a{color:#1b5e20;font-weight:700;display:inline-block;margin-top:8px}" +
       ".havkar-deleted-msg{font-style:italic;color:#789;opacity:.85}" +
       ".havkar-attach-tray{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;background:#f3faf4;border-top:1px solid #d7e6db}" +
       ".havkar-attach-tray button{min-height:40px;border-radius:10px;border:1px solid #cfe0d3;background:#fff;color:#1b5e20;font-weight:700;padding:0 12px;cursor:pointer}" +
@@ -163,7 +458,27 @@
       ".havkar-live-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#e8f5e9;border-top:1px solid #c8e6c9;color:#1b5e20;font-weight:700;font-size:.82rem}" +
       ".havkar-live-bar[hidden]{display:none!important}" +
       ".havkar-live-bar button{min-height:36px;border:0;border-radius:10px;background:#c62828;color:#fff;font-weight:800;padding:0 12px;cursor:pointer}" +
-      ".havkar-loc-card.is-expired{opacity:.72;filter:grayscale(.15)}";
+      ".havkar-loc-card.is-expired{opacity:.72;filter:grayscale(.15)}" +
+      ".havkar-call-card,.havkar-call-row{display:flex;gap:8px;align-items:center;border:0;border-bottom:1px solid rgba(46,125,50,.22);border-radius:0;padding:6px 2px;background:transparent;max-width:min(100%,300px);min-height:0;box-shadow:none}" +
+      ".havkar-call-card-compact{min-height:0}" +
+      ".havkar-call-card[data-modality=video]{background:transparent;border-color:rgba(46,125,50,.22);color:#c8e6c9}" +
+      ".havkar-call-card[data-modality=video] .havkar-call-card-meta,.havkar-call-card[data-modality=video] .havkar-call-card-id{color:#9ccc9f}" +
+      ".havkar-call-card-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(46,229,77,.16);color:#b9f6ca;font-size:.85rem;font-weight:800;flex:0 0 auto}" +
+      ".havkar-call-card[data-status=failed] .havkar-call-card-icon,.havkar-call-card[data-status=missed] .havkar-call-card-icon,.havkar-call-card[data-status=rejected] .havkar-call-card-icon{background:rgba(239,154,154,.2);color:#ffab91}" +
+      ".havkar-call-card[data-status=cancelled] .havkar-call-card-icon{background:rgba(158,158,158,.18);color:#b0bec5}" +
+      ".havkar-call-card-body{flex:1;min-width:0}" +
+      ".havkar-call-card-body strong{display:block;font-size:.78rem;color:#c8e6c9;line-height:1.25;font-weight:700}" +
+      ".havkar-call-card[data-modality=video] .havkar-call-card-body strong{color:#c8e6c9}" +
+      ".havkar-call-card-meta{margin-top:1px;font-size:.7rem;color:#8faf97;line-height:1.25}" +
+      ".havkar-call-card-details{margin-top:2px}" +
+      ".havkar-call-card-details>summary{cursor:pointer;font-size:.66rem;color:#66bb6a;font-weight:700;list-style:none}" +
+      ".havkar-call-card-details>summary::-webkit-details-marker{display:none}" +
+      ".havkar-call-card-id{margin-top:4px;font-size:.62rem;color:#789;font-family:ui-monospace,monospace;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}" +
+      ".havkar-call-id-copy{border:1px solid #2ee54d;background:#14321c;color:#c8e6c9;border-radius:8px;padding:2px 8px;font-size:.68rem;cursor:pointer}" +
+      ".havkar-call-card[data-modality=video] .havkar-call-id-copy{background:#14321c;color:#c8e6c9;border-color:#2e7d32}" +
+      ".havkar-voice-note{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;background:#e8f5e9;max-width:min(100%,240px)}" +
+      ".havkar-voice-note audio{width:160px;height:32px}" +
+      ".havkar-voice-note-label{font-size:.75rem;font-weight:700;color:#1b5e20;white-space:nowrap}";
     document.head.appendChild(style);
   }
 
@@ -244,34 +559,84 @@
       textEl.appendChild(buildLocationCard(loc));
       return true;
     }
+    var call = parseCall(messageText);
+    if (call) {
+      textEl.textContent = "";
+      textEl.appendChild(buildCallCard(call));
+      return true;
+    }
     var media = parseMedia(messageText);
     if (media) {
       textEl.textContent = "";
       var card = document.createElement("div");
       card.className = "havkar-media-card";
-      if (media.kind === "image") {
+      var kind = String(media.kind || "file").toLowerCase();
+      var mime = String(media.mime || "").toLowerCase();
+      var isPdf =
+        kind === "pdf" ||
+        mime === "application/pdf" ||
+        /\.pdf(?:$|\?)/i.test(String(media.name || "")) ||
+        /\.pdf(?:$|\?)/i.test(String(media.url || ""));
+      if (kind === "image" || /^image\//.test(mime)) {
         var img = document.createElement("img");
         img.src = media.url;
-        img.alt = media.name || "Image";
+        img.alt = media.name || "عکس";
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.style.cursor = "zoom-in";
+        img.setAttribute("data-hm-openable", "1");
+        img.addEventListener("error", function () {
+          var fail = document.createElement("div");
+          fail.style.color = "#c62828";
+          fail.style.fontWeight = "700";
+          fail.style.fontSize = ".82rem";
+          fail.textContent = "باز کردن عکس ممکن نشد (لینک منقضی یا ACL).";
+          img.replaceWith(fail);
+        });
         card.appendChild(img);
-      } else if (media.kind === "video") {
+      } else if (kind === "video" || /^video\//.test(mime)) {
         var vid = document.createElement("video");
         vid.src = media.url;
         vid.controls = true;
         vid.playsInline = true;
         card.appendChild(vid);
-      } else if (media.kind === "audio") {
+      } else if (kind === "audio" || /^audio\//.test(mime)) {
+        // Compact voice-note bubble — never show technical filenames.
+        card.className = "havkar-media-card havkar-voice-note";
+        var vLabel = document.createElement("span");
+        vLabel.className = "havkar-voice-note-label";
+        vLabel.textContent = "پیام صوتی";
         var aud = document.createElement("audio");
         aud.src = media.url;
         aud.controls = true;
+        aud.preload = "metadata";
+        card.appendChild(vLabel);
         card.appendChild(aud);
+      } else if (isPdf) {
+        var pdfLabel = document.createElement("div");
+        pdfLabel.style.fontWeight = "800";
+        pdfLabel.style.color = "#1b5e20";
+        pdfLabel.style.marginBottom = "6px";
+        pdfLabel.textContent = "📄 PDF";
+        card.appendChild(pdfLabel);
       }
-      var link = document.createElement("a");
-      link.href = media.url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.textContent = media.name || "Open file";
-      card.appendChild(link);
+      if (!(kind === "audio" || /^audio\//.test(mime))) {
+        var link = document.createElement("a");
+        link.href = media.url;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent =
+          isPdf
+            ? "باز کردن PDF"
+            : kind === "image"
+              ? "باز کردن عکس"
+              : kind === "video"
+                ? "باز کردن ویدیو"
+                : media.name && !/\.(webm|ogg|mp3|m4a|wav)(?:$|\?)/i.test(media.name)
+                  ? media.name
+                  : "باز کردن فایل";
+        card.appendChild(link);
+      }
       textEl.appendChild(card);
       return true;
     }
@@ -283,11 +648,18 @@
     MEDIA_PREFIX: MEDIA_PREFIX,
     DELETED_MARKER: DELETED_MARKER,
     LIVE_PREFIX: LIVE_PREFIX,
+    CALL_PREFIX: CALL_PREFIX,
     encodeLocation: encodeLocation,
     encodeLiveLocation: encodeLiveLocation,
     parseLocation: parseLocation,
     encodeMedia: encodeMedia,
     parseMedia: parseMedia,
+    encodeCall: encodeCall,
+    parseCall: parseCall,
+    formatCallPreview: formatCallPreview,
+    formatCallDuration: formatCallDuration,
+    resolvePreviewLang: resolvePreviewLang,
+    buildCallCard: buildCallCard,
     isDeleted: isDeleted,
     renderIntoMessageText: renderIntoMessageText,
     buildLocationCard: buildLocationCard,

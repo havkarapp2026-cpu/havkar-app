@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>HAVKAR Messenger · ورود Preview #378</title>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261207o"></script>
+<style>
+  :root { --g:#1faa3a; --bg:#07140b; --card:#0d2214; --tx:#e8f8ec; --mut:#9ec9a8; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    font-family: "Vazirmatn", "Tahoma", sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #14351f, var(--bg));
+    color: var(--tx); padding: 24px;
+  }
+  .card {
+    width: min(440px, 100%); background: var(--card); border: 1px solid #1f6b34;
+    border-radius: 18px; padding: 22px 20px 18px; box-shadow: 0 18px 50px rgba(0,0,0,.35);
+  }
+  h1 { margin: 0 0 8px; font-size: 1.25rem; }
+  p { margin: 0 0 12px; color: var(--mut); line-height: 1.55; font-size: .95rem; }
+  .badge {
+    display: inline-block; margin: 8px 0 16px; padding: 8px 12px; border-radius: 999px;
+    border: 1px solid #2ee54d; color: #b9ffc6; background: rgba(46,229,77,.08);
+    font-family: ui-monospace, monospace; font-size: .82rem; word-break: break-all;
+  }
+  a.btn, button.btn {
+    display: block; width: 100%; text-align: center; text-decoration: none;
+    background: var(--g); color: #041408; font-weight: 800; border: 0;
+    border-radius: 12px; padding: 14px 16px; margin-top: 10px; cursor: pointer; font-size: 1rem;
+  }
+  .warn { color: #ffd28a; font-size: .85rem; margin-top: 14px; }
+  code { color: #c9ffd2; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1>ورود پیام‌رسان Preview #378</h1>
+    <p>این صفحه فقط UI جدید WhatsApp-like را باز می‌کند. اگر Dual-Inbox staging / Mercato / Venditore / READY دیدید، مسیر اشتباه است.</p>
+    <div class="badge" id="entryBadge">hm-wa-20261207o · Preview #378</div>
+    <a class="btn" id="goLogin" href="#">ورود سپس Continue to Messenger</a>
+    <a class="btn" id="goChat" href="#" style="background:#126b2a;color:#eaffef">باز کردن مستقیم chat</a>
+    <p class="warn">نشان درست بعد از Continue: <strong>hm-wa-20261207o</strong>. بدون این نشان = UI کهنه.</p>
+  </main>
+  <script>
+  (function () {
+    var auth = window.HAVKAR_MESSENGER_AUTH;
+    var login = auth && auth.previewLoginUrl ? auth.previewLoginUrl() : "/login.html?havkar_db=staging";
+    var chat = auth && auth.pinnedMessengerUrl
+      ? auth.pinnedMessengerUrl(auth.defaultMessengerPath())
+      : "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261207o";
+    document.getElementById("goLogin").href = login;
+    document.getElementById("goChat").href = chat;
+    if (auth && auth.BUILD_DELIVERY) {
+      document.getElementById("entryBadge").textContent =
+        auth.BUILD_DELIVERY + " · Preview #378 · pin " + (auth.PREVIEW_ALIAS || "");
+    }
+    // Keep messenger /sw.js for Web Push; only drop foreign Dual-Inbox SWs.
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        regs.forEach(function (r) {
+          var url =
+            (r.active && r.active.scriptURL) ||
+            (r.waiting && r.waiting.scriptURL) ||
+            (r.installing && r.installing.scriptURL) ||
+            "";
+          if (!/\/sw\.js(\?|$)/.test(String(url))) {
+            r.unregister().catch(function () {});
+          }
+        });
+        return navigator.serviceWorker.register("/sw.js?v=hm-wa-20261207o", { scope: "/" });
+      }).catch(function () {});
+    }
+    if (window.caches && caches.keys) {
+      caches.keys().then(function (keys) {
+        keys.forEach(function (k) {
+          if (/dual|daca79|experimental/i.test(String(k))) caches.delete(k);
+        });
+      }).catch(function () {});
+    }
+  })();
+  </script>
+</body>
+</html>

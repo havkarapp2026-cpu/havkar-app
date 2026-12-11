@@ -62,6 +62,15 @@ object HavkarLinks {
         if (host == "havkar-app.vercel.app" || host == "havkar.online" || host == "www.havkar.online") {
             return true
         }
+        // Unpaid Phase1 Preview hosts (Vercel git aliases). Does NOT claim native call tray.
+        if (host.endsWith(".vercel.app")) {
+            val prefix = host.removeSuffix(".vercel.app")
+            if (prefix.isNotEmpty() && prefix != "." &&
+                (prefix.startsWith("havkar-app") || prefix.contains("havkarapp2026"))
+            ) {
+                return true
+            }
+        }
         if (!host.endsWith(".havkar.online")) return false
         val prefix = host.removeSuffix(".havkar.online")
         return prefix.isNotEmpty() && prefix != "."

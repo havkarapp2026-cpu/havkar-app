@@ -16,6 +16,23 @@ class HavkarLinksTest {
         assertTrue(HavkarLinks.isAllowedNavigation("https://www.havkar.online/"))
         assertTrue(HavkarLinks.isAllowedNavigation("https://testnet.havkar.online/events.html"))
         assertTrue(HavkarLinks.isAllowedNavigation("https://staging.havkar.online/signup.html"))
+        // tip-m/o unpaid Preview git aliases (HavkarLinks allow; not native tray claim).
+        assertTrue(
+            HavkarLinks.isAllowedNavigation(
+                "https://havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app/messenger-owner-entry.html"
+            )
+        )
+        assertTrue(
+            HavkarLinks.isAllowedNavigation(
+                "https://havkar-app-git-cursor-messe-623e35-havkarapp2026-4055s-projects.vercel.app/chat.html"
+            )
+        )
+        assertFalse(HavkarLinks.isAllowedNavigation("https://evil.vercel.app/chat.html"))
+        assertFalse(
+            HavkarLinks.isAllowedNavigation(
+                "https://havkar-app.vercel.app.evil.com/messenger-owner-entry.html"
+            )
+        )
     }
 
     @Test

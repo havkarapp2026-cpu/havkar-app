@@ -41,13 +41,52 @@ class MainActivity : AppCompatActivity() {
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
+        val request = pendingWebPermissionRequest ?: return@registerForActivityResult
+        if (!granted) {
+            pendingWebPermissionRequest = null
+            request.deny()
+            return@registerForActivityResult
+        }
+        // After mic, continue to camera when video capture was requested (tip-o).
+        val wantsVideo = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+        val camOk = !wantsVideo || ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+        if (camOk) {
+            pendingWebPermissionRequest = null
+            grantWebCapture(request)
+        } else {
+            cameraPermission.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private val cameraPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
         val request = pendingWebPermissionRequest
         pendingWebPermissionRequest = null
         if (request == null) return@registerForActivityResult
-        if (granted) {
-            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-        } else {
+        if (!granted) {
+            // Mic may already be allowed — still deny Web video request as incomplete.
             request.deny()
+            return@registerForActivityResult
+        }
+        grantWebCapture(request)
+    }
+
+    private fun grantWebCapture(request: PermissionRequest) {
+        val grant = mutableListOf<String>()
+        if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+            grant.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        }
+        if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+            grant.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+        }
+        if (grant.isEmpty()) {
+            request.deny()
+        } else {
+            request.grant(grant.toTypedArray())
         }
     }
 
@@ -102,7 +141,8 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             // Production Buy & Sell / chat HTML must not reuse stale WebView disk cache.
             cacheMode = WebSettings.LOAD_NO_CACHE
-            mediaPlaybackRequiresUserGesture = true
+            // Allow remote call media autoplay inside shell; still not a native Telecom tray.
+            mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
@@ -140,20 +180,35 @@ class MainActivity : AppCompatActivity() {
                         originHost.endsWith(".havkar.online") ||
                         originHost.endsWith(".vercel.app")
                 val wantsAudio = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
-                if (!allowedOrigin || !wantsAudio) {
+                val wantsVideo = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                if (!allowedOrigin || (!wantsAudio && !wantsVideo)) {
                     request.deny()
                     return
                 }
-                val granted = ContextCompat.checkSelfPermission(
+                val grant = mutableListOf<String>()
+                if (wantsAudio) grant.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                // Unpaid shell prep: grant camera capture when Manifest CAMERA is present.
+                // Still NOT Core-Telecom / FCM / lock-screen native incoming.
+                if (wantsVideo) grant.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                val micOk = ContextCompat.checkSelfPermission(
                     this@MainActivity,
                     Manifest.permission.RECORD_AUDIO
                 ) == PackageManager.PERMISSION_GRANTED
-                if (granted) {
-                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                val camOk = !wantsVideo || ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    Manifest.permission.CAMERA
+                ) == PackageManager.PERMISSION_GRANTED
+                if (micOk && camOk) {
+                    request.grant(grant.toTypedArray())
                     return
                 }
                 pendingWebPermissionRequest = request
-                microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                if (!micOk) {
+                    microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                } else {
+                    // tip-o: dedicated CAMERA runtime when only video grant is missing.
+                    cameraPermission.launch(Manifest.permission.CAMERA)
+                }
             }
 
             override fun onShowFileChooser(
