@@ -111,8 +111,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261211p";
-  var BUILD_ID = "hm-wa-20261211p";
+  var CACHE_BUST = "hm-wa-20261211q";
+  var BUILD_ID = "hm-wa-20261211q";
   var lastKnownUserId = null;
   var lastIncomingUiAtMs = 0;
   var lastHangupLocalAtMs = 0;
@@ -891,14 +891,31 @@
         body: JSON.stringify({ action: "messenger_calls_status" })
       });
       var body = await res.json();
+      try {
+        global.HAVKAR_MESSENGER_CALL_STATUS = body || null;
+        global.callReadiness = body || null;
+      } catch (_st) {}
+      if (typeof updateIncomingReadyBadge === "function") {
+        try {
+          updateIncomingReadyBadge(true);
+        } catch (_b) {}
+      }
       if (statusEl) {
-        if (body && body.authorized_test_sessions_allowed) {
+        if (body && body.live_sessions_allowed) {
+          var iceNote =
+            body.readiness &&
+            body.readiness.ice &&
+            body.readiness.ice.stun_only_allowed &&
+            !body.readiness.ice.turn_configured
+              ? " · مسیر رایگان STUN"
+              : "";
           statusEl.innerHTML =
-            '<i class="fas fa-phone"></i> تماس Preview آماده · زنگ فقط در تب باز پیام‌رسان';
+            '<i class="fas fa-phone"></i> تماس فعال · برای زنگ ورودی، پیام‌رسان را باز نگه دارید' +
+            iceNote;
           statusEl.className = "hm-call-status ready";
         } else {
           statusEl.innerHTML =
-            '<i class="fas fa-lock"></i> تماس زنده هنوز برای این محیط فعال نیست';
+            '<i class="fas fa-lock"></i> تماس‌ها فعلاً غیرفعال است';
           statusEl.className = "hm-call-status blocked";
         }
       }
@@ -929,7 +946,7 @@
 
     if (!rows.length) {
       hist.innerHTML =
-        '<div class="hm-empty-block"><i class="fas fa-phone-slash"></i><p>هنوز تاریخچه تماسی نیست. صفحات تماس آمادهٔ ظاهر هستند؛ E2E زنده شروع نمی‌شود مگر Owner بگوید.</p></div>';
+        '<div class="hm-empty-block"><i class="fas fa-phone-slash"></i><p>هنوز تاریخچه تماسی نیست. پس از اولین تماس، اینجا نمایش داده می‌شود.</p></div>';
       return;
     }
     var statusFaHub = {
@@ -2801,8 +2818,8 @@
     ensureRemoteMediaEls(modality);
     setCallNote(
       modality === "video"
-        ? "تماس تصویری · آماده‌سازی جلسه Preview…"
-        : "تماس صوتی · آماده‌سازی جلسه Preview…"
+        ? "تماس تصویری · در حال آماده‌سازی…"
+        : "تماس صوتی · در حال آماده‌سازی…"
     );
 
     var listening = await ensureIncomingListener(true);
@@ -3327,12 +3344,16 @@
         body: JSON.stringify({ action: "messenger_calls_status" })
       });
       var body = await res.json();
-      if (body && body.authorized_test_sessions_allowed) {
+      try {
+        global.HAVKAR_MESSENGER_CALL_STATUS = body || null;
+        global.callReadiness = body || null;
+      } catch (_st) {}
+      if (body && body.live_sessions_allowed) {
         return { authorized: true, body: body };
       }
       return {
         authorized: false,
-        reason: "allowlist/flags آمادهٔ تماس زنده Preview نیست",
+        reason: "تماس هنوز برای این حساب فعال نیست",
         body: body
       };
     } catch (_e) {
@@ -4879,11 +4900,27 @@
   function updateIncomingReadyBadge(ok) {
     var badge = $("hmIncomingReadyBadge");
     if (!badge) return;
+    var callsLive = false;
+    try {
+      callsLive =
+        !!(global.callReadiness && global.callReadiness.live_sessions_allowed) ||
+        !!(
+          global.HAVKAR_MESSENGER_CALL_STATUS &&
+          global.HAVKAR_MESSENGER_CALL_STATUS.live_sessions_allowed
+        );
+    } catch (_e) {}
     badge.hidden = false;
+    if (!callsLive) {
+      badge.textContent = "تماس‌ها فعلاً غیرفعال است";
+      badge.setAttribute("data-ready", "0");
+      badge.setAttribute("data-calls", "off");
+      return;
+    }
     badge.textContent = ok
       ? "آماده دریافت تماس"
-      : "Realtime تماس قطع — صفحه را تازه کنید";
+      : "اتصال Realtime قطع — صفحه را تازه کنید";
     badge.setAttribute("data-ready", ok ? "1" : "0");
+    badge.setAttribute("data-calls", "on");
   }
 
   function startIncomingKeepalive() {

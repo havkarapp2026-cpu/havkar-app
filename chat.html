@@ -33,8 +33,8 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261211p">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261211p"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261211q">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261211q"></script>
 <script>
 (function () {
   try {
@@ -49,7 +49,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-wa-20261211p";
+    var SW_URL = "/sw.js?v=hm-wa-20261211q";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -2148,8 +2148,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261211p">
-        Production · <span id="hmBuildBadgeText">hm-wa-20261211p</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261211q" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-wa-20261211q</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2371,9 +2371,9 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
       </div>
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
-      <div><strong>نسخه پیام‌رسان</strong><span>نشان ساخت فعلی برای تشخیص کش کهنه</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code">hm-wa-20261211p</code>
-      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">باید <code>hm-wa-20261211p</code> ببینید. این نشان نسخهٔ Messenger منتشرشده است؛ اگر نیستید، کش/سرویس‌ورکر کهنه است — از کاشی Messenger یا رفرش سخت استفاده کنید.</span>
+      <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
+      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261211q</code>
+      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <button type="button" class="hm-settings-row" data-hm-nav="calls"><div><strong>تماس‌ها</strong><span>وضعیت Preview · بدون ترک صفحه</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -2839,7 +2839,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     <div id="hmCallGlowRing" class="hm-call-glow-ring" data-ring="idle">
       <img
         class="hm-call-glow-ring-img"
-        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261211p"
+        src="/assets/hm-owner-green-ring.webp?v=hm-wa-20261211q"
         alt=""
         width="512"
         height="512"
@@ -2924,8 +2924,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-wa-20261211p"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261211p"></script>
+<script src="/havkar-messenger-share.js?v=hm-wa-20261211q"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261211q"></script>
 <script>
 "use strict";
 
@@ -2934,12 +2934,24 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
    Build: 2026-11-13-emoji-sticky-tabs-v6
 ========================================================= */
 
+
+(function(){
+  try{
+    var q=new URLSearchParams(location.search||"");
+    var admin=q.get("hm_admin")==="1"||q.get("hm_debug")==="1"||localStorage.getItem("havkar_hm_admin")==="1";
+    if(!admin) return;
+    var badge=document.getElementById("hmBuildBadge");
+    if(badge){ badge.hidden=false; badge.setAttribute("aria-hidden","false"); }
+    document.querySelectorAll(".hm-admin-only").forEach(function(el){ el.hidden=false; });
+  }catch(_e){}
+})();
+
 const HAVKAR_CHAT_BUILD =
     "2026-12-06-wa-e";
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261211p";
+    "hm-wa-20261211q";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "412529a";
 const HAVKAR_MESSENGER_PR =
@@ -10158,7 +10170,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-wa-20261211p",
+                "/sw.js?v=hm-wa-20261211q",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -10980,11 +10992,15 @@ async function probeMessengerCallReadiness(){
                 flags.HAVKAR_MESSENGER_CALLS_OWNER_AUTHORIZED === true,
             callsEnabled:
                 flags.HAVKAR_MESSENGER_CALLS_ENABLED === true,
+            liveSessions:
+                body && body.live_sessions_allowed === true,
             authorizedTest:
                 body &&
                 body.authorized_test_sessions_allowed === true,
+            stunOnly:
+                !!(ice && ice.stun_only_allowed && !ice.turn_configured),
             note:
-                (body && body.blocker) ||
+                (body && body.note) ||
                 (ice && ice.note) ||
                 "Messenger calls gated by Owner flags."
         };
@@ -10993,7 +11009,9 @@ async function probeMessengerCallReadiness(){
             turnConfigured: false,
             ownerAuthorized: false,
             callsEnabled: false,
+            liveSessions: false,
             authorizedTest: false,
+            stunOnly: false,
             note: "Call readiness status unavailable."
         };
     }
@@ -11357,8 +11375,11 @@ function openHonestCapabilityGate(title, body){
 
 async function openMessengerCallGate(kind){
     const readiness = await probeMessengerCallReadiness();
-    // Preview authorized_test → real WebRTC shell (allowlist only; Production stays OFF).
-    if(readiness && readiness.authorizedTest === true){
+    // Production live (incl. EUR-0 STUN) or Preview authorized_test → real WebRTC shell.
+    if(
+        readiness &&
+        (readiness.liveSessions === true || readiness.authorizedTest === true)
+    ){
         if(window.HAVKAR_MESSENGER_SCREENS && typeof HAVKAR_MESSENGER_SCREENS.openCallShell === "function"){
             const conv = state.currentConversation;
             const peerId = conversationPeerUserId(conv);
@@ -11396,8 +11417,8 @@ async function openMessengerCallGate(kind){
         readiness.callsEnabled === true;
     const limitNote =
         (!ownerAuth || !callsOn)
-            ? "OWNER_AUTHORIZED / ENABLED = false — تماس عمومی فعال نیست. بدون اجازهٔ صریح Owner هیچ تماس واقعی شروع نمی‌شود."
-            : "Owner gate open for Preview allowlist only.";
+            ? "تماس صوتی/تصویری فعلاً برای همه فعال نیست. وقتی فعال شود، از همین دکمه شروع می‌شود."
+            : "تماس برای حساب شما هنوز در دسترس نیست. اگر تازه فعال شده، صفحه را تازه کنید.";
     const backdrop = document.createElement("div");
     backdrop.id = "messengerCallGate";
     backdrop.className = "messenger-new-modal-backdrop";
@@ -11406,13 +11427,9 @@ async function openMessengerCallGate(kind){
         "<h3>" + title + "</h3>" +
         '<div class="havkar-call-blocked">' +
         escapeHtml(limitNote) +
-        "<br><br>" +
-        (readiness.turnConfigured
-            ? "TURN appears configured, but Messenger calling stays Owner-gated until signaling, device E2E, and Owner authorization pass. No simulated call is started."
-            : "Calling is blocked: HAVKAR_TURN_URL / HAVKAR_TURN_USERNAME / HAVKAR_TURN_CREDENTIAL are not bound. HAVKAR will not invent TURN credentials or pretend a call works.") +
         "</div>" +
-        "<p style=\"margin:10px 0;color:#456;font-size:.9rem\">" +
-        escapeHtml(String(readiness.note || "")) +
+        "<p style=\"margin:10px 0;color:var(--hm-muted);font-size:.9rem\">" +
+        escapeHtml("می‌توانید بعداً دوباره تلاش کنید یا از بخش تماس‌ها وضعیت را ببینید.") +
         "</p>" +
         '<div class="messenger-cta-row">' +
         '<button type="button" class="messenger-cta secondary" data-hm-nav="calls">وضعیت تماس‌ها</button>' +
@@ -13705,9 +13722,9 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261211p"></script>
-<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261211p"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261211p"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261211q"></script>
+<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261211q"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261211q"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>
