@@ -64,10 +64,57 @@
   function t(key) {
     try {
       if (root.HAVKAR_I18N && typeof root.HAVKAR_I18N.t === "function") {
-        return root.HAVKAR_I18N.t(key);
+        var translated = root.HAVKAR_I18N.t(key);
+        if (translated && translated !== key) return translated;
       }
     } catch (_e) {}
-    return key;
+    var lang = "en";
+    try {
+      lang = normalizeLang(getLanguage()) || "en";
+    } catch (_l) {}
+    var pack = {
+      fa: {
+        Translate: "ترجمه",
+        "View original": "متن اصلی",
+        "Show translation": "نمایش ترجمه",
+        Translation: "ترجمه",
+        "Translating…": "در حال ترجمه…",
+        Translated: "ترجمه‌شد",
+        "Cached translation": "ترجمه از حافظه",
+        "Already in your language": "هم‌زبان با شماست",
+        "Translation failed.": "ترجمه انجام نشد.",
+        "Translation limit reached. Try again later.":
+          "سقف ترجمه پر شد. بعداً دوباره تلاش کنید."
+      },
+      it: {
+        Translate: "Traduci",
+        "View original": "Vedi originale",
+        "Show translation": "Mostra traduzione",
+        Translation: "Traduzione",
+        "Translating…": "Traduzione…",
+        Translated: "Tradotto",
+        "Cached translation": "Traduzione in cache",
+        "Already in your language": "Già nella tua lingua",
+        "Translation failed.": "Traduzione non riuscita.",
+        "Translation limit reached. Try again later.":
+          "Limite traduzione raggiunto. Riprova più tardi."
+      },
+      en: {
+        Translate: "Translate",
+        "View original": "View original",
+        "Show translation": "Show translation",
+        Translation: "Translation",
+        "Translating…": "Translating…",
+        Translated: "Translated",
+        "Cached translation": "Cached translation",
+        "Already in your language": "Already in your language",
+        "Translation failed.": "Translation failed.",
+        "Translation limit reached. Try again later.":
+          "Translation limit reached. Try again later."
+      }
+    };
+    var row = pack[lang] || pack.en;
+    return (row && row[key]) || key;
   }
 
   function cacheKey(text, source, target) {
@@ -236,8 +283,64 @@
       ".hk-smart-translate-btn.active{background:#1b5e20;color:#fff;border-color:#1b5e20}" +
       ".hk-smart-translate-status{font-size:12px;color:#5f6b5c}" +
       ".hk-smart-translate-result{margin-top:8px;padding:10px 12px;border-radius:12px;" +
-      "background:#f0f6ee;border:1px solid #d7e6d2;color:#243024;white-space:pre-wrap}";
+      "background:#f0f6ee;border:1px solid #d7e6d2;color:#243024;white-space:pre-wrap}" +
+      /* Compact chat density — WhatsApp-like, no bulky listing card. */
+      ".hk-smart-translate-wrap.hk-chat-compact{margin-top:4px;gap:4px;width:100%}" +
+      ".hk-smart-translate-wrap.hk-chat-compact .hk-smart-translate-btn{" +
+      "padding:2px 8px;font-size:11px;border-radius:8px;line-height:1.2}" +
+      ".hk-smart-translate-wrap.hk-chat-compact .hk-smart-translate-status{font-size:11px}" +
+      ".hk-smart-translate-wrap.hk-chat-compact .hk-smart-translate-result{" +
+      "margin-top:3px;padding:4px 8px;font-size:12px;border-radius:8px;line-height:1.3}" +
+      ".hk-chat-auto-translation{margin-top:4px;padding-top:4px;" +
+      "border-top:1px solid rgba(255,255,255,.12);font-size:.92em;opacity:.95;line-height:1.35}" +
+      ".hk-chat-auto-translation .hk-chat-auto-label{font-size:.72em;font-weight:700;" +
+      "opacity:.7;margin-bottom:2px}" +
+      ".hk-chat-auto-translation .hk-chat-auto-toggle{appearance:none;border:0;background:transparent;" +
+      "color:inherit;opacity:.75;font:600 11px/1.2 inherit;padding:0;margin-top:2px;cursor:pointer;" +
+      "text-decoration:underline}";
     document.head.appendChild(style);
+  }
+
+  function paintCompactChatTranslation(textEl, original, translated, viewerLang) {
+    if (!textEl || !translated) return null;
+    ensureStyles();
+    var existing = textEl.querySelector(".hk-chat-auto-translation");
+    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+
+    var block = document.createElement("div");
+    block.className = "hk-chat-auto-translation notranslate";
+    block.setAttribute("translate", "no");
+    block.setAttribute("data-hk-viewer-lang", viewerLang || "");
+
+    var label = document.createElement("div");
+    label.className = "hk-chat-auto-label";
+    label.textContent = t("Translation") + (viewerLang ? " · " + viewerLang : "");
+
+    var body = document.createElement("div");
+    body.className = "hk-chat-auto-body";
+    body.textContent = translated;
+
+    var toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "hk-chat-auto-toggle";
+    var showingOriginal = false;
+    toggle.textContent = t("View original");
+    toggle.addEventListener("click", function () {
+      showingOriginal = !showingOriginal;
+      if (showingOriginal) {
+        body.textContent = original;
+        toggle.textContent = t("Show translation");
+      } else {
+        body.textContent = translated;
+        toggle.textContent = t("View original");
+      }
+    });
+
+    block.appendChild(label);
+    block.appendChild(body);
+    block.appendChild(toggle);
+    textEl.appendChild(block);
+    return block;
   }
 
   /**
@@ -373,6 +476,7 @@
     var opts = options || {};
     var viewerLang = normalizeLang(opts.targetLanguage || getLanguage()) || "en";
     var autoTranslate = opts.autoTranslate !== false;
+    var compact = opts.compact !== false;
     var translated = String(message.translated_text || "").trim();
     var original = String(message.message_text || "").trim();
     if (!original) return null;
@@ -388,12 +492,32 @@
     var storedSource =
       normalizeLang(message.translation_source_lang) || guessed;
 
+    function textsNearEqual(a, b) {
+      function norm(v) {
+        var s = String(v || "");
+        try {
+          s = s.normalize("NFC");
+        } catch (_n) {}
+        return s
+          .replace(/[\u200B-\u200D\uFEFF\u00A0]/g, "")
+          .replace(/[^\u0600-\u06FFa-zA-Z0-9]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .toLowerCase();
+      }
+      return !!norm(a) && norm(a) === norm(b);
+    }
+
     var storedUseful =
       !!translated &&
-      translated.replace(/\s+/g, " ").trim().toLowerCase() !==
-        original.replace(/\s+/g, " ").trim().toLowerCase() &&
+      !textsNearEqual(translated, original) &&
       !(storedSource && storedTarget && storedSource === storedTarget) &&
       !(storedSource && storedSource === viewerLang) &&
+      !(
+        viewerLang === "fa" &&
+        guessScriptLang(original) === "fa" &&
+        guessScriptLang(translated) === "fa"
+      ) &&
       (!storedTarget || storedTarget === viewerLang);
 
     if (guessed && guessed === viewerLang) {
@@ -404,9 +528,13 @@
     if (storedUseful) {
       if (messageEl.getAttribute("data-hk-view-original") === "1") return null;
       messageEl.setAttribute("data-hk-view-original", "1");
+      if (compact) {
+        paintCompactChatTranslation(textEl, original, translated, viewerLang);
+        return { mode: "toggle-existing-compact" };
+      }
       ensureStyles();
       var wrap = document.createElement("div");
-      wrap.className = "hk-smart-translate-wrap notranslate";
+      wrap.className = "hk-smart-translate-wrap hk-chat-compact notranslate";
       wrap.setAttribute("translate", "no");
       var btn = document.createElement("button");
       btn.type = "button";
@@ -428,19 +556,55 @@
       return { mode: "toggle-existing" };
     }
 
+    /* Auto path: translate via API into viewer language without bulky listing UI. */
+    if (autoTranslate) {
+      if (messageEl.getAttribute("data-hk-auto-translate") === "1") {
+        return { mode: "auto-inflight" };
+      }
+      messageEl.setAttribute("data-hk-auto-translate", "1");
+      translateText(original, {
+        sourceLanguage: guessed || "auto",
+        targetLanguage: viewerLang
+      }).then(function (res) {
+        if (!res || !res.ok) {
+          messageEl.removeAttribute("data-hk-auto-translate");
+          mountControls(textEl, {
+            originalText: original,
+            kind: "chat",
+            sourceLanguage: guessed || "auto",
+            targetLanguage: viewerLang,
+            compact: true
+          });
+          return;
+        }
+        if (res.skipped || res.sameLanguage || textsNearEqual(res.translatedText, original)) {
+          return;
+        }
+        paintCompactChatTranslation(
+          textEl,
+          original,
+          res.translatedText,
+          viewerLang
+        );
+      }).catch(function () {
+        messageEl.removeAttribute("data-hk-auto-translate");
+      });
+      return { mode: "auto-pending" };
+    }
+
     var controls = mountControls(textEl, {
       originalText: original,
       kind: "chat",
       sourceLanguage: guessed || "auto",
       targetLanguage: viewerLang
     });
-
-    if (autoTranslate && controls && typeof controls.translate === "function") {
+    if (controls && compact) {
       try {
-        controls.translate();
-      } catch (_autoErr) {}
+        var mountedWrap = textEl.parentNode &&
+          textEl.parentNode.querySelector(".hk-smart-translate-wrap");
+        if (mountedWrap) mountedWrap.classList.add("hk-chat-compact");
+      } catch (_c) {}
     }
-
     return controls;
   }
 
@@ -537,6 +701,7 @@
     translateText: translateText,
     mountControls: mountControls,
     mountOnChatMessage: mountOnChatMessage,
+    paintCompactChatTranslation: paintCompactChatTranslation,
     attachToSelectors: attachToSelectors,
     observeAndAttach: observeAndAttach,
     onI18nReady: onI18nReady,
