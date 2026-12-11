@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=hm-wa-20261211q";
+  var SW_URL = "/sw.js?v=hm-wa-20261211r";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker
