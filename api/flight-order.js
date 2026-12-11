@@ -11,9 +11,39 @@
 */
 
 const { createClient } = require("@supabase/supabase-js");
+const {
+  buildDuffelDeviceHeaders
+} = require("../lib/duffel-device-headers.cjs");
+const {
+  buildDuffelOrderFailureResponse,
+  buildFraudReviewEvent,
+  recordFraudReviewEvent,
+  logDuffelFailureSafely,
+  isDuffelFraudRejection
+} = require("../lib/duffel-fraud.cjs");
 
 const DUFFEL_API = "https://api.duffel.com";
 const DUFFEL_VERSION = "v2";
+
+function createSupabaseAdmin() {
+  if (
+    !process.env.SUPABASE_URL ||
+    !process.env.SUPABASE_SERVICE_ROLE_KEY
+  ) {
+    return null;
+  }
+
+  return createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false
+      }
+    }
+  );
+}
 
 function bearerToken(req) {
   const header = req.headers?.authorization;
@@ -145,22 +175,6 @@ function normalizePhone(value) {
   }
 
   return phone;
-}
-
-function getClientIp(req) {
-  const forwarded = req.headers["x-forwarded-for"];
-
-  if (forwarded) {
-    return String(forwarded)
-      .split(",")[0]
-      .trim();
-  }
-
-  return "";
-}
-
-function getUserAgent(req) {
-  return cleanString(req.headers["user-agent"]);
 }
 
 async function parseDuffelResponse(response) {
@@ -656,30 +670,20 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    /*
+      Official Duffel device details (fraud signals):
+      x-duffel-device-ip + x-duffel-device-user-agent on booking endpoints.
+      Derived server-side from trusted proxy headers; omitted if invalid/missing.
+      Never forge, hard-code, or persist raw IP/UA.
+    */
     const headers = {
       Accept: "application/json",
       "Accept-Encoding": "gzip",
       "Content-Type": "application/json",
       "Duffel-Version": DUFFEL_VERSION,
-      Authorization: `Bearer ${token}`
+      Authorization: `Bearer ${token}`,
+      ...buildDuffelDeviceHeaders(req)
     };
-
-    const clientIp = getClientIp(req);
-    const userAgent = getUserAgent(req);
-
-    /*
-      Duffel recommends forwarding these when available
-      on booking/payment endpoints.
-    */
-    if (clientIp) {
-      headers["x-duffel-device-ip"] =
-        clientIp;
-    }
-
-    if (userAgent) {
-      headers["x-duffel-device-user-agent"] =
-        userAgent;
-    }
 
     const response = await fetch(
       `${DUFFEL_API}/air/orders`,
@@ -697,31 +701,41 @@ module.exports = async function handler(req, res) {
       await parseDuffelResponse(response);
 
     if (!response.ok) {
-      const error = getDuffelError(
+      const failure = buildDuffelOrderFailureResponse(
+        response.status,
         payload,
-        "Duffel order creation failed."
+        response
       );
 
-      return send(
-        res,
-        response.status >= 400 &&
-        response.status <= 599
-          ? response.status
-          : 502,
-        {
-          ok: false,
-          error: error.message,
+      logDuffelFailureSafely(failure.log);
 
-          duffel: {
-            type: error.type,
-            code: error.code,
-            field: error.field
-          },
+      if (
+        failure.shouldRetry === false &&
+        isDuffelFraudRejection(response.status, payload)
+      ) {
+        const due = new Date();
+        due.setUTCDate(due.getUTCDate() + 1);
 
-          offer:
-            safeOfferSummary(offer)
-        }
-      );
+        await recordFraudReviewEvent(
+          createSupabaseAdmin(),
+          buildFraudReviewEvent({
+            requestId: failure.log.request_id,
+            errorType: failure.log.error_type,
+            errorCode: failure.log.error_code,
+            httpStatus: failure.log.http_status,
+            endpoint: "air/orders",
+            offerId: offer?.id || null,
+            userId: auth.user?.id || null,
+            liveMode: offer?.live_mode === true,
+            responseDueAt: due.toISOString()
+          })
+        );
+      }
+
+      return send(res, failure.httpStatus, {
+        ...failure.body,
+        offer: safeOfferSummary(offer)
+      });
     }
 
     const order =
