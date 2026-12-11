@@ -863,7 +863,26 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   }
 }
 /* Owner-authoritative emerald ring: real asset (not a simple CSS circle). */
+/* Decorative green-ring asset removed from call screen (receipts/history only). */
+.hm-call-avatar-disc{
+  width:min(148px,42vw); height:min(148px,42vw); border-radius:50%;
+  display:grid; place-items:center; font-size:2.4rem; font-weight:800;
+  background:linear-gradient(145deg,#1b5e20,#0d2818);
+  border:3px solid rgba(46,229,77,.45); color:#e8f5e9;
+  box-shadow:0 12px 40px rgba(0,0,0,.35);
+}
+#hmCallShell[data-call-phase="ringing"] .hm-call-avatar-disc,
+#hmCallShell[data-call-phase="connecting"] .hm-call-avatar-disc{
+  animation:hmCallPulse 1.6s ease-in-out infinite;
+}
+@keyframes hmCallPulse{
+  0%,100%{ transform:scale(1); box-shadow:0 12px 40px rgba(0,0,0,.35); }
+  50%{ transform:scale(1.04); box-shadow:0 0 0 10px rgba(46,229,77,.12),0 12px 40px rgba(0,0,0,.35); }
+}
 .hm-call-glow-ring{
+  display:none !important;
+}
+.hm-call-glow-ring-REMOVED{
   position:absolute;
   inset:0;
   border-radius:50%;

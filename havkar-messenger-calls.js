@@ -85,38 +85,56 @@
         code: "permission_denied",
         message: msg,
         fa:
-          "مرورگر اجازهٔ میکروفون/دوربین را نداد. در Chrome اندروید: قفل کنار نوار آدرس → مجوزها → میکروفون و دوربین → اجازه، سپس صفحه را تازه کنید. بدون نصب نرم‌افزار اضافه."
+          "مرورگر اجازهٔ میکروفون/دوربین را نداد. در Chrome اندروید: قفل کنار نوار آدرس → مجوزها → میکروفون و دوربین → اجازه، سپس صفحه را تازه کنید. بدون نصب نرم‌افزار اضافه.",
+        it:
+          "Il browser ha negato microfono/fotocamera. Tocca il lucchetto → Autorizzazioni → Consenti, poi aggiorna.",
+        en:
+          "Browser denied mic/camera. Use the site lock → Permissions → Allow, then reload."
       };
     }
     if (name === "NotFoundError" || name === "DevicesNotFoundError") {
       return {
         code: "device_not_found",
         message: msg,
-        fa: "میکروفون یا دوربین روی این دستگاه پیدا نشد."
+        fa: "میکروفون یا دوربین روی این دستگاه پیدا نشد.",
+        it: "Microfono o fotocamera non trovati su questo dispositivo.",
+        en: "Microphone or camera was not found on this device."
       };
     }
     if (name === "NotReadableError" || name === "TrackStartError") {
       return {
         code: "device_busy",
         message: msg,
-        fa: "دستگاه رسانه مشغول است. برنامهٔ دیگری که میکروفون/دوربین را گرفته ببندید."
+        fa: "دستگاه رسانه مشغول است. برنامهٔ دیگری که میکروفون/دوربین را گرفته ببندید.",
+        it: "Dispositivo media occupato. Chiudi l’altra app che usa microfono/fotocamera.",
+        en: "Media device busy. Close the other app using the mic/camera."
       };
     }
     if (name === "OverconstrainedError" || name === "ConstraintNotSatisfiedError") {
       return {
         code: "overconstrained",
         message: msg,
-        fa: "تنظیمات دوربین روی این دستگاه پشتیبانی نمی‌شود."
+        fa: "تنظیمات دوربین روی این دستگاه پشتیبانی نمی‌شود.",
+        it: "Impostazioni fotocamera non supportate su questo dispositivo.",
+        en: "Camera constraints are not supported on this device."
       };
     }
     if (name === "SecurityError" || /secure|https|insecure/i.test(msg)) {
       return {
         code: "insecure_context",
         message: msg,
-        fa: "getUserMedia فقط روی HTTPS یا localhost کار می‌کند."
+        fa: "getUserMedia فقط روی HTTPS یا localhost کار می‌کند.",
+        it: "getUserMedia funziona solo su HTTPS o localhost.",
+        en: "getUserMedia only works on HTTPS or localhost."
       };
     }
-    return { code: "media_error", message: msg, fa: "دسترسی به رسانه ممکن نشد: " + msg };
+    return {
+      code: "media_error",
+      message: msg,
+      fa: "دسترسی به رسانه ممکن نشد: " + msg,
+      it: "Accesso media non riuscito: " + msg,
+      en: "Media access failed: " + msg
+    };
   }
 
   async function listVideoDevices() {
