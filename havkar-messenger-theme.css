@@ -12,7 +12,7 @@ body[data-hm-theme="dark"]{
   --hm-bg-card:#102018;
   --hm-border:#274435;
   --hm-text:#f3faf4;          /* ~15:1 on bg */
-  --hm-muted:#c2d9c8;         /* ≥4.5:1 on bg for secondary text */
+  --hm-muted:#d5e8db;         /* higher secondary contrast */
   --hm-accent:#2ee54d;
   --hm-accent-dim:#1b5e20;
   --hm-accent-glow:rgba(46,229,77,.28);
@@ -31,7 +31,7 @@ body[data-hm-theme="light"]{
   --hm-bg-card:#cfe6d6;
   --hm-border:#7fa98c;
   --hm-text:#0b1f14;          /* ≥12:1 on mint bg */
-  --hm-muted:#2f4f3c;         /* ≥7:1 secondary */
+  --hm-muted:#1f3a2c;         /* stronger secondary on light */
   --hm-accent:#0f7a32;
   --hm-accent-dim:#0b5c26;
   --hm-accent-glow:rgba(15,122,50,.22);
@@ -1308,4 +1308,23 @@ body[data-hm-theme="dark"] .messenger-cta:not(.secondary){
   flex-wrap:wrap;
   gap:0.4rem;
   align-items:center;
+}
+
+
+/* stage137 — honest call-ready badge + admin-only tech chrome */
+.hm-build-badge[hidden],
+.hm-admin-only[hidden]{ display:none !important; }
+.hm-incoming-ready[data-calls="off"]{
+  color:var(--hm-muted) !important;
+  border-color:var(--hm-border) !important;
+  background:var(--hm-bg-elev) !important;
+}
+.hm-incoming-ready[data-ready="1"]{
+  color:var(--hm-on-accent) !important;
+  background:var(--hm-accent) !important;
+}
+.havkar-call-blocked{
+  color:var(--hm-text) !important;
+  line-height:1.5;
+  font-size:.95rem;
 }

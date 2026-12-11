@@ -4,25 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>HAVKAR — تماس‌ها</title>
-<meta http-equiv="refresh" content="0;url=chat.html?havkar_db=staging&panel=calls">
+<meta http-equiv="refresh" content="0;url=chat.html?panel=calls">
 <script>
 (function () {
-  var next = "chat.html?havkar_db=staging&panel=calls";
+  var next = "chat.html?panel=calls";
   try {
     var params = new URLSearchParams(location.search || "");
-    if (params.get("havkar_db") !== "staging") {
-      params.set("havkar_db", "staging");
-    }
     params.set("panel", "calls");
+    // Keep staging only when explicitly requested — never force it on Production.
     next = "chat.html?" + params.toString();
   } catch (_e) {}
   location.replace(next);
 })();
 </script>
 </head>
-<body class="messenger-theme" style="margin:0;background:#050d08;color:#fff;font-family:sans-serif;padding:24px;text-align:center">
+<body class="messenger-theme" style="margin:0;background:#050d08;color:#f3faf4;font-family:Tahoma,sans-serif;padding:24px;text-align:center">
   <p>در حال انتقال به پیام‌رسان…</p>
-  <p><a href="chat.html?havkar_db=staging&panel=calls" style="color:#2ee54d">اگر منتقل نشدید اینجا بزنید</a></p>
-  <p style="color:#8aa;font-size:.85rem">صفحهٔ جداگانهٔ calls.html زنگ ورودی Realtime را قطع می‌کرد؛ تماس‌ها داخل chat.html باقی می‌مانند.</p>
+  <p><a href="chat.html?panel=calls" style="color:#2ee54d">اگر منتقل نشدید اینجا بزنید</a></p>
 </body>
 </html>

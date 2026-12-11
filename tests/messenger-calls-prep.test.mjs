@@ -57,6 +57,41 @@ test("default readiness keeps Production calls OFF without inventing TURN", () =
   assert.ok(!/"credential"\s*:/.test(JSON.stringify(status)));
 });
 
+
+test("STUN-only free path enables Production when Owner flags set (EUR 0)", async () => {
+  const env = {
+    HAVKAR_MESSENGER_CALLS_ENABLED: "true",
+    HAVKAR_MESSENGER_CALLS_OWNER_AUTHORIZED: "true",
+    HAVKAR_MESSENGER_CALLS_ALLOW_STUN_ONLY: "true"
+  };
+  const ready = messengerCallsReadiness(env);
+  assert.equal(ready.production_calls, "READY");
+  assert.equal(ready.live_sessions_allowed, true);
+  assert.equal(ready.ice.stun_only, true);
+  assert.equal(ready.flags.HAVKAR_MESSENGER_CALLS_ALLOW_STUN_ONLY, true);
+  assert.equal(ready.cost.current_eur, 0);
+  assert.equal(ready.cost.path, "stun_only_free");
+  assert.ok(!ready.missing_requirements.includes("HAVKAR_TURN_URL"));
+
+  const created = await createMessengerCallSession(
+    {
+      caller_id: CALLER,
+      callee_id: CALLEE,
+      conversation_id: CONV,
+      membership_ids: [CALLER, CALLEE],
+      blocked_peer_ids: [],
+      is_group: false,
+      modality: "voice"
+    },
+    env
+  );
+  assert.equal(created.ok, true);
+  assert.equal(created.session.ice_mode, "stun_only_free");
+  assert.ok(Array.isArray(created.session.iceServers));
+  assert.ok(created.session.iceServers.some((s) => String(s.urls || "").includes("stun:")));
+  assert.ok(!JSON.stringify(created).includes('"credential":'));
+});
+
 test("session create refuses when flags/TURN missing even with valid ACL", async () => {
   const created = await createMessengerCallSession(
     {
@@ -173,7 +208,7 @@ test("iceServersFromEnv marks TURN configured without embedding permanent creden
     HAVKAR_TURN_USERNAME: "user"
   });
   assert.equal(partial.turn_configured, false);
-  assert.equal(partial.iceServers.length, 1);
+  assert.ok(partial.iceServers.length >= 1);
 
   const full = iceServersFromEnv({
     HAVKAR_TURN_URL: "turn:example.example:3478",
@@ -182,7 +217,8 @@ test("iceServersFromEnv marks TURN configured without embedding permanent creden
   });
   assert.equal(full.turn_configured, true);
   assert.equal(full.ephemeral_client_ready, false);
-  assert.equal(full.iceServers.length, 1);
+  assert.ok(full.iceServers.length >= 1);
+  assert.ok(full.iceServers.every((s) => String(s.urls || "").startsWith("stun:")));
   assert.ok(!JSON.stringify(full).includes("secret-value-do-not-leak"));
 });
 
@@ -364,7 +400,7 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   assert.match(screens, /touchCallSessionServer\(\s*[\s\S]*bgSnapshot/);
   assert.match(screens, /havkar_open_incoming_call/);
   assert.match(screens, /duration_sec,caller_id/);
-  assert.match(chat, /hm-wa-20261211p/);
+  assert.match(chat, /hm-wa-20261211q/);
   assert.match(chat, /hm-read-ring/);
   const touchSql = read(
     "supabase/migrations/20261207_messenger_call_touch_role_end_fix.sql"
@@ -439,8 +475,10 @@ test("API route + vercel rewrite are wired; Dual-Inbox artifacts untouched in th
   assert.match(callsApi, /messenger_calls_metered_selfcheck/);
   assert.match(callsApi, /rate_limited/);
   // calls.html must redirect into chat.html so Realtime incoming stays armed.
-  assert.match(read("calls.html"), /chat\.html\?havkar_db=staging&panel=calls/);
+  // Production must not force havkar_db=staging.
+  assert.match(read("calls.html"), /chat\.html\?panel=calls/);
   assert.match(read("calls.html"), /location\.replace/);
+  assert.doesNotMatch(read("calls.html"), /havkar_db=staging&panel=calls/);
   assert.doesNotMatch(read("calls.html"), /messenger_calls_status/);
 });
 
