@@ -10992,11 +10992,15 @@ async function probeMessengerCallReadiness(){
                 flags.HAVKAR_MESSENGER_CALLS_OWNER_AUTHORIZED === true,
             callsEnabled:
                 flags.HAVKAR_MESSENGER_CALLS_ENABLED === true,
+            liveSessions:
+                body && body.live_sessions_allowed === true,
             authorizedTest:
                 body &&
                 body.authorized_test_sessions_allowed === true,
+            stunOnly:
+                !!(ice && ice.stun_only_allowed && !ice.turn_configured),
             note:
-                (body && body.blocker) ||
+                (body && body.note) ||
                 (ice && ice.note) ||
                 "Messenger calls gated by Owner flags."
         };
@@ -11005,7 +11009,9 @@ async function probeMessengerCallReadiness(){
             turnConfigured: false,
             ownerAuthorized: false,
             callsEnabled: false,
+            liveSessions: false,
             authorizedTest: false,
+            stunOnly: false,
             note: "Call readiness status unavailable."
         };
     }
@@ -11369,8 +11375,11 @@ function openHonestCapabilityGate(title, body){
 
 async function openMessengerCallGate(kind){
     const readiness = await probeMessengerCallReadiness();
-    // Preview authorized_test → real WebRTC shell (allowlist only; Production stays OFF).
-    if(readiness && readiness.authorizedTest === true){
+    // Production live (incl. EUR-0 STUN) or Preview authorized_test → real WebRTC shell.
+    if(
+        readiness &&
+        (readiness.liveSessions === true || readiness.authorizedTest === true)
+    ){
         if(window.HAVKAR_MESSENGER_SCREENS && typeof HAVKAR_MESSENGER_SCREENS.openCallShell === "function"){
             const conv = state.currentConversation;
             const peerId = conversationPeerUserId(conv);
