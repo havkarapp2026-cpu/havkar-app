@@ -1280,3 +1280,32 @@ body.hm-chat-open .hm-fab,
 .hm-community-tile span{ color:#a8c4b4; font-size:.8rem; }
 .bottom-nav.hm-nav-6 .hm-nav-item span,
 .bottom-nav .hm-nav-item span{ font-size:9px; }
+
+
+/* prod-release-ux — readable CTAs + wrap on narrow Messenger chrome */
+.messenger-cta,
+button.messenger-cta{
+  min-height:44px;
+  padding:0.65rem 1rem;
+  line-height:1.25;
+  white-space:normal;
+  word-break:break-word;
+}
+html[data-hm-theme="dark"] .messenger-cta.secondary,
+body[data-hm-theme="dark"] .messenger-cta.secondary{
+  background:var(--hm-bg-elev) !important;
+  color:var(--hm-text) !important;
+  border:1px solid var(--hm-border) !important;
+}
+html[data-hm-theme="dark"] .messenger-cta:not(.secondary),
+body[data-hm-theme="dark"] .messenger-cta:not(.secondary){
+  background:var(--hm-accent) !important;
+  color:var(--hm-on-accent) !important;
+}
+.hm-composer-actions,
+.hm-action-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.4rem;
+  align-items:center;
+}

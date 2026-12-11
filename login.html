@@ -657,7 +657,7 @@ button:disabled {
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script src="/havkar-canonical-origin.js"></script>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261206j"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261211p"></script>
 <script src="/havkar-auth-ui.js"></script>
 <script>
 (function(){
@@ -812,14 +812,13 @@ if (accountContinueMessenger) {
         showLoginMode();
         return;
       }
-      // Owner Continue must NEVER stay on stale Dual-Inbox Preview (daca79).
-      // Always absolute-pin to current #371 alias — never same-origin fallback.
+      // Continue → Messenger via Production-safe auth bridge (same-origin on Prod).
       if (window.HAVKAR_MESSENGER_AUTH) {
         HAVKAR_MESSENGER_AUTH.goMessengerAfterAuth();
         return;
       }
       window.location.replace(
-        "https://havkar-app-git-cursor-messe-fec6f7-havkarapp2026-4055s-projects.vercel.app/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261206j"
+        "/chat.html?hm_deliv=hm-wa-20261211p"
       );
     } catch (err) {
       console.error("HAVKAR Continue Messenger Error:", err);

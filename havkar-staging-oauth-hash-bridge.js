@@ -3,8 +3,8 @@
  *
  * When Supabase Staging Auth rejects a Preview redirect_to and falls back to
  * Site URL https://staging.havkar.online/#access_token=..., this script
- * immediately forwards the hash to Messenger Preview login so the Staging
- * session is established on the Preview origin.
+ * immediately forwards the hash to Production Messenger login with staging DB
+ * so disposable Staging sessions establish on the published Messenger UI.
  *
  * Does not alter home tiles, logos, Stripe, or Stellar.
  * Never logs tokens.
@@ -26,19 +26,17 @@
       return;
     }
 
-    /* tip-o Preview (#378). Production previously shipped daca79/fec6f7 here and
-       delivered Owner the OLD Messenger after Google. */
-    var PREVIEW =
-      "https://havkar-app-git-cursor-messe-5d57ea-havkarapp2026-4055s-projects.vercel.app";
+    /* After Messenger Production publish: bounce staging Site URL → havkar.online */
+    var TARGET = "https://havkar.online";
     var params = new URLSearchParams(location.search || "");
-    var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261207o";
+    var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261211p";
     if (dest.charAt(0) !== "/") {
-      dest = "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261207o";
+      dest = "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261211p";
     }
 
     var target =
-      PREVIEW +
-      "/login.html?havkar_db=staging&hm_deliv=hm-wa-20261207o&next=" +
+      TARGET +
+      "/login.html?havkar_db=staging&hm_deliv=hm-wa-20261211p&next=" +
       encodeURIComponent(dest) +
       hash;
 

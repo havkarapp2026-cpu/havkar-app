@@ -13,7 +13,7 @@ const PREVIEW =
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/has-messenger-owner-nine-gaps";
-const MARKER = "hm-wa-20261207o";
+const MARKER = "hm-wa-20261211p";
 
 fs.mkdirSync(OUT, { recursive: true });
 const results = [];

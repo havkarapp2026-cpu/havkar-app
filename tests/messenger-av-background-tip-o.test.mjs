@@ -16,20 +16,28 @@ test("auth bridge pins tip-o Preview alias 5d57ea", () => {
   assert.doesNotMatch(bridge, /PREVIEW_ALIAS =\s*\n\s*"https:\/\/havkar-app-git-cursor-messe-fec6f7/);
 });
 
-test("tip marker is hm-wa-20261207o", () => {
+test("tip marker is hm-wa-20261211p", () => {
   const chat = read("chat.html");
   const entry = read("messenger-owner-entry.html");
   const bridge = read("havkar-messenger-auth-bridge.js");
   const screens = read("havkar-messenger-screens.js");
   const sw = read("sw.js");
   const swReg = read("havkar-sw-register.js");
-  assert.match(chat, /hm-wa-20261207o/);
-  assert.match(entry, /hm-wa-20261207o/);
-  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261207o"/);
-  assert.match(screens, /hm-wa-20261207o/);
-  assert.match(sw, /havkar-sw-20261207o/);
-  assert.match(swReg, /hm-wa-20261207o/);
+  assert.match(chat, /hm-wa-20261211p/);
+  assert.match(entry, /hm-wa-20261211p/);
+  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261211p"/);
+  assert.match(screens, /hm-wa-20261211p/);
+  assert.match(sw, /havkar-sw-20261211p/);
+  assert.match(swReg, /hm-wa-20261211p/);
   assert.doesNotMatch(chat, /hm-wa-20261207n/);
+});
+
+test("auth bridge is Production-safe (no Prod→Preview bounce)", () => {
+  const bridge = read("havkar-messenger-auth-bridge.js");
+  assert.match(bridge, /function isProductionHost/);
+  assert.match(bridge, /PRODUCTION_ORIGIN = "https:\/\/havkar\.online"/);
+  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261211p"/);
+  assert.match(bridge, /if \(isProductionHost\(host\)\) return false;/);
 });
 
 test("ICE recovery is budgeted and connectionstate triggers it", () => {

@@ -1,10 +1,16 @@
 -- Staging security harden: e2e scratch table must not be readable by anon/authenticated.
--- Applied on havkar-staging (keglioewbkgdabsizvys) via Owner-final unify delivery.
+-- Production-safe: no-op when the scratch table does not exist.
 
-ALTER TABLE public.messenger_dual_inbox_e2e_result ENABLE ROW LEVEL SECURITY;
+DO $$
+BEGIN
+  IF to_regclass('public.messenger_dual_inbox_e2e_result') IS NULL THEN
+    RAISE NOTICE 'messenger_dual_inbox_e2e_result absent — skip RLS harden';
+    RETURN;
+  END IF;
 
-REVOKE ALL ON TABLE public.messenger_dual_inbox_e2e_result FROM PUBLIC;
-REVOKE ALL ON TABLE public.messenger_dual_inbox_e2e_result FROM anon;
-REVOKE ALL ON TABLE public.messenger_dual_inbox_e2e_result FROM authenticated;
-
-GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.messenger_dual_inbox_e2e_result TO service_role;
+  EXECUTE 'ALTER TABLE public.messenger_dual_inbox_e2e_result ENABLE ROW LEVEL SECURITY';
+  EXECUTE 'REVOKE ALL ON TABLE public.messenger_dual_inbox_e2e_result FROM PUBLIC';
+  EXECUTE 'REVOKE ALL ON TABLE public.messenger_dual_inbox_e2e_result FROM anon';
+  EXECUTE 'REVOKE ALL ON TABLE public.messenger_dual_inbox_e2e_result FROM authenticated';
+  EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.messenger_dual_inbox_e2e_result TO service_role';
+END $$;

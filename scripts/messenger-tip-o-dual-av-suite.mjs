@@ -11,7 +11,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PREVIEW = (process.env.PREVIEW_URL || "").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261207o";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261211p";
 const OUT_DIR =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/has-messenger-owner-av-background-complete";
