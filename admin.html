@@ -229,6 +229,28 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     <ul class="list" id="emailList"></ul>
   </section>
 
+  <section class="panel hidden" id="duffelFraudPanel">
+    <h2>Duffel fraud alerts <span id="duffelFraudBadge" class="warn" aria-live="polite"></span></h2>
+    <p class="note">Owner-only. Duffel returns fraud rejections synchronously (HTTP 422). No documented fraud-specific webhook — use manual intake for Dashboard/email alerts. Deadline timezone: Europe/Rome (weekends skipped; holidays not auto-skipped). In-app badge is operational; email/Slack not wired.</p>
+    <div class="grid" id="duffelFraudGrid"></div>
+    <p id="duffelFraudNote" class="note"></p>
+    <h3>Manual intake (traceable)</h3>
+    <div class="form-row">
+      <label for="duffelFraudRequestId">Duffel request id (x-request-id)</label>
+      <input id="duffelFraudRequestId" autocomplete="off" placeholder="e.g. Fs1ffv5QZAgVh6kATEST">
+    </div>
+    <div class="form-row">
+      <label for="duffelFraudNoteInput">Owner note</label>
+      <input id="duffelFraudNoteInput" autocomplete="off" placeholder="How the alert was received (Dashboard/email)">
+    </div>
+    <div class="form-row">
+      <button type="button" id="duffelFraudIntakeBtn">Record alert</button>
+      <button type="button" class="secondary" id="duffelFraudRefreshBtn">Refresh</button>
+    </div>
+    <h3>Open / recent alerts</h3>
+    <div id="duffelFraudList"></div>
+  </section>
+
   <section class="panel hidden" id="securityPanel">
     <h2>Security & management audit</h2>
     <div id="securityList"></div>
@@ -371,6 +393,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
       role === "owner" ? ["#servicesOpsPanel", "Services"] : null,
       role === "owner" ? ["#hotelsOpsPanel", "Hotels"] : null,
       role === "owner" ? ["#deliveryOpsPanel", "Delivery"] : null,
+      role === "owner" ? ["#duffelFraudPanel", "Duffel fraud"] : null,
       role === "owner" ? ["#securityPanel", "Security"] : null
     ].filter(Boolean).forEach(function (item) {
       var a = el("a", null, item[1]);
@@ -422,6 +445,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     setHidden("servicesOpsPanel", role !== "owner");
     setHidden("hotelsOpsPanel", role !== "owner");
     setHidden("deliveryOpsPanel", role !== "owner");
+    setHidden("duffelFraudPanel", role !== "owner");
     setHidden("jobsCompanyReviewPanel", role !== "owner");
     setHidden("staffPanel", !(role === "owner" || role === "admin"));
     setHidden("staffForm", role !== "owner");
@@ -431,6 +455,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
       loadServicesOpsPanel();
       loadHotelsOpsPanel();
       loadDeliveryOpsPanel();
+      loadDuffelFraudPanel();
     }
 
     if (role === "owner" && data.finance) {
@@ -661,6 +686,138 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
       throw new Error((data && data.error) || ("Request failed (" + res.status + ")"));
     }
     return data;
+  }
+
+  async function duffelFraudOwnerApi(action, body) {
+    var session = await db.auth.getSession();
+    var token = session.data.session && session.data.session.access_token;
+    if (!token) throw new Error("Sign in again as Owner.");
+    var res = await fetch("/api/create-event-checkout?havkarAction=duffelFraud", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      },
+      body: JSON.stringify(Object.assign({ action: action }, body || {}))
+    });
+    var data = await res.json().catch(function () { return null; });
+    if (!data || data.ok !== true) {
+      throw new Error((data && (data.error || data.code)) || ("Request failed (" + res.status + ")"));
+    }
+    return data;
+  }
+
+  async function loadDuffelFraudPanel() {
+    var grid = document.getElementById("duffelFraudGrid");
+    var note = document.getElementById("duffelFraudNote");
+    var list = document.getElementById("duffelFraudList");
+    var badge = document.getElementById("duffelFraudBadge");
+    if (!grid || !note || !list) return;
+    grid.innerHTML = "";
+    list.innerHTML = "";
+    note.textContent = "Loading Duffel fraud queue…";
+    try {
+      var data = await duffelFraudOwnerApi("duffel_fraud_owner_list", { limit: 40 });
+      var b = data.badge || {};
+      if (badge) {
+        badge.textContent =
+          " · pending " +
+          String(b.pending || 0) +
+          (b.overdue ? " · overdue " + String(b.overdue) : "");
+      }
+      fillGrid("duffelFraudGrid", [
+        { label: "Pending / in review", value: b.pending || 0 },
+        { label: "Overdue (1 BD Europe/Rome)", value: b.overdue || 0 },
+        { label: "In-app badge", value: "ON" },
+        { label: "Email/Slack", value: "not wired" }
+      ]);
+      note.textContent =
+        "Deadline TZ " +
+        ((b && b.deadline_timezone) || "Europe/Rome") +
+        ". Notifications: in-app operational; email/Slack need external connection.";
+      var events = data.events || [];
+      if (!events.length) {
+        list.appendChild(el("p", "note", "No fraud review events yet."));
+        return;
+      }
+      var table = el("table");
+      table.innerHTML =
+        "<thead><tr><th>Received</th><th>Request id</th><th>Status</th><th>Due</th><th>Source</th><th>History</th><th></th></tr></thead>";
+      var body = el("tbody");
+      events.forEach(function (row) {
+        var tr = el("tr");
+        tr.appendChild(el("td", "mono", row.created_at ? String(row.created_at).slice(0, 19) : "—"));
+        tr.appendChild(el("td", "mono wrap", row.duffel_request_id || "—"));
+        tr.appendChild(el("td", "mono", row.review_status || ""));
+        tr.appendChild(el("td", "mono", row.response_due_at ? String(row.response_due_at).slice(0, 19) : "—"));
+        tr.appendChild(el("td", null, row.intake_source || ""));
+        var hist = el("td", "wrap");
+        var actions = row.action_history || [];
+        hist.textContent = actions.length
+          ? actions
+              .slice(0, 3)
+              .map(function (a) {
+                return String(a.action || "") + (a.to_status ? "→" + a.to_status : "");
+              })
+              .join("; ")
+          : "—";
+        tr.appendChild(hist);
+        var act = el("td");
+        var actRow = el("div", "cell-actions");
+        ["in_review", "responded", "closed", "false_positive"].forEach(function (st) {
+          var btn = el("button", "secondary", st);
+          btn.type = "button";
+          btn.addEventListener("click", async function () {
+            try {
+              var notes = window.prompt("Owner notes for " + st + " (optional)", row.owner_notes || "") || "";
+              await duffelFraudOwnerApi("duffel_fraud_owner_review", {
+                event_id: row.id,
+                review_status: st,
+                owner_notes: notes
+              });
+              await loadDuffelFraudPanel();
+            } catch (err) {
+              alert((err && err.message) || "Review update failed");
+            }
+          });
+          actRow.appendChild(btn);
+        });
+        act.appendChild(actRow);
+        tr.appendChild(act);
+        body.appendChild(tr);
+      });
+      table.appendChild(body);
+      mountTable(list, table);
+    } catch (err) {
+      note.textContent = (err && err.message) || "Duffel fraud panel unavailable.";
+      if (badge) badge.textContent = "";
+    }
+  }
+
+  var duffelIntakeBtn = document.getElementById("duffelFraudIntakeBtn");
+  if (duffelIntakeBtn) {
+    duffelIntakeBtn.addEventListener("click", async function () {
+      try {
+        var rid = String((document.getElementById("duffelFraudRequestId") || {}).value || "").trim();
+        var noteVal = String((document.getElementById("duffelFraudNoteInput") || {}).value || "").trim();
+        await duffelFraudOwnerApi("duffel_fraud_manual_intake", {
+          duffel_request_id: rid,
+          note: noteVal
+        });
+        if (document.getElementById("duffelFraudRequestId")) {
+          document.getElementById("duffelFraudRequestId").value = "";
+        }
+        await loadDuffelFraudPanel();
+      } catch (err) {
+        alert((err && err.message) || "Manual intake failed");
+      }
+    });
+  }
+  var duffelRefreshBtn = document.getElementById("duffelFraudRefreshBtn");
+  if (duffelRefreshBtn) {
+    duffelRefreshBtn.addEventListener("click", function () {
+      loadDuffelFraudPanel();
+    });
   }
 
   async function loadDeliveryOpsPanel() {

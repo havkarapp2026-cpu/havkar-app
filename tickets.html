@@ -1435,15 +1435,24 @@ html[dir="rtl"] .havkar-map-layers{
             }];
             setBookStatus("Creating Duffel TEST MODE order…");
             try {
+                var idempotencyKey =
+                    "flt-" +
+                    String(selectedOfferId || "offer") +
+                    "-" +
+                    String(Date.now()) +
+                    "-" +
+                    String(Math.random()).slice(2, 10);
                 var response = await fetch("/api/flight-order", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
-                        Authorization: "Bearer " + token
+                        Authorization: "Bearer " + token,
+                        "Idempotency-Key": idempotencyKey
                     },
                     body: JSON.stringify({
                         offer_id: selectedOfferId,
                         test_mode: true,
+                        idempotency_key: idempotencyKey,
                         passengers: passengers
                     })
                 });

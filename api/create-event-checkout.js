@@ -439,6 +439,19 @@ function isDeliveryTaxiRequest(req) {
   );
 }
 
+function isDuffelFraudOwnerRequest(req) {
+  const action = String((req && req.body && req.body.action) || "");
+  const url = String((req && req.url) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "duffelFraud") ||
+      url.indexOf("havkarAction=duffelFraud") !== -1 ||
+      action === "duffel_fraud_owner_list" ||
+      action === "duffel_fraud_badge" ||
+      action === "duffel_fraud_manual_intake" ||
+      action === "duffel_fraud_owner_review"
+  );
+}
+
 function isCurrencyMatrixRequest(req) {
   const action = String((req && req.body && req.body.action) || "");
   const url = String((req && req.url) || "");
@@ -3021,6 +3034,40 @@ export default async function handler(req, res) {
     } catch (error) {
       console.error("HAVKAR Delivery taxi error:", error && error.message);
       return sendError(res, 500, "Delivery taxi request failed");
+    }
+  }
+
+  if (isDuffelFraudOwnerRequest(req)) {
+    if (req.method !== "POST") {
+      res.setHeader("Allow", "POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const {
+        handleDuffelFraudOwnerAction
+      } = require("../lib/duffel-fraud-owner-api.cjs");
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      const action = String(
+        body.action ||
+          (req.query && req.query.action) ||
+          "duffel_fraud_owner_list"
+      );
+      const handled = await handleDuffelFraudOwnerAction({
+        action,
+        req,
+        res,
+        body,
+        authenticateUser,
+        isPrimaryHavkarOwner,
+        getSupabaseAdmin
+      });
+      if (handled === false) {
+        return sendError(res, 400, "Unknown Duffel fraud Owner action");
+      }
+      return;
+    } catch (error) {
+      console.error("HAVKAR Duffel fraud Owner error:", error && error.message);
+      return sendError(res, 500, "Duffel fraud Owner request failed");
     }
   }
 

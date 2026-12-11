@@ -19,7 +19,11 @@ const {
   buildFraudReviewEvent,
   recordFraudReviewEvent,
   logDuffelFailureSafely,
-  isDuffelFraudRejection
+  isDuffelFraudRejection,
+  normalizeIdempotencyKey,
+  claimOrderAttempt,
+  finalizeOrderAttempt,
+  SAFE_USER_MESSAGE
 } = require("../lib/duffel-fraud.cjs");
 
 const DUFFEL_API = "https://api.duffel.com";
@@ -505,6 +509,79 @@ module.exports = async function handler(req, res) {
     }
 
     /*
+      Idempotency / double-submit guard.
+      Prefer Idempotency-Key header; body.idempotency_key accepted.
+      Replays must not create a second Duffel order/charge.
+    */
+    const idempotencyKey = normalizeIdempotencyKey(
+      (Array.isArray(req.headers["idempotency-key"])
+        ? req.headers["idempotency-key"][0]
+        : req.headers["idempotency-key"]) ||
+        body.idempotency_key
+    );
+
+    if (!idempotencyKey) {
+      return send(res, 400, {
+        ok: false,
+        error:
+          "idempotency_key is required (header Idempotency-Key or body) to prevent duplicate orders."
+      });
+    }
+
+    const supabaseAdmin = createSupabaseAdmin();
+    const claim = await claimOrderAttempt(supabaseAdmin, {
+      user_id: auth.user.id,
+      idempotency_key: idempotencyKey,
+      offer_id: offerId
+    });
+
+    if (claim.ok && claim.duplicate && claim.attempt) {
+      const prior = claim.attempt;
+      if (prior.status === "pending") {
+        return send(res, 409, {
+          ok: false,
+          error:
+            "A booking with this idempotency key is already in progress. Do not retry yet.",
+          no_retry: true,
+          idempotent_replay: true
+        });
+      }
+      if (prior.status === "fraud_blocked") {
+        return send(res, 422, {
+          ok: false,
+          error: SAFE_USER_MESSAGE,
+          fraud_blocked: true,
+          no_retry: true,
+          idempotent_replay: true,
+          duffel: {
+            type: "fraud_error",
+            code: "high_fraud_risk",
+            request_id: prior.duffel_request_id || null
+          }
+        });
+      }
+      if (prior.status === "succeeded") {
+        return send(res, 200, {
+          ok: true,
+          mode: "test",
+          message: "Idempotent replay of a previous Duffel test order.",
+          idempotent_replay: true,
+          order:
+            (prior.response_json && prior.response_json.order) || {
+              id: prior.order_id || null
+            }
+        });
+      }
+      return send(res, 409, {
+        ok: false,
+        error:
+          "This idempotency key already failed. Use a new key for a new booking attempt.",
+        no_retry: true,
+        idempotent_replay: true
+      });
+    }
+
+    /*
       Re-fetch the offer immediately before booking.
 
       This is important because:
@@ -709,15 +786,25 @@ module.exports = async function handler(req, res) {
 
       logDuffelFailureSafely(failure.log);
 
-      if (
-        failure.shouldRetry === false &&
-        isDuffelFraudRejection(response.status, payload)
-      ) {
-        const due = new Date();
-        due.setUTCDate(due.getUTCDate() + 1);
+      const fraud = isDuffelFraudRejection(response.status, payload);
 
+      await finalizeOrderAttempt(
+        supabaseAdmin,
+        auth.user.id,
+        idempotencyKey,
+        {
+          status: fraud ? "fraud_blocked" : "failed",
+          duffel_request_id: failure.log.request_id,
+          response_json: {
+            fraud_blocked: fraud === true,
+            duffel: failure.body.duffel || null
+          }
+        }
+      );
+
+      if (fraud) {
         await recordFraudReviewEvent(
-          createSupabaseAdmin(),
+          supabaseAdmin,
           buildFraudReviewEvent({
             requestId: failure.log.request_id,
             errorType: failure.log.error_type,
@@ -727,7 +814,7 @@ module.exports = async function handler(req, res) {
             offerId: offer?.id || null,
             userId: auth.user?.id || null,
             liveMode: offer?.live_mode === true,
-            responseDueAt: due.toISOString()
+            intakeSource: "booking_api"
           })
         );
       }
@@ -742,6 +829,12 @@ module.exports = async function handler(req, res) {
       payload?.data || null;
 
     if (!order?.id) {
+      await finalizeOrderAttempt(
+        supabaseAdmin,
+        auth.user.id,
+        idempotencyKey,
+        { status: "failed", response_json: { error: "unexpected_order" } }
+      );
       return send(res, 502, {
         ok: false,
         error:
@@ -753,12 +846,32 @@ module.exports = async function handler(req, res) {
       Another safety assertion.
     */
     if (order.live_mode === true) {
+      await finalizeOrderAttempt(
+        supabaseAdmin,
+        auth.user.id,
+        idempotencyKey,
+        { status: "failed", response_json: { error: "live_order_blocked" } }
+      );
       return send(res, 500, {
         ok: false,
         error:
           "Safety check failed: Duffel returned a live order."
       });
     }
+
+    const orderSummary = safeOrderSummary(order);
+
+    await finalizeOrderAttempt(
+      supabaseAdmin,
+      auth.user.id,
+      idempotencyKey,
+      {
+        status: "succeeded",
+        order_id: order.id,
+        duffel_request_id: null,
+        response_json: { order: orderSummary }
+      }
+    );
 
     return send(res, 200, {
       ok: true,
@@ -771,8 +884,7 @@ module.exports = async function handler(req, res) {
       offer:
         safeOfferSummary(offer),
 
-      order:
-        safeOrderSummary(order)
+      order: orderSummary
     });
 
   } catch (error) {
