@@ -83,7 +83,7 @@ test("translate API short-circuits source===target", () => {
 });
 
 test("composer width and message spacing tightened", () => {
-  assert.match(chat, /\.message-row\{[\s\S]*?margin-bottom:\s*2px/);
+  assert.match(chat, /margin:\s*0 0 1px 0\s*!important/);
   assert.match(chat, /min-width:\s*42vw\s*!important/);
   assert.match(chat, /\.reaction-bar\{[\s\S]*?min-height:\s*0/);
 });

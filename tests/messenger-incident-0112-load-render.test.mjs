@@ -44,7 +44,7 @@ test("composer CSS does not force fixed height on textarea for short phones", ()
 });
 
 test("incident marker and i18n helpers present", () => {
-  assert.match(chat, /hm-wa-20261211v/);
+  assert.match(chat, /hm-wa-20261211w/);
   assert.match(chat, /function hmUiText\(/);
   assert.match(chat, /loadMessagesFailed/);
   assert.match(chat, /sendNotSavedRetry/);

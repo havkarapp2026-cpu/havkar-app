@@ -9,7 +9,7 @@ const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
 test("nine-gaps marker tip j+ and no decorative group button", () => {
   const chat = read("chat.html");
-  assert.match(chat, /hm-wa-20261211v/);
+  assert.match(chat, /hm-wa-20261211w/);
   assert.doesNotMatch(chat, /data-open-call-shell="group"/);
   assert.match(chat, /havkar-messenger-nine-gaps\.js/);
   assert.match(chat, /hm-owner-green-ring\.webp/);

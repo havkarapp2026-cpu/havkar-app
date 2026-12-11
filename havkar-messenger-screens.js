@@ -111,8 +111,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261211v";
-  var BUILD_ID = "hm-wa-20261211v";
+  var CACHE_BUST = "hm-wa-20261211w";
+  var BUILD_ID = "hm-wa-20261211w";
   var lastKnownUserId = null;
   var lastIncomingUiAtMs = 0;
   var lastHangupLocalAtMs = 0;
@@ -4220,6 +4220,21 @@
               global.applyHmChatChromeI18n();
             } catch (_chromeI18n) {}
           }
+          if (typeof global.hmSyncTranslationTargetToUiLang === "function") {
+            try {
+              global.hmSyncTranslationTargetToUiLang(true);
+            } catch (_syncT) {}
+          }
+          if (typeof global.updateTranslationUI === "function") {
+            try {
+              global.updateTranslationUI();
+            } catch (_tu) {}
+          }
+          if (typeof global.hmEnsureIncomingTranslations === "function") {
+            try {
+              global.hmEnsureIncomingTranslations();
+            } catch (_ens) {}
+          }
           if (typeof global.applyTranslations === "function") {
             try {
               global.applyTranslations(lang);
@@ -4824,12 +4839,26 @@
           lang === "fa" || lang === "ar" || lang === "ur" ? "rtl" : "ltr"
         );
         syncLanguageButtons(lang);
-        syncLanguageButtons(lang);
         applyHmI18n(lang);
         if (typeof global.applyHmChatChromeI18n === "function") {
           try {
             global.applyHmChatChromeI18n();
           } catch (_chromeI18n) {}
+        }
+        if (typeof global.hmSyncTranslationTargetToUiLang === "function") {
+          try {
+            global.hmSyncTranslationTargetToUiLang(true);
+          } catch (_syncT) {}
+        }
+        if (typeof global.updateTranslationUI === "function") {
+          try {
+            global.updateTranslationUI();
+          } catch (_tu) {}
+        }
+        if (typeof global.hmEnsureIncomingTranslations === "function") {
+          try {
+            global.hmEnsureIncomingTranslations();
+          } catch (_ens) {}
         }
         if (typeof global.applyTranslations === "function") {
           try {
