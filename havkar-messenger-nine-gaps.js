@@ -5,7 +5,7 @@
 (function (global) {
   "use strict";
 
-  var BUILD = "hm-wa-20261211w";
+  var BUILD = "hm-wa-20261211x";
   var selectedIds = Object.create(null);
   var selectMode = false;
   var callLeaseChannel = null;

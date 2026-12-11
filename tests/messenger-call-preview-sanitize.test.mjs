@@ -1,5 +1,5 @@
 /**
- * Call list/search/notification preview sanitize — tip hm-wa-20261211w
+ * Call list/search/notification preview sanitize — tip hm-wa-20261211x
  * Ensures raw [havkar-call] JSON never appears in human previews.
  */
 import test from "node:test";
@@ -100,13 +100,13 @@ function renderListPreview(api, document, messageText, prefix) {
   return { item, name, time, preview };
 }
 
-test("tip marker is hm-wa-20261211w", () => {
+test("tip marker is hm-wa-20261211x", () => {
   const chat = read("chat.html");
   const entry = read("messenger-owner-entry.html");
   const bridge = read("havkar-messenger-auth-bridge.js");
-  assert.match(chat, /hm-wa-20261211w/);
-  assert.match(entry, /hm-wa-20261211w/);
-  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261211w"/);
+  assert.match(chat, /hm-wa-20261211x/);
+  assert.match(entry, /hm-wa-20261211x/);
+  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261211x"/);
   assert.match(chat, /formatCallPreview/);
   assert.doesNotMatch(chat, /hm-wa-20261207m/);
 });

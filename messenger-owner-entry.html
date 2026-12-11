@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
 <title>HAVKAR Messenger · ورود Production release</title>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261211w"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261211x"></script>
 <style>
   :root { --g:#1faa3a; --bg:#07140b; --card:#0d2214; --tx:#e8f8ec; --mut:#9ec9a8; }
   * { box-sizing: border-box; }
@@ -39,10 +39,10 @@
   <main class="card">
     <h1>ورود پیام‌رسان Production release</h1>
     <p>این صفحه فقط UI جدید WhatsApp-like را باز می‌کند. اگر Dual-Inbox staging / Mercato / Venditore / READY دیدید، مسیر اشتباه است.</p>
-    <div class="badge" id="entryBadge">hm-wa-20261211w · Production release</div>
+    <div class="badge" id="entryBadge">hm-wa-20261211x · Production release</div>
     <a class="btn" id="goLogin" href="#">ورود سپس Continue to Messenger</a>
     <a class="btn" id="goChat" href="#" style="background:#126b2a;color:#eaffef">باز کردن مستقیم chat</a>
-    <p class="warn">نشان درست بعد از Continue: <strong>hm-wa-20261211w</strong>. بدون این نشان = UI کهنه.</p>
+    <p class="warn">نشان درست بعد از Continue: <strong>hm-wa-20261211x</strong>. بدون این نشان = UI کهنه.</p>
   </main>
   <script>
   (function () {
@@ -50,7 +50,7 @@
     var login = auth && auth.previewLoginUrl ? auth.previewLoginUrl() : "/login.html?havkar_db=staging";
     var chat = auth && auth.pinnedMessengerUrl
       ? auth.pinnedMessengerUrl(auth.defaultMessengerPath())
-      : "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261211w";
+      : "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261211x";
     document.getElementById("goLogin").href = login;
     document.getElementById("goChat").href = chat;
     if (auth && auth.BUILD_DELIVERY) {
@@ -70,7 +70,7 @@
             r.unregister().catch(function () {});
           }
         });
-        return navigator.serviceWorker.register("/sw.js?v=hm-wa-20261211w", { scope: "/" });
+        return navigator.serviceWorker.register("/sw.js?v=hm-wa-20261211x", { scope: "/" });
       }).catch(function () {});
     }
     if (window.caches && caches.keys) {

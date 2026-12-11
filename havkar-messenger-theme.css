@@ -570,9 +570,19 @@ textarea:focus-visible{
   .hm-filter-tabs{ max-width:720px; margin-inline:auto; }
 }
 
-/* ===== Full messenger screens (refs: dark emerald RTL) ===== */
+/* ===== Full messenger screens (refs: dark emerald) =====
+ * Direction MUST follow UI language — never force RTL on Italian/EN.
+ * (Forced body{direction:rtl} pushed send/mic off-screen in LTR UIs.)
+ */
+html[dir="rtl"] body.messenger-theme,
 html[lang="fa"] body.messenger-theme,
-body.messenger-theme{ direction:rtl; }
+html[lang="ar"] body.messenger-theme,
+html[lang="ckb"] body.messenger-theme,
+html[lang="ur"] body.messenger-theme,
+html[lang="he"] body.messenger-theme,
+body.messenger-theme[dir="rtl"]{ direction:rtl; }
+html[dir="ltr"] body.messenger-theme,
+body.messenger-theme[dir="ltr"]{ direction:ltr; }
 body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
 
 .hm-screen{
@@ -1075,14 +1085,56 @@ body[data-hm-theme="light"] .hm-settings-toggle{
 }
 .bottom-nav.hm-main-nav .hm-nav-item i{ font-size:1.15rem; }
 
-/* Composer mic — must not flex-shrink to ~12px in tight composer rows (Owner dead mic) */
-#hmMicButton{
+/* Composer mic/send — must never shrink or clip off the row */
+#hmMicButton,
+#sendButton,
+.message-input-area .send-btn{
   width:42px; height:42px; min-width:42px; min-height:42px;
-  flex:0 0 42px; flex-shrink:0;
-  border-radius:50%; border:0; background:var(--hm-accent); color:#04140a; cursor:pointer;
+  flex:0 0 42px; flex-shrink:0 !important;
+  border-radius:50%; border:0; cursor:pointer;
   display:inline-grid; place-items:center;
 }
-.message-input-area{ align-items:center; }
+#hmMicButton{
+  background:var(--hm-accent); color:#04140a;
+}
+.message-input-area{
+  align-items:center;
+  flex-wrap:nowrap;
+  overflow:visible;
+  min-width:0;
+  width:100%;
+  box-sizing:border-box;
+}
+.message-input-area > button{
+  flex:0 0 auto;
+  flex-shrink:0 !important;
+}
+.message-input-area .message-input,
+#messageInput{
+  flex:1 1 auto !important;
+  min-width:0 !important;
+  width:auto !important;
+  max-width:100%;
+  unicode-bidi:plaintext;
+}
+/* Narrow phones: drop non-essential composer chrome so send+mic always fit */
+@media (max-width:480px){
+  #translateSettingsButton,
+  #translationSettingsButton,
+  #shareContentButton,
+  #shareListingButton{
+    display:none !important;
+  }
+  .message-input-area .emoji-btn{
+    width:36px; min-width:36px; height:36px; font-size:17px;
+  }
+  #hmMicButton,
+  #sendButton,
+  .message-input-area .send-btn{
+    width:40px; height:40px; min-width:40px; min-height:40px;
+    flex-basis:40px;
+  }
+}
 
 .chat-screen-header, .chat-screen .chat-screen-header{
   background:linear-gradient(135deg,#0d2818,#123524) !important;

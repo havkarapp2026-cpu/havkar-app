@@ -111,8 +111,8 @@
   var ringKind = "outgoing";
   var incomingKeepaliveTimer = null;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261211w";
-  var BUILD_ID = "hm-wa-20261211w";
+  var CACHE_BUST = "hm-wa-20261211x";
+  var BUILD_ID = "hm-wa-20261211x";
   var lastKnownUserId = null;
   var lastIncomingUiAtMs = 0;
   var lastHangupLocalAtMs = 0;
@@ -4211,8 +4211,22 @@
           document.documentElement.setAttribute("lang", lang);
           document.documentElement.setAttribute(
             "dir",
-            lang === "fa" || lang === "ar" || lang === "ur" ? "rtl" : "ltr"
+            lang === "fa" ||
+              lang === "ar" ||
+              lang === "ckb" ||
+              lang === "ur" ||
+              lang === "he"
+              ? "rtl"
+              : "ltr"
           );
+          try {
+            if (document.body) {
+              document.body.setAttribute(
+                "dir",
+                document.documentElement.getAttribute("dir") || "ltr"
+              );
+            }
+          } catch (_bodyDir) {}
           syncLanguageButtons(lang);
           applyHmI18n(lang);
           if (typeof global.applyHmChatChromeI18n === "function") {
@@ -4831,13 +4845,32 @@
           localStorage.setItem("selectedLanguage", lang);
           localStorage.setItem("language", lang);
           sessionStorage.setItem("havkar_language", lang);
-          localStorage.setItem("havkar_language_dir", lang === "fa" ? "rtl" : "ltr");
+          localStorage.setItem(
+            "havkar_language_dir",
+            lang === "fa" || lang === "ar" || lang === "ckb" || lang === "ur" || lang === "he"
+              ? "rtl"
+              : "ltr"
+          );
         } catch (_e) {}
         document.documentElement.setAttribute("lang", lang);
         document.documentElement.setAttribute(
           "dir",
-          lang === "fa" || lang === "ar" || lang === "ur" ? "rtl" : "ltr"
+          lang === "fa" ||
+            lang === "ar" ||
+            lang === "ckb" ||
+            lang === "ur" ||
+            lang === "he"
+            ? "rtl"
+            : "ltr"
         );
+        try {
+          if (document.body) {
+            document.body.setAttribute(
+              "dir",
+              document.documentElement.getAttribute("dir") || "ltr"
+            );
+          }
+        } catch (_bodyDir2) {}
         syncLanguageButtons(lang);
         applyHmI18n(lang);
         if (typeof global.applyHmChatChromeI18n === "function") {
