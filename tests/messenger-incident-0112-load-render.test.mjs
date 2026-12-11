@@ -22,10 +22,13 @@ test("appendMessage captures paintMessengerMessageText return as shareRendered",
   assert.match(body, /!sent\s*&&\s*\n\s*!shareRendered\s*&&/);
 });
 
-test("send path does not throw away original when translation fails", () => {
-  assert.match(chat, /Auto-translate must NEVER block saving the original/);
+test("send path persists original without sender-side translation block", () => {
+  assert.match(chat, /Target language belongs to the RECIPIENT/);
   assert.match(chat, /pendingClientMessageId/);
-  assert.match(chat, /translationFailed[\s\S]{0,80}translatedText\s*=\s*\n?\s*null/);
+  assert.doesNotMatch(
+    chat,
+    /rpcPayload\.p_translated_text\s*=/
+  );
 });
 
 test("composer CSS does not force fixed height on textarea for short phones", () => {
@@ -41,7 +44,7 @@ test("composer CSS does not force fixed height on textarea for short phones", ()
 });
 
 test("incident marker and i18n helpers present", () => {
-  assert.match(chat, /hm-wa-20261211t/);
+  assert.match(chat, /hm-wa-20261211u/);
   assert.match(chat, /function hmUiText\(/);
   assert.match(chat, /loadMessagesFailed/);
   assert.match(chat, /sendNotSavedRetry/);

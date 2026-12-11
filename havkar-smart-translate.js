@@ -90,16 +90,41 @@
     } catch (_e) {}
   }
 
+  function normalizeLang(code) {
+    var raw = String(code || "").trim().toLowerCase();
+    if (!raw || raw === "auto") return "";
+    if (raw.indexOf("fa") === 0 || raw.indexOf("per") === 0) return "fa";
+    if (raw.indexOf("it") === 0) return "it";
+    if (raw.indexOf("en") === 0) return "en";
+    if (raw.indexOf("ar") === 0) return "ar";
+    return raw.slice(0, 2);
+  }
+
+  function guessScriptLang(sample) {
+    var s = String(sample || "");
+    if (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s)) return "fa";
+    return "";
+  }
+
   async function translateText(text, options) {
     var opts = options || {};
     var source = opts.sourceLanguage || "auto";
-    var target = opts.targetLanguage || getLanguage();
+    var target = normalizeLang(opts.targetLanguage || getLanguage()) || "en";
     var trimmed = String(text || "").trim();
     if (!trimmed) {
       return { ok: false, error: "empty", translatedText: "" };
     }
-    if (!target || target === "en" && source === "en") {
-      return { ok: true, translatedText: trimmed, cached: true, skipped: true };
+    var sourceNorm = normalizeLang(source) || guessScriptLang(trimmed);
+    /* Never translate into the same language (fixes fa→fa / it→it noise). */
+    if (!target || (sourceNorm && sourceNorm === target)) {
+      return {
+        ok: true,
+        translatedText: trimmed,
+        cached: true,
+        skipped: true,
+        detectedLanguage: sourceNorm || null,
+        sameLanguage: true
+      };
     }
 
     var key = cacheKey(trimmed, source, target);
@@ -165,13 +190,36 @@
       return { ok: false, error: "empty_result", translatedText: "" };
     }
 
+    var detected =
+      normalizeLang(
+        data.detectedSourceLanguage ||
+          data.detectedLanguageCode ||
+          data.sourceLanguage ||
+          null
+      ) || null;
+
+    if (
+      (detected && detected === target) ||
+      String(translated).replace(/\s+/g, " ").trim().toLowerCase() ===
+        trimmed.replace(/\s+/g, " ").trim().toLowerCase()
+    ) {
+      return {
+        ok: true,
+        translatedText: trimmed,
+        detectedLanguage: detected,
+        cached: false,
+        skipped: true,
+        sameLanguage: true
+      };
+    }
+
     memoryCache.set(key, translated);
     savePersistentCache();
 
     return {
       ok: true,
       translatedText: translated,
-      detectedLanguage: data.detectedSourceLanguage || data.detectedLanguageCode || null,
+      detectedLanguage: detected,
       cached: false
     };
   }
@@ -266,8 +314,14 @@
         return;
       }
 
-      if (res.skipped) {
-        status.textContent = t("Already in your language");
+      if (res.skipped || res.sameLanguage) {
+        /* Same language as viewer — remove controls entirely (no fa→fa block). */
+        try {
+          if (wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
+          contentEl.removeAttribute("data-hk-smart-translate");
+        } catch (_rm) {
+          status.textContent = t("Already in your language");
+        }
         return;
       }
 
@@ -310,10 +364,15 @@
   }
 
   /**
-   * Mount translate on incoming chat bubbles that lack translated_text.
+   * Mount translate on incoming chat bubbles.
+   * Target language = THIS recipient device language (options.targetLanguage
+   * or havkar_language) — never the sender's translationTarget.
    */
-  function mountOnChatMessage(messageEl, message) {
+  function mountOnChatMessage(messageEl, message, options) {
     if (!messageEl || !message) return null;
+    var opts = options || {};
+    var viewerLang = normalizeLang(opts.targetLanguage || getLanguage()) || "en";
+    var autoTranslate = opts.autoTranslate !== false;
     var translated = String(message.translated_text || "").trim();
     var original = String(message.message_text || "").trim();
     if (!original) return null;
@@ -324,8 +383,25 @@
       null;
     if (!textEl) return null;
 
-    if (translated) {
-      // Already has stored translation — add View original toggle only.
+    var guessed = guessScriptLang(original);
+    var storedTarget = normalizeLang(message.translation_target_lang);
+    var storedSource =
+      normalizeLang(message.translation_source_lang) || guessed;
+
+    var storedUseful =
+      !!translated &&
+      translated.replace(/\s+/g, " ").trim().toLowerCase() !==
+        original.replace(/\s+/g, " ").trim().toLowerCase() &&
+      !(storedSource && storedTarget && storedSource === storedTarget) &&
+      !(storedSource && storedSource === viewerLang) &&
+      (!storedTarget || storedTarget === viewerLang);
+
+    if (guessed && guessed === viewerLang) {
+      /* Same language as viewer — no translation UI. */
+      return { mode: "same-language-skip" };
+    }
+
+    if (storedUseful) {
       if (messageEl.getAttribute("data-hk-view-original") === "1") return null;
       messageEl.setAttribute("data-hk-view-original", "1");
       ensureStyles();
@@ -352,11 +428,20 @@
       return { mode: "toggle-existing" };
     }
 
-    return mountControls(textEl, {
+    var controls = mountControls(textEl, {
       originalText: original,
       kind: "chat",
-      sourceLanguage: "auto"
+      sourceLanguage: guessed || "auto",
+      targetLanguage: viewerLang
     });
+
+    if (autoTranslate && controls && typeof controls.translate === "function") {
+      try {
+        controls.translate();
+      } catch (_autoErr) {}
+    }
+
+    return controls;
   }
 
   /**
