@@ -23,6 +23,15 @@ test("H migration: redeem invite + story media read + gif/svg mimes", () => {
   assert.doesNotMatch(sql, /DROP TABLE/i);
 });
 
+test("H story select uses SECURITY DEFINER helper (contacts RLS safe)", () => {
+  const sql = read(
+    "supabase/migrations/20261212_messenger_h_story_select_definer_fix.sql"
+  );
+  assert.match(sql, /havkar_can_view_messenger_story\(id\)/);
+  assert.match(sql, /havkar_can_view_messenger_story_media/);
+  assert.match(sql, /SECURITY DEFINER/);
+});
+
 test("social client covers photo/video stories, QR scan/redeem", () => {
   const js = read("havkar-messenger-social.js");
   assert.match(js, /uploadStoryMedia/);
