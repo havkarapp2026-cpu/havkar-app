@@ -612,14 +612,36 @@
         mime === "application/pdf" ||
         /\.pdf(?:$|\?)/i.test(String(media.name || "")) ||
         /\.pdf(?:$|\?)/i.test(String(media.url || ""));
-      if (kind === "image" || /^image\//.test(mime)) {
+      var isGifLoop =
+        kind === "gif" ||
+        kind === "sticker" ||
+        mime === "image/gif" ||
+        mime === "image/webp" ||
+        mime === "image/svg+xml" ||
+        /\.(gif|webp|svg)(?:$|\?)/i.test(String(media.name || "")) ||
+        /\.(gif|webp|svg)(?:$|\?)/i.test(String(media.url || ""));
+      var isLoopVideo =
+        (kind === "gif" || kind === "sticker") &&
+        (/^video\//.test(mime) || /\.(mp4|webm)(?:$|\?)/i.test(String(media.name || "")));
+      if (isLoopVideo) {
+        var loopVid = document.createElement("video");
+        loopVid.src = media.url;
+        loopVid.autoplay = true;
+        loopVid.loop = true;
+        loopVid.muted = true;
+        loopVid.playsInline = true;
+        loopVid.controls = true;
+        loopVid.setAttribute("data-hm-gif-loop", "1");
+        card.appendChild(loopVid);
+      } else if (kind === "image" || isGifLoop || /^image\//.test(mime)) {
         var img = document.createElement("img");
         img.src = media.url;
-        img.alt = media.name || "عکس";
+        img.alt = media.name || (isGifLoop ? "GIF" : "عکس");
         img.loading = "lazy";
         img.decoding = "async";
         img.style.cursor = "zoom-in";
         img.setAttribute("data-hm-openable", "1");
+        if (isGifLoop) img.setAttribute("data-hm-gif", "1");
         img.addEventListener("error", function () {
           var fail = document.createElement("div");
           fail.style.color = "#c62828";

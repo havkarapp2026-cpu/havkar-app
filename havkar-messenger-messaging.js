@@ -578,8 +578,131 @@
     strip.appendChild(btn);
   }
 
-  /* ---------- Stickers (local pack — no paid GIF API) ---------- */
+  /* ---------- Stickers + legal zero-cost animated media (no paid GIF API) ---------- */
+  var ANIMATED_PACK_URL = "/assets/messenger-animated/pack.json";
+  var ANIMATED_PACK = null;
+
+  function ensureStickerStyles() {
+    if ($("hmStickerStyleV2")) return;
+    var style = document.createElement("style");
+    style.id = "hmStickerStyleV2";
+    style.textContent =
+      ".hm-sticker-panel{background:var(--hm-surface,#f4fff8);border-top:1px solid rgba(26,127,75,.18);padding:8px 10px 12px;max-height:42vh;overflow:auto}" +
+      ".hm-sticker-note{font-size:.78rem;opacity:.85;margin:0 0 8px}" +
+      ".hm-sticker-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}" +
+      ".hm-sticker-tabs button{border:1px solid rgba(26,127,75,.25);background:#fff;border-radius:999px;padding:6px 10px;font:inherit;cursor:pointer}" +
+      ".hm-sticker-tabs button.on{outline:2px solid var(--hm-accent,#1a7f4b);background:#e8fff2}" +
+      ".hm-sticker-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}" +
+      ".hm-sticker-grid button{border:0;background:#fff;border-radius:12px;aspect-ratio:1;font-size:1.45rem;cursor:pointer;padding:4px}" +
+      ".hm-sticker-grid img,.hm-sticker-grid object{width:100%;height:100%;object-fit:contain;pointer-events:none}" +
+      ".hm-sticker-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}";
+    document.head.appendChild(style);
+  }
+
+  function loadAnimatedPack() {
+    if (ANIMATED_PACK) return Promise.resolve(ANIMATED_PACK);
+    return fetch(ANIMATED_PACK_URL, { cache: "force-cache" })
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (j) {
+        ANIMATED_PACK = j || { stickers: [] };
+        return ANIMATED_PACK;
+      })
+      .catch(function () {
+        ANIMATED_PACK = { stickers: [] };
+        return ANIMATED_PACK;
+      });
+  }
+
+  function sendAnimatedAsset(url, name, mime, kindHint) {
+    // Open pack assets are public static files — send by URL (no Storage upload).
+    try {
+      var abs =
+        String(url || "").indexOf("http") === 0
+          ? url
+          : (location.origin || "") + url;
+      if (
+        global.HAVKAR_MESSENGER_RICH &&
+        typeof global.HAVKAR_MESSENGER_RICH.encodeMedia === "function" &&
+        typeof global.sendEncodedMessengerPayload === "function"
+      ) {
+        var encoded = global.HAVKAR_MESSENGER_RICH.encodeMedia({
+          kind: kindHint || "gif",
+          url: abs,
+          name: name || "sticker.svg",
+          mime: mime || "image/svg+xml"
+        });
+        return Promise.resolve(global.sendEncodedMessengerPayload(encoded));
+      }
+    } catch (_e) {}
+    if (typeof global.pickAndSendMedia !== "function") {
+      toast("ارسال رسانه در دسترس نیست", "error");
+      return Promise.resolve();
+    }
+    return fetch(url)
+      .then(function (r) {
+        if (!r.ok) throw new Error("pack_fetch_failed");
+        return r.blob();
+      })
+      .then(function (blob) {
+        var file = new File([blob], name || "sticker.svg", {
+          type: mime || blob.type || "image/svg+xml"
+        });
+        return global.pickAndSendMedia(file, kindHint || "gif");
+      })
+      .catch(function (err) {
+        toast((err && err.message) || "ارسال استیکر ناموفق بود", "error");
+      });
+  }
+
+  function renderStickerTab(tab) {
+    var grid = $("hmStickerGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    if (tab === "emoji") {
+      STICKERS.forEach(function (emo) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.textContent = emo;
+        b.addEventListener("click", function () {
+          var input = $("messageInput");
+          if (input) {
+            input.value = (input.value || "") + emo;
+            input.focus();
+            try {
+              input.dispatchEvent(new Event("input", { bubbles: true }));
+            } catch (_e) {}
+          }
+          var panel = $("hmStickerPanel");
+          if (panel) panel.hidden = true;
+        });
+        grid.appendChild(b);
+      });
+      return;
+    }
+    loadAnimatedPack().then(function (pack) {
+      (pack.stickers || []).forEach(function (st) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.title = st.id || "sticker";
+        var img = document.createElement("img");
+        img.src = st.file;
+        img.alt = st.id || "sticker";
+        img.loading = "lazy";
+        b.appendChild(img);
+        b.addEventListener("click", function () {
+          sendAnimatedAsset(st.file, (st.id || "sticker") + ".svg", "image/svg+xml", "gif");
+          var panel = $("hmStickerPanel");
+          if (panel) panel.hidden = true;
+        });
+        grid.appendChild(b);
+      });
+    });
+  }
+
   function ensureStickerPanel() {
+    ensureStickerStyles();
     if ($("hmStickerPanel")) return;
     var area = document.querySelector(".message-input-area");
     if (!area) return;
@@ -588,27 +711,42 @@
     panel.className = "hm-sticker-panel";
     panel.hidden = true;
     panel.innerHTML =
-      '<div class="hm-sticker-note">استیکرهای HAVKAR (محلی) · GIF خارجی بدون کلید API نمایش داده نمی‌شود</div>' +
-      '<div class="hm-sticker-grid" id="hmStickerGrid"></div>';
+      '<div class="hm-sticker-note">بستهٔ رایگان HAVKAR (CC0) · آپلود GIF/WebP/MP4 حلقه‌ای خودتان · بدون API پولی</div>' +
+      '<div class="hm-sticker-tabs">' +
+      '<button type="button" class="on" data-hm-sticker-tab="emoji">ایموجی</button>' +
+      '<button type="button" data-hm-sticker-tab="animated">متحرک</button>' +
+      "</div>" +
+      '<div class="hm-sticker-grid" id="hmStickerGrid"></div>' +
+      '<div class="hm-sticker-actions">' +
+      '<button type="button" class="messenger-cta secondary" id="hmGifUploadBtn">آپلود GIF/WebP/MP4</button>' +
+      '<input id="hmGifUploadInput" type="file" accept="image/gif,image/webp,video/mp4,video/webm,.gif,.webp,.mp4,.webm" hidden />' +
+      "</div>";
     area.parentNode.insertBefore(panel, area);
-    var grid = $("hmStickerGrid");
-    STICKERS.forEach(function (emo) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.textContent = emo;
-      b.addEventListener("click", function () {
-        var input = $("messageInput");
-        if (input) {
-          input.value = (input.value || "") + emo;
-          input.focus();
-          try {
-            input.dispatchEvent(new Event("input", { bubbles: true }));
-          } catch (_e) {}
+    renderStickerTab("emoji");
+    panel.querySelectorAll("[data-hm-sticker-tab]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        panel.querySelectorAll("[data-hm-sticker-tab]").forEach(function (x) {
+          x.classList.toggle("on", x === btn);
+        });
+        renderStickerTab(btn.getAttribute("data-hm-sticker-tab") || "emoji");
+      });
+    });
+    var uploadBtn = $("hmGifUploadBtn");
+    var uploadInput = $("hmGifUploadInput");
+    if (uploadBtn && uploadInput) {
+      uploadBtn.addEventListener("click", function () {
+        uploadInput.click();
+      });
+      uploadInput.addEventListener("change", function (ev) {
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        if (typeof global.pickAndSendMedia === "function") {
+          global.pickAndSendMedia(file, "gif");
         }
         panel.hidden = true;
+        uploadInput.value = "";
       });
-      grid.appendChild(b);
-    });
+    }
     var emojiBtn = $("emojiPickerButton");
     if (emojiBtn && !emojiBtn.dataset.hmStickerHook) {
       emojiBtn.dataset.hmStickerHook = "1";
@@ -625,7 +763,7 @@
       stickBtn.id = "hmStickerButton";
       stickBtn.className = "emoji-btn";
       stickBtn.setAttribute("aria-label", "استیکر");
-      stickBtn.title = "استیکر";
+      stickBtn.title = "استیکر / GIF";
       stickBtn.textContent = "🎀";
       stickBtn.addEventListener("click", function () {
         panel.hidden = !panel.hidden;
@@ -917,9 +1055,9 @@
     wrap.style.flexWrap = "wrap";
   }
 
-  /* ---------- Hide dead GIF/external claim if present ---------- */
+  /* ---------- Paid/external GIF search UI stays hidden; local/user upload is live ---------- */
   function hideDeadGifUi() {
-    document.querySelectorAll("[data-hm-gif], #hmSheetGif, #hmGifBtn").forEach(function (el) {
+    document.querySelectorAll("[data-hm-gif-paid], #hmSheetGifPaid").forEach(function (el) {
       el.hidden = true;
       el.setAttribute("aria-hidden", "true");
     });
