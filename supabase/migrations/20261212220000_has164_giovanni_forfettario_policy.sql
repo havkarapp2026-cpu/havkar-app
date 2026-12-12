@@ -3,7 +3,12 @@
 -- Does NOT rewrite existing commission / wallet / delivery data.
 -- Staging first; Production only with Owner/coordinator approval.
 
+-- Align Staging drift with Prod confirmation columns (additive; defaults OFF).
 ALTER TABLE public.havkar_finance_issuance_gates
+  ADD COLUMN IF NOT EXISTS regime_fiscale_confirmed boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS natura_policy_confirmed boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS bollo_policy_confirmed boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS regime_fiscale_code text,
   ADD COLUMN IF NOT EXISTS giovanni_policy_reply_id text,
   ADD COLUMN IF NOT EXISTS giovanni_policy_reply_date date,
   ADD COLUMN IF NOT EXISTS legal_footer_text text,
