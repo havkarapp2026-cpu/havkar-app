@@ -86,14 +86,22 @@ test("owner ops diagnostics wired without private bodies", () => {
 test("Android FCM client stays flagged off until google-services.json exists", () => {
   assert.match(androidGradle, /HAVKAR_FCM_CLIENT_ENABLED/);
   assert.match(androidGradle, /googleServicesFile\.exists\(\)/);
-  /* Comment may mention MESSAGING_EVENT; live intent-filter must stay absent. */
-  assert.doesNotMatch(
+  /* Service is always declared; fcmDisabled stub resolves the class without Firebase deps. */
+  assert.match(
     androidManifest,
     /<action\s+android:name="com\.google\.firebase\.MESSAGING_EVENT"/
   );
   assert.equal(fs.existsSync(path.join(root, "android/app/google-services.json")), false);
   assert.ok(
     fs.existsSync(path.join(root, "android/app/src/fcmDisabled/java/online/havkar/app/HavkarFcmRegistrar.kt"))
+  );
+  assert.ok(
+    fs.existsSync(
+      path.join(
+        root,
+        "android/app/src/fcmDisabled/java/online/havkar/app/HavkarFirebaseMessagingService.kt"
+      )
+    )
   );
   assert.ok(
     fs.existsSync(path.join(root, "android/app/google-services.json.example"))

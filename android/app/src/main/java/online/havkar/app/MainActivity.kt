@@ -135,6 +135,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Expose FCM token to WebView so chat can POST /api/chat-notify?action=register. */
+    private fun injectFcmTokenBridge(view: WebView?) {
+        if (view == null || !HavkarFcmRegistrar.isClientEnabled) return
+        val lit = HavkarFcmRegistrar.tokenJsLiteralOrNull() ?: return
+        val js =
+            "(function(){try{window.__HAVKAR_FCM_TOKEN__='$lit';" +
+                "window.__HAVKAR_FCM_PLATFORM__='android';" +
+                "window.dispatchEvent(new CustomEvent('havkar_fcm_token'," +
+                "{detail:{platform:'android',token:window.__HAVKAR_FCM_TOKEN__}}));" +
+                "}catch(e){}})();"
+        view.evaluateJavascript(js, null)
+    }
+
     private fun configureWebView() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
@@ -169,6 +182,7 @@ class MainActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 // After each navigation, drop HTTP cache so the next listing/chat open is fresh.
                 view?.clearCache(false)
+                injectFcmTokenBridge(view)
             }
         }
         webView.webChromeClient = object : WebChromeClient() {

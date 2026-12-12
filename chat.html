@@ -93,7 +93,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-wa-20261212d";
+    var SW_URL = "/sw.js?v=hm-wa-20261212-push-firebase";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -11231,6 +11231,53 @@ function refreshPushPermissionLine(){
     }
 }
 
+async function registerNativeFcmTokenIfPresent(accessToken){
+    const token = String(window.__HAVKAR_FCM_TOKEN__ || "").trim();
+    if(!token || !accessToken){
+        return { ok:false, reason:"no_native_token" };
+    }
+    const platform =
+        String(window.__HAVKAR_FCM_PLATFORM__ || "").toLowerCase() === "ios"
+            ? "ios"
+            : "android";
+    const regRes = await fetch("/api/chat-notify?action=register", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + accessToken
+        },
+        body: JSON.stringify({
+            platform: platform,
+            fcm_token: token
+        })
+    });
+    const regBody = await regRes.json().catch(function () {
+        return {};
+    });
+    if(!regRes.ok || regBody.error){
+        return { ok:false, reason:"fcm_register_failed", body:regBody };
+    }
+    return { ok:true, registered:true, platform:platform };
+}
+
+try{
+    window.addEventListener("havkar_fcm_token", function () {
+        (async function () {
+            try{
+                if(!supabaseClient || !supabaseClient.auth) return;
+                const session = await supabaseClient.auth.getSession();
+                const accessToken =
+                    session &&
+                    session.data &&
+                    session.data.session &&
+                    session.data.session.access_token;
+                if(!accessToken) return;
+                await registerNativeFcmTokenIfPresent(accessToken);
+            }catch(_e){}
+        })();
+    });
+}catch(_fcmEv){}
+
 async function ensurePushRegistration(opts){
     const options = opts || {};
     const requestPermission = options.requestPermission === true;
@@ -11248,7 +11295,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-wa-20261212d",
+                "/sw.js?v=hm-wa-20261212-push-firebase",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -11353,11 +11400,7 @@ async function ensurePushRegistration(opts){
                     Authorization: "Bearer " + accessToken
                 },
                 body: JSON.stringify({
-                    platform: /android/i.test(navigator.userAgent)
-                        ? "android"
-                        : /iphone|ipad|ios/i.test(navigator.userAgent)
-                        ? "ios"
-                        : "web",
+                    platform: "web",
                     endpoint: json.endpoint,
                     p256dh: json.keys && json.keys.p256dh,
                     auth: json.keys && json.keys.auth
@@ -11374,8 +11417,18 @@ async function ensurePushRegistration(opts){
             return { ok:false, reason:"register_failed", body:regBody };
         }
 
+        /* Android WebView shell may inject window.__HAVKAR_FCM_TOKEN__ after google-services.json builds. */
+        try{
+            await registerNativeFcmTokenIfPresent(accessToken);
+        }catch(_fcmReg){}
+
+        const fcmOn =
+            Boolean(statusBody.fcm_http_v1_configured) ||
+            Boolean(window.__HAVKAR_FCM_TOKEN__);
         setPushStatusLine(
-            "Web Push ثبت شد برای این دستگاه. محدودیت صادقانه: اگر Chrome اندروید کاملاً از حافظه خارج شود یا Data Saver/باتری محدود کند، اعلان ممکن است نیاید. بدون اپ بومی/FCM تضمین ۱۰۰٪ نیست. با تب باز، پیام‌ها از Realtime می‌آیند."
+            fcmOn
+                ? "Web Push ثبت شد. FCM سرور پیکربندی شده — اعلان بومی اندروید پس از google-services.json در بیلد فعال می‌شود. محدودیت: kill کامل/باتری OEM تضمین ۱۰۰٪ نیست."
+                : "Web Push ثبت شد برای این دستگاه. محدودیت صادقانه: اگر Chrome اندروید کاملاً از حافظه خارج شود یا Data Saver/باتری محدود کند، اعلان ممکن است نیاید. بدون اپ بومی/FCM تضمین ۱۰۰٪ نیست. با تب باز، پیام‌ها از Realtime می‌آیند."
         );
         return { ok:true, registered:true };
 

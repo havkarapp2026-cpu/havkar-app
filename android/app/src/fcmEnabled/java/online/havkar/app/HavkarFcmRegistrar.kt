@@ -17,6 +17,10 @@ object HavkarFcmRegistrar {
     @Volatile
     private var cachedToken: String? = null
 
+    fun cacheToken(token: String?) {
+        cachedToken = token?.takeIf { it.isNotBlank() }
+    }
+
     fun registerIfEnabled(context: Context) {
         if (!isClientEnabled) return
         FirebaseMessaging.getInstance().token
@@ -25,10 +29,20 @@ object HavkarFcmRegistrar {
                     Log.w(TAG, "FCM token fetch failed", task.exception)
                     return@addOnCompleteListener
                 }
-                cachedToken = task.result
+                cacheToken(task.result)
                 Log.i(TAG, "FCM token ready (length=${cachedToken?.length ?: 0})")
             }
     }
 
     fun currentTokenOrNull(): String? = cachedToken
+
+    /** Safe for WebView evaluateJavascript — escapes quotes/newlines. */
+    fun tokenJsLiteralOrNull(): String? {
+        val t = cachedToken ?: return null
+        return t
+            .replace("\\", "\\\\")
+            .replace("'", "\\'")
+            .replace("\n", "")
+            .replace("\r", "")
+    }
 }

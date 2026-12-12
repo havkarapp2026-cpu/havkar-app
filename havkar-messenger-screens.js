@@ -765,6 +765,46 @@
     } catch (_e) {}
   }
 
+  async function dispatchMissedCallPush(opts) {
+    var o = opts || {};
+    if (!o.conversationId || !o.callId) return { ok: false, reason: "missing_ids" };
+    var client = await getClient();
+    var session = client && client.auth ? await client.auth.getSession() : null;
+    var token =
+      session &&
+      session.data &&
+      session.data.session &&
+      session.data.session.access_token;
+    if (!token) return { ok: false, reason: "no_session" };
+    try {
+      var res = await fetch("/api/chat-notify?action=notify_call", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token
+        },
+        body: JSON.stringify({
+          conversation_id: o.conversationId,
+          call_id: o.callId,
+          modality: o.modality === "video" ? "video" : "voice",
+          event: "missed",
+          caller_name: String(o.callerName || "HAVKAR").slice(0, 80)
+        })
+      });
+      var body = await res.json().catch(function () {
+        return {};
+      });
+      hmCallTrace("call_push_missed", {
+        http: res.status,
+        token_count: body.token_count,
+        ok: body.ok
+      });
+      return { ok: res.ok && body.ok !== false, body: body };
+    } catch (err) {
+      return { ok: false, reason: String(err && err.message) };
+    }
+  }
+
   /** Closed-browser tray clear — peer gets call_clear push (same tag) so ring drops. */
   async function dispatchCallPushClear(opts) {
     var o = opts || {};
@@ -3472,6 +3512,23 @@
           event: "clear"
         });
       } catch (_e2) {}
+      // Only the caller emits missed-call notify to the peer (callee).
+      try {
+        if (
+          callActive &&
+          callActive.role === "caller" &&
+          String(callActive.sessionId) === String(callId)
+        ) {
+          await dispatchMissedCallPush({
+            conversationId: convId,
+            callId: callId,
+            modality: modality,
+            callerName:
+              (callActive && callActive.localDisplayName) ||
+              "HAVKAR"
+          });
+        }
+      } catch (_e3) {}
     }
     hmCallTrace("ring_ttl_missed", { call_id: callId });
     if (typeof showToast === "function") {
@@ -5512,6 +5569,25 @@
             "login.html?havkar_db=staging&next=" + encodeURIComponent(next);
           try {
             var client = await getClient();
+            try {
+              var session =
+                client && client.auth ? await client.auth.getSession() : null;
+              var access =
+                session &&
+                session.data &&
+                session.data.session &&
+                session.data.session.access_token;
+              if (access) {
+                await fetch("/api/chat-notify?action=unregister_all", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: "Bearer " + access
+                  },
+                  body: JSON.stringify({ action: "unregister_all" })
+                });
+              }
+            } catch (_unreg) {}
             if (client && client.auth && client.auth.signOut) {
               await Promise.race([
                 client.auth.signOut(),

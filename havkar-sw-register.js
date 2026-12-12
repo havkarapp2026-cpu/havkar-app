@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=hm-wa-20261212d";
+  var SW_URL = "/sw.js?v=hm-wa-20261212-push-firebase";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker

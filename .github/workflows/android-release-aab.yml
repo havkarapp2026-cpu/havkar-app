@@ -50,7 +50,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -97,6 +97,32 @@ jobs:
       - name: Install Android platform and build-tools
         run: |
           "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      # Optional: Firebase Android client config. Builds succeed without it (FCM stays flagged OFF).
+      # Owner: GitHub → Settings → Secrets → Actions → HAVKAR_GOOGLE_SERVICES_JSON_BASE64
+      # = base64 of google-services.json for package online.havkar.app (Firebase project havkar-d6c40).
+      - name: Materialize google-services.json when secret present
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.HAVKAR_GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          DEST="android/app/google-services.json"
+          if [ -z "${GOOGLE_SERVICES_B64}" ]; then
+            echo "HAVKAR_GOOGLE_SERVICES_JSON_BASE64 absent — FCM client stays flagged OFF (expected until Owner adds secret)."
+            exit 0
+          fi
+          printf '%s' "$GOOGLE_SERVICES_B64" | base64 -d > "$DEST"
+          chmod 600 "$DEST"
+          if [ ! -s "$DEST" ]; then
+            echo "Decoded google-services.json is empty"
+            rm -f "$DEST"
+            exit 1
+          fi
+          # Never print file contents (may contain API keys). Presence + size only.
+          echo "google-services.json materialized ($(wc -c < "$DEST" | tr -d ' ') bytes). FCM client will enable for this build."
+          if ! grep -q 'online.havkar.app' "$DEST"; then
+            echo "WARNING: package online.havkar.app not found in google-services.json — verify Firebase Android app id."
+          fi
 
       - name: Require upload-key secrets for signed builds
         if: env.BUILD_MODE == 'signed'
@@ -183,8 +209,9 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-      - name: Remove keystore from the runner
-        if: always() && env.BUILD_MODE == 'signed'
+      - name: Remove keystore and Firebase config from the runner
+        if: always()
         run: |
           rm -f "${RUNNER_TEMP}/havkar-upload.jks"
-          echo "Temporary keystore removed."
+          rm -f android/app/google-services.json
+          echo "Temporary signing/Firebase files removed."

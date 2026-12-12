@@ -27,4 +27,10 @@ object HavkarFcmRegistrar {
     }
 
     fun currentTokenOrNull(): String? = null
+
+    fun cacheToken(token: String?) {
+        // no-op while FCM client flagged OFF
+    }
+
+    fun tokenJsLiteralOrNull(): String? = null
 }

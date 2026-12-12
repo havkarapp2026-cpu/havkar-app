@@ -11,3 +11,12 @@ AuthKey_*.p8
 !ios/ExportOptions.plist.example
 scripts/__pycache__/
 supabase/.temp/
+
+# Firebase client configs — Owner provides via CI secrets / local (never commit real files)
+android/app/google-services.json
+ios/HAVKAR/GoogleService-Info.plist
+GoogleService-Info.plist
+**/google-services.json
+**/GoogleService-Info.plist
+!android/app/google-services.json.example
+!ios/HAVKAR/GoogleService-Info.plist.example

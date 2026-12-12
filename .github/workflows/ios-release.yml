@@ -160,6 +160,32 @@ jobs:
           print("AppIcon OK color_type=%s" % color)
           PY
 
+      # Optional Firebase iOS plist. Safe when absent — PushKit/CallKit stay OFF;
+      # HavkarPushRegistration.apnsClientEnabled remains false until Owner arms it.
+      # Secret: HAVKAR_GOOGLE_SERVICE_INFO_PLIST_BASE64 = base64 of GoogleService-Info.plist
+      # for bundle online.havkar.app (Firebase project havkar-d6c40).
+      - name: Materialize GoogleService-Info.plist when secret present
+        env:
+          PLIST_B64: ${{ secrets.HAVKAR_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+        run: |
+          set -euo pipefail
+          DEST="ios/HAVKAR/GoogleService-Info.plist"
+          if [ -z "${PLIST_B64}" ]; then
+            echo "HAVKAR_GOOGLE_SERVICE_INFO_PLIST_BASE64 absent — iOS Firebase plist not injected."
+            exit 0
+          fi
+          printf '%s' "$PLIST_B64" | base64 -d > "$DEST"
+          chmod 600 "$DEST"
+          if [ ! -s "$DEST" ]; then
+            echo "Decoded GoogleService-Info.plist is empty"
+            rm -f "$DEST"
+            exit 1
+          fi
+          echo "GoogleService-Info.plist materialized ($(wc -c < "$DEST" | tr -d ' ') bytes)."
+          if ! grep -q 'online.havkar.app' "$DEST"; then
+            echo "WARNING: bundle online.havkar.app not found in plist — verify Firebase iOS app id."
+          fi
+
       - name: Import Apple Distribution certificate and optional profile
         id: signing_materials
         env:
@@ -378,6 +404,8 @@ jobs:
           if [ -x scripts/ios-import-signing-materials.sh ]; then
             scripts/ios-import-signing-materials.sh cleanup || true
           fi
+          rm -f ios/HAVKAR/GoogleService-Info.plist
+          echo "Temporary Firebase plist removed (if present)."
 
   testflight:
     name: Upload TestFlight
