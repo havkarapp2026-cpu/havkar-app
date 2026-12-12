@@ -1088,6 +1088,50 @@ async function handler(req, res) {
       });
     }
 
+    /*
+     * Same-language short-circuit (before Google): when client already
+     * knows source == target, do not bill/cache a no-op translation.
+     * Fixes Persian→Persian noise when sender target matched source.
+     */
+    if (
+      sourceLanguage &&
+      sourceLanguage !== "auto" &&
+      sourceLanguage === targetLanguage
+    ) {
+      const skipped = texts.map((text) => ({
+        text,
+        translatedText: text,
+        sourceLanguage,
+        targetLanguage,
+        cached: false,
+        skipped: true,
+        sameLanguage: true
+      }));
+
+      if (skipped.length === 1) {
+        return sendJSON(res, 200, {
+          ok: true,
+          translatedText: skipped[0].translatedText,
+          translation: skipped[0].translatedText,
+          text: skipped[0].translatedText,
+          sourceLanguage,
+          targetLanguage,
+          cached: false,
+          skipped: true,
+          sameLanguage: true,
+          translations: skipped
+        });
+      }
+
+      return sendJSON(res, 200, {
+        ok: true,
+        count: skipped.length,
+        skipped: true,
+        sameLanguage: true,
+        translations: skipped
+      });
+    }
+
     if (texts.length > 100) {
       return sendJSON(res, 400, {
         ok: false,
@@ -1199,31 +1243,60 @@ async function handler(req, res) {
                 : sourceLanguage
             );
 
+          const detectedNorm = String(detectedLanguage || "")
+            .trim()
+            .toLowerCase()
+            .slice(0, 2);
+          const targetNorm = String(targetLanguage || "")
+            .trim()
+            .toLowerCase()
+            .slice(0, 2);
+          const sameLanguage =
+            (detectedNorm &&
+              targetNorm &&
+              detectedNorm === targetNorm) ||
+            String(translatedText || "")
+              .replace(/\s+/g, " ")
+              .trim()
+              .toLowerCase() ===
+              String(originalText || "")
+                .replace(/\s+/g, " ")
+                .trim()
+                .toLowerCase();
+
+          const finalText = sameLanguage
+            ? originalText
+            : translatedText;
+
           const normalized = {
-            text: translatedText,
-            translatedText,
+            text: finalText,
+            translatedText: finalText,
             sourceLanguage:
               detectedLanguage ||
               sourceLanguage ||
               "auto",
             targetLanguage,
-            cached: false
+            cached: false,
+            skipped: sameLanguage,
+            sameLanguage
           };
 
           results[originalIndex] =
             normalized;
 
-          const cacheKey =
-            makeCacheKey(
-              originalText,
-              sourceLanguage,
-              targetLanguage
-            );
+          if (!sameLanguage) {
+            const cacheKey =
+              makeCacheKey(
+                originalText,
+                sourceLanguage,
+                targetLanguage
+              );
 
-          setCachedTranslation(
-            cacheKey,
-            normalized
-          );
+            setCachedTranslation(
+              cacheKey,
+              normalized
+            );
+          }
         }
       );
     }
@@ -1267,6 +1340,11 @@ async function handler(req, res) {
 
         cached:
           Boolean(result.cached),
+
+        skipped: Boolean(result.skipped),
+        sameLanguage: Boolean(result.sameLanguage),
+        detectedSourceLanguage:
+          result.sourceLanguage || null,
 
         translations: results
       });

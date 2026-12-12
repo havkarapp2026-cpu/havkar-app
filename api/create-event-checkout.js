@@ -338,6 +338,28 @@ function isChatNotifyRequest(req) {
   );
 }
 
+function isMessengerCallsRequest(req) {
+  const url = String((req && req.url) || "");
+  const action = String((req && req.body && req.body.action) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "messengerCalls") ||
+      url.indexOf("havkarAction=messengerCalls") !== -1 ||
+      url.indexOf("/api/messenger-calls") !== -1 ||
+      action.indexOf("messenger_calls_") === 0
+  );
+}
+
+function isMessengerSocialRequest(req) {
+  const url = String((req && req.url) || "");
+  const action = String((req && req.body && req.body.action) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "messengerSocial") ||
+      url.indexOf("havkarAction=messengerSocial") !== -1 ||
+      url.indexOf("/api/messenger-social") !== -1 ||
+      action.indexOf("messenger_social_") === 0
+  );
+}
+
 function isHealthRequest(req) {
   const action = String((req && req.body && req.body.action) || "");
   const url = String((req && req.url) || "");
@@ -2115,6 +2137,11 @@ async function fulfillSettledXlmIntent(admin, userId, intentId) {
   };
 }
 
+// Allow Preview Metered TURN selfcheck to wait for official ~2 min credential propagation.
+export const config = {
+  maxDuration: 300
+};
+
 export default async function handler(req, res) {
   if (isMapLayersRequest(req)) {
     const kind = mapLayersAction(req);
@@ -2223,6 +2250,38 @@ export default async function handler(req, res) {
     } catch (error) {
       console.error("HAVKAR chat notify API error:", error && error.message);
       return sendError(res, 500, "Chat notify API failed");
+    }
+  }
+
+  if (isMessengerCallsRequest(req)) {
+    if (req.method !== "GET" && req.method !== "POST") {
+      res.setHeader("Allow", "GET, POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const {
+        handler: messengerCallsHandler
+      } = require("../lib/havkar-messenger-calls-api.cjs");
+      return await messengerCallsHandler(req, res);
+    } catch (error) {
+      console.error("HAVKAR messenger calls API error:", error && error.message);
+      return sendError(res, 500, "Messenger calls API failed");
+    }
+  }
+
+  if (isMessengerSocialRequest(req)) {
+    if (req.method !== "GET" && req.method !== "POST") {
+      res.setHeader("Allow", "GET, POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const {
+        handler: messengerSocialHandler
+      } = require("../lib/havkar-messenger-social-api.cjs");
+      return await messengerSocialHandler(req, res);
+    } catch (error) {
+      console.error("HAVKAR messenger social API error:", error && error.message);
+      return sendError(res, 500, "Messenger social API failed");
     }
   }
 

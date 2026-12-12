@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=havkar-sw-20261120-buysell-unify-v1";
+  var SW_URL = "/sw.js?v=hm-wa-20261212-push-firebase";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker

@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<title>HAVKAR — Preview TURN ICE probe</title>
+<style>
+  :root { --bg:#0f1a12; --card:#16241a; --text:#e8f5e9; --muted:#9cbaa3; --ok:#66bb6a; --bad:#ef5350; --warn:#ffb74d; }
+  body { margin:0; font-family: ui-sans-serif, system-ui, sans-serif; background:var(--bg); color:var(--text); padding:20px; }
+  h1 { font-size:1.15rem; margin:0 0 8px; }
+  p { color:var(--muted); line-height:1.45; }
+  .card { background:var(--card); border-radius:14px; padding:16px; margin-top:14px; }
+  button { border:0; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer; margin-right:8px; margin-top:8px; }
+  .go { background:var(--ok); color:#06210a; }
+  .wait { background:var(--warn); color:#3a2500; }
+  pre { white-space:pre-wrap; word-break:break-word; font-size:.82rem; background:#0b120e; padding:12px; border-radius:10px; max-height:340px; overflow:auto; }
+  .pill { display:inline-block; padding:4px 10px; border-radius:999px; font-size:.8rem; font-weight:700; }
+  .pill.ok { background:#1b5e20; } .pill.bad { background:#b71c1c; } .pill.warn { background:#e65100; }
+</style>
+</head>
+<body>
+  <h1>Preview browser WebRTC TURN probe</h1>
+  <p>
+    Mints short-lived Metered ICE on Vercel Preview and gathers
+    <code>iceTransportPolicy=relay</code> candidates in a real browser.
+    Does <strong>not</strong> enable messenger call flags. Credentials are not printed.
+  </p>
+  <div class="card">
+    <div>Status: <span class="pill warn" id="pill">idle</span></div>
+    <button class="go" id="btnMint" type="button">1) Mint ephemeral ICE</button>
+    <button class="wait" id="btnGather" type="button" disabled>2) Gather relay (now)</button>
+    <button class="wait" id="btnWaitGather" type="button" disabled>2b) Wait 125s then gather</button>
+  </div>
+  <div class="card">
+    <h2 style="margin:0 0 8px;font-size:1rem">Result</h2>
+    <pre id="log">Ready.</pre>
+  </div>
+<script>
+(function () {
+  var logEl = document.getElementById("log");
+  var pill = document.getElementById("pill");
+  var iceServers = null;
+  var propagationHint = 120;
+
+  function log(line) {
+    logEl.textContent += "\n" + line;
+  }
+  function setPill(text, cls) {
+    pill.textContent = text;
+    pill.className = "pill " + cls;
+  }
+  function redactIce(servers) {
+    if (!Array.isArray(servers)) return [];
+    return servers.map(function (s) {
+      var urls = s && s.urls;
+      return {
+        urls: urls,
+        has_username: Boolean(s && s.username),
+        has_credential: Boolean(s && s.credential)
+      };
+    });
+  }
+
+  async function mint() {
+    setPill("minting", "warn");
+    logEl.textContent = "Minting Preview ephemeral ICE…";
+    var res = await fetch("/api/messenger-calls", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "messenger_calls_preview_browser_ice",
+        expiry_in_seconds: 900
+      })
+    });
+    var body = await res.json();
+    if (!body || !body.ok || !Array.isArray(body.iceServers)) {
+      setPill("mint failed", "bad");
+      log("HTTP " + res.status + " " + JSON.stringify({
+        ok: body && body.ok,
+        error: body && body.error,
+        note: body && body.note
+      }));
+      return;
+    }
+    iceServers = body.iceServers;
+    propagationHint = Number(body.propagation_hint_sec) || 120;
+    document.getElementById("btnGather").disabled = false;
+    document.getElementById("btnWaitGather").disabled = false;
+    setPill("minted", "ok");
+    log("mint_ok mode=" + body.mode + " expires_in_sec=" + body.expires_in_sec);
+    log("propagation_hint_sec=" + propagationHint);
+    log("ice_descriptor=" + JSON.stringify(redactIce(iceServers)));
+    log("live_sessions_allowed=" + body.live_sessions_allowed + " production_calls=" + body.production_calls);
+  }
+
+  function gatherOnce() {
+    return new Promise(function (resolve) {
+      if (!iceServers) {
+        resolve({ ok: false, error: "no_ice" });
+        return;
+      }
+      var pc = new RTCPeerConnection({
+        iceServers: iceServers,
+        iceTransportPolicy: "relay"
+      });
+      var relays = [];
+      var done = false;
+      var finish = function (result) {
+        if (done) return;
+        done = true;
+        try { pc.close(); } catch (_e) {}
+        resolve(result);
+      };
+      var timer = setTimeout(function () {
+        finish({
+          ok: relays.length > 0,
+          relay_count: relays.length,
+          candidates: relays,
+          error: relays.length ? null : "relay_timeout"
+        });
+      }, 20000);
+      pc.onicecandidate = function (ev) {
+        if (!ev.candidate) {
+          clearTimeout(timer);
+          finish({
+            ok: relays.length > 0,
+            relay_count: relays.length,
+            candidates: relays,
+            error: relays.length ? null : "no_relay_candidates"
+          });
+          return;
+        }
+        var c = ev.candidate.candidate || "";
+        if (/ typ relay /.test(c) || ev.candidate.type === "relay") {
+          // Do not log related addresses or credentials — only type + protocol.
+          relays.push({
+            type: "relay",
+            protocol: ev.candidate.protocol || null,
+            address_present: Boolean(ev.candidate.address || ev.candidate.ip)
+          });
+        }
+      };
+      pc.onicegatheringstatechange = function () {
+        if (pc.iceGatheringState === "complete") {
+          clearTimeout(timer);
+          finish({
+            ok: relays.length > 0,
+            relay_count: relays.length,
+            candidates: relays,
+            error: relays.length ? null : "gather_complete_no_relay"
+          });
+        }
+      };
+      try {
+        pc.createDataChannel("havkar-probe");
+        pc.createOffer()
+          .then(function (offer) { return pc.setLocalDescription(offer); })
+          .catch(function (err) {
+            clearTimeout(timer);
+            finish({ ok: false, error: String(err && err.message || err) });
+          });
+      } catch (err) {
+        clearTimeout(timer);
+        finish({ ok: false, error: String(err && err.message || err) });
+      }
+    });
+  }
+
+  async function gather(waitSec) {
+    if (waitSec > 0) {
+      setPill("waiting " + waitSec + "s", "warn");
+      log("Waiting " + waitSec + "s for Metered credential propagation…");
+      await new Promise(function (r) { setTimeout(r, waitSec * 1000); });
+    }
+    setPill("gathering", "warn");
+    log("Gathering with iceTransportPolicy=relay…");
+    var result = await gatherOnce();
+    if (result.ok) {
+      setPill("relay OK", "ok");
+      log("SUCCESS relay_count=" + result.relay_count);
+    } else {
+      setPill("no relay", "bad");
+      log("FAIL " + JSON.stringify(result));
+    }
+  }
+
+  document.getElementById("btnMint").onclick = function () {
+    mint().catch(function (e) {
+      setPill("error", "bad");
+      log(String(e && e.message || e));
+    });
+  };
+  document.getElementById("btnGather").onclick = function () {
+    gather(0).catch(function (e) {
+      setPill("error", "bad");
+      log(String(e && e.message || e));
+    });
+  };
+  document.getElementById("btnWaitGather").onclick = function () {
+    gather(Math.max(60, propagationHint + 5)).catch(function (e) {
+      setPill("error", "bad");
+      log(String(e && e.message || e));
+    });
+  };
+})();
+</script>
+</body>
+</html>

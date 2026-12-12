@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect width="128" height="128" rx="28" fill="#e8fff2"/>
+  <g>
+    <animateTransform attributeName="transform" type="scale" values="1;1.08;1" dur="1.2s" repeatCount="indefinite" additive="sum" transform-origin="64 64"/>
+    <path d="M64 22c18 18 30 34 30 52a30 30 0 1 1-60 0c0-18 12-34 30-52z" fill="#1a7f4b"/>
+    <path d="M64 46v40" stroke="#dff7ea" stroke-width="6" stroke-linecap="round"/>
+  </g>
+</svg>

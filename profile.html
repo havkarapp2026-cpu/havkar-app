@@ -2700,7 +2700,7 @@ input:focus-visible{
                 </div>
 
                 <div class="setting-description" data-i18n="appearanceHint">
-                    Light, dark, or follow this device. Saved on this browser.
+                    Light, dark, or follow this device. Saved on this device and your account when signed in.
                 </div>
 
                 <div
@@ -2745,7 +2745,7 @@ input:focus-visible{
                     </div>
 
                     <p class="hk-appearance-hint" data-i18n="appearanceSyncNote">
-                        Preference is stored on this device. Cross-device account sync for appearance is not available yet.
+                        Preference is saved on this device and to your HAVKAR account when signed in (survives logout/login).
                     </p>
 
                 </div>
@@ -3641,7 +3641,7 @@ input:focus-visible{
             <div class="setting-content" style="flex:1;min-width:0">
                 <div class="setting-title" data-i18n="appearance">Appearance</div>
                 <div class="setting-description" data-i18n="appearanceHint">
-                    Light, dark, or follow this device. Saved on this browser.
+                    Light, dark, or follow this device. Saved on this device and your account when signed in.
                 </div>
                 <div class="hk-appearance" role="radiogroup" aria-label="Appearance" style="margin-top:10px;width:100%">
                     <div class="hk-appearance-options">
@@ -3659,7 +3659,7 @@ input:focus-visible{
                         </button>
                     </div>
                     <p class="hk-appearance-hint" data-i18n="appearanceSyncNote">
-                        Preference is stored on this device. Cross-device account sync for appearance is not available yet.
+                        Preference is saved on this device and to your HAVKAR account when signed in (survives logout/login).
                     </p>
                 </div>
             </div>
@@ -6630,6 +6630,16 @@ function(){
             <button
                 type="button"
                 class="panel-button"
+                onclick="goTo('chat.html?hm_panel=settings#hm-settings')">
+
+                <i class="fas fa-sliders"></i>
+                Messenger settings
+            </button>
+            `,
+            `
+            <button
+                type="button"
+                class="panel-button"
                 id="toggleReadReceiptsBtn">
 
                 <i class="fas fa-eye"></i>
@@ -6676,13 +6686,34 @@ function(){
                     on ? "1" : "0"
                 );
             }catch(_e2){}
+            try{
+                if(
+                    window.HAVKAR_MESSENGER_PRIVACY &&
+                    typeof window.HAVKAR_MESSENGER_PRIVACY.sync === "function"
+                ){
+                    window.HAVKAR_MESSENGER_PRIVACY.sync({
+                        privReadReceipts: on
+                    });
+                }else if(window.supabaseClient || window.supabase){
+                    var sb = window.supabaseClient || window.supabase;
+                    sb.auth.getUser().then(function(res){
+                        var u = res && res.data && res.data.user;
+                        if(!u) return;
+                        sb.from("messenger_notify_prefs").upsert({
+                            user_id: u.id,
+                            read_receipts_enabled: on,
+                            updated_at: new Date().toISOString()
+                        });
+                    });
+                }
+            }catch(_sync){}
             btn.innerHTML =
                 '<i class="fas fa-eye"></i> Read receipts: ' +
                 (on ? "On" : "Off");
             showMessage(
                 on
-                    ? "Read receipts enabled for your account on this device."
-                    : "Read receipts disabled on this device. Messages you open will not mark peers as read.",
+                    ? "Read receipts enabled for your account (synced)."
+                    : "Read receipts disabled on the server. Opening chats will not mark peers as read.",
                 "success"
             );
         };

@@ -41,13 +41,52 @@ class MainActivity : AppCompatActivity() {
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
+        val request = pendingWebPermissionRequest ?: return@registerForActivityResult
+        if (!granted) {
+            pendingWebPermissionRequest = null
+            request.deny()
+            return@registerForActivityResult
+        }
+        // After mic, continue to camera when video capture was requested (tip-o).
+        val wantsVideo = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+        val camOk = !wantsVideo || ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.CAMERA
+        ) == PackageManager.PERMISSION_GRANTED
+        if (camOk) {
+            pendingWebPermissionRequest = null
+            grantWebCapture(request)
+        } else {
+            cameraPermission.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    private val cameraPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
         val request = pendingWebPermissionRequest
         pendingWebPermissionRequest = null
         if (request == null) return@registerForActivityResult
-        if (granted) {
-            request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
-        } else {
+        if (!granted) {
+            // Mic may already be allowed — still deny Web video request as incomplete.
             request.deny()
+            return@registerForActivityResult
+        }
+        grantWebCapture(request)
+    }
+
+    private fun grantWebCapture(request: PermissionRequest) {
+        val grant = mutableListOf<String>()
+        if (request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)) {
+            grant.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+        }
+        if (request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)) {
+            grant.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+        }
+        if (grant.isEmpty()) {
+            request.deny()
+        } else {
+            request.grant(grant.toTypedArray())
         }
     }
 
@@ -58,6 +97,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
         configureWebView()
         maybeRequestNotifications()
+        // No-op until android/app/google-services.json exists (BuildConfig.HAVKAR_FCM_CLIENT_ENABLED).
+        HavkarFcmRegistrar.registerIfEnabled(this)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) webView.goBack() else finish()
@@ -94,6 +135,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Expose FCM token to WebView so chat can POST /api/chat-notify?action=register. */
+    private fun injectFcmTokenBridge(view: WebView?) {
+        if (view == null || !HavkarFcmRegistrar.isClientEnabled) return
+        val lit = HavkarFcmRegistrar.tokenJsLiteralOrNull() ?: return
+        val js =
+            "(function(){try{window.__HAVKAR_FCM_TOKEN__='$lit';" +
+                "window.__HAVKAR_FCM_PLATFORM__='android';" +
+                "window.dispatchEvent(new CustomEvent('havkar_fcm_token'," +
+                "{detail:{platform:'android',token:window.__HAVKAR_FCM_TOKEN__}}));" +
+                "}catch(e){}})();"
+        view.evaluateJavascript(js, null)
+    }
+
     private fun configureWebView() {
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
@@ -102,13 +156,14 @@ class MainActivity : AppCompatActivity() {
             domStorageEnabled = true
             // Production Buy & Sell / chat HTML must not reuse stale WebView disk cache.
             cacheMode = WebSettings.LOAD_NO_CACHE
-            mediaPlaybackRequiresUserGesture = true
+            // Allow remote call media autoplay inside shell; still not a native Telecom tray.
+            mediaPlaybackRequiresUserGesture = false
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
-            userAgentString = userAgentString + " HAVKAR-Android/1.0.5"
+            userAgentString = userAgentString + " HAVKAR-Android/1.0.6"
         }
         // Consented personal-trip GPS bridge (screen-off via Foreground Service).
         webView.addJavascriptInterface(TravelGpsBridge(this), "HAVKAR_ANDROID_TRAVEL")
@@ -127,6 +182,7 @@ class MainActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 // After each navigation, drop HTTP cache so the next listing/chat open is fresh.
                 view?.clearCache(false)
+                injectFcmTokenBridge(view)
             }
         }
         webView.webChromeClient = object : WebChromeClient() {
@@ -140,20 +196,35 @@ class MainActivity : AppCompatActivity() {
                         originHost.endsWith(".havkar.online") ||
                         originHost.endsWith(".vercel.app")
                 val wantsAudio = request.resources.contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
-                if (!allowedOrigin || !wantsAudio) {
+                val wantsVideo = request.resources.contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                if (!allowedOrigin || (!wantsAudio && !wantsVideo)) {
                     request.deny()
                     return
                 }
-                val granted = ContextCompat.checkSelfPermission(
+                val grant = mutableListOf<String>()
+                if (wantsAudio) grant.add(PermissionRequest.RESOURCE_AUDIO_CAPTURE)
+                // Unpaid shell prep: grant camera capture when Manifest CAMERA is present.
+                // Still NOT Core-Telecom / FCM / lock-screen native incoming.
+                if (wantsVideo) grant.add(PermissionRequest.RESOURCE_VIDEO_CAPTURE)
+                val micOk = ContextCompat.checkSelfPermission(
                     this@MainActivity,
                     Manifest.permission.RECORD_AUDIO
                 ) == PackageManager.PERMISSION_GRANTED
-                if (granted) {
-                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                val camOk = !wantsVideo || ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    Manifest.permission.CAMERA
+                ) == PackageManager.PERMISSION_GRANTED
+                if (micOk && camOk) {
+                    request.grant(grant.toTypedArray())
                     return
                 }
                 pendingWebPermissionRequest = request
-                microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                if (!micOk) {
+                    microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                } else {
+                    // tip-o: dedicated CAMERA runtime when only video grant is missing.
+                    cameraPermission.launch(Manifest.permission.CAMERA)
+                }
             }
 
             override fun onShowFileChooser(

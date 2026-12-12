@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- EXAMPLE ONLY — not a real Firebase config.
+  Owner steps (tablet-friendly):
+  1) Open https://console.firebase.google.com/project/havkar-d6c40/settings/general
+  2) Your apps → iOS (bundle online.havkar.app) → Download GoogleService-Info.plist
+  3) Do NOT commit the real file. Base64-encode on the tablet, then paste into
+     GitHub → Settings → Secrets and variables → Actions → New repository secret:
+     Name: HAVKAR_GOOGLE_SERVICE_INFO_PLIST_BASE64
+  4) CI (ios-release.yml) injects ios/HAVKAR/GoogleService-Info.plist at build time.
+  CallKit / PushKit remain OFF in HavkarPushRegistration until separately proven safe.
+  Prefer FCM HTTP v1 (APNs key already in Firebase) over direct HAVKAR_APNS_* unless needed.
+-->
+<plist version="1.0">
+<dict>
+  <key>CLIENT_ID</key>
+  <string>REPLACE.apps.googleusercontent.com</string>
+  <key>REVERSED_CLIENT_ID</key>
+  <string>com.googleusercontent.apps.REPLACE</string>
+  <key>API_KEY</key>
+  <string>REPLACE_WITH_FIREBASE_IOS_API_KEY</string>
+  <key>GCM_SENDER_ID</key>
+  <string>000000000000</string>
+  <key>PLIST_VERSION</key>
+  <string>1</string>
+  <key>BUNDLE_ID</key>
+  <string>online.havkar.app</string>
+  <key>PROJECT_ID</key>
+  <string>havkar-d6c40</string>
+  <key>STORAGE_BUCKET</key>
+  <string>havkar-d6c40.appspot.com</string>
+  <key>IS_ADS_ENABLED</key>
+  <false/>
+  <key>IS_ANALYTICS_ENABLED</key>
+  <false/>
+  <key>IS_APPINVITE_ENABLED</key>
+  <false/>
+  <key>IS_GCM_ENABLED</key>
+  <true/>
+  <key>IS_SIGNIN_ENABLED</key>
+  <false/>
+  <key>GOOGLE_APP_ID</key>
+  <string>1:000000000000:ios:REPLACE</string>
+</dict>
+</plist>

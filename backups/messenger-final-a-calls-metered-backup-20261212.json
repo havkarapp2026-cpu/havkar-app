@@ -1,0 +1,35 @@
+{
+  "created_at": "2026-12-12T07:59:33Z",
+  "branch": "cursor/messenger-final-a-calls-metered-a723",
+  "tip": "hm-wa-20261212d",
+  "files": {
+    "lib/messenger-turn-ephemeral.cjs": {
+      "sha256": "bb66a2f36842c27fab3e2af65b1b5e1129929ed7e8843b58414148611d0df1ad",
+      "bytes": 70003
+    },
+    "lib/havkar-messenger-calls-api.cjs": {
+      "sha256": "2b977e2d656faea7a7b9589c8f77c9f7a889a6691c1f05bc75ce50e217d01637",
+      "bytes": 30100
+    },
+    "lib/messenger-calls-adapter.cjs": {
+      "sha256": "6af95df5da684f5e7614c89070c643029dbab4c7feacd1399b4f64354cc2b5eb",
+      "bytes": 18995
+    },
+    "havkar-messenger-calls.js": {
+      "sha256": "2a0b132b711f515a9aae9151d2ac29e8fb021c3d9fe620a114628fd720e75cd9",
+      "bytes": 54735
+    },
+    "havkar-messenger-screens.js": {
+      "sha256": "768b6df051ca9f510d38019644140bc98c41f396cd5bfe9c4bbcbff2537b29b8",
+      "bytes": 233513
+    },
+    "chat.html": {
+      "sha256": "a407fd1e5acc2b714539d965abe8b64f85de72875588fc0e10656df47dfbee52",
+      "bytes": 411310
+    },
+    "sw.js": {
+      "sha256": "dc5680039541c8e9b38d04c28d5ccb68c3e0ca04fef07e9780f01f7454cd4c59",
+      "bytes": 5926
+    }
+  }
+}
