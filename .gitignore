@@ -20,3 +20,4 @@ GoogleService-Info.plist
 **/GoogleService-Info.plist
 !android/app/google-services.json.example
 !ios/HAVKAR/GoogleService-Info.plist.example
+.stellar-wallet-bundle.stamp

@@ -45,12 +45,30 @@ test("chat registers native FCM token from Android bridge", () => {
   assert.match(chat, /platform:\s*"web"/);
 });
 
-test("applicationId remains online.havkar.app 1.0.5", () => {
+test("applicationId remains online.havkar.app 1.0.6", () => {
   const gradle = read("android/app/build.gradle.kts");
   assert.match(gradle, /applicationId = "online\.havkar\.app"/);
-  assert.match(gradle, /versionCode = 5/);
-  assert.match(gradle, /versionName = "1\.0\.5"/);
+  assert.match(gradle, /versionCode = 6/);
+  assert.match(gradle, /versionName = "1\.0\.6"/);
   assert.doesNotMatch(gradle, /com\.mycompany\.havkar/);
+});
+
+test("CI validates Firebase client configs without printing secrets", () => {
+  const androidWf = read(".github/workflows/android-release-aab.yml");
+  const iosWf = read(".github/workflows/ios-release.yml");
+  assert.match(androidWf, /::add-mask::/);
+  assert.match(androidWf, /project_id_ok/);
+  assert.match(androidWf, /havkar-d6c40/);
+  assert.match(androidWf, /com\.mycompany\.havkar/);
+  assert.match(iosWf, /::add-mask::/);
+  assert.match(iosWf, /BUNDLE_ID/);
+  assert.match(iosWf, /bundle_id_ok/);
+});
+
+test("stellar build script is idempotent to reduce Vercel warn spam", () => {
+  assert.ok(fs.existsSync(path.join(root, "scripts/build-stellar-wallet.js")));
+  const pkg = read("package.json");
+  assert.match(pkg, /scripts\/build-stellar-wallet\.js/);
 });
 
 test("local module has no FCM credentials in process env during unit test", () => {

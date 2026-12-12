@@ -163,7 +163,7 @@ class MainActivity : AppCompatActivity() {
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             javaScriptCanOpenWindowsAutomatically = false
             setSupportMultipleWindows(false)
-            userAgentString = userAgentString + " HAVKAR-Android/1.0.5"
+            userAgentString = userAgentString + " HAVKAR-Android/1.0.6"
         }
         // Consented personal-trip GPS bridge (screen-off via Foreground Service).
         webView.addJavascriptInterface(TravelGpsBridge(this), "HAVKAR_ANDROID_TRAVEL")
