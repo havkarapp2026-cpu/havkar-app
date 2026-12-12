@@ -30,7 +30,11 @@
     lastIceState: "new",
     lastConnectionState: "new",
     iceTransportPolicy: "all",
-    handlers: null
+    handlers: null,
+    negotiationGen: 0,
+    iceRestartSeq: 0,
+    peerStartedAtMs: 0,
+    lastFailReason: null
   };
 
   function signalingState() {
@@ -75,12 +79,87 @@
       state.iceTransportPolicy ||
       "all";
     var cfg = {
-      iceServers: session.iceServers,
-      iceCandidatePoolSize: 2,
+      iceServers: enrichIceServers(session.iceServers),
+      iceCandidatePoolSize:
+        typeof options.iceCandidatePoolSize === "number"
+          ? options.iceCandidatePoolSize
+          : 4,
       iceTransportPolicy: policy === "relay" ? "relay" : "all"
     };
     state.iceTransportPolicy = cfg.iceTransportPolicy;
     return cfg;
+  }
+
+  /**
+   * Ensure Metered-style UDP + TCP + TLS 443 TURN URLs exist when credentials
+   * are present. Does not invent usernames/credentials — only expands urls.
+   */
+  function enrichIceServers(servers) {
+    if (!Array.isArray(servers) || !servers.length) return servers;
+    var out = [];
+    var seen = Object.create(null);
+    function pushEntry(entry) {
+      if (!entry || !entry.urls) return;
+      var urls = Array.isArray(entry.urls) ? entry.urls : [entry.urls];
+      var cleaned = [];
+      for (var i = 0; i < urls.length; i++) {
+        var u = String(urls[i] || "").trim();
+        if (!u || seen[u]) continue;
+        seen[u] = true;
+        cleaned.push(u);
+      }
+      if (!cleaned.length) return;
+      var item = { urls: cleaned.length === 1 ? cleaned[0] : cleaned };
+      if (entry.username) item.username = String(entry.username);
+      if (entry.credential) item.credential = String(entry.credential);
+      out.push(item);
+    }
+    for (var s = 0; s < servers.length; s++) pushEntry(servers[s]);
+
+    var turnWithCred = null;
+    for (var t = 0; t < out.length; t++) {
+      var e = out[t];
+      if (!e.username || !e.credential) continue;
+      var eu = Array.isArray(e.urls) ? e.urls : [e.urls];
+      for (var j = 0; j < eu.length; j++) {
+        if (/^turns?:/i.test(eu[j])) {
+          turnWithCred = e;
+          break;
+        }
+      }
+      if (turnWithCred) break;
+    }
+    if (turnWithCred) {
+      var host = "global.relay.metered.ca";
+      try {
+        var sample = Array.isArray(turnWithCred.urls)
+          ? turnWithCred.urls[0]
+          : turnWithCred.urls;
+        var m = String(sample).match(/^turns?:([^:?/]+)/i);
+        if (m && m[1]) host = m[1];
+      } catch (_h) {}
+      var extras = [
+        "turn:" + host + ":80",
+        "turn:" + host + ":80?transport=tcp",
+        "turn:" + host + ":443",
+        "turns:" + host + ":443?transport=tcp"
+      ];
+      var extraUrls = [];
+      for (var x = 0; x < extras.length; x++) {
+        if (!seen[extras[x]]) {
+          seen[extras[x]] = true;
+          extraUrls.push(extras[x]);
+        }
+      }
+      if (extraUrls.length) {
+        out.push({
+          urls: extraUrls,
+          username: turnWithCred.username,
+          credential: turnWithCred.credential
+        });
+      }
+    }
+    return out;
   }
 
   function classifyMediaError(err) {
@@ -381,6 +460,10 @@
 
     var pc = new RTCPeerConnection(iceFromSession(session, options));
     state.pc = pc;
+    state.peerStartedAtMs = Date.now();
+    state.negotiationGen = 0;
+    state.iceRestartSeq = 0;
+    state.lastFailReason = null;
     state.remoteStream = new MediaStream();
     state.pendingIce = earlyIce;
     wirePeerHandlers(pc, handlers);
@@ -445,12 +528,10 @@
       }
     }
     if (type === "offer") {
-      if (state.remoteOfferSdp && state.remoteOfferSdp === fp && sig === "have-remote-offer") {
+      // Idempotent only for exact duplicate SDP — never block ICE-restart /
+      // renegotiation offers while stable (Owner WiFi↔cellular: already_answered_stable stall).
+      if (state.remoteOfferSdp && state.remoteOfferSdp === fp) {
         return { ok: true, ignored: true, reason: "duplicate_offer", signalingState: sig };
-      }
-      // Already answered this call's remote offer — ignore stale re-offers until renegotiation.
-      if (state.localAnswerApplied && sig === "stable") {
-        return { ok: true, ignored: true, reason: "already_answered_stable", signalingState: sig };
       }
       if (sig !== "stable" && sig !== "have-local-offer") {
         // have-remote-offer with different SDP: ignore older duplicate from dual-channel fanout.
@@ -459,7 +540,7 @@
         }
         throw new Error("wrong_state_for_remote_offer:" + sig);
       }
-      // Perfect negotiation (polite callee): roll back local offer on glare.
+      // Perfect negotiation: roll back local offer on glare before applying remote.
       if (sig === "have-local-offer" && typeof state.pc.setLocalDescription === "function") {
         try {
           await state.pc.setLocalDescription({ type: "rollback" });
@@ -471,6 +552,10 @@
             signalingState: state.pc.signalingState
           };
         }
+      }
+      // New negotiation generation for post-answer restart / renegotiation.
+      if (state.localAnswerApplied || state.remoteAnswerApplied) {
+        state.negotiationGen += 1;
       }
     }
 
@@ -593,54 +678,182 @@
   }
 
   /**
+   * Recreate RTCPeerConnection with a new ICE policy while keeping local tracks.
+   * Required because iceTransportPolicy is fixed at construction — preferRelay
+   * must not be a no-op flag (Owner hard-NAT recovery).
+   */
+  async function rebuildPeerKeepingTracks(options) {
+    options = options || {};
+    if (!state.session) {
+      var noSess = new Error("session_required");
+      noSess.code = "session_required";
+      throw noSess;
+    }
+    var local = state.localStream;
+    var handlers = state.handlers || {};
+    // Drop prior-generation candidates — they are invalid after PC rebuild.
+    state.pendingIce = [];
+    if (state.pc) {
+      try {
+        state.pc.onicecandidate = null;
+        state.pc.ontrack = null;
+        state.pc.onconnectionstatechange = null;
+        state.pc.oniceconnectionstatechange = null;
+        state.pc.close();
+      } catch (_c) {}
+    }
+    state.pc = null;
+    state.remoteDescriptionSet = false;
+    state.remoteAnswerApplied = false;
+    state.localOfferApplied = false;
+    state.localAnswerApplied = false;
+    state.remoteOfferSdp = null;
+    state.iceConnected = false;
+    state.lastIceState = "new";
+    state.lastConnectionState = "new";
+    state.negotiationGen += 1;
+
+    var pc = new RTCPeerConnection(
+      iceFromSession(state.session, {
+        preferRelay: !!options.preferRelay,
+        iceTransportPolicy: options.preferRelay ? "relay" : options.iceTransportPolicy
+      })
+    );
+    state.pc = pc;
+    state.remoteStream = new MediaStream();
+    wirePeerHandlers(pc, handlers);
+    if (local) {
+      local.getTracks().forEach(function (track) {
+        pc.addTrack(track, local);
+      });
+    }
+    try {
+      var hasAudioSender = pc.getSenders().some(function (s) {
+        return s.track && s.track.kind === "audio";
+      });
+      if (!hasAudioSender && typeof pc.addTransceiver === "function") {
+        pc.addTransceiver("audio", { direction: "sendrecv" });
+      }
+    } catch (_tx) {}
+    return pc;
+  }
+
+  /**
    * Soft ICE restart / renegotiation.
    * Never throws raw signalingState strings to callers — uses code negotiation_busy /
    * answered_remote_restart so UI can show friendly localized text.
    *
    * Glare: if we already have a remote restart offer (have-remote-offer), answer it
    * instead of createOffer (Owner fail: wrong_state_for_ice_restart:have-remote-offer).
+   * preferRelay rebuilds the PC so policy=relay actually applies.
    */
   async function restartIce(options) {
     options = options || {};
-    if (!state.pc) {
+    if (!state.pc && !state.session) {
       var noPc = new Error("peer_not_started");
       noPc.code = "peer_not_started";
       throw noPc;
     }
-    var sig = state.pc.signalingState;
-    if (sig === "have-remote-offer") {
-      var answer = await createAnswer();
-      state.iceConnected = false;
-      return {
-        type: answer.type,
-        sdp: answer.sdp,
-        answeredRemoteRestart: true,
-        ignored: !!answer.ignored
-      };
+    if (state.pc) {
+      var sig0 = state.pc.signalingState;
+      if (sig0 === "have-remote-offer") {
+        var answer = await createAnswer();
+        state.iceConnected = false;
+        return {
+          type: answer.type,
+          sdp: answer.sdp,
+          answeredRemoteRestart: true,
+          ignored: !!answer.ignored
+        };
+      }
     }
-    if (sig !== "stable" && sig !== "have-local-offer") {
-      var busy = new Error("negotiation_busy");
-      busy.code = "negotiation_busy";
-      busy.signalingState = sig;
-      throw busy;
+    var needRelayRebuild =
+      !!options.preferRelay && state.iceTransportPolicy !== "relay";
+    if (needRelayRebuild) {
+      await rebuildPeerKeepingTracks({ preferRelay: true });
+    } else if (!state.pc) {
+      var noPc2 = new Error("peer_not_started");
+      noPc2.code = "peer_not_started";
+      throw noPc2;
+    } else {
+      var sig = state.pc.signalingState;
+      if (sig !== "stable" && sig !== "have-local-offer") {
+        var busy = new Error("negotiation_busy");
+        busy.code = "negotiation_busy";
+        busy.signalingState = sig;
+        throw busy;
+      }
+      // Drop stale queued candidates from prior ICE generation.
+      state.pendingIce = [];
+      if (typeof state.pc.restartIce === "function") {
+        state.pc.restartIce();
+      }
     }
-    // Drop stale queued candidates from prior ICE generation.
-    state.pendingIce = [];
-    if (typeof state.pc.restartIce === "function") {
-      state.pc.restartIce();
-    }
-    var offer = await state.pc.createOffer({ iceRestart: true });
+    state.iceRestartSeq += 1;
+    state.negotiationGen += 1;
+    var offer = await state.pc.createOffer(
+      needRelayRebuild ? { iceRestart: true } : { iceRestart: true }
+    );
     await state.pc.setLocalDescription(offer);
     state.localOfferApplied = true;
     state.localAnswerApplied = false;
     state.remoteAnswerApplied = false;
-    // Keep remoteDescriptionSet true — remote SDP is still applied on the PC.
-    state.remoteDescriptionSet = true;
+    // After soft restartIce() remote SDP remains; after rebuild it does not.
+    state.remoteDescriptionSet = !needRelayRebuild;
     state.iceConnected = false;
-    if (options.preferRelay) {
-      state.iceTransportPolicy = "relay";
-    }
-    return offer;
+    state.lastFailReason = null;
+    return {
+      type: offer.type,
+      sdp: offer.sdp,
+      iceRestart: true,
+      negotiationGen: state.negotiationGen,
+      seq: state.iceRestartSeq,
+      rebuiltRelay: needRelayRebuild
+    };
+  }
+
+  function getDiagnosticsSnapshot(extra) {
+    extra = extra || {};
+    var iceServers = (state.session && state.session.iceServers) || [];
+    var urlKinds = { stun: 0, turn: 0, turns: 0, tcp: 0, tls443: 0 };
+    try {
+      iceServers.forEach(function (entry) {
+        var urls = entry && entry.urls;
+        var list = Array.isArray(urls) ? urls : urls ? [urls] : [];
+        list.forEach(function (u) {
+          var s = String(u || "").toLowerCase();
+          if (s.indexOf("stun:") === 0) urlKinds.stun += 1;
+          if (s.indexOf("turn:") === 0) urlKinds.turn += 1;
+          if (s.indexOf("turns:") === 0) urlKinds.turns += 1;
+          if (s.indexOf("transport=tcp") >= 0) urlKinds.tcp += 1;
+          if (s.indexOf(":443") >= 0) urlKinds.tls443 += 1;
+        });
+      });
+    } catch (_u) {}
+    return {
+      tip: extra.tip || null,
+      sw: extra.sw || null,
+      role: extra.role || null,
+      callId: state.session && state.session.id ? String(state.session.id).slice(0, 8) : null,
+      signalingState: state.pc ? state.pc.signalingState : "closed",
+      iceConnectionState: state.pc ? state.pc.iceConnectionState : state.lastIceState,
+      connectionState: state.pc ? state.pc.connectionState : state.lastConnectionState,
+      iceTransportPolicy: state.iceTransportPolicy,
+      negotiationGen: state.negotiationGen,
+      iceRestartSeq: state.iceRestartSeq,
+      iceServerCount: iceServers.length,
+      iceUrlKinds: urlKinds,
+      hasPc: Boolean(state.pc),
+      hasLocalStream: Boolean(state.localStream),
+      hasRemoteStream: Boolean(
+        state.remoteStream && state.remoteStream.getTracks().length
+      ),
+      pendingIceCount: state.pendingIce.length,
+      peerAgeMs: state.peerStartedAtMs ? Date.now() - state.peerStartedAtMs : null,
+      lastFailReason: state.lastFailReason,
+      // Never include username/credential values.
+      secretsShown: false
+    };
   }
 
   async function getMediaStatsSummary() {
@@ -804,6 +1017,10 @@
     state.lastConnectionState = "closed";
     state.iceTransportPolicy = "all";
     state.handlers = null;
+    state.negotiationGen = 0;
+    state.iceRestartSeq = 0;
+    state.peerStartedAtMs = 0;
+    state.lastFailReason = null;
   }
 
   /**
@@ -831,8 +1048,11 @@
     setCameraOff: setCameraOff,
     switchCamera: switchCamera,
     restartIce: restartIce,
+    rebuildPeerKeepingTracks: rebuildPeerKeepingTracks,
+    enrichIceServers: enrichIceServers,
     listVideoDevices: listVideoDevices,
     getMediaStatsSummary: getMediaStatsSummary,
+    getDiagnosticsSnapshot: getDiagnosticsSnapshot,
     classifyMediaError: classifyMediaError,
     endCall: endCall,
     fetchStatus: fetchStatus,
@@ -863,6 +1083,8 @@
         localAnswerApplied: state.localAnswerApplied,
         signalingState: state.pc ? state.pc.signalingState : "closed",
         iceTransportPolicy: state.iceTransportPolicy,
+        negotiationGen: state.negotiationGen,
+        iceRestartSeq: state.iceRestartSeq,
         hasLocalStream: Boolean(state.localStream),
         hasRemoteStream: Boolean(
           state.remoteStream && state.remoteStream.getTracks().length
