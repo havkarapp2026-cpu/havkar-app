@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify a Play-upload-signed AAB against the HAVKAR upload keystore.
+# Verify a Play-upload-signed AAB or APK against the HAVKAR upload keystore.
 # Does not print passwords, private keys, or certificate fingerprints.
 # Does not publish to Play. Does not enable payments.
 #
@@ -7,7 +7,7 @@
 #   HAVKAR_UPLOAD_STORE_FILE=... \
 #   HAVKAR_UPLOAD_STORE_PASSWORD=... \
 #   HAVKAR_UPLOAD_KEY_ALIAS=... \
-#   ./scripts/verify-android-aab-signing.sh path/to/app-release.aab
+#   ./scripts/verify-android-aab-signing.sh path/to/app-release.aab|apk
 #
 # Why -keystore is required with -strict:
 # Android Play upload certificates are self-signed by design. Plain
@@ -20,7 +20,7 @@ set -euo pipefail
 
 AAB="${1:-}"
 if [[ -z "$AAB" || ! -f "$AAB" ]]; then
-  echo "Usage: $0 <path-to-signed.aab>"
+  echo "Usage: $0 <path-to-signed.aab|apk>"
   exit 1
 fi
 
@@ -65,18 +65,18 @@ set -e
 # Only treat truly unsigned jars here. Do not match the phrase
 # "not signed by alias in this keystore" (wrong-key case).
 if grep -qiE '(^|[[:space:]])jar is unsigned\.?($|[[:space:]])|no manifest' "$VERIFY_OUT"; then
-  echo "AAB is not signed with the upload key."
+  echo "Artifact is not signed with the upload key."
   exit 1
 fi
 
 if [[ "$VERIFY_EC" -ne 0 ]]; then
-  echo "Signed AAB jarsigner -strict verification failed (exit $VERIFY_EC)."
-  echo "The upload keystore did not validate this AAB signature under -strict."
+  echo "Signed artifact jarsigner -strict verification failed (exit $VERIFY_EC)."
+  echo "The upload keystore did not validate this signature under -strict."
   exit 1
 fi
 
 if ! grep -qi 'jar verified' "$VERIFY_OUT"; then
-  echo "AAB jarsigner output did not confirm jar verified."
+  echo "jarsigner output did not confirm jar verified."
   exit 1
 fi
 
@@ -98,7 +98,7 @@ keytool -list -v \
 }
 
 keytool -printcert -jarfile "$AAB" >"$FP_AAB_OUT" 2>&1 || {
-  echo "Could not read AAB signing certificate for fingerprint check."
+  echo "Could not read artifact signing certificate for fingerprint check."
   exit 1
 }
 
@@ -111,9 +111,9 @@ if [[ -z "$STORE_FP" || -z "$AAB_FP" ]]; then
 fi
 
 if [[ "$STORE_FP" != "$AAB_FP" ]]; then
-  echo "AAB signer certificate does not match the upload keystore alias."
+  echo "Artifact signer certificate does not match the upload keystore alias."
   exit 1
 fi
 
 echo "jarsigner -strict verification passed against the upload keystore."
-echo "Upload key SHA-256 certificate fingerprint matches the AAB signer."
+echo "Upload key SHA-256 certificate fingerprint matches the artifact signer."
