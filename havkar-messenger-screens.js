@@ -101,9 +101,13 @@
   var mediaIceRestartAttempted = false;
   /** tip-o: budgeted ICE/PC recovery (not one-shot). */
   var mediaIceRestartCount = 0;
-  var MEDIA_ICE_RESTART_MAX = 3;
+  var MEDIA_ICE_RESTART_MAX = 4;
   var mediaStallRecovered = false;
   var mediaIceGiveUpTouched = false;
+  /** Single in-flight ICE renegotiation — prevents glare double-restart. */
+  var iceRestartInFlight = false;
+  var iceRestartQueued = false;
+  var iceRestartTimer = null;
   var ringExpireTimer = null;
   var RING_TTL_MS = 45000;
   var ringPatternTimer = null;
@@ -115,8 +119,8 @@
   /** Early ICE (caller→callee) before callee PC/remoteDescription — must not drop. */
   var pendingIceByCallId = Object.create(null);
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261212a";
-  var BUILD_ID = "hm-wa-20261212a";
+  var CACHE_BUST = "hm-wa-20261212b";
+  var BUILD_ID = "hm-wa-20261212b";
   var lastKnownUserId = null;
   var HM_CALL_I18N = {
     fa: {
@@ -144,10 +148,24 @@
       waitingMedia: "قبول شد · منتظر فعال شدن رسانه…",
       mediaReady: "رسانه آماده",
       reconnecting: "در حال اتصال مجدد…",
+      reconnectSent: "درخواست اتصال مجدد ارسال شد",
+      reconnectFailed: "اتصال مجدد ناموفق — در حال تلاش دوباره…",
+      reconnectGiveUp: "ارتباط قطع شد — «اتصال مجدد» را بزنید",
+      mediaRecovering: "رسانه متوقف شد · تلاش برای بازیابی…",
+      networkLost: "ارتباط شبکه قطع شد — تلاش برای اتصال مجدد…",
+      connectedLive: "متصل · رسانه فعال",
+      answerReceived: "پاسخ دریافت شد · در حال برقراری ارتباط…",
+      ringingTo: "در حال زنگ زدن",
+      waitingAccept: "منتظر قبول",
+      noCallToReconnect: "تماسی برای اتصال مجدد نیست",
+      callRejected: "تماس رد شد",
+      callCancelled: "تماس لغو شد",
       missedLogged: "تماس بی‌پاسخ به‌عنوان ازدست‌رفته ثبت شد",
       cancelled: "تماس لغو شد",
       rejectedByPeer: "طرف مقابل رد کرد",
-      hungByPeer: "طرف مقابل قطع کرد"
+      hungByPeer: "طرف مقابل قطع کرد",
+      negotiationBusy: "در حال هم‌زمان‌سازی ارتباط…",
+      mediaArrived: "رسانهٔ مخاطب رسید · منتظر فعال شدن…"
     },
     it: {
       peerFallback: "Contatto",
@@ -174,10 +192,24 @@
       waitingMedia: "Accettata · in attesa dei media…",
       mediaReady: "Media pronti",
       reconnecting: "Riconnessione…",
+      reconnectSent: "Richiesta di riconnessione inviata",
+      reconnectFailed: "Riconnessione non riuscita — nuovo tentativo…",
+      reconnectGiveUp: "Connessione persa — tocca Riconnetti",
+      mediaRecovering: "Media interrotti · ripristino…",
+      networkLost: "Rete interrotta — riconnessione…",
+      connectedLive: "Connesso · media attivi",
+      answerReceived: "Risposta ricevuta · connessione…",
+      ringingTo: "Chiamata in corso",
+      waitingAccept: "in attesa di accettazione",
+      noCallToReconnect: "Nessuna chiamata da riconnettere",
+      callRejected: "Chiamata rifiutata",
+      callCancelled: "Chiamata annullata",
       missedLogged: "Chiamata persa registrata",
       cancelled: "Chiamata annullata",
       rejectedByPeer: "Rifiutata dall’altro",
-      hungByPeer: "Chiusa dall’altro"
+      hungByPeer: "Chiusa dall’altro",
+      negotiationBusy: "Sincronizzazione della connessione…",
+      mediaArrived: "Media ricevuti · in attesa di attivazione…"
     },
     en: {
       peerFallback: "Contact",
@@ -204,10 +236,24 @@
       waitingMedia: "Accepted · waiting for media…",
       mediaReady: "Media ready",
       reconnecting: "Reconnecting…",
+      reconnectSent: "Reconnect request sent",
+      reconnectFailed: "Reconnect failed — retrying…",
+      reconnectGiveUp: "Connection lost — tap Reconnect",
+      mediaRecovering: "Media stalled · recovering…",
+      networkLost: "Network dropped — reconnecting…",
+      connectedLive: "Connected · media live",
+      answerReceived: "Answer received · connecting…",
+      ringingTo: "Calling",
+      waitingAccept: "waiting for answer",
+      noCallToReconnect: "No active call to reconnect",
+      callRejected: "Call declined",
+      callCancelled: "Call cancelled",
       missedLogged: "Missed call logged",
       cancelled: "Call cancelled",
       rejectedByPeer: "Declined by peer",
-      hungByPeer: "Peer hung up"
+      hungByPeer: "Peer hung up",
+      negotiationBusy: "Syncing connection…",
+      mediaArrived: "Peer media arrived · waiting to activate…"
     }
   };
 
@@ -1579,8 +1625,12 @@
     var mode = modality === "video" ? "video" : "voice";
     if (peerEl) peerEl.textContent = callPeerName;
     if (title) {
-      title.textContent = mode === "video" ? "تماس تصویری" : "تماس صوتی";
+      title.textContent =
+        mode === "video"
+          ? callT("videoCall", "Video call")
+          : callT("voiceCall", "Voice call");
     }
+    applyCallShellI18n();
     if (timerEl && !callMediaBytesLive) {
       timerEl.hidden = true;
       timerEl.textContent = "";
@@ -1604,14 +1654,15 @@
   function showPermissionGuide(detail) {
     var modal = $("hmMediaPermissionGuide");
     var body = $("hmMediaPermissionBody");
-    if (body) {
-      body.textContent =
-        (detail && detail.fa) ||
-        "مرورگر اجازهٔ میکروفون/دوربین را نداد. در Chrome اندروید روی قفل کنار آدرس بزنید → مجوزها → میکروفون و دوربین را Allow کنید، سپس «تلاش دوباره رسانه» را در صفحهٔ تماس بزنید. نرم‌افزار اضافه لازم نیست.";
-    }
+    var lang = callUiLang();
+    var localized =
+      (detail && (detail[lang] || detail.fa || detail.en || detail.it)) ||
+      callT("permissionDenied", "Browser denied mic/camera.");
+    if (body) body.textContent = localized;
+    applyCallShellI18n();
     if (modal) modal.hidden = false;
     if (typeof showToast === "function") {
-      showToast((detail && detail.fa) || "مجوز رسانه رد شد — تماس باز ماند", "error");
+      showToast(localized, "error");
     }
   }
 
@@ -1634,14 +1685,31 @@
    * Keep call shell open with a visible error. Never silently snap back to chat.
    * Owner physical: tap → instant return was caused by hidden=true on media/session fail.
    */
-  function enterCallErrorState(faNote, detail) {
+  function sanitizeUserFacingCallError(text) {
+    var raw = String(text || "");
+    if (
+      /wrong_state|have-remote-offer|have-local-offer|negotiation_busy|peer_not_started|setLocalDescription|setRemoteDescription|RTCPeerConnection|ice_restart/i.test(
+        raw
+      )
+    ) {
+      return callT("reconnectFailed", "Reconnect failed — retrying…");
+    }
+    return raw || callT("failed", "Call failed");
+  }
+
+  function enterCallErrorState(note, detail) {
     var shell = $("hmCallShell");
     if (shell) shell.hidden = false;
-    setCallNote(faNote || (detail && detail.fa) || "خطای تماس");
+    var lang = callUiLang();
+    var localized =
+      (detail && (detail[lang] || detail.fa || detail.en || detail.it)) ||
+      sanitizeUserFacingCallError(note);
+    setCallNote(localized);
     setCallRetryVisible(true);
+    applyCallShellI18n();
     if (detail) showPermissionGuide(detail);
     else if (typeof showToast === "function") {
-      showToast(faNote || "خطای تماس — صفحه تماس باز ماند", "error");
+      showToast(localized, "error");
     }
   }
 
@@ -1955,7 +2023,7 @@
         startCallTimer(modality || (callActive && callActive.modality) || "voice");
       } else {
         setCallRingPhase("connecting");
-        setCallNote("پذیرفته شد · منتظر فعال شدن رسانه…");
+        setCallNote(callT("waitingMedia", "Accepted · waiting for media…"));
         hmCallTrace("waiting_media_bytes", { modality: modality });
       }
     } else {
@@ -1988,8 +2056,13 @@
 
   function scheduleMediaIceRecovery(reason, stateName) {
     if (!callActive || !callRemoteAnswered) return false;
+    if (iceRestartInFlight) {
+      iceRestartQueued = true;
+      hmCallTrace("media_ice_queued", { reason: reason, state: stateName });
+      return true;
+    }
     if (mediaIceRestartCount >= MEDIA_ICE_RESTART_MAX) {
-      setCallNote("ارتباط قطع شد — «اتصال مجدد» را بزنید");
+      setCallNote(callT("reconnectGiveUp", "Connection lost — tap Reconnect"));
       hmCallTrace("media_ice_give_up", {
         reason: reason,
         state: stateName,
@@ -2004,18 +2077,27 @@
     mediaIceRestartCount += 1;
     mediaIceRestartAttempted = true;
     voiceIceRestartAttempted = true;
-    var delay = 400 * mediaIceRestartCount;
+    // Backoff: 600ms, 1.5s, 3s, 5s — caller impolite starts sooner than polite callee.
+    var polite = callActive.role === "callee";
+    var delay = (polite ? 900 : 400) * mediaIceRestartCount;
     hmCallTrace("media_ice_auto_restart", {
       reason: reason,
       state: stateName,
       attempt: mediaIceRestartCount,
       delay: delay,
+      polite: polite,
       modality: callActive.modality || null
     });
-    setTimeout(function () {
+    if (iceRestartTimer) {
+      try {
+        clearTimeout(iceRestartTimer);
+      } catch (_t) {}
+    }
+    iceRestartTimer = setTimeout(function () {
+      iceRestartTimer = null;
       reconnectActiveCall({
-        /* Mobile/tablet NAT: prefer relay immediately on first recovery. */
-        preferRelay: true
+        preferRelay: true,
+        auto: true
       });
     }, delay);
     return true;
@@ -2054,7 +2136,7 @@
             mediaIceGiveUpTouched = false;
             mediaStallRecovered = false;
             setCallNote(
-              "متصل · رسانه فعال" +
+              callT("connectedLive", "Connected · media live") +
                 (callPeerName ? " · " + callPeerName : "")
             );
             hmCallTrace("ui_connected_stats", {
@@ -2074,7 +2156,7 @@
               if (!mediaStallRecovered) {
                 mediaStallRecovered = true;
                 remountRemoteMediaPlay(mode);
-                setCallNote("رسانه متوقف شد · تلاش برای بازیابی…");
+                setCallNote(callT("mediaRecovering", "Media stalled · recovering…"));
               } else {
                 scheduleMediaIceRecovery("media_stall", sum.ice);
               }
@@ -2098,7 +2180,7 @@
               remountRemoteMediaPlay(mode);
             }
           } else if (sum.ice === "failed" || sum.ice === "disconnected") {
-            setCallNote("ارتباط شبکه قطع شد — تلاش برای اتصال مجدد…");
+            setCallNote(callT("networkLost", "Network dropped — reconnecting…"));
             hmCallTrace("ice_failed", { ice: sum.ice, connection: sum.connection });
             scheduleMediaIceRecovery("stats_ice", sum.ice);
           }
@@ -2135,6 +2217,14 @@
     mediaIceRestartCount = 0;
     mediaStallRecovered = false;
     mediaIceGiveUpTouched = false;
+    iceRestartInFlight = false;
+    iceRestartQueued = false;
+    if (iceRestartTimer) {
+      try {
+        clearTimeout(iceRestartTimer);
+      } catch (_irt) {}
+      iceRestartTimer = null;
+    }
   }
 
   function bufferIncomingIce(callId, candidate) {
@@ -2400,9 +2490,8 @@
             startCallStatsWatch();
           }
         } else if (st === "failed" || st === "disconnected") {
-          setCallNote("ارتباط قطع شد — تلاش برای اتصال مجدد…");
+          setCallNote(callT("networkLost", "Network dropped — reconnecting…"));
           hmCallTrace("pc_failed", { state: st });
-          // tip-o: PC failed must recover like ICE failed (was UI-only).
           scheduleMediaIceRecovery("pc_state", st);
         } else if (!callRemoteAnswered) {
           setCallNote(
@@ -2432,12 +2521,11 @@
             startCallStatsWatch();
           }
         } else if (st === "failed" || st === "disconnected") {
-          setCallNote("ارتباط شبکه قطع شد — تلاش برای اتصال مجدد…");
+          setCallNote(callT("networkLost", "Network dropped — reconnecting…"));
           hmCallTrace("ice_failed", {
             state: st,
             modality: (callActive && callActive.modality) || null
           });
-          // tip-o: budgeted auto ICE restart (was one-shot).
           scheduleMediaIceRecovery("ice_state", st);
         } else if (!callRemoteAnswered) {
           setCallNote(
@@ -2446,7 +2534,7 @@
               " · شمارنده فقط بعد از رسانه واقعی"
           );
         } else {
-          setCallNote("در حال برقراری ارتباط…");
+          setCallNote(callT("connecting", "Connecting…"));
         }
       },
       onRemoteTrackMute: function (track, muted) {
@@ -2838,7 +2926,9 @@
     if (payload.kind === "hangup" || payload.kind === "reject") {
       if (pendingIncoming && String(payload.call_id) === String(pendingIncoming.call_id)) {
         hideIncomingBanner();
-        if (typeof showToast === "function") showToast("تماس لغو شد", "info");
+        if (typeof showToast === "function") {
+          showToast(callT("callCancelled", "Call cancelled"), "info");
+        }
       }
       if (callActive && String(payload.call_id) === String(callActive.sessionId)) {
         await handleSessionSignal(payload);
@@ -2924,7 +3014,7 @@
         callRemoteAnswerApplied = true;
         callPeerSessionReady = true;
         markCallRemoteAnswered((callActive && callActive.modality) || "voice");
-        setCallNote("پاسخ دریافت شد · در حال برقراری ارتباط…");
+        setCallNote(callT("answerReceived", "Answer received · connecting…"));
         stopRingTone();
         await flushOutboundIce(user);
       } else if (
@@ -2973,18 +3063,34 @@
           }
         }
       } else if (payload.kind === "ice_restart" && payload.sdp && callActive) {
+        // Perfect negotiation: callee=polite (rollback+answer), caller=impolite
+        // (ignore remote restart while we already have a local offer outstanding).
+        var politePeer = callActive.role === "callee";
+        var sigNow =
+          (api.getState && api.getState().signalingState) || "closed";
+        if (sigNow === "have-local-offer" && !politePeer) {
+          hmCallTrace("ice_restart_ignored_impolite", {
+            signaling: sigNow,
+            role: callActive.role
+          });
+          return;
+        }
         callLocalAnswerSent = false;
         callRemoteAnswerApplied = false;
+        iceRestartInFlight = true;
         var restartResult = await api.acceptRemoteDescription(payload.sdp);
         if (restartResult && restartResult.ignored) {
+          iceRestartInFlight = false;
           hmCallTrace("ice_restart_ignored", restartResult);
           return;
         }
-        if (callActive.role === "callee") {
-          var reAnswer = await api.createAnswer();
-          await sendAnswerSignal(user, reAnswer);
-        }
-        setCallNote("در حال اتصال مجدد…");
+        // BOTH roles must answer a remote restart offer (Owner fail: caller left
+        // in have-remote-offer then threw wrong_state_for_ice_restart).
+        var reAnswer = await api.createAnswer();
+        await sendAnswerSignal(user, reAnswer);
+        iceRestartInFlight = false;
+        setCallNote(callT("reconnecting", "Reconnecting…"));
+        applyCallShellI18n();
       } else if (payload.kind === "hangup" || payload.kind === "reject") {
         lastHangupPeerUiAtMs = Date.now();
         try {
@@ -2998,12 +3104,14 @@
         });
         setCallNote(
           payload.kind === "reject"
-            ? "طرف مقابل رد کرد: " + (payload.reason || "reject")
-            : "طرف مقابل قطع کرد"
+            ? callT("rejectedByPeer", "Declined by peer")
+            : callT("hungByPeer", "Peer hung up")
         );
         if (typeof showToast === "function") {
           showToast(
-            payload.kind === "reject" ? "تماس رد شد" : "طرف مقابل قطع کرد",
+            payload.kind === "reject"
+              ? callT("callRejected", "Call declined")
+              : callT("hungByPeer", "Peer hung up"),
             "info"
           );
         }
@@ -3612,11 +3720,7 @@
       }
       // Duration timer starts only after ICE/media live (markCallMediaLive).
     } catch (err) {
-      setCallNote(
-        callT("failed", "Accept failed") +
-          ": " +
-          ((err && err.message) || "error")
-      );
+      setCallNote(sanitizeUserFacingCallError((err && err.message) || "error"));
       callAwaitingOffer = false;
       hmCallTrace("accept_fail", { error: (err && err.message) || "error" });
     }
@@ -3625,17 +3729,39 @@
   async function reconnectActiveCall(options) {
     options = options || {};
     if (!callActive || !global.HAVKAR_MESSENGER_CALLS || !global.HAVKAR_MESSENGER_CALLS.restartIce) {
-      if (typeof showToast === "function") showToast("تماسی برای اتصال مجدد نیست", "info");
+      if (!options.auto && typeof showToast === "function") {
+        showToast(callT("noCallToReconnect", "No active call to reconnect"), "info");
+      }
       return;
     }
+    if (iceRestartInFlight) {
+      iceRestartQueued = true;
+      hmCallTrace("reconnect_skipped_in_flight", {});
+      return;
+    }
+    iceRestartInFlight = true;
+    iceRestartQueued = false;
     var user = await currentUser();
     try {
-      setCallNote("در حال اتصال مجدد…");
+      setCallNote(callT("reconnecting", "Reconnecting…"));
+      applyCallShellI18n();
       callLocalAnswerSent = false;
       callRemoteAnswerApplied = false;
       var offer = await global.HAVKAR_MESSENGER_CALLS.restartIce({
         preferRelay: !!options.preferRelay
       });
+      // Peer already sent a restart offer — we answered locally; do not emit another offer.
+      if (offer && offer.answeredRemoteRestart) {
+        hmCallTrace("reconnect_answered_remote", {
+          ignored: !!offer.ignored
+        });
+        iceRestartInFlight = false;
+        if (iceRestartQueued) {
+          iceRestartQueued = false;
+          scheduleMediaIceRecovery("queued_after_answer", "stable");
+        }
+        return;
+      }
       var restartPayload = {
         kind: "ice_restart",
         call_id: callActive.sessionId,
@@ -3643,10 +3769,9 @@
         from_user_id: user && user.id,
         to_user_id: callActive.peerId,
         sdp: { type: offer.type, sdp: offer.sdp },
-        prefer_relay: !!options.preferRelay
+        prefer_relay: !!options.preferRelay,
+        seq: Date.now()
       };
-      // Single restart signal only — dual offer+restart caused setLocalDescription races.
-      // Always signal peer (tip-o: online path must not restart locally without SDP).
       await sendCallSignal("session", restartPayload);
       if (callActive.peerId) {
         await sendCallSignal({ kind: "user", userId: callActive.peerId }, restartPayload);
@@ -3660,10 +3785,27 @@
         modality: callActive.modality,
         sdp: { type: offer.type, sdp: offer.sdp }
       };
-      if (typeof showToast === "function") showToast("درخواست اتصال مجدد ارسال شد", "info");
+      if (!options.auto && typeof showToast === "function") {
+        showToast(callT("reconnectSent", "Reconnect request sent"), "info");
+      }
+      iceRestartInFlight = false;
     } catch (err) {
-      setCallNote("اتصال مجدد ناموفق: " + ((err && err.message) || "error"));
-      hmCallTrace("reconnect_fail", { error: (err && err.message) || "error" });
+      iceRestartInFlight = false;
+      var code = (err && err.code) || "";
+      var friendly =
+        code === "negotiation_busy"
+          ? callT("negotiationBusy", "Syncing connection…")
+          : callT("reconnectFailed", "Reconnect failed — retrying…");
+      setCallNote(friendly);
+      hmCallTrace("reconnect_fail", {
+        error: (err && err.message) || "error",
+        code: code || null,
+        signalingState: (err && err.signalingState) || null
+      });
+      // Auto-retry once negotiation can settle — never stall permanently.
+      if (options.auto || code === "negotiation_busy") {
+        scheduleMediaIceRecovery("reconnect_fail", code || "error");
+      }
     }
   }
 
@@ -5520,41 +5662,37 @@
         });
       }
     });
-    // Preview Owner surface: ALWAYS FA RTL chrome on Staging Messenger.
-    // Owner path rejected Italian Mercato/Personale leftover from profile/browser locale.
+    // Language: NEVER overwrite an explicitly chosen UI language (Agata IT).
+    // Only default unset language to fa. Do not force FA on *.vercel.app.
     try {
-      var stagingPreview =
-        /havkar_db=staging|hm_deliv=/i.test(String(location.search || "")) ||
-        /\.vercel\.app$/i.test(String(location.hostname || ""));
-      if (stagingPreview) {
+      var existingLang = String(
+        localStorage.getItem("havkar_language") ||
+          localStorage.getItem("selectedLanguage") ||
+          localStorage.getItem("language") ||
+          ""
+      ).toLowerCase();
+      if (!existingLang) {
         localStorage.setItem("havkar_language", "fa");
-        localStorage.setItem("selectedLanguage", "fa");
-        localStorage.setItem("language", "fa");
-        sessionStorage.setItem("havkar_language", "fa");
-        document.documentElement.setAttribute("lang", "fa");
-        document.documentElement.setAttribute("dir", "rtl");
-        applyHmI18n("fa");
-        syncLanguageButtons("fa");
-      } else if (!localStorage.getItem("havkar_language")) {
-        localStorage.setItem("havkar_language", "fa");
+        existingLang = "fa";
       }
+      var bootLang = callUiLang();
+      document.documentElement.setAttribute("lang", bootLang);
+      document.documentElement.setAttribute(
+        "dir",
+        bootLang === "fa" || bootLang === "ar" ? "rtl" : "ltr"
+      );
+      applyHmI18n(bootLang);
+      syncLanguageButtons(bootLang);
+      applyCallShellI18n();
     } catch (_bootFa) {}
-    // Re-force FA after global i18n21 may rewrite labels to IT/EN.
-    function forcePreviewFaChrome() {
+    function refreshCallChromeLang() {
       try {
-        var stagingPreview =
-          /havkar_db=staging|hm_deliv=/i.test(String(location.search || "")) ||
-          /\.vercel\.app$/i.test(String(location.hostname || ""));
-        if (!stagingPreview) return;
-        document.documentElement.setAttribute("lang", "fa");
-        document.documentElement.setAttribute("dir", "rtl");
-        applyHmI18n("fa");
-        syncLanguageButtons("fa");
+        applyCallShellI18n();
       } catch (_fa) {}
     }
-    setTimeout(forcePreviewFaChrome, 400);
-    setTimeout(forcePreviewFaChrome, 1200);
-    setTimeout(forcePreviewFaChrome, 2500);
+    setTimeout(refreshCallChromeLang, 400);
+    setTimeout(refreshCallChromeLang, 1200);
+    setTimeout(refreshCallChromeLang, 2500);
     setTimeout(function () {
       ensureIncomingListener(true)
         .then(function (ok) {
