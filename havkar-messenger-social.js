@@ -727,12 +727,26 @@
       return;
     }
     try {
-      // Best-effort expire via API (service) — non-blocking
-      fetch("/api/messenger-social", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "messenger_social_expire_stories" })
-      }).catch(function () {});
+      // Best-effort expire via API (service) — requires session bearer; non-blocking
+      client.auth
+        .getSession()
+        .then(function (sessRes) {
+          var tok =
+            sessRes &&
+            sessRes.data &&
+            sessRes.data.session &&
+            sessRes.data.session.access_token;
+          if (!tok) return;
+          return fetch("/api/messenger-social", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + tok
+            },
+            body: JSON.stringify({ action: "messenger_social_expire_stories" })
+          });
+        })
+        .catch(function () {});
 
       var res = await client
         .from("messenger_stories")
