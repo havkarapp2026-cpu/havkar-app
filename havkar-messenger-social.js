@@ -93,7 +93,12 @@
       ".hm-story-chip .nm{font-size:.7rem;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
       "#hmNewChatMenuBtn{margin-inline-start:4px}" +
       ".hm-qr-box{display:grid;place-items:center;padding:12px;background:#fff;border-radius:12px;margin:8px 0}" +
-      ".hm-qr-box canvas,.hm-qr-box img{max-width:220px;height:auto}";
+      ".hm-qr-box canvas,.hm-qr-box img,.hm-qr-box svg{max-width:220px;height:auto}" +
+      ".hm-story-media{width:100%;max-height:56vh;object-fit:contain;border-radius:12px;background:#0b2a1a;margin:0 0 10px}" +
+      ".hm-qr-scan-video{width:100%;max-height:42vh;border-radius:12px;background:#0b2a1a}" +
+      ".hm-story-kind-row{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 8px}" +
+      ".hm-story-kind-row label{flex:1;min-width:90px;padding:8px;border:1px solid rgba(26,127,75,.25);border-radius:12px;text-align:center;cursor:pointer;background:#fff}" +
+      ".hm-story-kind-row label.on{outline:2px solid var(--hm-accent,#1a7f4b);background:#e8fff2}";
     document.head.appendChild(style);
   }
 
@@ -174,23 +179,31 @@
   function renderQr(text, host) {
     if (!host) return;
     host.innerHTML = "";
-    // Lightweight QR via Google Chart API is blocked; use SVG fallback squares via qrcode CDN if present,
-    // else show copyable text + simple canvas matrix-free placeholder.
-    var img = document.createElement("img");
-    img.alt = "QR";
-    img.width = 200;
-    img.height = 200;
-    // Local deterministic visual: encode as data URL using a tiny QR library if window.QRCode exists.
+    host.setAttribute("data-hm-qr-text", String(text || ""));
+    if (global.HAVKAR_QR && typeof global.HAVKAR_QR.renderInto === "function") {
+      global.HAVKAR_QR.renderInto(host, text, { width: 220 })
+        .then(function () {
+          host.removeAttribute("data-hm-qr-fallback");
+          host.setAttribute("data-hm-qr-ready", "1");
+        })
+        .catch(function () {
+          renderQrFallback(text, host);
+        });
+      return;
+    }
     if (typeof global.QRCode === "function") {
-      var box = document.createElement("div");
-      host.appendChild(box);
       try {
         // eslint-disable-next-line no-new
-        new global.QRCode(box, { text: text, width: 200, height: 200 });
+        new global.QRCode(host, { text: text, width: 220, height: 220 });
+        host.setAttribute("data-hm-qr-ready", "1");
         return;
       } catch (_e) {}
     }
-    // Fallback: canvas with hashed pattern + token text (not a scannable QR — marked).
+    renderQrFallback(text, host);
+  }
+
+  function renderQrFallback(text, host) {
+    host.innerHTML = "";
     var canvas = document.createElement("canvas");
     canvas.width = 200;
     canvas.height = 200;
@@ -208,11 +221,182 @@
     }
     canvas.setAttribute("data-hm-qr-fallback", "1");
     host.appendChild(canvas);
+    host.setAttribute("data-hm-qr-fallback", "1");
     var note = document.createElement("p");
     note.className = "hint";
-    note.textContent = "QR visual fallback — use the invite link below to share.";
+    note.textContent = "QR library unavailable — use the invite link below.";
     host.appendChild(note);
-    img.remove();
+  }
+
+  function extractInviteToken(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    try {
+      var u = new URL(s, location.origin);
+      var tok = u.searchParams.get("hm_invite") || u.searchParams.get("invite");
+      if (tok) return String(tok).trim();
+    } catch (_e) {}
+    var m = s.match(/[?&#]hm_invite=([a-f0-9]{32,128})/i);
+    if (m) return m[1];
+    if (/^[a-f0-9]{32,128}$/i.test(s)) return s;
+    return "";
+  }
+
+  async function redeemInviteToken(token, opts) {
+    var tok = extractInviteToken(token);
+    if (!tok) throw new Error("invalid_token");
+    var data = await rpc("havkar_redeem_invite_token", { p_token: tok });
+    if (opts && opts.silent) return data;
+    toast(t("inviteRedeemed"), "success");
+    try {
+      if (data && data.conversation_id && typeof global.openConversation === "function") {
+        if (typeof global.loadConversations === "function") {
+          await global.loadConversations();
+        }
+        var conv =
+          (global.state &&
+            global.state.conversations &&
+            global.state.conversations.find(function (c) {
+              return String(c.id) === String(data.conversation_id);
+            })) ||
+          { id: data.conversation_id };
+        await global.openConversation(conv);
+      }
+    } catch (_e) {}
+    return data;
+  }
+
+  async function consumePendingInviteFromUrl() {
+    try {
+      var u = new URL(location.href);
+      var tok = u.searchParams.get("hm_invite");
+      if (!tok) return;
+      var user = await currentUser();
+      if (!user) {
+        try {
+          sessionStorage.setItem("hm_pending_invite", tok);
+        } catch (_e) {}
+        return;
+      }
+      u.searchParams.delete("hm_invite");
+      history.replaceState({}, "", u.pathname + u.search + u.hash);
+      await redeemInviteToken(tok);
+      try {
+        sessionStorage.removeItem("hm_pending_invite");
+      } catch (_e) {}
+    } catch (err) {
+      toast((err && err.message) || t("inviteInvalid"), "error");
+    }
+  }
+
+  async function consumePendingInviteFromStorage() {
+    try {
+      var tok = sessionStorage.getItem("hm_pending_invite");
+      if (!tok) return;
+      var user = await currentUser();
+      if (!user) return;
+      sessionStorage.removeItem("hm_pending_invite");
+      await redeemInviteToken(tok);
+    } catch (_e) {}
+  }
+
+  function stopQrScanTracks(video) {
+    try {
+      var stream = video && video.srcObject;
+      if (stream && stream.getTracks) {
+        stream.getTracks().forEach(function (tr) {
+          tr.stop();
+        });
+      }
+      if (video) video.srcObject = null;
+    } catch (_e) {}
+  }
+
+  async function openQrScan() {
+    var html =
+      '<p class="hint">' +
+      escapeHtml(t("scanQrHint")) +
+      "</p>" +
+      '<video id="hmQrScanVideo" class="hm-qr-scan-video" playsinline muted></video>' +
+      '<canvas id="hmQrScanCanvas" hidden></canvas>' +
+      '<input type="text" id="hmQrScanPaste" placeholder="' +
+      escapeHtml(t("pasteInvite")) +
+      '" />' +
+      '<div class="row">' +
+      '<button type="button" class="messenger-cta" id="hmQrScanRedeem">' +
+      escapeHtml(t("redeemInvite")) +
+      "</button>" +
+      '<button type="button" class="messenger-cta secondary" id="hmQrScanClose">' +
+      escapeHtml(t("cancel")) +
+      "</button></div>";
+    var sheet = openSheet(t("scanQr"), html);
+    var video = sheet.querySelector("#hmQrScanVideo");
+    var canvas = sheet.querySelector("#hmQrScanCanvas");
+    var detector = null;
+    var timer = null;
+    var closed = false;
+
+    function cleanup() {
+      closed = true;
+      if (timer) clearInterval(timer);
+      stopQrScanTracks(video);
+    }
+
+    sheet.querySelector("#hmQrScanClose").onclick = function () {
+      cleanup();
+      closeSheet();
+    };
+    sheet.querySelector("#hmQrScanRedeem").onclick = async function () {
+      try {
+        await redeemInviteToken(sheet.querySelector("#hmQrScanPaste").value);
+        cleanup();
+        closeSheet();
+      } catch (err) {
+        toast((err && err.message) || t("inviteInvalid"), "error");
+      }
+    };
+
+    try {
+      if (typeof global.BarcodeDetector === "function") {
+        detector = new global.BarcodeDetector({ formats: ["qr_code"] });
+      }
+    } catch (_e) {
+      detector = null;
+    }
+
+    if (!detector || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      video.hidden = true;
+      return;
+    }
+
+    try {
+      var stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } },
+        audio: false
+      });
+      video.srcObject = stream;
+      await video.play();
+      timer = setInterval(async function () {
+        if (closed || !detector) return;
+        try {
+          var codes = await detector.detect(video);
+          if (!codes || !codes.length) return;
+          var raw = codes[0].rawValue || codes[0].rawValue === 0 ? codes[0].rawValue : "";
+          if (!raw && codes[0].cornerPoints) raw = "";
+          raw = String(codes[0].rawValue || "");
+          if (!extractInviteToken(raw)) return;
+          cleanup();
+          await redeemInviteToken(raw);
+          closeSheet();
+        } catch (_scanErr) {
+          // keep scanning
+        }
+      }, 700);
+    } catch (_camErr) {
+      video.hidden = true;
+      toast(t("cameraDenied"), "error");
+    }
+    canvas.setAttribute("data-hm-unused", "1");
   }
 
   async function openNewMenu() {
@@ -232,6 +416,12 @@
       "</span></button>" +
       '<button type="button" data-hm-social="qr"><i class="fas fa-qrcode"></i><span data-hm-social-i18n="qrInvite">' +
       escapeHtml(t("qrInvite")) +
+      "</span></button>" +
+      '<button type="button" data-hm-social="qr-contact"><i class="fas fa-address-card"></i><span data-hm-social-i18n="qrContact">' +
+      escapeHtml(t("qrContact")) +
+      "</span></button>" +
+      '<button type="button" data-hm-social="qr-scan"><i class="fas fa-camera"></i><span data-hm-social-i18n="scanQr">' +
+      escapeHtml(t("scanQr")) +
       "</span></button>" +
       '<button type="button" data-hm-social="stories"><i class="fas fa-circle-notch"></i><span data-hm-social-i18n="stories">' +
       escapeHtml(t("stories")) +
@@ -253,7 +443,9 @@
         else if (act === "new-group") openNewGroup();
         else if (act === "new-community") openNewCommunity();
         else if (act === "invite") openAppInvite();
-        else if (act === "qr") openQrInvite();
+        else if (act === "qr") openQrInvite("app_invite");
+        else if (act === "qr-contact") openQrInvite("qr");
+        else if (act === "qr-scan") openQrScan();
         else if (act === "stories") openStoriesPanel();
       });
     });
@@ -531,29 +723,43 @@
     }
   }
 
-  async function openQrInvite() {
+  async function openQrInvite(purpose) {
     try {
-      var data = await createInvite("qr", null);
+      var purp = purpose === "app_invite" ? "app_invite" : "qr";
+      var data = await createInvite(purp, null);
       var url = inviteUrl(data.token);
+      var title = purp === "qr" ? t("qrContact") : t("qrInvite");
       var html =
+        '<p class="hint">' +
+        escapeHtml(purp === "qr" ? t("qrContactHint") : t("qrInviteHint")) +
+        "</p>" +
         '<div class="hm-qr-box" id="hmQrHost"></div>' +
         '<input type="text" readonly value="' +
         escapeHtml(url) +
         '" />' +
         '<div class="row">' +
-        '<button type="button" class="messenger-cta" id="hmQrCopy">Copy</button>' +
+        '<button type="button" class="messenger-cta" id="hmQrCopy">' +
+        escapeHtml(t("copyLink")) +
+        "</button>" +
+        '<button type="button" class="messenger-cta secondary" id="hmQrScanOpen">' +
+        escapeHtml(t("scanQr")) +
+        "</button>" +
         '<button type="button" class="messenger-cta secondary" id="hmQrRevoke">' +
         escapeHtml(t("revokeInvite")) +
         "</button>" +
         '<button type="button" class="messenger-cta secondary" id="hmQrClose">' +
         escapeHtml(t("cancel")) +
         "</button></div>";
-      var sheet = openSheet(t("qrInvite"), html);
+      var sheet = openSheet(title, html);
       renderQr(url, sheet.querySelector("#hmQrHost"));
       sheet.querySelector("#hmQrClose").onclick = closeSheet;
       sheet.querySelector("#hmQrCopy").onclick = function () {
         if (navigator.clipboard) navigator.clipboard.writeText(url);
         toast(t("done"), "success");
+      };
+      sheet.querySelector("#hmQrScanOpen").onclick = function () {
+        closeSheet();
+        openQrScan();
       };
       sheet.querySelector("#hmQrRevoke").onclick = async function () {
         try {
@@ -659,6 +865,42 @@
     };
   }
 
+  async function uploadStoryMedia(file) {
+    var client = await getClient();
+    var user = await currentUser();
+    if (!client || !user || !file) throw new Error("no_client");
+    if (file.size > 15 * 1024 * 1024) throw new Error("file_too_large");
+    var mime = String(file.type || "").toLowerCase();
+    var kind = "photo";
+    if (mime.indexOf("video/") === 0) kind = "video";
+    else if (mime.indexOf("image/") === 0) kind = "photo";
+    else throw new Error("unsupported_media");
+    var safe = String(file.name || "story")
+      .replace(/[^\w.\-]+/g, "_")
+      .slice(0, 80);
+    var path = String(user.id) + "/stories/" + Date.now() + "-" + safe;
+    var up = await client.storage.from("messenger-social").upload(path, file, {
+      upsert: false,
+      contentType: file.type || "application/octet-stream"
+    });
+    if (up.error) throw up.error;
+    return { path: path, kind: kind };
+  }
+
+  async function signedStoryMediaUrl(mediaPath) {
+    if (!mediaPath) return null;
+    var client = await getClient();
+    if (!client) return null;
+    try {
+      var signed = await client.storage
+        .from("messenger-social")
+        .createSignedUrl(mediaPath, 60 * 60);
+      return (signed && signed.data && signed.data.signedUrl) || null;
+    } catch (_e) {
+      return null;
+    }
+  }
+
   async function openStoriesPanel() {
     var html =
       '<div class="row">' +
@@ -668,10 +910,25 @@
       '<button type="button" class="messenger-cta" data-life="72">' +
       escapeHtml(t("storyLifetime72")) +
       "</button></div>" +
+      '<div class="hm-story-kind-row">' +
+      '<label class="on" data-kind="text">' +
+      escapeHtml(t("storyText")) +
+      '<input type="radio" name="hmStoryKind" value="text" checked hidden /></label>' +
+      '<label data-kind="photo">' +
+      escapeHtml(t("storyPhoto")) +
+      '<input type="radio" name="hmStoryKind" value="photo" hidden /></label>' +
+      '<label data-kind="video">' +
+      escapeHtml(t("storyVideo")) +
+      '<input type="radio" name="hmStoryKind" value="video" hidden /></label>' +
+      "</div>" +
       '<textarea id="hmStoryBody" rows="3" maxlength="2000" placeholder="' +
       escapeHtml(t("publishStory")) +
       '"></textarea>' +
+      '<input type="file" id="hmStoryMedia" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" hidden />' +
       '<div class="row">' +
+      '<button type="button" class="messenger-cta secondary" id="hmStoryPickMedia">' +
+      escapeHtml(t("chooseMedia")) +
+      "</button>" +
       '<button type="button" class="messenger-cta" id="hmStoryPublish">' +
       escapeHtml(t("publishStory")) +
       "</button>" +
@@ -681,10 +938,13 @@
       '<button type="button" class="messenger-cta secondary" id="hmStoryClose">' +
       escapeHtml(t("cancel")) +
       "</button></div>" +
+      '<p class="hint" id="hmStoryMediaName"></p>' +
       '<div id="hmStoryList" class="hm-story-rail"></div>' +
       '<div id="hmStoryArchiveList"></div>';
     var sheet = openSheet(t("stories"), html);
     var life = 48;
+    var kind = "text";
+    var pickedFile = null;
     sheet.querySelectorAll("[data-life]").forEach(function (b) {
       b.addEventListener("click", function () {
         life = Number(b.getAttribute("data-life")) || 48;
@@ -695,19 +955,72 @@
       });
     });
     sheet.querySelector('[data-life="48"]').style.outline = "2px solid var(--hm-accent,#1a7f4b)";
+    sheet.querySelectorAll(".hm-story-kind-row label").forEach(function (lab) {
+      lab.addEventListener("click", function () {
+        kind = lab.getAttribute("data-kind") || "text";
+        sheet.querySelectorAll(".hm-story-kind-row label").forEach(function (x) {
+          x.classList.toggle("on", x === lab);
+        });
+        if (kind === "text") {
+          pickedFile = null;
+          sheet.querySelector("#hmStoryMedia").value = "";
+          sheet.querySelector("#hmStoryMediaName").textContent = "";
+        }
+      });
+    });
+    sheet.querySelector("#hmStoryPickMedia").onclick = function () {
+      var accept =
+        kind === "video"
+          ? "video/mp4,video/webm"
+          : "image/jpeg,image/png,image/webp,image/gif";
+      var input = sheet.querySelector("#hmStoryMedia");
+      input.setAttribute("accept", accept);
+      input.click();
+    };
+    sheet.querySelector("#hmStoryMedia").onchange = function (ev) {
+      pickedFile = (ev.target.files && ev.target.files[0]) || null;
+      sheet.querySelector("#hmStoryMediaName").textContent = pickedFile
+        ? pickedFile.name
+        : "";
+      if (pickedFile) {
+        kind =
+          String(pickedFile.type || "").indexOf("video/") === 0 ? "video" : "photo";
+        sheet.querySelectorAll(".hm-story-kind-row label").forEach(function (x) {
+          x.classList.toggle("on", x.getAttribute("data-kind") === kind);
+        });
+      }
+    };
     sheet.querySelector("#hmStoryClose").onclick = closeSheet;
     sheet.querySelector("#hmStoryPublish").onclick = async function () {
       try {
+        var body = sheet.querySelector("#hmStoryBody").value;
+        var mediaPath = null;
+        var pubKind = kind;
+        if (kind === "photo" || kind === "video") {
+          if (!pickedFile) {
+            toast(t("chooseMedia"), "error");
+            return;
+          }
+          var uploaded = await uploadStoryMedia(pickedFile);
+          mediaPath = uploaded.path;
+          pubKind = uploaded.kind;
+        }
         await rpc("havkar_publish_story", {
-          p_kind: "text",
-          p_body: sheet.querySelector("#hmStoryBody").value,
-          p_media_path: null,
+          p_kind: pubKind,
+          p_body: body,
+          p_media_path: mediaPath,
           p_audience: "contacts",
           p_hide_user_ids: [],
           p_lifetime_hours: life
         });
         toast(t("done"), "success");
+        pickedFile = null;
+        sheet.querySelector("#hmStoryMedia").value = "";
+        sheet.querySelector("#hmStoryMediaName").textContent = "";
+        sheet.querySelector("#hmStoryBody").value = "";
         refreshStoriesRail(sheet.querySelector("#hmStoryList"));
+        var homeRail = $("hmHomeStoryRail");
+        if (homeRail) refreshStoriesRail(homeRail);
       } catch (err) {
         toast((err && err.message) || t("errorGeneric"), "error");
       }
@@ -750,7 +1063,7 @@
 
       var res = await client
         .from("messenger_stories")
-        .select("id,owner_id,kind,body,expires_at,created_at")
+        .select("id,owner_id,kind,body,media_path,expires_at,created_at")
         .is("deleted_at", null)
         .gt("expires_at", new Date().toISOString())
         .order("created_at", { ascending: false })
@@ -761,11 +1074,13 @@
         .map(function (s) {
           var leftMs = new Date(s.expires_at).getTime() - Date.now();
           var leftH = Math.max(0, Math.round(leftMs / 3600000));
+          var mark =
+            s.kind === "photo" ? "📷" : s.kind === "video" ? "🎬" : String(s.body || "?").slice(0, 1).toUpperCase();
           return (
             '<button type="button" class="hm-story-chip" data-story="' +
             escapeHtml(s.id) +
             '"><div class="av">' +
-            escapeHtml(String(s.body || "?").slice(0, 1).toUpperCase()) +
+            escapeHtml(mark) +
             '</div><div class="nm">' +
             leftH +
             "h</div></button>"
@@ -797,6 +1112,23 @@
       } catch (_e) {}
     }
     var body = (story && story.body) || "";
+    var mediaHtml = "";
+    if (story && story.media_path) {
+      var url = await signedStoryMediaUrl(story.media_path);
+      if (url) {
+        if (story.kind === "video") {
+          mediaHtml =
+            '<video class="hm-story-media" src="' +
+            escapeHtml(url) +
+            '" controls playsinline autoplay></video>';
+        } else {
+          mediaHtml =
+            '<img class="hm-story-media" src="' +
+            escapeHtml(url) +
+            '" alt="" />';
+        }
+      }
+    }
     var viewersHtml = "";
     if (story && user && String(story.owner_id) === String(user.id) && client) {
       try {
@@ -815,6 +1147,7 @@
       } catch (_e) {}
     }
     var html =
+      mediaHtml +
       "<p>" +
       escapeHtml(body) +
       "</p>" +
@@ -833,7 +1166,7 @@
     if (!client || !user) return;
     var res = await client
       .from("messenger_story_archive")
-      .select("id,kind,body,archived_at")
+      .select("id,kind,body,media_path,archived_at")
       .is("permanently_deleted_at", null)
       .order("archived_at", { ascending: false })
       .limit(30);
@@ -843,15 +1176,23 @@
     }
     host.innerHTML = (res.data || [])
       .map(function (a) {
+        var label =
+          (a.kind === "photo" || a.kind === "video" ? "[" + a.kind + "] " : "") +
+          String(a.body || "").slice(0, 80);
         return (
           '<div class="hm-social-hit"><strong>' +
-          escapeHtml(String(a.body || "").slice(0, 80)) +
+          escapeHtml(label || a.kind || "story") +
           '</strong><div class="row" style="margin-top:6px">' +
           '<button type="button" class="messenger-cta" data-republish="' +
           escapeHtml(a.id) +
-          '">' +
+          '" data-life="48">' +
           escapeHtml(t("republish")) +
-          "</button>" +
+          " 48h</button>" +
+          '<button type="button" class="messenger-cta" data-republish="' +
+          escapeHtml(a.id) +
+          '" data-life="72">' +
+          escapeHtml(t("republish")) +
+          " 72h</button>" +
           '<button type="button" class="messenger-cta secondary" data-purge="' +
           escapeHtml(a.id) +
           '">' +
@@ -865,9 +1206,11 @@
         try {
           await rpc("havkar_republish_archived_story", {
             p_archive_id: b.getAttribute("data-republish"),
-            p_lifetime_hours: 48
+            p_lifetime_hours: Number(b.getAttribute("data-life")) || 48
           });
           toast(t("done"), "success");
+          var homeRail = $("hmHomeStoryRail");
+          if (homeRail) refreshStoriesRail(homeRail);
         } catch (err) {
           toast((err && err.message) || t("errorGeneric"), "error");
         }
@@ -1106,6 +1449,8 @@
     applyMenuI18n();
     mountStoryRailOnHome();
     refreshCommunitiesList();
+    consumePendingInviteFromUrl();
+    setTimeout(consumePendingInviteFromStorage, 2500);
     // Re-apply i18n when language buttons change
     document.addEventListener("click", function (ev) {
       if (ev.target && ev.target.closest && ev.target.closest("[data-hm-lang]")) {
@@ -1127,6 +1472,8 @@
     openNewCommunity: openNewCommunity,
     openAppInvite: openAppInvite,
     openQrInvite: openQrInvite,
+    openQrScan: openQrScan,
+    redeemInviteToken: redeemInviteToken,
     openGroupInviteForConversation: openGroupInviteForConversation,
     openCreatePoll: openCreatePoll,
     openStoriesPanel: openStoriesPanel,
