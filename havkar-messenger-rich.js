@@ -352,13 +352,33 @@
     var meta = document.createElement("div");
     meta.className = "havkar-call-card-meta";
     var when = call.ended_at || call.started_at || "";
-    var whenShort = when ? when.replace("T", " ").slice(0, 16) : "";
+    var whenShort = "";
+    try {
+      var ts = when ? Date.parse(String(when)) : NaN;
+      if (Number.isFinite(ts)) {
+        whenShort = new Date(ts).toLocaleString(undefined, {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      }
+    } catch (_tz) {
+      whenShort = when ? String(when).replace("T", " ").slice(0, 16) : "";
+    }
+    var unknownWhen =
+      previewLang === "en"
+        ? "Unknown time"
+        : previewLang === "it"
+          ? "Ora sconosciuta"
+          : "زمان نامشخص";
     var dur =
       call.media_live && call.status === "ended" && call.duration_sec > 0
         ? formatCallDuration(call.duration_sec)
         : "";
     meta.textContent =
-      (whenShort || "زمان نامشخص") + (dur ? " · " + dur : "");
+      (whenShort || unknownWhen) + (dur ? " · " + dur : "");
     // UUID / tech ids only inside details — never in the chat list row text.
     var details = document.createElement("details");
     details.className = "havkar-call-card-details";
@@ -375,15 +395,30 @@
     var copyBtn = document.createElement("button");
     copyBtn.type = "button";
     copyBtn.className = "havkar-call-id-copy";
-    copyBtn.textContent = "کپی";
-    copyBtn.setAttribute("aria-label", "کپی شناسه تماس");
+    var copyLabel =
+      previewLang === "en" ? "Copy" : previewLang === "it" ? "Copia" : "کپی";
+    var copiedLabel =
+      previewLang === "en"
+        ? "Copied"
+        : previewLang === "it"
+          ? "Copiato"
+          : "کپی شد";
+    copyBtn.textContent = copyLabel;
+    copyBtn.setAttribute(
+      "aria-label",
+      previewLang === "en"
+        ? "Copy call ID"
+        : previewLang === "it"
+          ? "Copia ID chiamata"
+          : "کپی شناسه تماس"
+    );
     copyBtn.addEventListener("click", function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
       var done = function () {
-        copyBtn.textContent = "کپی شد";
+        copyBtn.textContent = copiedLabel;
         setTimeout(function () {
-          copyBtn.textContent = "کپی";
+          copyBtn.textContent = copyLabel;
         }, 1200);
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
