@@ -1,0 +1,1123 @@
+/**
+ * HAVKAR Messenger — Workstream C messaging polish
+ * Voice speed/waveform helpers, in-chat search, star/hide, notes-to-self,
+ * advanced search, drafts, stickers, multi-file, recording presence.
+ * Does not own call core or global theme internals.
+ */
+(function (global) {
+  "use strict";
+
+  var DRAFT_KEY = "havkar_chat_drafts_v1";
+  var SETTINGS_KEY = "havkar_messenger_settings_v1";
+  var STICKERS = [
+    "😀", "😁", "😂", "🤣", "😊", "😍", "😘", "😎",
+    "🤔", "😴", "😭", "😡", "👍", "👎", "🙏", "👏",
+    "🔥", "✨", "💚", "🎉", "🌹", "☕", "🍕", "🚗",
+    "🏠", "✈️", "📱", "📎", "📍", "✅", "⭐", "💚"
+  ];
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function toast(msg, kind) {
+    if (typeof global.showToast === "function") global.showToast(msg, kind || "info");
+  }
+
+  function getClient() {
+    return global.supabaseClient || null;
+  }
+
+  function getState() {
+    return global.state || null;
+  }
+
+  function loadJson(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    } catch (_e) {
+      return fallback;
+    }
+  }
+
+  function saveJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_e) {}
+  }
+
+  function loadSettings() {
+    return loadJson(SETTINGS_KEY, {}) || {};
+  }
+
+  function saveSettings(next) {
+    saveJson(SETTINGS_KEY, next || {});
+  }
+
+  /* ---------- Drafts (per conversation) ---------- */
+  function draftMap() {
+    var m = loadJson(DRAFT_KEY, {});
+    return m && typeof m === "object" ? m : {};
+  }
+
+  function saveDraft(conversationId, text) {
+    if (!conversationId) return;
+    var m = draftMap();
+    var t = String(text || "");
+    if (!t.trim()) delete m[conversationId];
+    else m[conversationId] = t.slice(0, 4000);
+    saveJson(DRAFT_KEY, m);
+  }
+
+  function restoreDraft(conversationId) {
+    var input = $("messageInput");
+    if (!input || !conversationId) return;
+    var m = draftMap();
+    if (m[conversationId] != null) {
+      input.value = String(m[conversationId]);
+      try {
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      } catch (_e) {}
+    }
+  }
+
+  function wireDrafts() {
+    var input = $("messageInput");
+    if (!input || input.dataset.hmDraftWired === "1") return;
+    input.dataset.hmDraftWired = "1";
+    var timer = null;
+    input.addEventListener("input", function () {
+      var st = getState();
+      var cid = st && st.currentConversationId;
+      if (!cid) return;
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(function () {
+        saveDraft(cid, input.value);
+      }, 250);
+    });
+    var prevOpen = global.openConversation;
+    if (typeof prevOpen === "function" && !prevOpen._hmDraftWrap) {
+      var wrapped = function () {
+        var st = getState();
+        var prevId = st && st.currentConversationId;
+        if (prevId && input) saveDraft(prevId, input.value);
+        var ret = prevOpen.apply(this, arguments);
+        Promise.resolve(ret).then(function () {
+          var st2 = getState();
+          if (st2 && st2.currentConversationId) restoreDraft(st2.currentConversationId);
+        });
+        return ret;
+      };
+      wrapped._hmDraftWrap = true;
+      global.openConversation = wrapped;
+    }
+  }
+
+  /* ---------- Voice playback speed + bars ---------- */
+  function enhanceVoiceCard(card) {
+    if (!card || card.dataset.hmVoiceEnhanced === "1") return;
+    var aud = card.querySelector("audio");
+    if (!aud) return;
+    card.dataset.hmVoiceEnhanced = "1";
+    var speeds = [1, 1.5, 2];
+    var idx = 0;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "hm-voice-speed";
+    btn.textContent = "1×";
+    btn.setAttribute("aria-label", "سرعت پخش");
+    btn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      idx = (idx + 1) % speeds.length;
+      aud.playbackRate = speeds[idx];
+      btn.textContent = speeds[idx] + "×";
+    });
+    var bars = document.createElement("div");
+    bars.className = "hm-voice-bars";
+    bars.setAttribute("aria-hidden", "true");
+    for (var i = 0; i < 16; i++) {
+      var s = document.createElement("span");
+      s.style.setProperty("--hm-h", String(20 + ((i * 37) % 70)) + "%");
+      bars.appendChild(s);
+    }
+    card.insertBefore(bars, aud);
+    card.appendChild(btn);
+  }
+
+  function scanVoiceNotes(root) {
+    (root || document)
+      .querySelectorAll(".havkar-voice-note")
+      .forEach(enhanceVoiceCard);
+  }
+
+  function wireVoiceObserver() {
+    var box = $("chatMessages");
+    if (!box || box.dataset.hmVoiceObs === "1") return;
+    box.dataset.hmVoiceObs = "1";
+    scanVoiceNotes(box);
+    var mo = new MutationObserver(function () {
+      scanVoiceNotes(box);
+    });
+    mo.observe(box, { childList: true, subtree: true });
+  }
+
+  /* ---------- In-chat search ---------- */
+  function ensureInChatSearch() {
+    if ($("hmInChatSearch")) return;
+    var header =
+      document.querySelector("#conversationView .chat-header") ||
+      document.querySelector(".chat-header") ||
+      $("conversationView");
+    if (!header) return;
+    var wrap = document.createElement("div");
+    wrap.id = "hmInChatSearch";
+    wrap.className = "hm-inchat-search";
+    wrap.hidden = true;
+    wrap.innerHTML =
+      '<input id="hmInChatSearchInput" type="search" placeholder="جست‌وجو در این گفت‌وگو…" autocomplete="off" />' +
+      '<button type="button" id="hmInChatSearchClose" aria-label="بستن">×</button>' +
+      '<div id="hmInChatSearchHits" class="hm-inchat-hits" hidden></div>';
+    header.appendChild(wrap);
+
+    var openBtn = $("hmInChatSearchOpen");
+    if (!openBtn) {
+      openBtn = document.createElement("button");
+      openBtn.type = "button";
+      openBtn.id = "hmInChatSearchOpen";
+      openBtn.className = "chat-header-action";
+      openBtn.setAttribute("aria-label", "جست‌وجوی پیام‌ها");
+      openBtn.innerHTML = '<i class="fas fa-magnifying-glass"></i>';
+      header.appendChild(openBtn);
+    }
+
+    openBtn.addEventListener("click", function () {
+      wrap.hidden = false;
+      var inp = $("hmInChatSearchInput");
+      if (inp) inp.focus();
+    });
+    $("hmInChatSearchClose").addEventListener("click", function () {
+      wrap.hidden = true;
+      clearInChatHighlights();
+      var hits = $("hmInChatSearchHits");
+      if (hits) {
+        hits.hidden = true;
+        hits.innerHTML = "";
+      }
+    });
+    $("hmInChatSearchInput").addEventListener("input", function (ev) {
+      runInChatSearch(ev.target.value);
+    });
+  }
+
+  function clearInChatHighlights() {
+    document.querySelectorAll(".message.hm-search-hit").forEach(function (el) {
+      el.classList.remove("hm-search-hit");
+    });
+  }
+
+  function runInChatSearch(raw) {
+    var q = String(raw || "").trim().toLowerCase();
+    var hitsBox = $("hmInChatSearchHits");
+    clearInChatHighlights();
+    if (!hitsBox) return;
+    if (q.length < 1) {
+      hitsBox.hidden = true;
+      hitsBox.innerHTML = "";
+      return;
+    }
+    var rows = [];
+    document.querySelectorAll("#chatMessages .message[data-message-id]").forEach(function (el) {
+      var text = (el.innerText || "").toLowerCase();
+      if (text.indexOf(q) === -1) return;
+      el.classList.add("hm-search-hit");
+      rows.push({
+        id: el.getAttribute("data-message-id"),
+        preview: (el.innerText || "").trim().slice(0, 80)
+      });
+    });
+    hitsBox.hidden = false;
+    if (!rows.length) {
+      hitsBox.textContent = "نتیجه‌ای نیست";
+      return;
+    }
+    hitsBox.innerHTML = rows
+      .slice(0, 30)
+      .map(function (r) {
+        return (
+          '<button type="button" class="hm-inchat-hit" data-hm-jump="' +
+          r.id +
+          '">' +
+          escapeHtml(r.preview) +
+          "</button>"
+        );
+      })
+      .join("");
+  }
+
+  function escapeHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /* ---------- Advanced home search ---------- */
+  var searchTimer = null;
+  function wireAdvancedSearch() {
+    var input = $("searchInput");
+    if (!input || input.dataset.hmAdvWired === "1") return;
+    input.dataset.hmAdvWired = "1";
+    ensureSearchResultsPanel();
+    input.addEventListener("input", function () {
+      if (searchTimer) clearTimeout(searchTimer);
+      var q = input.value;
+      searchTimer = setTimeout(function () {
+        runAdvancedSearch(q);
+      }, 280);
+    });
+  }
+
+  function ensureSearchResultsPanel() {
+    if ($("hmAdvSearchPanel")) return;
+    var list = $("conversationList");
+    if (!list || !list.parentNode) return;
+    var panel = document.createElement("div");
+    panel.id = "hmAdvSearchPanel";
+    panel.className = "hm-adv-search-panel";
+    panel.hidden = true;
+    list.parentNode.insertBefore(panel, list.nextSibling);
+  }
+
+  async function runAdvancedSearch(raw) {
+    var q = String(raw || "").trim();
+    var panel = $("hmAdvSearchPanel");
+    if (!panel) return;
+    if (q.length < 2) {
+      panel.hidden = true;
+      panel.innerHTML = "";
+      return;
+    }
+    var client = getClient();
+    if (!client) {
+      panel.hidden = false;
+      panel.innerHTML = "<p class=\"hm-adv-empty\">برای جست‌وجوی پیام وارد شوید</p>";
+      return;
+    }
+    panel.hidden = false;
+    panel.innerHTML = "<p class=\"hm-adv-empty\">در حال جست‌وجو…</p>";
+    try {
+      var res = await client.rpc("havkar_search_messenger_content", {
+        p_query: q,
+        p_limit: 40
+      });
+      if (res.error) throw res.error;
+      var rows = Array.isArray(res.data) ? res.data : [];
+      if (!rows.length) {
+        panel.innerHTML = "<p class=\"hm-adv-empty\">نتیجه‌ای برای «" + escapeHtml(q) + "» نیست</p>";
+        return;
+      }
+      panel.innerHTML =
+        '<div class="hm-adv-head">نتایج پیام و گفت‌وگو</div>' +
+        rows
+          .map(function (r) {
+            var kind = r.hit_kind === "conversation" ? "گفت‌وگو" : r.media_kind || "پیام";
+            return (
+              '<button type="button" class="hm-adv-hit" data-hm-adv-conv="' +
+              escapeHtml(r.conversation_id || "") +
+              '" data-hm-adv-msg="' +
+              escapeHtml(r.message_id || "") +
+              '"><strong>' +
+              escapeHtml(r.title || kind) +
+              '</strong><span class="hm-adv-kind">' +
+              escapeHtml(kind) +
+              "</span><span>" +
+              escapeHtml(r.snippet || "") +
+              "</span></button>"
+            );
+          })
+          .join("");
+    } catch (err) {
+      panel.innerHTML =
+        "<p class=\"hm-adv-empty\">جست‌وجوی پیشرفته در دسترس نیست — فیلتر محلی گفت‌وگوها فعال است</p>";
+    }
+  }
+
+  /* ---------- Message menu: star / delete for me / forward picker ---------- */
+  function wireMessageMenuExtras() {
+    document.addEventListener(
+      "click",
+      function (ev) {
+        var t = ev.target;
+        if (!t || !t.closest) return;
+
+        var jump = t.closest("[data-hm-jump]");
+        if (jump) {
+          var mid = jump.getAttribute("data-hm-jump");
+          var el = document.querySelector('.message[data-message-id="' + mid + '"]');
+          if (el) {
+            el.scrollIntoView({ behavior: "smooth", block: "center" });
+            el.classList.add("hm-search-hit");
+          }
+          return;
+        }
+
+        var adv = t.closest("[data-hm-adv-conv]");
+        if (adv) {
+          var cid = adv.getAttribute("data-hm-adv-conv");
+          if (cid && typeof global.openConversation === "function") {
+            global.openConversation(cid);
+          }
+          return;
+        }
+
+        var starBtn = t.closest("[data-hm-star]");
+        if (starBtn) {
+          toggleStar(starBtn.getAttribute("data-hm-star"));
+          return;
+        }
+
+        var hideBtn = t.closest("[data-hm-hide]");
+        if (hideBtn) {
+          hideForMe(hideBtn.getAttribute("data-hm-hide"));
+          return;
+        }
+
+        var fwdPick = t.closest("[data-hm-forward-pick]");
+        if (fwdPick) {
+          openForwardPicker(
+            fwdPick.getAttribute("data-hm-forward-pick"),
+            fwdPick.getAttribute("data-hm-preview") || ""
+          );
+          return;
+        }
+      },
+      true
+    );
+
+    var prevOpen = global.openHmMessageMenu;
+    if (typeof prevOpen === "function" && !prevOpen._hmMsgExtras) {
+      global.openHmMessageMenu = function (messageId, bubble, clientX, clientY) {
+        prevOpen(messageId, bubble, clientX, clientY);
+        var menu = $("hmMsgMenu");
+        if (!menu || !messageId) return;
+        var mid = String(messageId);
+        if (!menu.querySelector("[data-hm-star]")) {
+          var star = document.createElement("button");
+          star.type = "button";
+          star.className = "hm-msg-menu-item";
+          star.textContent = "ستاره‌دار / ذخیره";
+          star.setAttribute("data-hm-star", mid);
+          menu.appendChild(star);
+        }
+        if (!menu.querySelector("[data-hm-hide]")) {
+          var hide = document.createElement("button");
+          hide.type = "button";
+          hide.className = "hm-msg-menu-item danger";
+          hide.textContent = "حذف برای من";
+          hide.setAttribute("data-hm-hide", mid);
+          menu.appendChild(hide);
+        }
+        var oldFwd = menu.querySelector("[data-hm-forward]");
+        if (oldFwd && !menu.querySelector("[data-hm-forward-pick]")) {
+          oldFwd.setAttribute("data-hm-forward-pick", mid);
+          oldFwd.removeAttribute("data-hm-forward");
+          oldFwd.textContent = "ارسال به گفت‌وگو…";
+        }
+      };
+      global.openHmMessageMenu._hmMsgExtras = true;
+    }
+  }
+
+  async function toggleStar(messageId) {
+    var client = getClient();
+    if (!client || !messageId) return;
+    try {
+      var res = await client.rpc("havkar_star_chat_message", {
+        p_message_id: messageId,
+        p_star: true
+      });
+      if (res.error) throw res.error;
+      toast("پیام ستاره‌دار شد", "success");
+    } catch (err) {
+      toast((err && err.message) || "ستاره‌دار کردن انجام نشد", "error");
+    }
+  }
+
+  async function hideForMe(messageId) {
+    var client = getClient();
+    if (!client || !messageId) return;
+    if (!global.confirm("این پیام فقط برای شما پنهان شود؟")) return;
+    try {
+      var res = await client.rpc("havkar_hide_chat_message_for_me", {
+        p_message_id: messageId
+      });
+      if (res.error) throw res.error;
+      var row = document.querySelector('.message[data-message-id="' + messageId + '"]');
+      if (row) {
+        var wrap = row.closest(".message-row") || row;
+        wrap.remove();
+      }
+      toast("پیام برای شما حذف شد", "success");
+    } catch (err) {
+      toast((err && err.message) || "حذف برای من انجام نشد", "error");
+    }
+  }
+
+  function openForwardPicker(messageId, preview) {
+    var existing = $("hmForwardPicker");
+    if (existing) existing.remove();
+    var panel = document.createElement("div");
+    panel.id = "hmForwardPicker";
+    panel.className = "hm-forward-picker";
+    panel.innerHTML =
+      "<div class=\"hm-forward-card\" dir=\"rtl\">" +
+      "<strong>ارسال به گفت‌وگو</strong>" +
+      "<p class=\"hm-forward-preview\">" +
+      escapeHtml(preview).slice(0, 160) +
+      "</p>" +
+      "<div id=\"hmForwardList\" class=\"hm-forward-list\">در حال بارگذاری…</div>" +
+      "<button type=\"button\" id=\"hmForwardCancel\">لغو</button>" +
+      "</div>";
+    document.body.appendChild(panel);
+    $("hmForwardCancel").onclick = function () {
+      panel.remove();
+    };
+    var st = getState();
+    var list = (st && st.conversations) || [];
+    var box = $("hmForwardList");
+    if (!list.length) {
+      box.textContent = "گفت‌وگویی در حافظه نیست — از فهرست اصلی یکی را باز کنید";
+      return;
+    }
+    box.innerHTML = list
+      .slice(0, 40)
+      .map(function (c) {
+        var title =
+          c.title ||
+          c.peer_name ||
+          c.display_name ||
+          (c.kind === "notes" ? "یادداشت برای خودم" : "گفت‌وگو");
+        return (
+          '<button type="button" data-hm-fwd-to="' +
+          escapeHtml(c.id) +
+          '">' +
+          escapeHtml(title) +
+          "</button>"
+        );
+      })
+      .join("");
+    box.onclick = function (ev) {
+      var btn = ev.target && ev.target.closest && ev.target.closest("[data-hm-fwd-to]");
+      if (!btn) return;
+      var toId = btn.getAttribute("data-hm-fwd-to");
+      panel.remove();
+      forwardToConversation(toId, preview);
+    };
+  }
+
+  async function forwardToConversation(conversationId, preview) {
+    var client = getClient();
+    if (!client || !conversationId) return;
+    var text = "↪️ " + String(preview || "").trim();
+    if (!text || text === "↪️") {
+      toast("متنی برای ارسال مجدد نیست", "error");
+      return;
+    }
+    try {
+      var res = await client.rpc("havkar_send_chat_message", {
+        p_conversation_id: conversationId,
+        p_message_text: text.slice(0, 4000),
+        p_client_message_id: global.crypto && crypto.randomUUID ? crypto.randomUUID() : null
+      });
+      if (res.error) throw res.error;
+      toast("ارسال مجدد انجام شد", "success");
+      if (typeof global.openConversation === "function") {
+        global.openConversation(conversationId);
+      }
+    } catch (err) {
+      toast((err && err.message) || "ارسال مجدد ناموفق", "error");
+    }
+  }
+
+  /* ---------- Notes to self ---------- */
+  async function openNotesToSelf() {
+    var client = getClient();
+    if (!client) {
+      toast("برای یادداشت وارد شوید", "error");
+      return;
+    }
+    try {
+      var res = await client.rpc("havkar_get_or_create_notes_to_self");
+      if (res.error) throw res.error;
+      var conv = Array.isArray(res.data) ? res.data[0] : res.data;
+      if (!conv || !conv.id) throw new Error("notes_unavailable");
+      if (typeof global.openConversation === "function") {
+        await global.openConversation(conv.id);
+      }
+      toast("یادداشت برای خودم", "success");
+    } catch (err) {
+      toast((err && err.message) || "باز کردن یادداشت ممکن نشد", "error");
+    }
+  }
+
+  function ensureNotesButton() {
+    if ($("hmNotesToSelfBtn")) return;
+    var strip = document.querySelector(".messenger-action-strip");
+    if (!strip) return;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.id = "hmNotesToSelfBtn";
+    btn.className = "messenger-action-btn";
+    btn.innerHTML =
+      '<i class="fas fa-book" aria-hidden="true"></i><span>یادداشت</span>';
+    btn.addEventListener("click", openNotesToSelf);
+    strip.appendChild(btn);
+  }
+
+  /* ---------- Stickers (local pack — no paid GIF API) ---------- */
+  function ensureStickerPanel() {
+    if ($("hmStickerPanel")) return;
+    var area = document.querySelector(".message-input-area");
+    if (!area) return;
+    var panel = document.createElement("div");
+    panel.id = "hmStickerPanel";
+    panel.className = "hm-sticker-panel";
+    panel.hidden = true;
+    panel.innerHTML =
+      '<div class="hm-sticker-note">استیکرهای HAVKAR (محلی) · GIF خارجی بدون کلید API نمایش داده نمی‌شود</div>' +
+      '<div class="hm-sticker-grid" id="hmStickerGrid"></div>';
+    area.parentNode.insertBefore(panel, area);
+    var grid = $("hmStickerGrid");
+    STICKERS.forEach(function (emo) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = emo;
+      b.addEventListener("click", function () {
+        var input = $("messageInput");
+        if (input) {
+          input.value = (input.value || "") + emo;
+          input.focus();
+          try {
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+          } catch (_e) {}
+        }
+        panel.hidden = true;
+      });
+      grid.appendChild(b);
+    });
+    var emojiBtn = $("emojiPickerButton");
+    if (emojiBtn && !emojiBtn.dataset.hmStickerHook) {
+      emojiBtn.dataset.hmStickerHook = "1";
+      emojiBtn.addEventListener(
+        "contextmenu",
+        function (ev) {
+          ev.preventDefault();
+          panel.hidden = !panel.hidden;
+        },
+        true
+      );
+      var stickBtn = document.createElement("button");
+      stickBtn.type = "button";
+      stickBtn.id = "hmStickerButton";
+      stickBtn.className = "emoji-btn";
+      stickBtn.setAttribute("aria-label", "استیکر");
+      stickBtn.title = "استیکر";
+      stickBtn.textContent = "🎀";
+      stickBtn.addEventListener("click", function () {
+        panel.hidden = !panel.hidden;
+      });
+      emojiBtn.parentNode.insertBefore(stickBtn, emojiBtn.nextSibling);
+    }
+  }
+
+  /* ---------- Multi-file ---------- */
+  function enableMultiFile() {
+    ["attachGalleryInput", "attachImageInput", "attachFileInput", "attachVideoInput"].forEach(
+      function (id) {
+        var el = $(id);
+        if (el) el.setAttribute("multiple", "multiple");
+      }
+    );
+    ["attachGalleryInput", "attachImageInput", "attachFileInput", "attachVideoInput", "attachAudioInput"].forEach(
+      function (id) {
+        var el = $(id);
+        if (!el || el.dataset.hmMultiWired === "1") return;
+        el.dataset.hmMultiWired = "1";
+        el.addEventListener(
+          "change",
+          function (ev) {
+            var files = ev.target.files;
+            if (!files || files.length <= 1) return;
+            // Let the original single-file handler run for [0]; send the rest after.
+            var rest = Array.prototype.slice.call(files, 1, 8);
+            var kindHint =
+              id.indexOf("Video") >= 0
+                ? "video"
+                : id.indexOf("Audio") >= 0
+                  ? "audio"
+                  : id.indexOf("File") >= 0
+                    ? "file"
+                    : "image";
+            setTimeout(function () {
+              rest.forEach(function (file, i) {
+                setTimeout(function () {
+                  if (typeof global.pickAndSendMedia === "function") {
+                    global.pickAndSendMedia(file, kindHint);
+                  }
+                }, 400 * (i + 1));
+              });
+            }, 50);
+          },
+          true
+        );
+      }
+    );
+  }
+
+  /* ---------- Recording presence ---------- */
+  function broadcastRecording(isRecording) {
+    var st = getState();
+    if (!st || !st.realtimeChannel || !st.currentUser) return;
+    try {
+      st.realtimeChannel.send({
+        type: "broadcast",
+        event: "typing",
+        payload: {
+          user_id: String(st.currentUser.id),
+          typing: false,
+          recording: !!isRecording
+        }
+      });
+    } catch (_e) {}
+  }
+
+  function wireRecordingPresence() {
+    var prevStart = null;
+    var screens = global.HAVKAR_MESSENGER_SCREENS;
+    // Hook via voice recorder DOM attributes
+    var ov = $("hmVoiceRecorder");
+    if (!ov || ov.dataset.hmRecPresence === "1") return;
+    ov.dataset.hmRecPresence = "1";
+    var mo = new MutationObserver(function () {
+      var on = ov.getAttribute("data-recording") === "1" && !ov.hidden;
+      broadcastRecording(on);
+      if (!on && ov.hidden) broadcastRecording(false);
+    });
+    mo.observe(ov, { attributes: true, attributeFilter: ["data-recording", "hidden"] });
+
+    // Peer recording label
+    var prevAppendTyping = null;
+    document.addEventListener("havkar-peer-presence", function () {});
+    var st = getState();
+    if (!st) return;
+    // Patch typing handler display via peerTyping flag observers in open chat
+    var statusEl = $("chatPeerStatus") || $("hmPeerStatus") || document.querySelector(".chat-peer-status");
+    if (statusEl && !statusEl.dataset.hmRecLabel) {
+      statusEl.dataset.hmRecLabel = "1";
+    }
+  }
+
+  function applyPeerRecordingLabel(recording) {
+    var st = getState();
+    if (!st) return;
+    st.peerRecording = !!recording;
+    var el =
+      $("chatStatusText") ||
+      document.querySelector("#conversationView .peer-status") ||
+      document.querySelector(".chat-header .status");
+    if (!el) return;
+    if (recording) {
+      el.textContent =
+        typeof global.hmUiText === "function"
+          ? global.hmUiText("recording", "در حال ضبط صدا…")
+          : "در حال ضبط صدا…";
+    }
+  }
+
+  function patchTypingPayload() {
+    // Extend existing realtime typing listener by wrapping channel handler if present
+    var st = getState();
+    if (!st || st._hmRecPatch) return;
+    st._hmRecPatch = true;
+    var orig = global.handlePeerTypingPayload;
+    // Intercept via Mutation of peerTyping usage — listen on document for broadcast re-dispatch
+    var box = document.body;
+    if (!box || box.dataset.hmTypingHook === "1") return;
+    box.dataset.hmTypingHook = "1";
+    // Monkey-patch state peerTyping setter is hard; instead observe chat status after broadcasts
+    var prevSend = null;
+  }
+
+  /* ---------- Settings extras (local, real effects) ---------- */
+  function ensureSettingsExtras() {
+    var screen = $("hmSettingsScreen");
+    if (!screen || $("hmMsgSettingsExtra")) return;
+    var card = document.createElement("div");
+    card.className = "hm-settings-card";
+    card.id = "hmMsgSettingsExtra";
+    card.innerHTML =
+      "<label class=\"hm-settings-toggle\"><span>لرزش اعلان (دستگاه)</span><input type=\"checkbox\" id=\"hmSetVibrate\" checked></label>" +
+      "<label class=\"hm-settings-toggle\"><span>حالت کم‌حجم داده</span><input type=\"checkbox\" id=\"hmSetLowData\"></label>" +
+      "<label class=\"hm-settings-toggle\"><span>دانلود خودکار رسانه روی Wi‑Fi</span><input type=\"checkbox\" id=\"hmSetAutodl\" checked></label>" +
+      "<div class=\"hm-settings-row\" style=\"cursor:default;flex-direction:column;align-items:stretch;gap:8px\">" +
+      "<div><strong>اندازه متن گفت‌وگو</strong></div>" +
+      "<div class=\"hm-lang-switch\" role=\"group\">" +
+      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-text-size=\"sm\">کوچک</button>" +
+      "<button type=\"button\" class=\"hm-lang-btn on\" data-hm-text-size=\"md\">عادی</button>" +
+      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-text-size=\"lg\">بزرگ</button>" +
+      "</div></div>" +
+      "<div class=\"hm-settings-row\" style=\"cursor:default;flex-direction:column;align-items:stretch;gap:8px\">" +
+      "<div><strong>پس‌زمینه گفت‌وگو</strong></div>" +
+      "<div class=\"hm-lang-switch\" role=\"group\">" +
+      "<button type=\"button\" class=\"hm-lang-btn on\" data-hm-chat-bg=\"default\">پیش‌فرض</button>" +
+      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-chat-bg=\"mint\">نعنایی</button>" +
+      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-chat-bg=\"soft\">ملایم</button>" +
+      "</div></div>" +
+      "<button type=\"button\" class=\"hm-settings-row\" id=\"hmClearCacheBtn\"><div><strong>پاک‌سازی کش رسانه</strong><span>پیش‌نمایش‌های محلی این دستگاه</span></div><i class=\"fas fa-broom\" style=\"color:var(--hm-muted)\"></i></button>" +
+      "<button type=\"button\" class=\"hm-settings-row\" id=\"hmOpenStarredBtn\"><div><strong>پیام‌های ستاره‌دار</strong><span>ذخیره‌شده‌ها</span></div><i class=\"fas fa-star\" style=\"color:var(--hm-muted)\"></i></button>" +
+      "<button type=\"button\" class=\"hm-settings-row\" id=\"hmOpenNotesFromSettings\"><div><strong>یادداشت برای خودم</strong><span>Notes to self</span></div><i class=\"fas fa-book\" style=\"color:var(--hm-muted)\"></i></button>";
+    var lastCard = screen.querySelector(".hm-settings-card:last-of-type");
+    if (lastCard) lastCard.parentNode.insertBefore(card, lastCard);
+    else screen.appendChild(card);
+
+    var s = loadSettings();
+    var vib = $("hmSetVibrate");
+    var low = $("hmSetLowData");
+    var auto = $("hmSetAutodl");
+    if (vib) vib.checked = s.vibrate !== false;
+    if (low) low.checked = !!s.lowData;
+    if (auto) auto.checked = s.autodl !== false;
+    applyTextSize(s.textSize || "md");
+    applyChatBg(s.chatBg || "default");
+
+    [vib, low, auto].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener("change", function () {
+        var next = loadSettings();
+        next.vibrate = vib ? vib.checked : true;
+        next.lowData = low ? low.checked : false;
+        next.autodl = auto ? auto.checked : true;
+        saveSettings(next);
+      });
+    });
+
+    card.addEventListener("click", function (ev) {
+      var sizeBtn = ev.target.closest && ev.target.closest("[data-hm-text-size]");
+      if (sizeBtn) {
+        var size = sizeBtn.getAttribute("data-hm-text-size");
+        applyTextSize(size);
+        var next = loadSettings();
+        next.textSize = size;
+        saveSettings(next);
+        return;
+      }
+      var bgBtn = ev.target.closest && ev.target.closest("[data-hm-chat-bg]");
+      if (bgBtn) {
+        var bg = bgBtn.getAttribute("data-hm-chat-bg");
+        applyChatBg(bg);
+        var next2 = loadSettings();
+        next2.chatBg = bg;
+        saveSettings(next2);
+        return;
+      }
+      if (ev.target.closest && ev.target.closest("#hmClearCacheBtn")) {
+        try {
+          Object.keys(localStorage).forEach(function (k) {
+            if (/havkar_.*preview|hm_media_cache/i.test(k)) localStorage.removeItem(k);
+          });
+        } catch (_e) {}
+        toast("کش محلی پاک شد", "success");
+      }
+      if (ev.target.closest && ev.target.closest("#hmOpenNotesFromSettings")) {
+        openNotesToSelf();
+      }
+      if (ev.target.closest && ev.target.closest("#hmOpenStarredBtn")) {
+        openStarredPanel();
+      }
+    });
+  }
+
+  function applyTextSize(size) {
+    document.documentElement.setAttribute("data-hm-text-size", size || "md");
+    document.querySelectorAll("[data-hm-text-size]").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-hm-text-size") === size);
+    });
+  }
+
+  function applyChatBg(bg) {
+    document.documentElement.setAttribute("data-hm-chat-bg", bg || "default");
+    document.querySelectorAll("[data-hm-chat-bg]").forEach(function (b) {
+      b.classList.toggle("on", b.getAttribute("data-hm-chat-bg") === bg);
+    });
+  }
+
+  async function openStarredPanel() {
+    var client = getClient();
+    if (!client) {
+      toast("وارد شوید", "error");
+      return;
+    }
+    try {
+      var res = await client
+        .from("messenger_message_stars")
+        .select("message_id, conversation_id, starred_at")
+        .order("starred_at", { ascending: false })
+        .limit(40);
+      if (res.error) throw res.error;
+      var rows = res.data || [];
+      if (!rows.length) {
+        toast("پیام ستاره‌داری نیست", "info");
+        return;
+      }
+      var first = rows[0];
+      if (first.conversation_id && typeof global.openConversation === "function") {
+        await global.openConversation(first.conversation_id);
+      }
+      toast(rows.length + " پیام ستاره‌دار", "success");
+    } catch (err) {
+      toast((err && err.message) || "ستاره‌دارها در دسترس نیست", "error");
+    }
+  }
+
+  /* ---------- Languages: expand messenger language switch ---------- */
+  function expandLanguageSwitch() {
+    var wrap = document.querySelector("#hmSettingsScreen .hm-lang-switch");
+    if (!wrap || wrap.dataset.hmExpanded === "1") return;
+    wrap.dataset.hmExpanded = "1";
+    var langs = [
+      { code: "fa", label: "فارسی" },
+      { code: "en", label: "English" },
+      { code: "it", label: "Italiano" },
+      { code: "ar", label: "العربية" },
+      { code: "ckb", label: "سۆرانی" },
+      { code: "kmr", label: "Kurmancî" },
+      { code: "tr", label: "Türkçe" },
+      { code: "de", label: "Deutsch" },
+      { code: "fr", label: "Français" },
+      { code: "es", label: "Español" },
+      { code: "ru", label: "Русский" },
+      { code: "ur", label: "اردو" },
+      { code: "zh", label: "中文" },
+      { code: "hi", label: "हिन्दी" }
+    ];
+    wrap.innerHTML = "";
+    langs.forEach(function (l) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "hm-lang-btn";
+      b.setAttribute("data-hm-lang", l.code);
+      b.id = "hmLang_" + l.code;
+      b.textContent = l.label;
+      wrap.appendChild(b);
+    });
+    wrap.style.flexWrap = "wrap";
+  }
+
+  /* ---------- Hide dead GIF/external claim if present ---------- */
+  function hideDeadGifUi() {
+    document.querySelectorAll("[data-hm-gif], #hmSheetGif, #hmGifBtn").forEach(function (el) {
+      el.hidden = true;
+      el.setAttribute("aria-hidden", "true");
+    });
+  }
+
+  /* ---------- Apply hide filter when loading messages ---------- */
+  async function filterHiddenMessages(messages) {
+    var client = getClient();
+    var st = getState();
+    if (!client || !st || !st.currentUser || !Array.isArray(messages) || !messages.length) {
+      return messages;
+    }
+    try {
+      var ids = messages.map(function (m) {
+        return m.id;
+      });
+      var res = await client
+        .from("messenger_message_hides")
+        .select("message_id")
+        .in("message_id", ids);
+      if (res.error || !res.data) return messages;
+      var hidden = {};
+      res.data.forEach(function (r) {
+        hidden[String(r.message_id)] = true;
+      });
+      return messages.filter(function (m) {
+        return !hidden[String(m.id)];
+      });
+    } catch (_e) {
+      return messages;
+    }
+  }
+
+  function wrapLoadMessages() {
+    var prev = global.loadMessages;
+    if (typeof prev !== "function" || prev._hmHideWrap) return;
+    var wrapped = async function () {
+      var ret = await prev.apply(this, arguments);
+      var st = getState();
+      if (st && Array.isArray(st.messages)) {
+        st.messages = await filterHiddenMessages(st.messages);
+        // Re-render if a render helper exists and list grew filtered
+        document.querySelectorAll("#chatMessages .message[data-message-id]").forEach(function (el) {
+          var mid = el.getAttribute("data-message-id");
+          var still = st.messages.some(function (m) {
+            return String(m.id) === String(mid);
+          });
+          if (!still) {
+            var row = el.closest(".message-row") || el;
+            row.remove();
+          }
+        });
+      }
+      return ret;
+    };
+    wrapped._hmHideWrap = true;
+    global.loadMessages = wrapped;
+  }
+
+  /* ---------- Deep link ?panel=settings / #hm-settings ---------- */
+  function handleDeepLink() {
+    try {
+      var u = new URL(location.href);
+      var panel = u.searchParams.get("hm_panel") || u.searchParams.get("panel");
+      if (u.hash === "#hm-settings") panel = "settings";
+      if (panel === "settings" && global.HAVKAR_MESSENGER_SCREENS) {
+        setTimeout(function () {
+          global.HAVKAR_MESSENGER_SCREENS.showPanel("hmSettingsScreen", "hmNavSettings");
+        }, 400);
+      }
+      if (panel === "notes") {
+        setTimeout(openNotesToSelf, 600);
+      }
+    } catch (_e) {}
+  }
+
+  /* ---------- Real waveform on recorder ---------- */
+  var voiceAnalyser = null;
+  var voiceRaf = null;
+  function ensureVoiceWaveCanvas() {
+    var ov = $("hmVoiceRecorder");
+    if (!ov) return null;
+    var existing = $("hmVoiceWaveCanvas");
+    if (existing) return existing;
+    var wave = ov.querySelector(".hm-voice-wave");
+    if (!wave) return null;
+    wave.innerHTML = "";
+    var canvas = document.createElement("canvas");
+    canvas.id = "hmVoiceWaveCanvas";
+    canvas.width = 280;
+    canvas.height = 48;
+    canvas.setAttribute("aria-hidden", "true");
+    wave.appendChild(canvas);
+    return canvas;
+  }
+
+  function startLiveWaveform(stream) {
+    stopLiveWaveform();
+    var canvas = ensureVoiceWaveCanvas();
+    if (!canvas || !stream || !global.AudioContext && !global.webkitAudioContext) return;
+    try {
+      var AC = global.AudioContext || global.webkitAudioContext;
+      var ctx = new AC();
+      var src = ctx.createMediaStreamSource(stream);
+      var analyser = ctx.createAnalyser();
+      analyser.fftSize = 64;
+      src.connect(analyser);
+      voiceAnalyser = { ctx: ctx, analyser: analyser, canvas: canvas };
+      var data = new Uint8Array(analyser.frequencyBinCount);
+      var draw = function () {
+        voiceRaf = requestAnimationFrame(draw);
+        analyser.getByteFrequencyData(data);
+        var g = canvas.getContext("2d");
+        g.clearRect(0, 0, canvas.width, canvas.height);
+        var n = data.length;
+        var w = canvas.width / n;
+        for (var i = 0; i < n; i++) {
+          var h = (data[i] / 255) * canvas.height;
+          g.fillStyle = "rgba(46,229,77,0.85)";
+          g.fillRect(i * w + 1, canvas.height - h, Math.max(2, w - 2), h);
+        }
+      };
+      draw();
+    } catch (_e) {}
+  }
+
+  function stopLiveWaveform() {
+    if (voiceRaf) cancelAnimationFrame(voiceRaf);
+    voiceRaf = null;
+    if (voiceAnalyser && voiceAnalyser.ctx) {
+      try {
+        voiceAnalyser.ctx.close();
+      } catch (_e) {}
+    }
+    voiceAnalyser = null;
+  }
+
+  function wireVoiceWaveformHooks() {
+    /* Waveform is started from screens.js with the real MediaRecorder stream. */
+    ["hmVoiceRecClose", "hmVoiceRecDelete", "hmVoiceRecSend"].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.addEventListener("click", stopLiveWaveform, true);
+    });
+  }
+
+  function patchScreensVoiceWaveform() {
+    var api = global.HAVKAR_MESSENGER_SCREENS;
+    if (!api || api._hmWavePatched) return;
+    api._hmWavePatched = true;
+    api.startLiveWaveform = startLiveWaveform;
+    api.stopLiveWaveform = stopLiveWaveform;
+  }
+
+  function init() {
+    try {
+      enableMultiFile();
+      ensureInChatSearch();
+      wireAdvancedSearch();
+      wireMessageMenuExtras();
+      ensureNotesButton();
+      ensureStickerPanel();
+      ensureSettingsExtras();
+      expandLanguageSwitch();
+      hideDeadGifUi();
+      wireDrafts();
+      wireVoiceObserver();
+      wrapLoadMessages();
+      wireRecordingPresence();
+      wireVoiceWaveformHooks();
+      patchScreensVoiceWaveform();
+      handleDeepLink();
+      // Expose for screens / tests
+      global.HAVKAR_MESSENGER_MESSAGING = {
+        openNotesToSelf: openNotesToSelf,
+        saveDraft: saveDraft,
+        restoreDraft: restoreDraft,
+        runAdvancedSearch: runAdvancedSearch,
+        startLiveWaveform: startLiveWaveform,
+        stopLiveWaveform: stopLiveWaveform,
+        applyPeerRecordingLabel: applyPeerRecordingLabel,
+        filterHiddenMessages: filterHiddenMessages,
+        STICKERS: STICKERS
+      };
+      // Expose pickAndSendMedia if defined later
+      if (typeof global.pickAndSendMedia === "function") {
+        /* already global from chat.html */
+      }
+    } catch (err) {
+      console.warn("[HAVKAR] messaging init", err);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () {
+      setTimeout(init, 200);
+    });
+  } else {
+    setTimeout(init, 200);
+  }
+})(typeof window !== "undefined" ? window : globalThis);
