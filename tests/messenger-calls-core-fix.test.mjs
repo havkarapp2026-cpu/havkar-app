@@ -13,10 +13,10 @@ const callsApi = fs.readFileSync("lib/havkar-messenger-calls-api.cjs", "utf8");
 const sw = fs.readFileSync("sw.js", "utf8");
 const client = fs.readFileSync("havkar-messenger-calls.js", "utf8");
 
-test("tip marker is hm-wa-20261212d", () => {
-  assert.match(chat, /hm-wa-20261212d/);
-  assert.match(sw, /havkar-sw-20261212d/);
-  assert.match(screens, /hm-wa-20261212d/);
+test("tip marker is hm-wa-20261212g", () => {
+  assert.match(chat, /hm-wa-20261212g/);
+  assert.match(sw, /havkar-sw-20261212-push-firebase/);
+  assert.match(screens, /hm-wa-20261212g/);
   assert.doesNotMatch(chat, /hm-wa-20261211x/);
 });
 
@@ -55,7 +55,8 @@ test("call UI i18n packs for fa/it/en", () => {
 test("accept buffers offer + preferRelay recovery + ring catchup", () => {
   assert.match(screens, /pendingOfferByCallId/);
   assert.match(screens, /accept_used_buffered_offer|accept_late_offer_applied/);
-  assert.match(screens, /preferRelay:\s*true/);
+  assert.match(screens, /preferRelay:\s*hasTurn/);
+  assert.match(screens, /relay_blocked_no_turn|no_turn_urls|sessionHasTurnUrls/);
   assert.match(screens, /ringCatchupTimer/);
 });
 
