@@ -4,7 +4,7 @@
   "scripts": {
     "build": "npm run build:stellar",
     "vercel-build": "npm run build:stellar",
-    "build:stellar": "esbuild stellar-wallet-source.js --bundle --format=iife --platform=browser --outfile=stellar-wallet-bundle.js"
+    "build:stellar": "node scripts/build-stellar-wallet.js"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.6.0",

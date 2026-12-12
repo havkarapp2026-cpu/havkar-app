@@ -9,5 +9,7 @@ captures/
 *.aab
 *.ap_
 *.idsig
-# Owner-provided Firebase Android config — do not invent; keep out of git until Owner OK.
+# Owner-provided Firebase Android config — never commit real file.
+# CI injects from GitHub Actions secret HAVKAR_GOOGLE_SERVICES_JSON_BASE64.
 google-services.json
+google-services.json.local

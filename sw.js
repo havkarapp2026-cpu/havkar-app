@@ -1,5 +1,5 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261212d";
+var HAVKAR_SW_VERSION = "havkar-sw-20261212-push-firebase";
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();
@@ -75,9 +75,11 @@ self.addEventListener("push", function (event) {
         parsed.tag ||
         (data.kind === "call" || data.kind === "call_clear"
           ? "havkar-call-" + String(parsed.call_id || "unknown")
-          : parsed.message_id
-            ? "havkar-msg-" + String(parsed.message_id)
-            : "havkar-chat");
+          : data.kind === "missed_call"
+            ? "havkar-missed-" + String(parsed.call_id || "unknown")
+            : parsed.message_id
+              ? "havkar-msg-" + String(parsed.message_id)
+              : "havkar-chat");
       if (parsed.url) {
         data.url = parsed.url;
       } else if (parsed.conversation_id) {
@@ -122,6 +124,17 @@ self.addEventListener("push", function (event) {
       { action: "answer", title: "قبول" },
       { action: "decline", title: "رد" }
     ];
+  }
+  // Missed call: clear any leftover ring with the same call_id first.
+  if (data.kind === "missed_call" && data.call_id) {
+    event.waitUntil(
+      closeCallNotifyByTag("havkar-call-" + String(data.call_id), data.call_id).then(
+        function () {
+          return self.registration.showNotification(data.title, notifyOpts);
+        }
+      )
+    );
+    return;
   }
 
   event.waitUntil(self.registration.showNotification(data.title, notifyOpts));
