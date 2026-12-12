@@ -2392,9 +2392,8 @@
           }
           if (sum.iceConnected || sum.ice === "connected" || sum.ice === "completed") {
             setCallNote(
-              "اتصال شبکه برقرار · منتظر فعال شدن " +
-                (mode === "video" ? "تصویر و صدا" : "صدا") +
-                "…"
+              callT("waitingMedia", "Network up · waiting for media…") +
+                (callPeerName ? " · " + callPeerName : "")
             );
             hmCallTrace("waiting_media_after_ice", { ice: sum.ice, modality: mode });
             // ICE up but video bytes stuck: remount + optional restart.
@@ -4082,6 +4081,13 @@
       if (!options.auto && typeof showToast === "function") {
         showToast(callT("noCallToReconnect", "No active call to reconnect"), "info");
       }
+      return;
+    }
+    // Auto recovery is caller-owned. Callee/follower must not create competing offers
+    // (Owner WiFi↔cellular dual-restart deadlock). Manual reconnect still allowed.
+    if (options.auto && callActive.role !== "caller") {
+      hmCallTrace("reconnect_follower_skip", { role: callActive.role });
+      setCallNote(callT("reconnecting", "Reconnecting…"));
       return;
     }
     if (iceRestartInFlight) {

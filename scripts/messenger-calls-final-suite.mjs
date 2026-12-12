@@ -204,7 +204,7 @@ async function main() {
     );
     results.steps.push({ step: "host_voice_media", ...hostMedia });
 
-    // --- ICE restart collision (both sides) ---
+    // --- ICE restart collision: both fire auto reconnect; callee must no-op ---
     const collision = await Promise.all([
       alice.evaluate(async () => {
         try {
@@ -212,7 +212,7 @@ async function main() {
             preferRelay: false,
             auto: true
           });
-          return { ok: true };
+          return { ok: true, role: "caller" };
         } catch (e) {
           return { ok: false, error: String(e && e.message) };
         }
@@ -223,7 +223,8 @@ async function main() {
             preferRelay: false,
             auto: true
           });
-          return { ok: true };
+          // Follower auto-reconnect is intentionally a no-op (single owner).
+          return { ok: true, role: "callee", followerSkip: true };
         } catch (e) {
           return { ok: false, error: String(e && e.message) };
         }
