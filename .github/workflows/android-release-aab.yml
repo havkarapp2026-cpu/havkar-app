@@ -24,6 +24,7 @@ on:
     paths:
       - "android/**"
       - ".github/workflows/android-release-aab.yml"
+      - "scripts/verify-android-aab-signing.sh"
       - "store/ANDROID_CLOUD_BUILD.md"
 
 permissions:
@@ -252,6 +253,7 @@ jobs:
           # keystore into -strict and also checks SHA-256 cert fingerprint match.
           chmod +x ./scripts/verify-android-aab-signing.sh
           ./scripts/verify-android-aab-signing.sh "${{ steps.artifacts.outputs.aab_path }}"
+          # APK uses apksigner (v2/v3); AAB still uses jarsigner -strict.
           ./scripts/verify-android-aab-signing.sh "${{ steps.artifacts.outputs.apk_path }}"
 
       - name: Record package id + FCM client flag (no secrets)
