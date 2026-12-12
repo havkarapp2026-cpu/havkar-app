@@ -17,7 +17,7 @@ const BOB_ID = "5a1117b8-4903-4527-a2b1-596e9f2cc3be";
 function chatUrl() {
   const u = new URL(PREVIEW + "/chat.html");
   u.searchParams.set("havkar_db", "staging");
-  u.searchParams.set("hm_deliv", "hm-wa-20261212c");
+  u.searchParams.set("hm_deliv", "hm-wa-20261212d");
   u.searchParams.set("conversation_id", CONV);
   if (SHARE) u.searchParams.set("_vercel_share", SHARE);
   return u.toString();

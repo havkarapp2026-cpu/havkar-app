@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PREVIEW = (process.env.PREVIEW_URL || "").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261212c";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261212d";
 const OUT_DIR =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-round3";

@@ -1,6 +1,6 @@
 /**
  * Final calls suite: host media, force-relay media, ICE restart collision,
- * Italian call chrome, tip hm-wa-20261212c.
+ * Italian call chrome, tip hm-wa-20261212d.
  */
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -8,7 +8,7 @@ import path from "node:path";
 
 const PREVIEW = (process.env.PREVIEW_URL || "").replace(/\/$/, "");
 const SHARE = process.env.VERCEL_SHARE || "";
-const MARKER = process.env.HM_MARKER || "hm-wa-20261212c";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261212d";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-calls-final";

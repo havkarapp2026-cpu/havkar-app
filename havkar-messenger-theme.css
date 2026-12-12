@@ -817,6 +817,14 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   border:1px solid rgba(46,229,77,.35); max-height:42vh; overflow:auto;
 }
 .hm-owner-call-diag[hidden]{ display:none !important; }
+.hm-call-net-quality{
+  margin:0 12px 8px; text-align:center; font-size:.78rem; font-weight:700;
+  color:#c8f5d4; letter-spacing:.02em;
+}
+.hm-call-net-quality[data-quality="poor"]{ color:#ffb4a4; }
+.hm-call-net-quality[data-quality="fair"]{ color:#ffe08a; }
+.hm-call-net-quality[data-quality="good"]{ color:#9dffb5; }
+.hm-call-net-quality[hidden]{ display:none !important; }
 .hm-call-hub-hint{
   margin:0 16px 12px; color:var(--hm-muted); font-size:.86rem; line-height:1.5; text-align:center;
 }
