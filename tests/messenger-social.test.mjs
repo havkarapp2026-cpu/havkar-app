@@ -97,7 +97,15 @@ test("API route + vercel rewrite for messenger-social", () => {
   const checkout = read("api/create-event-checkout.js");
   assert.match(api, /handleMessengerSocial|handler/);
   assert.match(api, /expire_stories|messenger_social_expire_stories/);
+  assert.match(api, /auth_or_cron_required|cronAuthorized/);
+  assert.match(api, /requireAuthUser/);
   assert.match(vercel, /\/api\/messenger-social/);
   assert.match(checkout, /isMessengerSocialRequest/);
   assert.match(checkout, /havkar-messenger-social-api/);
+});
+
+test("client expire_stories sends Authorization bearer", () => {
+  const js = read("havkar-messenger-social.js");
+  assert.match(js, /messenger_social_expire_stories/);
+  assert.match(js, /Authorization:\s*["']Bearer\s*["']\s*\+\s*tok/);
 });
