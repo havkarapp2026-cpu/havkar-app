@@ -30,19 +30,20 @@ function chatUrl() {
 
 async function login(page, email) {
   await page.goto(chatUrl(), { waitUntil: "domcontentloaded", timeout: 90000 });
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1500);
   if (await page.locator("#email").count()) {
     await page.fill("#email", email);
     await page.fill("#password", PASS);
     await page.click("#loginBtn");
-    await page.waitForTimeout(7000);
+    await page.waitForTimeout(8000);
   }
   await page.goto(chatUrl(), { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.waitForTimeout(2000);
   await page.waitForFunction(
     () => !!window.HAVKAR_MESSENGER_SCREENS && !!window.HAVKAR_MESSENGER_CALLS,
-    { timeout: 45000 }
+    { timeout: 60000 }
   );
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(1000);
 }
 
 async function forceLang(page, lang) {
