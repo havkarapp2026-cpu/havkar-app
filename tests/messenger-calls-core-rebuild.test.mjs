@@ -1,5 +1,5 @@
 /**
- * Core rebuild guards — tip hm-wa-20261212c
+ * Core rebuild guards — tip hm-wa-20261212d
  * Owner physical fail 9b85c544 (accepted, media_live null) root causes.
  */
 import assert from "node:assert/strict";
@@ -8,13 +8,13 @@ import test from "node:test";
 
 const read = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
-test("tip marker is hm-wa-20261212c and SW bumped", () => {
+test("tip marker is hm-wa-20261212d and SW bumped", () => {
   const screens = read("havkar-messenger-screens.js");
   const chat = read("chat.html");
   const sw = read("sw.js");
-  assert.match(screens, /hm-wa-20261212c/);
-  assert.match(chat, /hm-wa-20261212c/);
-  assert.match(sw, /havkar-sw-20261212c/);
+  assert.match(screens, /hm-wa-20261212d/);
+  assert.match(chat, /hm-wa-20261212d/);
+  assert.match(sw, /havkar-sw-20261212d/);
 });
 
 test("renegotiation offers are not blocked by already_answered_stable", () => {

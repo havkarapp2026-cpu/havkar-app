@@ -19,7 +19,9 @@
     muted: false,
     cameraOff: false,
     videoDevices: [],
+    audioOutputDevices: [],
     currentVideoDeviceId: null,
+    currentAudioOutputId: null,
     pendingIce: [],
     remoteDescriptionSet: false,
     remoteAnswerApplied: false,
@@ -34,8 +36,22 @@
     negotiationGen: 0,
     iceRestartSeq: 0,
     peerStartedAtMs: 0,
-    lastFailReason: null
+    lastFailReason: null,
+    screenShareStream: null,
+    screenSharing: false,
+    lowDataMode: false,
+    networkQuality: "unknown",
+    lastRttMs: null,
+    lastPacketLoss: null,
+    adaptiveBitrateKbps: null,
+    modalityPending: null,
+    reconnecting: false,
+    callInterruptedBySystem: false,
+    remoteAudioEl: null
   };
+
+  /** Max verified mesh participants (1:1). Group mesh unproven — hidden until measured. */
+  var VERIFIED_MESH_CAPACITY = 2;
 
   function signalingState() {
     return state.pc ? state.pc.signalingState : "closed";
@@ -641,7 +657,7 @@
   async function switchCamera() {
     if (!state.pc || !state.localStream) throw new Error("peer_not_started");
     var modality = String((state.session && state.session.modality) || "voice");
-    if (modality !== "video") throw new Error("video_only");
+    if (modality !== "video" && !state.screenSharing) throw new Error("video_only");
     await listVideoDevices();
     if (!state.videoDevices.length) throw new Error("no_video_devices");
     var ids = state.videoDevices.map(function (d) {
@@ -675,6 +691,342 @@
     });
     if (state.cameraOff && nextTrack) nextTrack.enabled = false;
     return state.localStream;
+  }
+
+  async function listAudioOutputs() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
+      state.audioOutputDevices = [];
+      return [];
+    }
+    var devices = await navigator.mediaDevices.enumerateDevices();
+    state.audioOutputDevices = devices.filter(function (d) {
+      return d.kind === "audiooutput";
+    });
+    return state.audioOutputDevices;
+  }
+
+  /**
+   * Route remote audio to a sink (speaker/earpiece/headset/Bluetooth when OS exposes it).
+   * Uses HTMLMediaElement.setSinkId when supported; otherwise reports unsupported.
+   */
+  async function setAudioOutput(deviceId, mediaEl) {
+    var el = mediaEl || state.remoteAudioEl;
+    var sinkId = deviceId == null ? "" : String(deviceId);
+    if (!el) {
+      var missing = new Error("remote_audio_element_required");
+      missing.code = "remote_audio_element_required";
+      throw missing;
+    }
+    state.remoteAudioEl = el;
+    if (typeof el.setSinkId !== "function") {
+      var unsup = new Error("setSinkId_unsupported");
+      unsup.code = "setSinkId_unsupported";
+      unsup.note =
+        "Browser/OS does not expose audio output switching (common on iOS). Use system volume/route.";
+      throw unsup;
+    }
+    await el.setSinkId(sinkId);
+    state.currentAudioOutputId = sinkId || null;
+    return { ok: true, sinkId: sinkId || "default" };
+  }
+
+  function bindRemoteAudioElement(el) {
+    state.remoteAudioEl = el || null;
+    return state.remoteAudioEl;
+  }
+
+  /**
+   * Screen share — only after explicit getDisplayMedia permission.
+   * Replaces outbound video track; stop restores camera if modality=video.
+   */
+  async function startScreenShare() {
+    if (!state.pc) throw new Error("peer_not_started");
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      var unsup = new Error("screen_share_unsupported");
+      unsup.code = "screen_share_unsupported";
+      throw unsup;
+    }
+    if (state.screenSharing) return state.screenShareStream;
+    var display = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: false
+    });
+    var track = display.getVideoTracks()[0];
+    if (!track) {
+      display.getTracks().forEach(function (t) {
+        t.stop();
+      });
+      throw new Error("screen_share_no_track");
+    }
+    track.onended = function () {
+      stopScreenShare().catch(function () {});
+    };
+    var sender = state.pc.getSenders().find(function (s) {
+      return s.track && s.track.kind === "video";
+    });
+    if (sender) {
+      await sender.replaceTrack(track);
+    } else if (typeof state.pc.addTrack === "function") {
+      state.pc.addTrack(track, display);
+    }
+    state.screenShareStream = display;
+    state.screenSharing = true;
+    return display;
+  }
+
+  async function stopScreenShare() {
+    if (!state.screenSharing) return { ok: true, restored: false };
+    var share = state.screenShareStream;
+    state.screenShareStream = null;
+    state.screenSharing = false;
+    if (share) {
+      share.getTracks().forEach(function (t) {
+        try {
+          t.stop();
+        } catch (_e) {}
+      });
+    }
+    var modality = String((state.session && state.session.modality) || "voice");
+    var restored = false;
+    if (modality === "video" && state.pc && state.localStream) {
+      var cam =
+        state.localStream.getVideoTracks && state.localStream.getVideoTracks()[0];
+      var sender = state.pc.getSenders().find(function (s) {
+        return s.track && s.track.kind === "video";
+      });
+      if (sender && cam) {
+        await sender.replaceTrack(state.cameraOff ? null : cam);
+        restored = true;
+      } else if (sender && !cam) {
+        await sender.replaceTrack(null);
+      }
+    } else if (state.pc) {
+      var vSender = state.pc.getSenders().find(function (s) {
+        return s.track && s.track.kind === "video";
+      });
+      if (vSender) await vSender.replaceTrack(null);
+    }
+    return { ok: true, restored: restored };
+  }
+
+  /**
+   * Prepare local modality change after peer consent.
+   * consentToken must come from remote modality_accept (or local self-accept UI).
+   */
+  async function applyModalityChange(targetModality, options) {
+    options = options || {};
+    if (!state.pc || !state.session) throw new Error("peer_not_started");
+    if (!options.consent) {
+      var noConsent = new Error("modality_consent_required");
+      noConsent.code = "modality_consent_required";
+      throw noConsent;
+    }
+    var target = targetModality === "video" ? "video" : "voice";
+    var current = String((state.session && state.session.modality) || "voice");
+    if (target === current && !options.force) {
+      return { ok: true, unchanged: true, modality: current };
+    }
+    if (target === "video") {
+      var camStream = await getUserMediaWithFallback("video");
+      var vTrack = camStream.getVideoTracks()[0];
+      var sender = state.pc.getSenders().find(function (s) {
+        return (s.track && s.track.kind === "video") || (s.track == null && s.dtmf == null);
+      });
+      // Prefer existing video sender; else addTrack.
+      var videoSender = state.pc.getSenders().find(function (s) {
+        return s.track && s.track.kind === "video";
+      });
+      if (videoSender && vTrack) {
+        await videoSender.replaceTrack(vTrack);
+      } else if (vTrack) {
+        state.pc.addTrack(vTrack, camStream);
+      }
+      if (state.localStream) {
+        state.localStream.getVideoTracks().forEach(function (t) {
+          t.stop();
+          state.localStream.removeTrack(t);
+        });
+        if (vTrack) state.localStream.addTrack(vTrack);
+        camStream.getAudioTracks().forEach(function (t) {
+          t.stop();
+        });
+      } else {
+        state.localStream = camStream;
+      }
+      state.session.modality = "video";
+      state.cameraOff = false;
+    } else {
+      // Downgrade: stop camera tracks, replace video sender with null.
+      if (state.screenSharing) await stopScreenShare();
+      var vSender2 = state.pc.getSenders().find(function (s) {
+        return s.track && s.track.kind === "video";
+      });
+      if (vSender2) await vSender2.replaceTrack(null);
+      if (state.localStream) {
+        state.localStream.getVideoTracks().forEach(function (t) {
+          t.stop();
+          state.localStream.removeTrack(t);
+        });
+      }
+      state.session.modality = "voice";
+      state.cameraOff = true;
+    }
+    state.modalityPending = null;
+    // Renegotiate so peer receives new tracks.
+    var offer = await state.pc.createOffer();
+    await state.pc.setLocalDescription(offer);
+    state.localOfferApplied = true;
+    return {
+      ok: true,
+      modality: state.session.modality,
+      type: offer.type,
+      sdp: offer.sdp,
+      renegotiate: true
+    };
+  }
+
+  function setLowDataMode(on) {
+    state.lowDataMode = Boolean(on);
+    applyAdaptiveBitrate().catch(function () {});
+    return state.lowDataMode;
+  }
+
+  function networkQualityFromStats(rttMs, loss, bitrateKbps) {
+    if (rttMs == null && loss == null) return "unknown";
+    if ((loss != null && loss > 0.12) || (rttMs != null && rttMs > 800)) return "poor";
+    if ((loss != null && loss > 0.05) || (rttMs != null && rttMs > 400)) return "fair";
+    if ((bitrateKbps != null && bitrateKbps < 80) || (rttMs != null && rttMs > 200))
+      return "ok";
+    return "good";
+  }
+
+  async function applyAdaptiveBitrate() {
+    if (!state.pc) return { ok: false, reason: "no_pc" };
+    var modality = String((state.session && state.session.modality) || "voice");
+    var quality = state.networkQuality || "unknown";
+    var maxKbps = null;
+    if (state.lowDataMode) {
+      maxKbps = modality === "video" ? 150 : 32;
+    } else if (quality === "poor") {
+      maxKbps = modality === "video" ? 200 : 40;
+    } else if (quality === "fair") {
+      maxKbps = modality === "video" ? 450 : 48;
+    } else if (quality === "ok") {
+      maxKbps = modality === "video" ? 800 : 64;
+    } else {
+      maxKbps = modality === "video" ? 1200 : 96;
+    }
+    state.adaptiveBitrateKbps = maxKbps;
+    var senders = state.pc.getSenders();
+    for (var i = 0; i < senders.length; i += 1) {
+      var sender = senders[i];
+      if (!sender || !sender.track) continue;
+      // Audio priority: never disable audio for bandwidth; only throttle video.
+      if (sender.track.kind === "audio") {
+        try {
+          var aParams = sender.getParameters ? sender.getParameters() : null;
+          if (aParams) {
+            aParams.encodings = aParams.encodings || [{}];
+            aParams.encodings[0].priority = "high";
+            aParams.encodings[0].networkPriority = "high";
+            if (sender.setParameters) await sender.setParameters(aParams);
+          }
+        } catch (_a) {}
+        continue;
+      }
+      if (sender.track.kind !== "video") continue;
+      try {
+        var params = sender.getParameters ? sender.getParameters() : null;
+        if (!params) continue;
+        params.encodings = params.encodings || [{}];
+        params.encodings[0].maxBitrate = Math.floor(maxKbps * 1000);
+        params.encodings[0].priority = "low";
+        params.encodings[0].networkPriority = "low";
+        // On poor/low-data, also scale resolution.
+        if (state.lowDataMode || quality === "poor") {
+          params.encodings[0].scaleResolutionDownBy = 4;
+        } else if (quality === "fair") {
+          params.encodings[0].scaleResolutionDownBy = 2;
+        } else {
+          params.encodings[0].scaleResolutionDownBy = 1;
+        }
+        if (sender.setParameters) await sender.setParameters(params);
+      } catch (_v) {}
+    }
+    return { ok: true, maxKbps: maxKbps, quality: quality, lowData: state.lowDataMode };
+  }
+
+  async function refreshNetworkQuality() {
+    var sum = await getMediaStatsSummary();
+    var rtt = sum && sum.currentRoundTripTimeMs != null ? sum.currentRoundTripTimeMs : null;
+    var lost = sum && sum.packetsLost != null ? Number(sum.packetsLost) : null;
+    var recv =
+      sum && sum.inboundAudioBytes != null
+        ? Number(sum.inboundAudioBytes) + Number(sum.inboundVideoBytes || 0)
+        : null;
+    // Approximate loss ratio unavailable without packetsReceived — use absolute lost buckets.
+    var lossRatio = null;
+    if (sum && sum.packetsReceived > 0 && lost != null) {
+      lossRatio = lost / (sum.packetsReceived + lost);
+    }
+    state.lastRttMs = rtt;
+    state.lastPacketLoss = lossRatio;
+    state.networkQuality = networkQualityFromStats(rtt, lossRatio, state.adaptiveBitrateKbps);
+    await applyAdaptiveBitrate();
+    return {
+      quality: state.networkQuality,
+      rttMs: rtt,
+      packetLoss: lossRatio,
+      maxBitrateKbps: state.adaptiveBitrateKbps,
+      lowDataMode: state.lowDataMode,
+      selectedPairRelay: !!(sum && sum.selectedPairRelay),
+      ice: sum && sum.ice,
+      bytesIn: recv
+    };
+  }
+
+  function setReconnecting(flag) {
+    state.reconnecting = Boolean(flag);
+    return state.reconnecting;
+  }
+
+  /**
+   * System phone-call / interruption handling (Page Visibility + audio interruption hints).
+   * Does not invent OS APIs — uses what the browser exposes.
+   */
+  function handleSystemInterference(kind) {
+    var k = String(kind || "");
+    if (k === "phone_call" || k === "interrupt" || k === "hidden") {
+      state.callInterruptedBySystem = true;
+      // Soft-mute outbound mic during interrupt to avoid echo into cellular call.
+      if (state.localStream) {
+        state.localStream.getAudioTracks().forEach(function (t) {
+          t.enabled = false;
+        });
+      }
+      return { ok: true, mutedOutbound: true, interrupted: true };
+    }
+    if (k === "resume" || k === "visible") {
+      state.callInterruptedBySystem = false;
+      if (state.localStream && !state.muted) {
+        state.localStream.getAudioTracks().forEach(function (t) {
+          t.enabled = true;
+        });
+      }
+      return { ok: true, mutedOutbound: state.muted, interrupted: false };
+    }
+    return { ok: false, error: "unknown_interference" };
+  }
+
+  function groupCallCapacity() {
+    return {
+      architecture: "mesh_1to1",
+      verified_participants: VERIFIED_MESH_CAPACITY,
+      group_calls_enabled: false,
+      sfu: false,
+      note:
+        "Only 1:1 mesh is verified. Multi-party mesh/SFU not enabled — no paid SFU without Owner approval."
+    };
   }
 
   /**
@@ -798,7 +1150,8 @@
     state.localOfferApplied = true;
     state.localAnswerApplied = false;
     state.remoteAnswerApplied = false;
-    // After soft restartIce() remote SDP remains; after rebuild it does not.
+    // After soft restartIce() remote SDP remains — Keep remoteDescriptionSet true.
+    // After preferRelay rebuild the remote SDP is gone, so clear the flag.
     state.remoteDescriptionSet = !needRelayRebuild;
     state.iceConnected = false;
     state.lastFailReason = null;
@@ -851,6 +1204,17 @@
       pendingIceCount: state.pendingIce.length,
       peerAgeMs: state.peerStartedAtMs ? Date.now() - state.peerStartedAtMs : null,
       lastFailReason: state.lastFailReason,
+      networkQuality: state.networkQuality,
+      lastRttMs: state.lastRttMs,
+      lastPacketLoss: state.lastPacketLoss,
+      adaptiveBitrateKbps: state.adaptiveBitrateKbps,
+      lowDataMode: state.lowDataMode,
+      screenSharing: state.screenSharing,
+      reconnecting: state.reconnecting,
+      callInterruptedBySystem: state.callInterruptedBySystem,
+      audioOutputId: state.currentAudioOutputId,
+      modality: state.session && state.session.modality ? state.session.modality : null,
+      groupCallCapacity: groupCallCapacity(),
       // Never include username/credential values.
       secretsShown: false
     };
@@ -874,10 +1238,14 @@
         inboundAudioDelta: 0,
         inboundVideoDelta: 0,
         packetsLost: 0,
+        packetsReceived: 0,
+        currentRoundTripTimeMs: null,
         mediaStalled: false,
         selectedLocalCandidateType: null,
         selectedRemoteCandidateType: null,
-        selectedPairRelay: false
+        selectedPairRelay: false,
+        networkQuality: state.networkQuality,
+        lowDataMode: state.lowDataMode
       };
     }
     var summary = {
@@ -904,10 +1272,15 @@
       inboundAudioDelta: 0,
       inboundVideoDelta: 0,
       packetsLost: 0,
+      packetsReceived: 0,
+      currentRoundTripTimeMs: null,
       mediaStalled: false,
       selectedLocalCandidateType: null,
       selectedRemoteCandidateType: null,
-      selectedPairRelay: false
+      selectedPairRelay: false,
+      networkQuality: state.networkQuality,
+      lowDataMode: state.lowDataMode,
+      adaptiveBitrateKbps: state.adaptiveBitrateKbps
     };
     try {
       var stats = await state.pc.getStats();
@@ -927,10 +1300,12 @@
           if (report.kind === "audio" || report.mediaType === "audio") {
             summary.inboundAudioBytes += Number(report.bytesReceived || 0);
             summary.packetsLost += Number(report.packetsLost || 0);
+            summary.packetsReceived += Number(report.packetsReceived || 0);
           }
           if (report.kind === "video" || report.mediaType === "video") {
             summary.inboundVideoBytes += Number(report.bytesReceived || 0);
             summary.packetsLost += Number(report.packetsLost || 0);
+            summary.packetsReceived += Number(report.packetsReceived || 0);
           }
         }
         if (report.type === "outbound-rtp" && !report.isRemote) {
@@ -957,6 +1332,11 @@
         summary.selectedPairRelay =
           summary.selectedLocalCandidateType === "relay" ||
           summary.selectedRemoteCandidateType === "relay";
+        if (report.currentRoundTripTime != null) {
+          summary.currentRoundTripTimeMs = Math.round(
+            Number(report.currentRoundTripTime) * 1000
+          );
+        }
       });
     } catch (_e) {}
     var prev = state._prevInbound;
@@ -986,6 +1366,12 @@
 
   async function endCall(options) {
     options = options || {};
+    // Always stop screen share + camera/mic to avoid stuck sessions / lingering capture.
+    if (state.screenSharing || state.screenShareStream) {
+      try {
+        await stopScreenShare();
+      } catch (_ss) {}
+    }
     if (state.localStream && !options.keepLocalStream) {
       state.localStream.getTracks().forEach(function (t) {
         t.stop();
@@ -1021,6 +1407,16 @@
     state.iceRestartSeq = 0;
     state.peerStartedAtMs = 0;
     state.lastFailReason = null;
+    state.screenShareStream = null;
+    state.screenSharing = false;
+    state.reconnecting = false;
+    state.callInterruptedBySystem = false;
+    state.modalityPending = null;
+    state.remoteAudioEl = null;
+    state.networkQuality = "unknown";
+    state.lastRttMs = null;
+    state.lastPacketLoss = null;
+    state.adaptiveBitrateKbps = null;
   }
 
   /**
@@ -1047,6 +1443,19 @@
     toggleCamera: toggleCamera,
     setCameraOff: setCameraOff,
     switchCamera: switchCamera,
+    listAudioOutputs: listAudioOutputs,
+    setAudioOutput: setAudioOutput,
+    bindRemoteAudioElement: bindRemoteAudioElement,
+    startScreenShare: startScreenShare,
+    stopScreenShare: stopScreenShare,
+    applyModalityChange: applyModalityChange,
+    setLowDataMode: setLowDataMode,
+    refreshNetworkQuality: refreshNetworkQuality,
+    applyAdaptiveBitrate: applyAdaptiveBitrate,
+    setReconnecting: setReconnecting,
+    handleSystemInterference: handleSystemInterference,
+    groupCallCapacity: groupCallCapacity,
+    VERIFIED_MESH_CAPACITY: VERIFIED_MESH_CAPACITY,
     restartIce: restartIce,
     rebuildPeerKeepingTracks: rebuildPeerKeepingTracks,
     enrichIceServers: enrichIceServers,
@@ -1088,7 +1497,15 @@
         hasLocalStream: Boolean(state.localStream),
         hasRemoteStream: Boolean(
           state.remoteStream && state.remoteStream.getTracks().length
-        )
+        ),
+        screenSharing: state.screenSharing,
+        lowDataMode: state.lowDataMode,
+        networkQuality: state.networkQuality,
+        reconnecting: state.reconnecting,
+        callInterruptedBySystem: state.callInterruptedBySystem,
+        modality: state.session && state.session.modality ? state.session.modality : null,
+        adaptiveBitrateKbps: state.adaptiveBitrateKbps,
+        audioOutputId: state.currentAudioOutputId
       };
     }
   };
