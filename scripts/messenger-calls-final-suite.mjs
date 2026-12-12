@@ -1,6 +1,6 @@
 /**
  * Final calls suite: host media, force-relay media, ICE restart collision,
- * Italian call chrome, tip hm-wa-20261212b.
+ * Italian call chrome, tip hm-wa-20261212c.
  */
 import { chromium } from "playwright";
 import fs from "node:fs";
@@ -8,7 +8,7 @@ import path from "node:path";
 
 const PREVIEW = (process.env.PREVIEW_URL || "").replace(/\/$/, "");
 const SHARE = process.env.VERCEL_SHARE || "";
-const MARKER = process.env.HM_MARKER || "hm-wa-20261212b";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261212c";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-calls-final";
@@ -250,6 +250,54 @@ async function main() {
       afterCollision,
       notes,
       noRawError: !/wrong_state|have-remote-offer/i.test(notes.join(" "))
+    });
+
+    // --- Staggered post-stable ICE restart (Owner WiFi↔cellular path) ---
+    // Wait until both are stable+answered, then ONLY caller restarts after delay.
+    await bob.waitForTimeout(2000);
+    const stagger = await alice.evaluate(async () => {
+      try {
+        const before = window.HAVKAR_MESSENGER_CALLS.getState();
+        await new Promise((r) => setTimeout(r, 800));
+        // Caller-only restart after stable (Owner staggered recovery path).
+        await window.HAVKAR_MESSENGER_SCREENS.reconnectActiveCall({
+          preferRelay: true,
+          auto: true
+        });
+        const after = window.HAVKAR_MESSENGER_CALLS.getState();
+        return {
+          ok: true,
+          beforeSig: before.signalingState,
+          afterSig: after.signalingState,
+          policy: after.iceTransportPolicy || null
+        };
+      } catch (e) {
+        return { ok: false, error: String(e && e.message) };
+      }
+    });
+    const afterStagger = await pollStats(
+      alice,
+      bob,
+      20,
+      (a, b) =>
+        a.signalingState === "stable" &&
+        b.signalingState === "stable" &&
+        a.iceConnected &&
+        b.iceConnected
+    );
+    const staggerNotes = await Promise.all([
+      alice.evaluate(() => document.getElementById("hmCallShellNote")?.textContent || ""),
+      bob.evaluate(() => document.getElementById("hmCallShellNote")?.textContent || "")
+    ]);
+    results.steps.push({
+      step: "ice_restart_staggered",
+      stagger,
+      afterStagger,
+      notes: staggerNotes,
+      noRawError: !/wrong_state|already_answered|have-remote-offer/i.test(
+        staggerNotes.join(" ") + JSON.stringify(stagger)
+      ),
+      ok: !!(stagger && stagger.ok && afterStagger && afterStagger.ok)
     });
     await hangup(alice);
 

@@ -810,6 +810,13 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   color:#2ee54d !important; letter-spacing:.04em; min-height:1.4em;
 }
 .hm-call-shell-timer[hidden]{ display:none !important; }
+.hm-owner-call-diag{
+  margin:8px 10px 0; padding:8px 10px; border-radius:10px; text-align:left; direction:ltr;
+  font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:11px; line-height:1.35;
+  white-space:pre-wrap; word-break:break-word; color:#d7ffe3; background:rgba(0,0,0,.45);
+  border:1px solid rgba(46,229,77,.35); max-height:42vh; overflow:auto;
+}
+.hm-owner-call-diag[hidden]{ display:none !important; }
 .hm-call-hub-hint{
   margin:0 16px 12px; color:var(--hm-muted); font-size:.86rem; line-height:1.5; text-align:center;
 }
