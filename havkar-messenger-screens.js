@@ -1515,6 +1515,20 @@
         "rate_hits_1h=" +
           (db.rate_hits_last_hour != null ? db.rate_hits_last_hour : "-"),
         "e2ee=" + (db.e2ee_status || "not_implemented"),
+        "e2ee_flag=" +
+          (db.e2ee_public_enabled === true
+            ? "on"
+            : global.HavkarMessengerE2EE &&
+                typeof global.HavkarMessengerE2EE.isPublicEnabled === "function" &&
+                global.HavkarMessengerE2EE.isPublicEnabled()
+              ? "on"
+              : "off"),
+        "e2ee_active=" +
+          (global.HavkarMessengerE2EE &&
+          typeof global.HavkarMessengerE2EE.isActive === "function" &&
+          global.HavkarMessengerE2EE.isActive()
+            ? "yes"
+            : "no"),
         "storage_bucket=marketplace-media (chat paths RLS)",
         "no private message bodies shown"
       ];
