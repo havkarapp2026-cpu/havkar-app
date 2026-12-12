@@ -366,7 +366,9 @@
       state.localStream = local;
     }
     state.session = session;
-    state.pendingIce = [];
+    // Keep ICE that arrived while pc was null (Accept race: caller flushed on
+    // accepted before callee startPeer). Flush after remoteDescription.
+    var earlyIce = state.pendingIce.splice(0, state.pendingIce.length);
     state.remoteDescriptionSet = false;
     state.remoteAnswerApplied = false;
     state.localOfferApplied = false;
@@ -380,6 +382,7 @@
     var pc = new RTCPeerConnection(iceFromSession(session, options));
     state.pc = pc;
     state.remoteStream = new MediaStream();
+    state.pendingIce = earlyIce;
     wirePeerHandlers(pc, handlers);
 
     local.getTracks().forEach(function (track) {
@@ -508,11 +511,12 @@
   }
 
   async function addIceCandidate(candidate) {
-    if (!state.pc || !candidate) return { ok: true, queued: false };
-    // Queue until remote SDP is applied. Caller: answer; callee: offer.
-    if (!state.remoteDescriptionSet) {
+    if (!candidate) return { ok: true, queued: false };
+    // Queue until PC exists AND remote SDP is applied.
+    // Previously !pc silently dropped caller ICE flushed on "accepted" before callee startPeer.
+    if (!state.pc || !state.remoteDescriptionSet) {
       state.pendingIce.push(candidate);
-      return { ok: true, queued: true };
+      return { ok: true, queued: true, reason: state.pc ? "await_remote_desc" : "await_pc" };
     }
     try {
       await state.pc.addIceCandidate(candidate);
@@ -644,12 +648,20 @@
     var summary = {
       ice: state.pc.iceConnectionState,
       connection: state.pc.connectionState,
+      iceGathering: state.pc.iceGatheringState,
       iceConnected:
         state.iceConnected ||
         state.pc.iceConnectionState === "connected" ||
         state.pc.iceConnectionState === "completed",
       iceTransportPolicy: state.iceTransportPolicy,
       signalingState: state.pc.signalingState,
+      iceServerCount: Array.isArray(state.session && state.session.iceServers)
+        ? state.session.iceServers.length
+        : 0,
+      localCandidateCount: 0,
+      remoteCandidateCount: 0,
+      candidatePairCount: 0,
+      pendingIceCount: state.pendingIce.length,
       inboundAudioBytes: 0,
       inboundVideoBytes: 0,
       outboundAudioBytes: 0,
@@ -667,6 +679,15 @@
       var byId = {};
       stats.forEach(function (report) {
         byId[report.id] = report;
+        if (report.type === "local-candidate") {
+          summary.localCandidateCount += 1;
+        }
+        if (report.type === "remote-candidate") {
+          summary.remoteCandidateCount += 1;
+        }
+        if (report.type === "candidate-pair") {
+          summary.candidatePairCount += 1;
+        }
         if (report.type === "inbound-rtp" && !report.isRemote) {
           if (report.kind === "audio" || report.mediaType === "audio") {
             summary.inboundAudioBytes += Number(report.bytesReceived || 0);
@@ -809,6 +830,7 @@
         audioTrackEnabled: audioTrack ? audioTrack.enabled !== false : null,
         videoTrackEnabled: videoTrack ? videoTrack.enabled !== false : null,
         hasSession: Boolean(state.session),
+        hasPc: Boolean(state.pc),
         connectionState: state.pc ? state.pc.connectionState : state.lastConnectionState,
         iceConnectionState: state.pc ? state.pc.iceConnectionState : state.lastIceState,
         iceConnected: state.iceConnected,

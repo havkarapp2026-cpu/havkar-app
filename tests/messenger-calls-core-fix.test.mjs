@@ -49,6 +49,14 @@ test("accept buffers offer + preferRelay recovery + ring catchup", () => {
   assert.match(screens, /ringCatchupTimer/);
 });
 
+test("ICE is buffered before callee PC and not flushed on accepted", () => {
+  assert.match(screens, /pendingIceByCallId/);
+  assert.match(screens, /accepted_defer_ice_flush/);
+  assert.match(screens, /flushBufferedIncomingIce/);
+  assert.match(client, /await_pc|await_remote_desc/);
+  assert.match(client, /earlyIce/);
+});
+
 test("production metered selfcheck allows authenticated bearer", () => {
   assert.match(callsApi, /Production Metered selfcheck requires a signed-in bearer/);
   assert.doesNotMatch(

@@ -112,6 +112,8 @@
   var incomingKeepaliveTimer = null;
   var ringCatchupTimer = null;
   var pendingOfferByCallId = Object.create(null);
+  /** Early ICE (caller→callee) before callee PC/remoteDescription — must not drop. */
+  var pendingIceByCallId = Object.create(null);
   var callTraceLog = [];
   var CACHE_BUST = "hm-wa-20261212a";
   var BUILD_ID = "hm-wa-20261212a";
@@ -2135,6 +2137,28 @@
     mediaIceGiveUpTouched = false;
   }
 
+  function bufferIncomingIce(callId, candidate) {
+    if (!callId || !candidate) return;
+    var key = String(callId);
+    if (!pendingIceByCallId[key]) pendingIceByCallId[key] = [];
+    pendingIceByCallId[key].push(candidate);
+  }
+
+  async function flushBufferedIncomingIce(callId) {
+    if (!callId || !global.HAVKAR_MESSENGER_CALLS) return 0;
+    var key = String(callId);
+    var list = pendingIceByCallId[key] || [];
+    delete pendingIceByCallId[key];
+    if (!list.length) return 0;
+    hmCallTrace("ice_flush_inbound_buffered", { count: list.length, call_id: callId });
+    for (var i = 0; i < list.length; i += 1) {
+      try {
+        await global.HAVKAR_MESSENGER_CALLS.addIceCandidate(list[i]);
+      } catch (_e) {}
+    }
+    return list.length;
+  }
+
   async function flushOutboundIce(user) {
     if (!callActive || !pendingOutboundIce.length) return;
     var queued = pendingOutboundIce.splice(0, pendingOutboundIce.length);
@@ -2785,12 +2809,27 @@
       applyCallShellI18n();
       return;
     }
+    if (payload.kind === "ice_candidate" && payload.candidate && payload.call_id) {
+      if (
+        callActive &&
+        String(payload.call_id) === String(callActive.sessionId)
+      ) {
+        await handleSessionSignal(payload);
+        return;
+      }
+      // Ringing / pre-Accept: keep candidates for flush after startPeer+remoteDesc.
+      bufferIncomingIce(payload.call_id, payload.candidate);
+      hmCallTrace("ice_buffered_pre_accept", {
+        call_id: payload.call_id,
+        queued: (pendingIceByCallId[String(payload.call_id)] || []).length
+      });
+      return;
+    }
     if (
       callActive &&
       String(payload.call_id) === String(callActive.sessionId) &&
       (payload.kind === "accepted" ||
         payload.kind === "answer" ||
-        payload.kind === "ice_candidate" ||
         payload.kind === "ice_restart")
     ) {
       await handleSessionSignal(payload);
@@ -2860,14 +2899,18 @@
           lastLocalOffer.call_id === callActive.sessionId
         ) {
           await sendCallSignal("session", lastLocalOffer);
-          setCallNote("طرف مقابل قبول کرد · offer دوباره ارسال شد");
+          setCallNote(callT("waitingMedia", "Peer accepted · offer resent"));
           hmCallTrace("offer_resent_on_accepted", { call_id: callActive.sessionId });
         } else {
           hmCallTrace("accepted_skip_resend", {
             remoteAnswerApplied: callRemoteAnswerApplied
           });
         }
-        await flushOutboundIce(user);
+        // Do NOT flush outbound ICE on accepted — callee PC may not exist yet.
+        // Flush happens on answer (remoteDescription set) so candidates are not dropped.
+        hmCallTrace("accepted_defer_ice_flush", {
+          pending: pendingOutboundIce.length
+        });
       } else if (payload.kind === "answer" && payload.sdp) {
         if (callRemoteAnswerApplied) {
           hmCallTrace("answer_ignored_duplicate", { call_id: payload.call_id });
@@ -2906,13 +2949,29 @@
           hmCallTrace("offer_ignored_pc", offerResult);
           return;
         }
+        await flushBufferedIncomingIce(payload.call_id || callActive.sessionId);
         var answer = await api.createAnswer();
         await sendAnswerSignal(user, answer);
         callPeerSessionReady = true;
         markCallRemoteAnswered((callActive && callActive.modality) || "voice");
-        setCallNote("پاسخ ارسال شد · در حال برقراری ارتباط…");
+        setCallNote(callT("connecting", "Answer sent · connecting…"));
       } else if (payload.kind === "ice_candidate" && payload.candidate) {
-        await api.addIceCandidate(payload.candidate);
+        var st = api.getState ? api.getState() : {};
+        if (!st.hasPc) {
+          bufferIncomingIce(payload.call_id, payload.candidate);
+          hmCallTrace("ice_buffered_pre_pc", {
+            call_id: payload.call_id,
+            queued: (pendingIceByCallId[String(payload.call_id)] || []).length
+          });
+        } else {
+          var addRes = await api.addIceCandidate(payload.candidate);
+          if (addRes && addRes.queued) {
+            hmCallTrace("ice_queued_pc", {
+              call_id: payload.call_id,
+              reason: addRes.reason || null
+            });
+          }
+        }
       } else if (payload.kind === "ice_restart" && payload.sdp && callActive) {
         callLocalAnswerSent = false;
         callRemoteAnswerApplied = false;
@@ -3497,6 +3556,7 @@
             payload.sdp
           );
           if (!(offerApply && offerApply.ignored)) {
+            await flushBufferedIncomingIce(session.id);
             var answer = await global.HAVKAR_MESSENGER_CALLS.createAnswer();
             await sendAnswerSignal(user, answer);
             markCallRemoteAnswered(modality);
@@ -3527,6 +3587,7 @@
               buffered
             );
             if (!(lateApply && lateApply.ignored)) {
+              await flushBufferedIncomingIce(session.id);
               var lateAnswer = await global.HAVKAR_MESSENGER_CALLS.createAnswer();
               await sendAnswerSignal(user, lateAnswer);
               markCallRemoteAnswered(modality);

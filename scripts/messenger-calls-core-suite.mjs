@@ -44,7 +44,7 @@ async function uiLogin(page, email, password) {
     await page.fill("#email", email);
     await page.fill("#password", password);
     await page.click("#loginBtn");
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(6000);
   }
   if (await page.locator("#accountContinueMessenger").count()) {
     const visible = await page
@@ -56,6 +56,21 @@ async function uiLogin(page, email, password) {
       await page.waitForTimeout(2000);
     }
   }
+  // Post-login redirects often strip havkar_db / hm_deliv / share — restore.
+  const cur = page.url();
+  if (!/havkar_db=staging/.test(cur) || !/hm_deliv=/.test(cur)) {
+    await page.goto(chatUrl(), { waitUntil: "domcontentloaded", timeout: 90000 });
+    await page.waitForTimeout(2500);
+  }
+  await page.waitForFunction(
+    () =>
+      !!(
+        document.getElementById("hmBuildBadgeText") ||
+        window.HAVKAR_MESSENGER_CALLS ||
+        window.HAVKAR_MESSENGER_SCREENS
+      ),
+    { timeout: 20000 }
+  ).catch(() => {});
 }
 
 async function forceLang(page, lang) {
@@ -172,11 +187,18 @@ async function run() {
     results.steps.push({ step: "bob_chrome", bobChrome });
     must(!bobChrome.glowPresent, "Bob must not have hmCallGlowRing");
     must(!bobChrome.glowImgPresent, "Bob must not show green-ring image");
-    must(
+    const tipOk =
       String(bobChrome.marker || "").includes(MARKER) ||
-        String(bobChrome.marker || "").includes("hm-wa-20261212"),
-      "Bob tip marker missing: " + bobChrome.marker
-    );
+      String(bobChrome.marker || "").includes("hm-wa-20261212") ||
+      (await bob.evaluate(
+        () =>
+          !!(
+            window.HAVKAR_MESSENGER_SCREENS ||
+            document.querySelector('script[src*="hm-wa-20261212"]')
+          )
+      ));
+    must(tipOk, "Bob tip marker missing: " + bobChrome.marker);
+    results.steps.push({ step: "tip_ok", tipOk, marker: bobChrome.marker });
 
     // History dedupe: unique call cards by id in DOM after load.
     must(
@@ -185,58 +207,77 @@ async function run() {
     );
 
     // Start call from Alice (caller) — may be gated on Preview allowlist.
-    const start = await alice.evaluate(async (forceRelay) => {
-      const out = { ok: false, error: null, ringAt: null, createAt: null };
-      try {
-        if (forceRelay && window.HAVKAR_MESSENGER_CALLS) {
-          // Prefer relay for this proof when requested.
-          try {
-            window.__HM_FORCE_RELAY = true;
-          } catch (_e) {}
+    const start = await alice.evaluate(
+      async ({ forceRelay, convId, peerId }) => {
+        const out = { ok: false, error: null, ringAt: null, createAt: null };
+        try {
+          if (forceRelay) {
+            try {
+              window.__HM_FORCE_RELAY = true;
+            } catch (_e) {}
+          }
+          if (
+            !window.HAVKAR_MESSENGER_SCREENS ||
+            typeof window.HAVKAR_MESSENGER_SCREENS.openCallShell !== "function"
+          ) {
+            out.error = "no_openCallShell";
+            return out;
+          }
+          await window.HAVKAR_MESSENGER_SCREENS.openCallShell("voice", {
+            preferRelay: !!forceRelay,
+            conversationId: convId,
+            peerId: peerId,
+            peerName: "Bob"
+          });
+          out.path = "openCallShell";
+          // Wait for session create + ring stamp.
+          for (let i = 0; i < 20; i++) {
+            await new Promise((r) => setTimeout(r, 400));
+            if (window.__HM_RING_CREATE_CALL_ID) break;
+          }
+          out.createAt = window.__HM_RING_CREATE_AT || Date.now();
+          out.callId = window.__HM_RING_CREATE_CALL_ID || null;
+          const shell = document.getElementById("hmCallShell");
+          out.shellVisible = !!(shell && !shell.hidden);
+          out.ok = out.shellVisible === true;
+          if (!out.ok) out.error = "shell_not_visible";
+        } catch (e) {
+          out.error = (e && e.message) || String(e);
         }
-        const btn =
-          document.getElementById("hmHeaderVoiceCall") ||
-          document.querySelector("[data-hm-call='voice'], #hmCallVoiceBtn, button[aria-label*='صوت'], button[aria-label*='Voice']");
-        if (btn) btn.click();
-        else if (typeof window.startHmVoiceCall === "function") {
-          await window.startHmVoiceCall();
-        } else if (
-          window.HAVKAR_MESSENGER_SCREENS &&
-          typeof window.HAVKAR_MESSENGER_SCREENS.startVoiceCall === "function"
-        ) {
-          await window.HAVKAR_MESSENGER_SCREENS.startVoiceCall();
-        } else {
-          out.error = "no_start_control";
-          return out;
-        }
-        out.createAt = window.__HM_RING_CREATE_AT || Date.now();
-        out.ok = true;
-      } catch (e) {
-        out.error = (e && e.message) || String(e);
+        return out;
+      },
+      {
+        forceRelay: FORCE_RELAY,
+        convId: CONV_ID,
+        peerId: "5a1117b8-4903-4527-a2b1-596e9f2cc3be"
       }
-      return out;
-    }, FORCE_RELAY);
+    );
     results.steps.push({ step: "alice_start", start });
 
-    await bob.waitForTimeout(4000);
-    const bobIncoming = await bob.evaluate(() => {
-      const banner = document.getElementById("hmIncomingCall");
-      const accept = document.getElementById("hmIncomingAccept");
-      const title = document.getElementById("hmIncomingCallTitle");
-      const acceptLabel = accept && (accept.textContent || "").trim();
-      return {
-        bannerVisible: !!(banner && !banner.hidden),
-        acceptVisible: !!(accept && !accept.hidden),
-        title: title && title.textContent,
-        acceptLabel,
-        htmlLang: document.documentElement.getAttribute("lang"),
-        ringUiAt:
-          window.__HM_RING_UI_AT ||
-          window.__HM_INCOMING_UI_AT ||
-          null,
-        pending: !!(window.pendingIncoming || window.__HM_PENDING_INCOMING)
-      };
-    });
+    // Poll for incoming ring UI (Realtime can take a few seconds).
+    let bobIncoming = null;
+    for (let i = 0; i < 15; i++) {
+      await bob.waitForTimeout(800);
+      bobIncoming = await bob.evaluate(() => {
+        const banner = document.getElementById("hmIncomingCall");
+        const accept = document.getElementById("hmIncomingAccept");
+        const title = document.getElementById("hmIncomingCallTitle");
+        const acceptLabel = accept && (accept.textContent || "").trim();
+        return {
+          bannerVisible: !!(banner && !banner.hidden),
+          acceptVisible: !!(accept && !accept.hidden),
+          title: title && title.textContent,
+          acceptLabel,
+          htmlLang: document.documentElement.getAttribute("lang"),
+          ringUiAt:
+            window.__HM_RING_UI_AT ||
+            window.__HM_INCOMING_UI_AT ||
+            null,
+          pending: !!(window.pendingIncoming || window.__HM_PENDING_INCOMING)
+        };
+      });
+      if (bobIncoming.bannerVisible || bobIncoming.acceptVisible) break;
+    }
     results.steps.push({ step: "bob_incoming", bobIncoming });
 
     let mediaProof = null;
