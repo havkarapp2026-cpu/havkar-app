@@ -2059,7 +2059,7 @@
     // Tracks arrived ≠ Connected. Wait for real RTP bytes (stats watch).
     if (callRemoteAnswered) {
       setCallRingPhase("connecting");
-      setCallNote("رسانهٔ راه دور رسید · در انتظار بایت واقعی…");
+      setCallNote(callT("waitingMedia", "Remote media arrived · waiting for bytes…"));
       startCallStatsWatch();
     }
   }
@@ -2253,7 +2253,7 @@
       startCallTimer(modality || (callActive && callActive.modality) || "voice");
     } else {
       setCallRingPhase("connecting");
-      setCallNote("قبول شد · در انتظار رسانه واقعی…");
+      setCallNote(callT("waitingMedia", "Accepted · waiting for real media…"));
       startCallStatsWatch();
     }
   }
@@ -3104,7 +3104,7 @@
     }
     hmCallTrace("ring_ttl_missed", { call_id: callId });
     if (typeof showToast === "function") {
-      showToast("تماس بی‌پاسخ به‌عنوان ازدست‌رفته ثبت شد", "info");
+      showToast(callT("missedLogged", "Missed call logged"), "info");
     }
   }
 
@@ -3513,7 +3513,7 @@
     hmCallTrace("click_open", { mode: mode });
     if (mode === "group") {
       if (typeof showToast === "function") {
-        showToast("تماس گروهی هنوز فعال نیست (SFU معوق)", "info");
+        showToast(callT("failed", "Group calls are not available yet"), "info");
       }
       hmCallTrace("blocked_group", {});
       return;
@@ -3781,14 +3781,14 @@
   async function retryCallMediaAcquisition() {
     if (!callActive || !global.HAVKAR_MESSENGER_CALLS) {
       if (typeof showToast === "function") {
-        showToast("تماس فعالی برای تلاش دوباره نیست", "info");
+        showToast(callT("noCallToReconnect", "No active call to retry"), "info");
       }
       return;
     }
     var modality = callActive.modality === "video" ? "video" : "voice";
     var user = await currentUser();
     var peerName = ($("hmCallShellPeer") && $("hmCallShellPeer").textContent) || "مخاطب";
-    setCallNote("تلاش دوباره برای مجوز رسانه…");
+    setCallNote(callT("permissionDenied", "Retrying media permission…"));
     hidePermissionGuide();
     try {
       var localStream = await global.HAVKAR_MESSENGER_CALLS.acquireLocalMedia(modality);
@@ -3839,7 +3839,7 @@
         await sendCallSignal({ kind: "user", userId: callActive.peerId }, offerPayload);
         await sendCallSignal("session", offerPayload);
         setCallPeerUi(peerName, modality, "ringing");
-        setCallNote("در حال زنگ زدن به " + peerName + " · منتظر قبول");
+        setCallNote(callT("ringingTo", "Calling") + " " + peerName + " · " + callT("waitingAccept", "waiting for answer"));
       } else {
         callAwaitingOffer = true;
         callPeerSessionReady = true;
@@ -3850,7 +3850,7 @@
           from_user_id: user && user.id,
           to_user_id: callActive.peerId
         });
-        setCallNote("رسانه آماده · منتظر offer از تماس‌گیرنده…");
+        setCallNote(callT("mediaReady", "Media ready") + " · " + callT("waitingMedia", "waiting for offer…"));
       }
     } catch (mediaErr) {
       var classified = mediaErrorFrom(mediaErr);
@@ -4215,7 +4215,7 @@
       });
     } catch (_clr) {}
     await leaveCallChannels();
-    if (typeof showToast === "function") showToast("تماس رد شد", "info");
+    if (typeof showToast === "function") showToast(callT("callRejected", "Call declined"), "info");
   }
 
   async function probeCallGate() {
