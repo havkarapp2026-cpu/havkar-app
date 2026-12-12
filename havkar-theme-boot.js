@@ -1,14 +1,16 @@
 /**
  * HAVKAR theme boot — sync, first in <head>, prevents FOUC.
  * Preference: light | dark | system (default). Stored locally.
- * No account sync for appearance exists yet; local-only by design.
+ * Account metadata sync (when signed in) is applied later by havkar-theme.js.
+ * Night resolved theme uses deep emerald — never pure black.
  */
 (function (root) {
   "use strict";
 
   var STORAGE_KEY = "havkar_appearance";
   var PROFILE_SETTINGS_KEY = "havkar_profile_settings";
-  var THEME_COLORS = { light: "#eef8ec", dark: "#0b1610" };
+  var ACCOUNT_META_KEY = "havkar_appearance";
+  var THEME_COLORS = { light: "#f7fbf6", dark: "#0d3b2e" };
 
   function normalizePref(value) {
     var v = String(value || "").trim().toLowerCase();
@@ -68,6 +70,10 @@
     html.classList.toggle("hk-theme-dark", resolved === "dark");
     html.classList.toggle("hk-theme-light", resolved === "light");
     html.style.colorScheme = resolved;
+    /* Messenger pages also listen to data-hm-theme — keep them aligned. */
+    try {
+      html.setAttribute("data-hm-theme", resolved);
+    } catch (_) {}
     try {
       var meta = root.document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute("content", THEME_COLORS[resolved]);
@@ -76,6 +82,9 @@
     if (body) {
       body.classList.toggle("dark-mode", resolved === "dark");
       body.setAttribute("data-theme", resolved);
+      try {
+        body.setAttribute("data-hm-theme", resolved);
+      } catch (_) {}
     }
   }
 
@@ -95,6 +104,8 @@
   root.HAVKAR_THEME_BOOT = {
     STORAGE_KEY: STORAGE_KEY,
     PROFILE_SETTINGS_KEY: PROFILE_SETTINGS_KEY,
+    ACCOUNT_META_KEY: ACCOUNT_META_KEY,
+    THEME_COLORS: THEME_COLORS,
     readPreference: readPreference,
     resolveTheme: resolveTheme,
     applyResolved: applyResolved,

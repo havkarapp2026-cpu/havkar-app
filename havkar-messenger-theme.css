@@ -6,40 +6,40 @@
 :root,
 html[data-hm-theme="dark"],
 body[data-hm-theme="dark"]{
-  /* Unified redesign — WCAG-minded dark emerald (refs-final) */
-  --hm-bg:#050d08;
-  --hm-bg-elev:#0b1a12;
-  --hm-bg-card:#102018;
-  --hm-border:#274435;
-  --hm-text:#f3faf4;          /* ~15:1 on bg */
-  --hm-muted:#d5e8db;         /* higher secondary contrast */
-  --hm-accent:#2ee54d;
+  /* Night = deep emerald (aligned with global HAVKAR theme; never pure black) */
+  --hm-bg:#0d3b2e;
+  --hm-bg-elev:#114a39;
+  --hm-bg-card:#165544;
+  --hm-border:#2f7a5c;
+  --hm-text:#f3faf5;
+  --hm-muted:#d5ebe0;
+  --hm-accent:#5ecf6d;
   --hm-accent-dim:#1b5e20;
-  --hm-accent-glow:rgba(46,229,77,.28);
+  --hm-accent-glow:rgba(94,207,109,.28);
   --hm-danger:#ff8a80;
-  --hm-bubble-out:#1a7a3a;     /* brighter out bubble for WhatsApp-quality */
-  --hm-bubble-in:#1c2e24;
-  --hm-on-accent:#04140a;
-  --hm-surface-grad:radial-gradient(120% 80% at 50% -10%,#0f2a1a 0%,var(--hm-bg) 55%,#020605 100%);
+  --hm-bubble-out:#1a7a3a;
+  --hm-bubble-in:#1a604c;
+  --hm-on-accent:#0d3b2e;
+  --hm-surface-grad:radial-gradient(120% 80% at 50% -10%,#145a42 0%,var(--hm-bg) 55%,#0d3b2e 100%);
 }
 
 html[data-hm-theme="light"],
 body[data-hm-theme="light"]{
-  /* Light emerald — no pure white cards; soft mint surfaces for WCAG */
-  --hm-bg:#e7f3eb;
-  --hm-bg-elev:#d5eadc;
-  --hm-bg-card:#cfe6d6;
-  --hm-border:#7fa98c;
-  --hm-text:#0b1f14;          /* ≥12:1 on mint bg */
-  --hm-muted:#1f3a2c;         /* stronger secondary on light */
+  /* Day = white + soft green (global day tokens) */
+  --hm-bg:#f7fbf6;
+  --hm-bg-elev:#ffffff;
+  --hm-bg-card:#eef6f0;
+  --hm-border:#9bbfa8;
+  --hm-text:#0b1f14;
+  --hm-muted:#1f3a2c;
   --hm-accent:#0f7a32;
   --hm-accent-dim:#0b5c26;
   --hm-accent-glow:rgba(15,122,50,.22);
   --hm-danger:#b42318;
   --hm-bubble-out:#1b8f45;
-  --hm-bubble-in:#b9d8c4;
+  --hm-bubble-in:#d5eadc;
   --hm-on-accent:#f3fff6;
-  --hm-surface-grad:radial-gradient(120% 80% at 50% -10%,#c8e6d2 0%,var(--hm-bg) 55%,#dcefe3 100%);
+  --hm-surface-grad:radial-gradient(120% 80% at 50% -10%,#e8f5e9 0%,var(--hm-bg) 55%,#ffffff 100%);
 }
 
 html,body{
@@ -631,7 +631,7 @@ body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
 }
 .hm-online-dot{
   position:absolute; bottom:2px; left:2px; width:10px; height:10px; border-radius:50%;
-  background:var(--hm-accent); box-shadow:0 0 0 2px #050d08;
+  background:var(--hm-accent); box-shadow:0 0 0 2px var(--hm-bg);
 }
 .hm-row-action{ color:var(--hm-accent); opacity:.85; }
 .hm-channel-card.official{ border-color:rgba(46,229,77,.45); box-shadow:0 0 18px var(--hm-accent-glow); }
@@ -739,7 +739,7 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   position:fixed; inset:0; z-index:9000;
   background:
     radial-gradient(90% 70% at 50% 28%, rgba(46,229,77,.18), transparent 55%),
-    radial-gradient(120% 80% at 50% 0%,#0c2418,#020605 72%);
+    radial-gradient(120% 80% at 50% 0%,#145a42,#0d3b2e 72%);
   color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:space-between;
   padding:max(24px,env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom));
 }
@@ -754,7 +754,8 @@ body[data-hm-theme="light"] .hm-settings-toggle{
 .hm-call-row-details>summary{ cursor:pointer; font-size:.7rem; color:var(--hm-accent); font-weight:700; }
 .hm-call-row-id{ display:block; margin-top:4px; font-size:.65rem; word-break:break-all; color:var(--hm-muted); }
 #hmCallShell[data-mode="video"]{
-  background:#000;
+  /* Deep emerald night — never pure black (Owner day/night rule) */
+  background:#0d3b2e;
 }
 #hmCallShell[data-mode="video"] .hm-call-shell-top{
   position:relative; z-index:5;
@@ -1179,7 +1180,7 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   background:
     radial-gradient(circle at 20% 10%, rgba(46,229,77,.05), transparent 40%),
     radial-gradient(circle at 80% 90%, rgba(20,80,40,.12), transparent 45%),
-    #050d08 !important;
+    var(--hm-bg,#0d3b2e) !important;
   gap:0 !important;
   row-gap:0 !important;
 }
@@ -1232,7 +1233,7 @@ body.messenger-theme .chat-screen{
   z-index:7000 !important;
   background:
     radial-gradient(circle at 20% 10%, rgba(46,229,77,.05), transparent 40%),
-    #050d08 !important;
+    var(--hm-bg,#0d3b2e) !important;
 }
 
 /* v2 nav + Market + FAB */

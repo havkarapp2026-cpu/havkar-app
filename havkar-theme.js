@@ -1,6 +1,7 @@
 /**
  * HAVKAR Theme API — Appearance: light | dark | system (default).
- * Persistence: localStorage only (no secure cross-device sync infra for theme).
+ * Persistence: localStorage (all tiles) + auth user_metadata when signed in
+ * (survives logout/login for that account). Night = deep emerald, never black.
  */
 (function (root) {
   "use strict";
@@ -9,9 +10,17 @@
   var STORAGE_KEY = (boot && boot.STORAGE_KEY) || "havkar_appearance";
   var PROFILE_SETTINGS_KEY =
     (boot && boot.PROFILE_SETTINGS_KEY) || "havkar_profile_settings";
+  var ACCOUNT_META_KEY =
+    (boot && boot.ACCOUNT_META_KEY) || "havkar_appearance";
   var MEDIA_QUERY = "(prefers-color-scheme: dark)";
   var listeners = [];
   var media = null;
+  var accountSyncReady = false;
+  var accountSyncBusy = false;
+  var ICON_SUN =
+    '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5h1.2v3.2H12V2Zm0 16.8h1.2V22H12v-3.2ZM2 12h3.2v1.2H2V12Zm16.8 0H22v1.2h-3.2V12ZM4.9 4.9l2.3 2.3-.9.9-2.3-2.3.9-.9Zm12.8 12.8 2.3 2.3-.9.9-2.3-2.3.9-.9Zm0-12.8.9.9-2.3 2.3-.9-.9 2.3-2.3ZM4.9 19.1l.9-.9 2.3 2.3-.9.9-2.3-2.3Z"/></svg>';
+  var ICON_MOON =
+    '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M14 3a8 8 0 1 0 7 12 7 7 0 0 1-7-12Z"/></svg>';
 
   function normalizePref(value) {
     var v = String(value || "").trim().toLowerCase();
@@ -59,13 +68,45 @@
     } catch (_) {}
   }
 
-  function apply(pref) {
+  function mirrorMessengerTheme(resolved) {
+    try {
+      root.localStorage.setItem("havkar_messenger_theme", resolved);
+    } catch (_) {}
+    try {
+      var html = root.document.documentElement;
+      html.setAttribute("data-hm-theme", resolved);
+      if (root.document.body) {
+        root.document.body.setAttribute("data-hm-theme", resolved);
+      }
+    } catch (_) {}
+  }
+
+  function syncToggleIcons(resolved) {
+    var nodes = root.document.querySelectorAll(
+      "#hkThemeToggle, #themeToggle, [data-hk-theme-toggle]"
+    );
+    Array.prototype.forEach.call(nodes, function (btn) {
+      var dark = resolved === "dark";
+      btn.setAttribute("aria-pressed", dark ? "true" : "false");
+      btn.setAttribute(
+        "aria-label",
+        dark ? "Switch to light appearance" : "Switch to dark appearance"
+      );
+      btn.setAttribute("title", dark ? "Day" : "Night");
+      /* In night show sun (tap → day); in day show moon (tap → night). */
+      btn.innerHTML = dark ? ICON_SUN : ICON_MOON;
+    });
+  }
+
+  function apply(pref, opts) {
+    var options = opts || {};
     var preference = normalizePref(pref || readPreference());
     var resolved = resolveTheme(preference);
     try {
       root.localStorage.setItem(STORAGE_KEY, preference);
     } catch (_) {}
     mirrorProfileSettings(preference, resolved);
+    mirrorMessengerTheme(resolved);
 
     if (boot && typeof boot.applyResolved === "function") {
       boot.applyResolved(resolved);
@@ -82,7 +123,6 @@
       }
     }
 
-    // Keep html data-appearance accurate even when boot.applyResolved ran.
     try {
       root.document.documentElement.setAttribute("data-appearance", preference);
     } catch (_) {}
@@ -94,11 +134,21 @@
     }
 
     syncAppearanceControls(preference);
+    syncToggleIcons(resolved);
+
+    if (!options.skipAccountSync) {
+      persistToAccount(preference);
+    }
     return { preference: preference, theme: resolved };
   }
 
   function setPreference(pref) {
     return apply(normalizePref(pref));
+  }
+
+  function toggleDayNight() {
+    var next = resolveTheme(readPreference()) === "dark" ? "light" : "dark";
+    return setPreference(next);
   }
 
   function onChange(fn) {
@@ -141,11 +191,173 @@
       });
       if (btn.tagName === "INPUT" && btn.type === "radio") {
         btn.addEventListener("change", function () {
-          if (btn.checked) setPreference(btn.value || btn.getAttribute("data-hk-appearance"));
+          if (btn.checked) {
+            setPreference(btn.value || btn.getAttribute("data-hk-appearance"));
+          }
         });
       }
     });
     syncAppearanceControls(readPreference());
+  }
+
+  function bindThemeToggles(rootEl) {
+    var scope = rootEl || root.document;
+    var toggles = scope.querySelectorAll(
+      "#hkThemeToggle, #themeToggle, [data-hk-theme-toggle]"
+    );
+    Array.prototype.forEach.call(toggles, function (btn) {
+      /* #themeToggle may already have a page-owned click handler (HAVKAR AI).
+         Only sync icons there unless explicitly opted in via data-hk-theme-toggle. */
+      var pageOwned =
+        btn.id === "themeToggle" && !btn.hasAttribute("data-hk-theme-toggle");
+      if (pageOwned) return;
+      if (btn.getAttribute("data-hk-theme-toggle-bound") === "1") return;
+      btn.setAttribute("data-hk-theme-toggle-bound", "1");
+      btn.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        toggleDayNight();
+      });
+    });
+    syncToggleIcons(resolveTheme(readPreference()));
+  }
+
+  function mountHeaderToggle() {
+    if (!root.document || !root.document.body) return null;
+    if (root.document.getElementById("hkThemeToggle")) {
+      bindThemeToggles();
+      return root.document.getElementById("hkThemeToggle");
+    }
+    /* Pages that already own an AI-style #themeToggle — reuse, do not duplicate. */
+    if (root.document.getElementById("themeToggle")) {
+      bindThemeToggles();
+      return root.document.getElementById("themeToggle");
+    }
+    if (root.document.documentElement.getAttribute("data-hk-theme-toggle") === "off") {
+      return null;
+    }
+
+    var btn = root.document.createElement("button");
+    btn.type = "button";
+    btn.id = "hkThemeToggle";
+    btn.className = "hk-theme-toggle";
+    btn.setAttribute("data-hk-theme-toggle", "1");
+
+    var slot = root.document.querySelector("[data-hk-theme-slot]");
+    var actions =
+      root.document.querySelector(".top-actions") ||
+      root.document.querySelector(".header-actions") ||
+      root.document.querySelector(".hm-header-actions");
+    if (slot) {
+      btn.classList.add("hk-theme-toggle--inline");
+      slot.appendChild(btn);
+    } else if (actions) {
+      btn.classList.add("hk-theme-toggle--inline");
+      actions.insertBefore(btn, actions.firstChild);
+    } else {
+      btn.classList.add("hk-theme-toggle--float");
+      root.document.body.appendChild(btn);
+    }
+
+    bindThemeToggles();
+    return btn;
+  }
+
+  function getSupabaseClient() {
+    try {
+      if (root.supabase && typeof root.supabase.auth === "object") {
+        return root.supabase;
+      }
+    } catch (_) {}
+    try {
+      if (
+        root.HAVKAR_SUPABASE &&
+        root.HAVKAR_SUPABASE.auth &&
+        typeof root.HAVKAR_SUPABASE.auth.getSession === "function"
+      ) {
+        return root.HAVKAR_SUPABASE;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  function persistToAccount(pref) {
+    var client = getSupabaseClient();
+    if (!client || !client.auth || typeof client.auth.updateUser !== "function") {
+      return Promise.resolve({ ok: false, reason: "no-client" });
+    }
+    if (accountSyncBusy) return Promise.resolve({ ok: false, reason: "busy" });
+    accountSyncBusy = true;
+    var preference = normalizePref(pref);
+    var payload = {};
+    payload[ACCOUNT_META_KEY] = preference;
+    return client.auth
+      .updateUser({ data: payload })
+      .then(function (res) {
+        accountSyncBusy = false;
+        if (res && res.error) return { ok: false, error: res.error };
+        accountSyncReady = true;
+        updateSyncHints(true);
+        return { ok: true };
+      })
+      .catch(function (err) {
+        accountSyncBusy = false;
+        return { ok: false, error: err };
+      });
+  }
+
+  function hydrateFromAccount() {
+    var client = getSupabaseClient();
+    if (!client || !client.auth || typeof client.auth.getSession !== "function") {
+      return Promise.resolve(null);
+    }
+    return client.auth
+      .getSession()
+      .then(function (res) {
+        var session = res && res.data && res.data.session;
+        var user = session && session.user;
+        if (!user) {
+          updateSyncHints(false);
+          return null;
+        }
+        var meta = user.user_metadata || {};
+        var fromAccount = normalizePref(meta[ACCOUNT_META_KEY] || meta.appearance);
+        accountSyncReady = true;
+        updateSyncHints(true);
+        if (!fromAccount) {
+          /* Push current local preference so logout/login restores it. */
+          persistToAccount(readPreference());
+          return null;
+        }
+        if (fromAccount !== readPreference()) {
+          apply(fromAccount, { skipAccountSync: true });
+        }
+        return fromAccount;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  function updateSyncHints(signedIn) {
+    var nodes = root.document.querySelectorAll(
+      '[data-i18n="appearanceSyncNote"], .hk-appearance-hint'
+    );
+    Array.prototype.forEach.call(nodes, function (node) {
+      if (node.getAttribute("data-i18n") !== "appearanceSyncNote" &&
+          !node.classList.contains("hk-appearance-hint")) {
+        return;
+      }
+      if (node.getAttribute("data-i18n") === "appearanceSyncNote" ||
+          node.classList.contains("hk-appearance-hint")) {
+        if (signedIn) {
+          node.textContent =
+            "Preference is saved on this device and to your HAVKAR account (survives logout/login).";
+        } else {
+          node.textContent =
+            "Preference is stored on this device. Sign in to keep it across logout/login on other browsers.";
+        }
+      }
+    });
   }
 
   function watchSystem() {
@@ -170,10 +382,18 @@
   }
 
   function init() {
-    apply(readPreference());
+    apply(readPreference(), { skipAccountSync: true });
     bindAppearanceControls();
+    mountHeaderToggle();
+    bindThemeToggles();
     watchSystem();
     markReady();
+    /* Account hydrate is async — does not block first paint. */
+    hydrateFromAccount();
+    /* Retry hydrate shortly after auth scripts finish loading. */
+    root.setTimeout(function () {
+      hydrateFromAccount();
+    }, 1200);
   }
 
   if (root.document.readyState === "loading") {
@@ -184,8 +404,10 @@
 
   root.HAVKAR_THEME = {
     STORAGE_KEY: STORAGE_KEY,
+    ACCOUNT_META_KEY: ACCOUNT_META_KEY,
     getPreference: readPreference,
     setPreference: setPreference,
+    toggleDayNight: toggleDayNight,
     resolveTheme: resolveTheme,
     getTheme: function () {
       return resolveTheme(readPreference());
@@ -194,11 +416,15 @@
     onChange: onChange,
     bindAppearanceControls: bindAppearanceControls,
     syncAppearanceControls: syncAppearanceControls,
+    mountHeaderToggle: mountHeaderToggle,
+    bindThemeToggles: bindThemeToggles,
+    hydrateFromAccount: hydrateFromAccount,
+    persistToAccount: persistToAccount,
     isDark: function () {
       return resolveTheme(readPreference()) === "dark";
     },
-    syncSupported: false,
+    syncSupported: true,
     syncNote:
-      "Appearance is stored in this browser (localStorage). Cross-device account sync for theme is not available yet."
+      "Appearance is stored in this browser and, when signed in, in your HAVKAR account metadata so it survives logout/login."
   };
 })(typeof window !== "undefined" ? window : this);

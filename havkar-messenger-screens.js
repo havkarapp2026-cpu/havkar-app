@@ -1348,20 +1348,45 @@
 
   function currentHmTheme() {
     try {
-      var t = String(localStorage.getItem("havkar_messenger_theme") || "dark").toLowerCase();
-      return t === "light" ? "light" : "dark";
-    } catch (_e) {
-      return "dark";
-    }
+      if (window.HAVKAR_THEME && typeof window.HAVKAR_THEME.getTheme === "function") {
+        return window.HAVKAR_THEME.getTheme() === "light" ? "light" : "dark";
+      }
+    } catch (_e0) {}
+    try {
+      var globalPref = String(localStorage.getItem("havkar_appearance") || "").toLowerCase();
+      if (globalPref === "light") return "light";
+      if (globalPref === "dark") return "dark";
+      if (globalPref === "system") {
+        return window.matchMedia &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light";
+      }
+    } catch (_e1) {}
+    try {
+      var t = String(localStorage.getItem("havkar_messenger_theme") || "").toLowerCase();
+      if (t === "light" || t === "dark") return t;
+    } catch (_e2) {}
+    return "light";
   }
 
-  function applyHmTheme(theme) {
+  function applyHmTheme(theme, opts) {
     var mode = theme === "light" ? "light" : "dark";
+    var options = opts || {};
     try {
       localStorage.setItem("havkar_messenger_theme", mode);
     } catch (_e) {}
     document.documentElement.setAttribute("data-hm-theme", mode);
     if (document.body) document.body.setAttribute("data-hm-theme", mode);
+    /* Keep messenger chrome aligned with the global day/night system. */
+    if (!options.skipGlobal && window.HAVKAR_THEME &&
+        typeof window.HAVKAR_THEME.setPreference === "function") {
+      try {
+        if (window.HAVKAR_THEME.getTheme() !== mode) {
+          window.HAVKAR_THEME.setPreference(mode);
+        }
+      } catch (_eg) {}
+    }
     var label = $("hmThemeCurrentLabel");
     var pack = HM_I18N[currentUiLang()] || HM_I18N.en;
     if (label) label.textContent = mode === "light" ? pack.themeLight : pack.themeDark;
@@ -6624,7 +6649,17 @@
     wireLangThemeButtons();
     wireVoiceRecorderControls();
     wireCallShellControls();
-    applyHmTheme(currentHmTheme());
+    applyHmTheme(currentHmTheme(), { skipGlobal: true });
+    try {
+      if (window.HAVKAR_THEME && typeof window.HAVKAR_THEME.onChange === "function" &&
+          !window.__hkHmThemeBound) {
+        window.__hkHmThemeBound = true;
+        window.HAVKAR_THEME.onChange(function (ev) {
+          var mode = ev && ev.theme === "light" ? "light" : "dark";
+          applyHmTheme(mode, { skipGlobal: true });
+        });
+      }
+    } catch (_thmBind) {}
     syncLanguageButtons(currentUiLang());
     applyCallShellI18n();
     applyDeepLink();

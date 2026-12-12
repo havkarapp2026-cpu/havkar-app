@@ -40,9 +40,15 @@ test("theme boot supports light/dark/system and FOUC data-theme", () => {
   assert.match(themeBoot, /system/);
   assert.match(themeBoot, /data-theme/);
   assert.match(themeBoot, /prefers-color-scheme/);
-  assert.match(themeJs, /syncSupported:\s*false/);
+  assert.match(themeJs, /syncSupported:\s*true/);
+  assert.match(themeJs, /toggleDayNight/);
+  assert.match(themeJs, /persistToAccount/);
+  assert.match(themeJs, /mountHeaderToggle/);
   assert.match(themeCss, /html\[data-theme="dark"\]/);
   assert.match(themeCss, /--hk-bg/);
+  assert.match(themeCss, /#0d3b2e/);
+  assert.doesNotMatch(themeCss, /--hk-bg:\s*#0b1610/);
+  assert.doesNotMatch(themeCss, /--hk-bg:\s*#000/);
 });
 
 test("profile exposes Appearance section with three choices", () => {
