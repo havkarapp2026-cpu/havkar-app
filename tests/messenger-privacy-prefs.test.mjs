@@ -32,9 +32,27 @@ test("peer resolve redacts avatar and exposes last_seen_visible", () => {
   assert.match(migration, /WHEN COALESCE\(np\.photo_visible, true\) THEN p\.avatar_url/);
 });
 
-test("mark-read skips when receipts disabled", () => {
+test("mark-read skips peer aggregate when receipts disabled", () => {
   assert.match(migration, /read_receipts_disabled/);
   assert.match(migration, /receipts_on IS NOT TRUE/);
+  const unreadFix = fs.readFileSync(
+    path.join(
+      root,
+      "supabase/migrations/20261212_messenger_unread_clear_vs_receipts.sql"
+    ),
+    "utf8"
+  );
+  assert.match(unreadFix, /inbox_cleared/);
+  assert.match(unreadFix, /havkar_conversation_unread_count/);
+  assert.match(unreadFix, /scope', 'inbox_only'/);
+  assert.match(chat, /havkar_conversation_unread_count/);
+  assert.doesNotMatch(
+    chat.slice(
+      chat.indexOf("async function markMessagesRead"),
+      chat.indexOf("async function prepareChatRealtimeAuth")
+    ),
+    /if\(!readReceiptsEnabledForMe\(\)\)\{\s*return;/
+  );
 });
 
 test("UI syncs privacy to messenger_notify_prefs", () => {
