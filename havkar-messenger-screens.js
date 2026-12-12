@@ -1250,9 +1250,86 @@
         calls_enabled: s.callNotif !== false,
         groups_enabled: s.groupNotif !== false,
         channels_enabled: s.channelNotif !== false,
+        preview_enabled: s.preview !== false,
         updated_at: new Date().toISOString()
       });
     } catch (_prefs) {}
+  }
+
+  async function refreshOwnerOpsDiagnostics() {
+    var el = $("hmOwnerOpsDiag");
+    if (!el) return;
+    if (!isPrimaryOwnerUser({ id: lastKnownUserId })) {
+      el.hidden = true;
+      el.textContent = "";
+      return;
+    }
+    try {
+      var client = await getClient();
+      var sess = null;
+      if (client && client.auth && client.auth.getSession) {
+        sess = await client.auth.getSession();
+      }
+      var token =
+        sess &&
+        sess.data &&
+        sess.data.session &&
+        sess.data.session.access_token;
+      if (!token) {
+        el.hidden = false;
+        el.textContent = "Owner ops: no session";
+        return;
+      }
+      var res = await fetch("/api/chat-notify?action=owner_ops", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token
+        },
+        body: JSON.stringify({ action: "owner_ops" })
+      });
+      var body = await res.json().catch(function () {
+        return null;
+      });
+      var outbox = 0;
+      try {
+        var raw = localStorage.getItem("havkar_chat_outbox_v1") || "[]";
+        var parsed = JSON.parse(raw);
+        outbox = Array.isArray(parsed) ? parsed.length : 0;
+      } catch (_o) {
+        outbox = 0;
+      }
+      var n = (body && body.notifications) || {};
+      var db = (body && body.db) || {};
+      var lines = [
+        "Owner diagnostics (ops · privacy-safe)",
+        "tip=" + BUILD_ID,
+        "notify web_push=" + (n.web_push_configured ? "yes" : "no"),
+        "fcm_v1=" + (n.fcm_http_v1_configured ? "yes" : "no"),
+        "fcm_legacy=" + (n.fcm_legacy_configured ? "yes" : "no"),
+        "apns=" + (n.apns_configured ? "yes" : "no"),
+        "callkit_pushkit=" + (n.callkit_pushkit_ready ? "yes" : "no"),
+        "google-services.json=" + (n.google_services_json_in_repo ? "yes" : "missing"),
+        "missing_secrets=" +
+          ((n.missing_secret_names && n.missing_secret_names.length) || 0),
+        "local_outbox=" + outbox,
+        "messages_total=" + (db.messages_total != null ? db.messages_total : "-"),
+        "push_tokens_active=" +
+          (db.push_tokens_active != null ? db.push_tokens_active : "-"),
+        "abuse_open=" + (db.abuse_open != null ? db.abuse_open : "-"),
+        "rate_hits_1h=" +
+          (db.rate_hits_last_hour != null ? db.rate_hits_last_hour : "-"),
+        "e2ee=" + (db.e2ee_status || "not_implemented"),
+        "storage_bucket=marketplace-media (chat paths RLS)",
+        "no private message bodies shown"
+      ];
+      el.textContent = lines.join("\n");
+      el.hidden = false;
+    } catch (err) {
+      el.hidden = false;
+      el.textContent =
+        "Owner ops error: " + ((err && err.message) || "unknown");
+    }
   }
 
   function refreshSettings() {
@@ -1269,6 +1346,9 @@
       var el = $(id);
       if (el) el.checked = map[id];
     });
+    try {
+      refreshOwnerOpsDiagnostics();
+    } catch (_ownerOps) {}
     syncLanguageButtons();
     try {
       var buildEl = $("hmSettingsBuildId");
@@ -5016,7 +5096,8 @@
           toggle.id === "hmSetMsgNotif" ||
           toggle.id === "hmSetCallNotif" ||
           toggle.id === "hmSetGroupNotif" ||
-          toggle.id === "hmSetChannelNotif"
+          toggle.id === "hmSetChannelNotif" ||
+          toggle.id === "hmSetPreview"
         ) {
           syncNotifyPrefsToServer(s);
         }

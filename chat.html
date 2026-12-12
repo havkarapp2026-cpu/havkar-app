@@ -2571,6 +2571,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
       <span style="color:var(--hm-muted);font-size:.72rem;line-height:1.4">محدودیت واقعی: اگر Chrome اندروید از حافظه خارج شود، Data Saver/بهینه‌سازی باتری، یا مجوز رد شود، اعلان پس‌زمینه نمی‌آید. بدون اپ بومی/FCM تضمین ۱۰۰٪ نیست.</span>
     </div>
     <label class="hm-settings-toggle"><span>پیش‌نمایش متن پیام</span><input type="checkbox" id="hmSetPreview" checked></label>
+    <pre id="hmOwnerOpsDiag" class="hm-owner-call-diag" hidden aria-live="polite"></pre>
   </div>
   <div class="hm-settings-card">
     <label class="hm-settings-toggle"><span>قفل برنامه (یادآور محلی)</span><input type="checkbox" id="hmSetAppLock"></label>
@@ -9851,11 +9852,8 @@ async function dispatchChatPush(
             return;
         }
 
-        const hideBody = !(
-            $("hmSetPreview")
-                ? $("hmSetPreview").checked
-                : true
-        );
+        /* Preview privacy is the RECIPIENT preference (messenger_notify_prefs.preview_enabled).
+         * Do not let the sender's local toggle control the peer notification body. */
         const senderName =
             (
                 state.currentUser &&
@@ -9885,7 +9883,7 @@ async function dispatchChatPush(
                     message_id:
                         message.id,
                     sender_name: String(senderName).slice(0, 80),
-                    hide_body: hideBody
+                    hide_body: false
                 })
             }
         );
