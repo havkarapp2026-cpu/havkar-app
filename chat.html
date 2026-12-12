@@ -2401,7 +2401,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261212d" hidden aria-hidden="true">
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261212f" hidden aria-hidden="true">
         <span id="hmBuildBadgeText">hm-wa-20261212d</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
@@ -2626,7 +2626,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261212d</code>
+      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261212f</code>
       <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -2675,9 +2675,10 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     <span style="width:42px"></span>
   </div>
   <div class="hm-settings-card">
-    <label class="hm-settings-toggle"><span>آخرین بازدید (محلی)</span><input type="checkbox" id="hmPrivLastSeen" checked></label>
+    <label class="hm-settings-toggle"><span>آخرین بازدید / آنلاین</span><input type="checkbox" id="hmPrivLastSeen" checked></label>
     <label class="hm-settings-toggle"><span>عکس پروفایل برای مخاطبان</span><input type="checkbox" id="hmPrivPhoto" checked></label>
-    <label class="hm-settings-toggle"><span>دانلود خودکار رسانه روی Wi‑Fi</span><input type="checkbox" id="hmPrivAutodl" checked></label>
+    <label class="hm-settings-toggle"><span>تیک خوانده‌شدن (برای طرف مقابل)</span><input type="checkbox" id="hmPrivReadReceipts" checked></label>
+    <label class="hm-settings-toggle"><span>دانلود خودکار رسانه روی Wi‑Fi (فقط این دستگاه)</span><input type="checkbox" id="hmPrivAutodl" checked></label>
   </div>
   <h2 style="color:var(--hm-accent);font-size:1rem">کاربران مسدود</h2>
   <div id="hmBlockedList"></div>
@@ -3210,11 +3211,11 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261212d";
+    "hm-wa-20261212f";
 const HAVKAR_MESSENGER_BUILD_SHA =
-    "412529a";
+    "privsrv";
 const HAVKAR_MESSENGER_PR =
-    "378";
+    "405";
 window.HAVKAR_MESSENGER_BUILD_ID =
     HAVKAR_MESSENGER_BUILD_ID;
 window.HAVKAR_MESSENGER_BUILD_SHA =
@@ -6418,6 +6419,8 @@ async function enrichConversations(){
                         conversation.peer_avatar_url =
                             peer.avatar_url ||
                             null;
+                        conversation.peer_last_seen_visible =
+                            peer.last_seen_visible !== false;
                     }
                 });
             }else if(peerResult.error){
@@ -8123,7 +8126,13 @@ function refreshChatPresenceSubtitle(){
             hmUiText("typing", "Typing…");
         return;
     }
-    if(state.peerOnline){
+    if(
+        state.peerOnline &&
+        !(
+            conversation &&
+            conversation.peer_last_seen_visible === false
+        )
+    ){
         subtitle.textContent =
             hmUiText("online", "Online");
         return;
@@ -8219,6 +8228,8 @@ async function enrichSingleConversation(
                 conversation.peer_avatar_url =
                     peerResult.data[0].avatar_url ||
                     null;
+                conversation.peer_last_seen_visible =
+                    peerResult.data[0].last_seen_visible !== false;
                 if(
                     String(
                         state.currentConversationId
@@ -10500,6 +10511,13 @@ async function markMessagesDelivered(
 
 function readReceiptsEnabledForMe(){
     try{
+        if(
+            window.HAVKAR_MESSENGER_PRIVACY &&
+            typeof window.HAVKAR_MESSENGER_PRIVACY.readReceiptsEnabled ===
+                "function"
+        ){
+            return window.HAVKAR_MESSENGER_PRIVACY.readReceiptsEnabled();
+        }
         const raw =
             localStorage.getItem(
                 "havkar_read_receipts_enabled"
@@ -10898,12 +10916,27 @@ function attachConversationRealtime(
                             state.currentUser
                         ){
                             try{
-                                await state.realtimeChannel.track({
-                                    user_id: String(
-                                        state.currentUser.id
-                                    ),
-                                    online_at: new Date().toISOString()
-                                });
+                                var allowSeen = true;
+                                if(
+                                    window.HAVKAR_MESSENGER_PRIVACY &&
+                                    typeof window.HAVKAR_MESSENGER_PRIVACY.lastSeenVisible ===
+                                        "function"
+                                ){
+                                    allowSeen =
+                                        window.HAVKAR_MESSENGER_PRIVACY.lastSeenVisible();
+                                }
+                                if(allowSeen){
+                                    await state.realtimeChannel.track({
+                                        user_id: String(
+                                            state.currentUser.id
+                                        ),
+                                        online_at: new Date().toISOString()
+                                    });
+                                }else if(
+                                    state.realtimeChannel.untrack
+                                ){
+                                    await state.realtimeChannel.untrack();
+                                }
                             }catch(_trackErr){}
                         }
 

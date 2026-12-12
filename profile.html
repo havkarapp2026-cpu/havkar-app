@@ -6686,13 +6686,34 @@ function(){
                     on ? "1" : "0"
                 );
             }catch(_e2){}
+            try{
+                if(
+                    window.HAVKAR_MESSENGER_PRIVACY &&
+                    typeof window.HAVKAR_MESSENGER_PRIVACY.sync === "function"
+                ){
+                    window.HAVKAR_MESSENGER_PRIVACY.sync({
+                        privReadReceipts: on
+                    });
+                }else if(window.supabaseClient || window.supabase){
+                    var sb = window.supabaseClient || window.supabase;
+                    sb.auth.getUser().then(function(res){
+                        var u = res && res.data && res.data.user;
+                        if(!u) return;
+                        sb.from("messenger_notify_prefs").upsert({
+                            user_id: u.id,
+                            read_receipts_enabled: on,
+                            updated_at: new Date().toISOString()
+                        });
+                    });
+                }
+            }catch(_sync){}
             btn.innerHTML =
                 '<i class="fas fa-eye"></i> Read receipts: ' +
                 (on ? "On" : "Off");
             showMessage(
                 on
-                    ? "Read receipts enabled for your account on this device."
-                    : "Read receipts disabled on this device. Messages you open will not mark peers as read.",
+                    ? "Read receipts enabled for your account (synced)."
+                    : "Read receipts disabled on the server. Opening chats will not mark peers as read.",
                 "success"
             );
         };
