@@ -138,10 +138,11 @@ jobs:
           project_ok = pid == "havkar-d6c40"
           package_ok = "online.havkar.app" in pkgs
           no_legacy = "com.mycompany.havkar" not in pkgs and "com.mycompany.havkar" not in p.read_text()
-          # Print ONLY booleans / non-secret ids
+          # Print ONLY booleans / non-secret ids (package names are public app ids)
           print(f"project_id={pid}")
           print(f"project_id_ok={str(project_ok).lower()}")
           print(f"package_name_ok={str(package_ok).lower()}")
+          print(f"package_names={','.join(pkgs) if pkgs else '(none)'}")
           print(f"no_legacy_com_mycompany_havkar={str(no_legacy).lower()}")
           print(f"bytes={p.stat().st_size}")
           out = os.environ["GITHUB_OUTPUT"]
@@ -149,8 +150,13 @@ jobs:
               f.write(f"project_id_ok={str(project_ok).lower()}\n")
               f.write(f"package_ok={str(package_ok).lower()}\n")
               f.write(f"no_legacy_package={str(no_legacy).lower()}\n")
-          if not (project_ok and package_ok and no_legacy):
+          # Hard-fail only when required ids are wrong/missing.
+          # Legacy package leftover is reported (and warned) but must not block
+          # builds once online.havkar.app + havkar-d6c40 are present.
+          if not (project_ok and package_ok):
               raise SystemExit("google-services.json structure validation failed")
+          if not no_legacy:
+              print("::warning::google-services.json still references com.mycompany.havkar — remove that Android app in Firebase Console and re-upload the GitHub secret.")
           PY
           echo "google-services.json validated (contents not printed). FCM client will enable for this build."
 

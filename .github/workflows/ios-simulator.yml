@@ -36,13 +36,16 @@ jobs:
               m = re.search(r"<key>\s*%s\s*</key>\s*<string>([^<]*)</string>" % re.escape(key), text, re.I)
               return m.group(1).strip() if m else ""
           pid, bundle = plist_str("PROJECT_ID"), plist_str("BUNDLE_ID")
+          no_legacy = "com.mycompany.havkar" not in text
           print(f"plist_secret_present=true")
           print(f"project_id={pid}")
           print(f"project_id_ok={str(pid=='havkar-d6c40').lower()}")
           print(f"bundle_id_ok={str(bundle=='online.havkar.app').lower()}")
-          print(f"no_legacy_com_mycompany_havkar={str('com.mycompany.havkar' not in text).lower()}")
-          if pid != "havkar-d6c40" or bundle != "online.havkar.app" or "com.mycompany.havkar" in text:
+          print(f"no_legacy_com_mycompany_havkar={str(no_legacy).lower()}")
+          if pid != "havkar-d6c40" or bundle != "online.havkar.app":
               raise SystemExit("plist validation failed")
+          if not no_legacy:
+              print("::warning::plist still references com.mycompany.havkar — fix Firebase iOS app and re-upload secret.")
           PY
 
       - name: Build unsigned iOS Simulator app

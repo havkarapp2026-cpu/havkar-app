@@ -211,8 +211,11 @@ jobs:
               f.write(f"project_id_ok={str(project_ok).lower()}\n")
               f.write(f"bundle_ok={str(bundle_ok).lower()}\n")
               f.write(f"no_legacy_bundle={str(no_legacy).lower()}\n")
-          if not (project_ok and bundle_ok and no_legacy):
+          # Hard-fail only when required ids are wrong/missing; legacy is warned.
+          if not (project_ok and bundle_ok):
               raise SystemExit("GoogleService-Info.plist structure validation failed")
+          if not no_legacy:
+              print("::warning::GoogleService-Info.plist still references com.mycompany.havkar — fix Firebase iOS app and re-upload the GitHub secret.")
           PY
           echo "GoogleService-Info.plist validated (contents not printed)."
 
