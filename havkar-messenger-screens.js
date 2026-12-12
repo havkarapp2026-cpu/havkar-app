@@ -1446,10 +1446,68 @@
         groups_enabled: s.groupNotif !== false,
         channels_enabled: s.channelNotif !== false,
         preview_enabled: s.preview !== false,
+        last_seen_visible: s.privLastSeen !== false,
+        photo_visible: s.privPhoto !== false,
+        read_receipts_enabled: s.privReadReceipts !== false,
         updated_at: new Date().toISOString()
       });
     } catch (_prefs) {}
   }
+
+  async function syncPrivacyPrefsToServer(partial) {
+    var s = Object.assign({}, readSettings(), partial || {});
+    writeSettings(s);
+    return syncNotifyPrefsToServer(s);
+  }
+
+  async function loadPrivacyPrefsFromServer() {
+    try {
+      var client = await getClient();
+      var user = await currentUser();
+      if (!client || !user) return readSettings();
+      var q = await client
+        .from("messenger_notify_prefs")
+        .select(
+          "last_seen_visible,photo_visible,read_receipts_enabled,preview_enabled,messages_enabled,calls_enabled,groups_enabled,channels_enabled"
+        )
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (q.error || !q.data) return readSettings();
+      var s = readSettings();
+      s.privLastSeen = q.data.last_seen_visible !== false;
+      s.privPhoto = q.data.photo_visible !== false;
+      s.privReadReceipts = q.data.read_receipts_enabled !== false;
+      if (q.data.preview_enabled != null) s.preview = q.data.preview_enabled !== false;
+      if (q.data.messages_enabled != null) s.msgNotif = q.data.messages_enabled !== false;
+      if (q.data.calls_enabled != null) s.callNotif = q.data.calls_enabled !== false;
+      if (q.data.groups_enabled != null) s.groupNotif = q.data.groups_enabled !== false;
+      if (q.data.channels_enabled != null) s.channelNotif = q.data.channels_enabled !== false;
+      writeSettings(s);
+      try {
+        localStorage.setItem(
+          "havkar_read_receipts_enabled",
+          s.privReadReceipts !== false ? "1" : "0"
+        );
+      } catch (_ls) {}
+      return s;
+    } catch (_e) {
+      return readSettings();
+    }
+  }
+
+  global.HAVKAR_MESSENGER_PRIVACY = {
+    lastSeenVisible: function () {
+      return readSettings().privLastSeen !== false;
+    },
+    photoVisible: function () {
+      return readSettings().privPhoto !== false;
+    },
+    readReceiptsEnabled: function () {
+      return readSettings().privReadReceipts !== false;
+    },
+    sync: syncPrivacyPrefsToServer,
+    load: loadPrivacyPrefsFromServer
+  };
 
   async function refreshOwnerOpsDiagnostics() {
     var el = $("hmOwnerOpsDiag");
@@ -5230,10 +5288,11 @@
   }
 
   async function refreshPrivacy() {
-    var s = readSettings();
+    var s = await loadPrivacyPrefsFromServer();
     var map = {
       hmPrivLastSeen: s.privLastSeen !== false,
       hmPrivPhoto: s.privPhoto !== false,
+      hmPrivReadReceipts: s.privReadReceipts !== false,
       hmPrivAutodl: s.privAutodl !== false
     };
     Object.keys(map).forEach(function (id) {
@@ -6065,18 +6124,32 @@
       });
     }
 
-    // Privacy toggles persist
-    ["hmPrivLastSeen", "hmPrivPhoto", "hmPrivAutodl"].forEach(function (id) {
-      var el = $(id);
-      if (!el) return;
-      el.addEventListener("change", function () {
-        var s = readSettings();
-        if (id === "hmPrivLastSeen") s.privLastSeen = el.checked;
-        if (id === "hmPrivPhoto") s.privPhoto = el.checked;
-        if (id === "hmPrivAutodl") s.privAutodl = el.checked;
-        writeSettings(s);
-      });
-    });
+    // Privacy toggles: server-backed (except Wi‑Fi autodl = device-only)
+    ["hmPrivLastSeen", "hmPrivPhoto", "hmPrivReadReceipts", "hmPrivAutodl"].forEach(
+      function (id) {
+        var el = $(id);
+        if (!el) return;
+        el.addEventListener("change", function () {
+          var s = readSettings();
+          if (id === "hmPrivLastSeen") s.privLastSeen = el.checked;
+          if (id === "hmPrivPhoto") s.privPhoto = el.checked;
+          if (id === "hmPrivReadReceipts") {
+            s.privReadReceipts = el.checked;
+            try {
+              localStorage.setItem(
+                "havkar_read_receipts_enabled",
+                el.checked ? "1" : "0"
+              );
+            } catch (_ls) {}
+          }
+          if (id === "hmPrivAutodl") s.privAutodl = el.checked;
+          writeSettings(s);
+          if (id !== "hmPrivAutodl") {
+            syncPrivacyPrefsToServer(s);
+          }
+        });
+      }
+    );
 
     function callOptsFromEvent(ev) {
       var btn = ev && ev.currentTarget;
