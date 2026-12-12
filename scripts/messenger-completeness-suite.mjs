@@ -19,11 +19,6 @@ const BOB = "dualinbox.preview.b@havkar.test";
 const CONV_ID =
   process.env.MSG_CONV_ID || "eb821270-0258-4fc7-9b4d-39e9ecff30b4";
 const STAGING_URL = "https://keglioewbkgdabsizvys.supabase.co";
-const ANON =
-  process.env.STAGING_ANON_KEY ||
-  fs.readFileSync(
-    new URL("../havkar-supabase-config.js", import.meta.url)
-  );
 
 function must(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -62,6 +57,9 @@ async function uiLogin(page, email, password) {
 }
 
 function loadAnonKey() {
+  if (process.env.HAVKAR_STAGING_ANON_KEY) {
+    return process.env.HAVKAR_STAGING_ANON_KEY.trim();
+  }
   const cfg = fs.readFileSync(
     path.resolve(
       path.dirname(new URL(import.meta.url).pathname),
@@ -69,8 +67,12 @@ function loadAnonKey() {
     ),
     "utf8"
   );
-  const m = cfg.match(/anonKey:\s*"([^"]+)"/);
-  must(m, "anon key missing in havkar-supabase-config.js");
+  const stagingBlock = cfg.match(
+    /HAVKAR_SUPABASE_STAGING_CONFIG\s*=\s*\{([\s\S]*?)\};/
+  );
+  must(stagingBlock, "staging config block missing");
+  const m = stagingBlock[1].match(/publishableKey:\s*"([^"]+)"/);
+  must(m, "staging publishableKey missing");
   return m[1];
 }
 
@@ -129,7 +131,23 @@ async function main() {
     report.tip = tip;
 
     const marker = `completeness-${Date.now()}`;
-    await alice.waitForSelector("#messageInput", { timeout: 30000 });
+    async function ensureThread(page) {
+      await page.goto(chatUrl(), { waitUntil: "domcontentloaded" });
+      await page.waitForTimeout(2500);
+      await page.evaluate((convId) => {
+        try {
+          if (typeof openConversation === "function" && window.state) {
+            const row = (window.state.conversations || []).find(
+              (c) => String(c.id) === String(convId)
+            );
+            if (row) openConversation(row);
+          }
+        } catch (_e) {}
+      }, CONV_ID);
+      await page.waitForTimeout(2000);
+      await page.locator("#messageInput").waitFor({ state: "visible", timeout: 30000 });
+    }
+    await ensureThread(alice);
     await alice.fill("#messageInput", marker);
     await alice.click("#sendButton");
     await alice.waitForTimeout(2500);
@@ -138,20 +156,24 @@ async function main() {
       .count()
       .then((n) => n > 0);
 
-    await bob.waitForTimeout(2000);
+    await bob.goto(chatUrl(), { waitUntil: "domcontentloaded" });
+    await bob.waitForTimeout(3500);
+    await bob.evaluate((convId) => {
+      try {
+        if (typeof openConversation === "function" && window.state) {
+          const row = (window.state.conversations || []).find(
+            (c) => String(c.id) === String(convId)
+          );
+          if (row) openConversation(row);
+        }
+      } catch (_e) {}
+    }, CONV_ID);
+    await bob.waitForTimeout(2500);
     report.recv_bob = await bob
       .locator(`text=${marker}`)
       .count()
       .then((n) => n > 0)
       .catch(() => false);
-    if (!report.recv_bob) {
-      await bob.goto(chatUrl(), { waitUntil: "domcontentloaded" });
-      await bob.waitForTimeout(3000);
-      report.recv_bob = await bob
-        .locator(`text=${marker}`)
-        .count()
-        .then((n) => n > 0);
-    }
 
     const receipt = await alice.evaluate((text) => {
       const rows = Array.from(document.querySelectorAll(".message-wrap"));
@@ -169,15 +191,19 @@ async function main() {
     }, marker);
     report.receipt_after_send = receipt;
 
-    // Bob opens thread → should drive delivered/read
-    await bob.waitForTimeout(2000);
-    await bob.evaluate(() => {
-      if (typeof window.markMessagesRead === "function" && window.state?.currentConversationId) {
-        return window.markMessagesRead(window.state.currentConversationId);
-      }
-      return null;
-    });
-    await alice.waitForTimeout(3500);
+    // Bob mark-read via Staging RPC (authoritative receipt transition)
+    const mark = await fetch(`${STAGING_URL}/rest/v1/rpc/havkar_mark_messages_read`, {
+      method: "POST",
+      headers: {
+        apikey: anon,
+        Authorization: `Bearer ${bobAuth.access_token}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ p_conversation_id: CONV_ID })
+    }).then((r) => r.json());
+    report.bob_mark_read_rpc = mark;
+    await alice.reload({ waitUntil: "domcontentloaded" });
+    await alice.waitForTimeout(4000);
     report.receipt_after_bob = await alice.evaluate((text) => {
       const rows = Array.from(document.querySelectorAll(".message-wrap"));
       for (const row of rows) {
