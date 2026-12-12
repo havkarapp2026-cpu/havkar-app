@@ -6,7 +6,7 @@ import { chromium } from "playwright";
 import fs from "node:fs";
 
 const PREVIEW = (process.env.PREVIEW_URL || "").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261212a";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261212b";
 const SHARE = process.env.VERCEL_SHARE || "";
 const PASS_FILE =
   process.env.E2E_PASS_FILE || "/tmp/havkar-round3/e2e.pass";

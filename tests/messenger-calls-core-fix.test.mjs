@@ -13,11 +13,21 @@ const callsApi = fs.readFileSync("lib/havkar-messenger-calls-api.cjs", "utf8");
 const sw = fs.readFileSync("sw.js", "utf8");
 const client = fs.readFileSync("havkar-messenger-calls.js", "utf8");
 
-test("tip marker is hm-wa-20261212a", () => {
-  assert.match(chat, /hm-wa-20261212a/);
-  assert.match(sw, /havkar-sw-20261212a/);
-  assert.match(screens, /hm-wa-20261212a/);
+test("tip marker is hm-wa-20261212b", () => {
+  assert.match(chat, /hm-wa-20261212b/);
+  assert.match(sw, /havkar-sw-20261212b/);
+  assert.match(screens, /hm-wa-20261212b/);
   assert.doesNotMatch(chat, /hm-wa-20261211x/);
+});
+
+test("ICE restart answers remote offer and never exposes raw state errors", () => {
+  assert.match(client, /answeredRemoteRestart/);
+  assert.match(client, /negotiation_busy/);
+  assert.match(screens, /ice_restart_ignored_impolite/);
+  assert.match(screens, /reconnect_answered_remote/);
+  assert.match(screens, /sanitizeUserFacingCallError/);
+  assert.doesNotMatch(screens, /wrong_state_for_ice_restart:" \+/);
+  assert.match(screens, /NEVER overwrite an explicitly chosen UI language/);
 });
 
 test("call shell has no decorative green-ring asset", () => {

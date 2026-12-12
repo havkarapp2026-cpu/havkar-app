@@ -593,15 +593,38 @@
   }
 
   /**
-   * Soft ICE restart / renegotiation for Preview reconnect.
+   * Soft ICE restart / renegotiation.
+   * Never throws raw signalingState strings to callers — uses code negotiation_busy /
+   * answered_remote_restart so UI can show friendly localized text.
+   *
+   * Glare: if we already have a remote restart offer (have-remote-offer), answer it
+   * instead of createOffer (Owner fail: wrong_state_for_ice_restart:have-remote-offer).
    */
   async function restartIce(options) {
     options = options || {};
-    if (!state.pc) throw new Error("peer_not_started");
-    if (state.pc.signalingState !== "stable" && state.pc.signalingState !== "have-local-offer") {
-      throw new Error("wrong_state_for_ice_restart:" + state.pc.signalingState);
+    if (!state.pc) {
+      var noPc = new Error("peer_not_started");
+      noPc.code = "peer_not_started";
+      throw noPc;
     }
-    // Drop stale queued candidates from prior ICE generation (tip-o).
+    var sig = state.pc.signalingState;
+    if (sig === "have-remote-offer") {
+      var answer = await createAnswer();
+      state.iceConnected = false;
+      return {
+        type: answer.type,
+        sdp: answer.sdp,
+        answeredRemoteRestart: true,
+        ignored: !!answer.ignored
+      };
+    }
+    if (sig !== "stable" && sig !== "have-local-offer") {
+      var busy = new Error("negotiation_busy");
+      busy.code = "negotiation_busy";
+      busy.signalingState = sig;
+      throw busy;
+    }
+    // Drop stale queued candidates from prior ICE generation.
     state.pendingIce = [];
     if (typeof state.pc.restartIce === "function") {
       state.pc.restartIce();
@@ -612,7 +635,6 @@
     state.localAnswerApplied = false;
     state.remoteAnswerApplied = false;
     // Keep remoteDescriptionSet true — remote SDP is still applied on the PC.
-    // Clearing it caused ICE to queue incorrectly and contributed to black/silent media.
     state.remoteDescriptionSet = true;
     state.iceConnected = false;
     if (options.preferRelay) {
