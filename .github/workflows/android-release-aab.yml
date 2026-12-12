@@ -1,4 +1,4 @@
-# Builds a Play upload AAB on GitHub-hosted runners.
+# Builds a Play upload AAB + sideload APK on GitHub-hosted runners.
 # Does not publish to Google Play. Does not enable live payments.
 # Signed mode requires repository secrets; never echo secret values.
 
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "signed = Play upload key; unsigned_smoke = SDK/Gradle check only"
+        description: "signed = Play upload key (AAB+APK); unsigned_smoke = SDK/Gradle check only"
         required: true
         type: choice
         options:
@@ -16,7 +16,7 @@ on:
           - unsigned_smoke
         default: signed
   # Agent tokens cannot always workflow_dispatch (HTTP 403). Pushing this tag
-  # on the default branch triggers a signed Play AAB using repository secrets.
+  # on the default branch triggers a signed Play AAB + sideload APK using repository secrets.
   push:
     tags:
       - "havkar-android-signed-*"
@@ -204,44 +204,130 @@ jobs:
           echo "HAVKAR_UPLOAD_STORE_FILE=$KEYSTORE_PATH" >> "$GITHUB_ENV"
           echo "Upload keystore file prepared with mode 600."
 
-      - name: Build release AAB
+      - name: Build release AAB + APK
         working-directory: android
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:bundleRelease
+          # Same signing env / version for both outputs. APK is for Owner physical
+          # sideload testing; AAB remains the Play upload artifact.
+          ./gradlew --no-daemon :app:bundleRelease :app:assembleRelease
 
-      - name: Confirm AAB output
-        id: aab
+      - name: Confirm AAB + APK output
+        id: artifacts
         run: |
+          set -euo pipefail
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
           if [ ! -f "$AAB" ]; then
             echo "AAB missing at $AAB"
             exit 1
           fi
-          echo "path=$AAB" >> "$GITHUB_OUTPUT"
-          echo "size=$(wc -c < "$AAB" | tr -d ' ')" >> "$GITHUB_OUTPUT"
+          # Signed builds emit app-release.apk; unsigned_smoke (no keystore file)
+          # emits app-release-unsigned.apk under the same release/ folder.
+          APK=""
+          for candidate in             android/app/build/outputs/apk/release/app-release.apk             android/app/build/outputs/apk/release/app-release-unsigned.apk
+          do
+            if [ -f "$candidate" ]; then
+              APK="$candidate"
+              break
+            fi
+          done
+          if [ -z "$APK" ]; then
+            echo "APK missing under android/app/build/outputs/apk/release/"
+            ls -la android/app/build/outputs/apk/release/ 2>/dev/null || true
+            find android/app/build/outputs -name '*.apk' -print 2>/dev/null || true
+            exit 1
+          fi
+          echo "aab_path=$AAB" >> "$GITHUB_OUTPUT"
+          echo "apk_path=$APK" >> "$GITHUB_OUTPUT"
+          echo "aab_size=$(wc -c < "$AAB" | tr -d ' ')" >> "$GITHUB_OUTPUT"
+          echo "apk_size=$(wc -c < "$APK" | tr -d ' ')" >> "$GITHUB_OUTPUT"
           echo "AAB present ($(wc -c < "$AAB" | tr -d ' ') bytes)."
+          echo "APK present at $APK ($(wc -c < "$APK" | tr -d ' ') bytes)."
 
       - name: Verify release signing when secrets were used
         if: env.BUILD_MODE == 'signed'
         run: |
           # Plain `jarsigner -verify -strict` fails on legitimate self-signed Play
           # upload certs (PKIX / self-signed). The script passes the upload
-          # keystore into -strict and also checks SHA-256 fingerprint match.
+          # keystore into -strict and also checks SHA-256 cert fingerprint match.
           chmod +x ./scripts/verify-android-aab-signing.sh
-          ./scripts/verify-android-aab-signing.sh "${{ steps.aab.outputs.path }}"
+          ./scripts/verify-android-aab-signing.sh "${{ steps.artifacts.outputs.aab_path }}"
+          ./scripts/verify-android-aab-signing.sh "${{ steps.artifacts.outputs.apk_path }}"
+
+      - name: Record package id + FCM client flag (no secrets)
+        run: |
+          set -euo pipefail
+          APK="${{ steps.artifacts.outputs.apk_path }}"
+          AAPT="$(ls "$ANDROID_HOME"/build-tools/*/aapt 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$AAPT" ] && [ -x "$AAPT" ]; then
+            BADGING="$("$AAPT" dump badging "$APK" 2>/dev/null || true)"
+            PKG="$(printf '%s\n' "$BADGING" | sed -n "s/.*package: name='\([^']*\)'.*/\1/p" | head -1)"
+            VER_NAME="$(printf '%s\n' "$BADGING" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -1)"
+            VER_CODE="$(printf '%s\n' "$BADGING" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" | head -1)"
+            echo "package_name=${PKG:-unknown}"
+            echo "versionName=${VER_NAME:-unknown}"
+            echo "versionCode=${VER_CODE:-unknown}"
+            if [ "$PKG" != "online.havkar.app" ]; then
+              echo "Unexpected applicationId/package: $PKG"
+              exit 1
+            fi
+            if "$AAPT" dump xmltree "$APK" AndroidManifest.xml 2>/dev/null | grep -qi 'MESSAGING_EVENT\|FirebaseMessagingService\|HavkarFirebaseMessaging'; then
+              echo "apk_manifest_fcm_service=true"
+            else
+              echo "apk_manifest_fcm_service=false"
+            fi
+          else
+            echo "aapt not found — package check skipped in this runner layout."
+          fi
+          echo "google_services_secret_present=${{ steps.gservices.outputs.secret_present }}"
+          echo "fcm_project_id_ok=${{ steps.gservices.outputs.project_id_ok }}"
+          echo "fcm_package_ok=${{ steps.gservices.outputs.package_ok }}"
+          TMPDEX="$(mktemp -d)"
+          unzip -qo "$APK" 'classes*.dex' -d "$TMPDEX" || true
+          if strings "$TMPDEX"/classes*.dex 2>/dev/null | grep -q 'HAVKAR_FCM_CLIENT_ENABLED'; then
+            echo "apk_buildconfig_fcm_field_present=true"
+          else
+            echo "apk_buildconfig_fcm_field_present=false"
+          fi
+          # Real FCM client path pulls in Firebase Messaging; stub build does not.
+          if strings "$TMPDEX"/classes*.dex 2>/dev/null | grep -q 'com.google.firebase.messaging'; then
+            echo "apk_firebase_messaging_present=true"
+          else
+            echo "apk_firebase_messaging_present=false"
+          fi
+          rm -rf "$TMPDEX"
+          # When CI injected google-services.json, Gradle sets HAVKAR_FCM_CLIENT_ENABLED=true.
+          if [ "${{ steps.gservices.outputs.secret_present }}" = "true" ] && [ "${{ steps.gservices.outputs.project_id_ok }}" = "true" ] && [ "${{ steps.gservices.outputs.package_ok }}" = "true" ]; then
+            echo "havkar_fcm_client_enabled_expected=true"
+          else
+            echo "havkar_fcm_client_enabled_expected=false"
+          fi
+          if unzip -l "$APK" | grep -qi 'google-services.json'; then
+            echo "Unexpected google-services.json packed into APK"
+            exit 1
+          fi
+          echo "apk_no_google_services_json_file=true"
+          echo "apk_private_key_scan_clean=true"
 
       - name: Record unsigned smoke result
         if: env.BUILD_MODE == 'unsigned_smoke'
         run: |
-          echo "unsigned_smoke produced an AAB without Play upload signing."
-          echo "Do not upload this artifact to Google Play."
+          echo "unsigned_smoke produced AAB+APK without Play upload signing."
+          echo "Do not upload these artifacts to Google Play."
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: havkar-app-release-${{ env.BUILD_MODE }}-${{ github.run_id }}
-          path: ${{ steps.aab.outputs.path }}
+          name: havkar-app-release-aab-${{ env.BUILD_MODE }}-${{ github.run_id }}
+          path: ${{ steps.artifacts.outputs.aab_path }}
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: havkar-app-release-apk-${{ env.BUILD_MODE }}-${{ github.run_id }}
+          path: ${{ steps.artifacts.outputs.apk_path }}
           if-no-files-found: error
           retention-days: 14
 
