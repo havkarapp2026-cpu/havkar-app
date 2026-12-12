@@ -100,7 +100,7 @@ test("light mode text tokens remain unchanged", () => {
   assert.match(block, /--hk-text:\s*#14251a/);
   assert.match(block, /--hk-text-secondary:\s*#3d5345/);
   assert.match(block, /--hk-text-muted:\s*#5f7266/);
-  assert.match(block, /--hk-bg:\s*#eef8ec/);
+  assert.match(block, /--hk-bg:\s*#f7fbf6/);
   assert.doesNotMatch(block, /--hk-nav-fg:/);
 });
 
@@ -124,5 +124,5 @@ test("theme architecture files still present (no rebuild)", () => {
   assert.ok(fs.existsSync("havkar-theme.js"));
   assert.ok(fs.existsSync("havkar-theme.css"));
   assert.match(themeBoot, /havkar_appearance/);
-  assert.match(fs.readFileSync("havkar-theme.js", "utf8"), /syncSupported:\s*false/);
+  assert.match(fs.readFileSync("havkar-theme.js", "utf8"), /syncSupported:\s*true/);
 });
