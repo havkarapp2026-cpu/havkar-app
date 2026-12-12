@@ -1435,20 +1435,37 @@ html[dir="rtl"] .havkar-map-layers{
             }];
             setBookStatus("Creating Duffel TEST MODE order…");
             try {
+                var idempotencyKey =
+                    "flt-" +
+                    String(selectedOfferId || "offer") +
+                    "-" +
+                    String(Date.now()) +
+                    "-" +
+                    String(Math.random()).slice(2, 10);
                 var response = await fetch("/api/flight-order", {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
-                        Authorization: "Bearer " + token
+                        Authorization: "Bearer " + token,
+                        "Idempotency-Key": idempotencyKey
                     },
                     body: JSON.stringify({
                         offer_id: selectedOfferId,
                         test_mode: true,
+                        idempotency_key: idempotencyKey,
                         passengers: passengers
                     })
                 });
                 var body = await response.json().catch(function () { return null; });
                 if (!response.ok || !body || body.ok === false) {
+                    /* Fraud rejections (422 fraud_error/high_fraud_risk): generic message only; never auto-retry. */
+                    if (body && (body.fraud_blocked === true || body.no_retry === true)) {
+                        setBookStatus(
+                            (body && body.error) ||
+                            "We could not complete this booking right now. Please contact support."
+                        );
+                        return;
+                    }
                     setBookStatus((body && body.error) || "Duffel test order failed. Nothing was charged by HAVKAR.");
                     return;
                 }

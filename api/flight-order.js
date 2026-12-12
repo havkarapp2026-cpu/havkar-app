@@ -11,9 +11,43 @@
 */
 
 const { createClient } = require("@supabase/supabase-js");
+const {
+  buildDuffelDeviceHeaders
+} = require("../lib/duffel-device-headers.cjs");
+const {
+  buildDuffelOrderFailureResponse,
+  buildFraudReviewEvent,
+  recordFraudReviewEvent,
+  logDuffelFailureSafely,
+  isDuffelFraudRejection,
+  normalizeIdempotencyKey,
+  claimOrderAttempt,
+  finalizeOrderAttempt,
+  SAFE_USER_MESSAGE
+} = require("../lib/duffel-fraud.cjs");
 
 const DUFFEL_API = "https://api.duffel.com";
 const DUFFEL_VERSION = "v2";
+
+function createSupabaseAdmin() {
+  if (
+    !process.env.SUPABASE_URL ||
+    !process.env.SUPABASE_SERVICE_ROLE_KEY
+  ) {
+    return null;
+  }
+
+  return createClient(
+    process.env.SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false
+      }
+    }
+  );
+}
 
 function bearerToken(req) {
   const header = req.headers?.authorization;
@@ -145,22 +179,6 @@ function normalizePhone(value) {
   }
 
   return phone;
-}
-
-function getClientIp(req) {
-  const forwarded = req.headers["x-forwarded-for"];
-
-  if (forwarded) {
-    return String(forwarded)
-      .split(",")[0]
-      .trim();
-  }
-
-  return "";
-}
-
-function getUserAgent(req) {
-  return cleanString(req.headers["user-agent"]);
 }
 
 async function parseDuffelResponse(response) {
@@ -491,6 +509,79 @@ module.exports = async function handler(req, res) {
     }
 
     /*
+      Idempotency / double-submit guard.
+      Prefer Idempotency-Key header; body.idempotency_key accepted.
+      Replays must not create a second Duffel order/charge.
+    */
+    const idempotencyKey = normalizeIdempotencyKey(
+      (Array.isArray(req.headers["idempotency-key"])
+        ? req.headers["idempotency-key"][0]
+        : req.headers["idempotency-key"]) ||
+        body.idempotency_key
+    );
+
+    if (!idempotencyKey) {
+      return send(res, 400, {
+        ok: false,
+        error:
+          "idempotency_key is required (header Idempotency-Key or body) to prevent duplicate orders."
+      });
+    }
+
+    const supabaseAdmin = createSupabaseAdmin();
+    const claim = await claimOrderAttempt(supabaseAdmin, {
+      user_id: auth.user.id,
+      idempotency_key: idempotencyKey,
+      offer_id: offerId
+    });
+
+    if (claim.ok && claim.duplicate && claim.attempt) {
+      const prior = claim.attempt;
+      if (prior.status === "pending") {
+        return send(res, 409, {
+          ok: false,
+          error:
+            "A booking with this idempotency key is already in progress. Do not retry yet.",
+          no_retry: true,
+          idempotent_replay: true
+        });
+      }
+      if (prior.status === "fraud_blocked") {
+        return send(res, 422, {
+          ok: false,
+          error: SAFE_USER_MESSAGE,
+          fraud_blocked: true,
+          no_retry: true,
+          idempotent_replay: true,
+          duffel: {
+            type: "fraud_error",
+            code: "high_fraud_risk",
+            request_id: prior.duffel_request_id || null
+          }
+        });
+      }
+      if (prior.status === "succeeded") {
+        return send(res, 200, {
+          ok: true,
+          mode: "test",
+          message: "Idempotent replay of a previous Duffel test order.",
+          idempotent_replay: true,
+          order:
+            (prior.response_json && prior.response_json.order) || {
+              id: prior.order_id || null
+            }
+        });
+      }
+      return send(res, 409, {
+        ok: false,
+        error:
+          "This idempotency key already failed. Use a new key for a new booking attempt.",
+        no_retry: true,
+        idempotent_replay: true
+      });
+    }
+
+    /*
       Re-fetch the offer immediately before booking.
 
       This is important because:
@@ -656,30 +747,20 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    /*
+      Official Duffel device details (fraud signals):
+      x-duffel-device-ip + x-duffel-device-user-agent on booking endpoints.
+      Derived server-side from trusted proxy headers; omitted if invalid/missing.
+      Never forge, hard-code, or persist raw IP/UA.
+    */
     const headers = {
       Accept: "application/json",
       "Accept-Encoding": "gzip",
       "Content-Type": "application/json",
       "Duffel-Version": DUFFEL_VERSION,
-      Authorization: `Bearer ${token}`
+      Authorization: `Bearer ${token}`,
+      ...buildDuffelDeviceHeaders(req)
     };
-
-    const clientIp = getClientIp(req);
-    const userAgent = getUserAgent(req);
-
-    /*
-      Duffel recommends forwarding these when available
-      on booking/payment endpoints.
-    */
-    if (clientIp) {
-      headers["x-duffel-device-ip"] =
-        clientIp;
-    }
-
-    if (userAgent) {
-      headers["x-duffel-device-user-agent"] =
-        userAgent;
-    }
 
     const response = await fetch(
       `${DUFFEL_API}/air/orders`,
@@ -697,37 +778,63 @@ module.exports = async function handler(req, res) {
       await parseDuffelResponse(response);
 
     if (!response.ok) {
-      const error = getDuffelError(
+      const failure = buildDuffelOrderFailureResponse(
+        response.status,
         payload,
-        "Duffel order creation failed."
+        response
       );
 
-      return send(
-        res,
-        response.status >= 400 &&
-        response.status <= 599
-          ? response.status
-          : 502,
+      logDuffelFailureSafely(failure.log);
+
+      const fraud = isDuffelFraudRejection(response.status, payload);
+
+      await finalizeOrderAttempt(
+        supabaseAdmin,
+        auth.user.id,
+        idempotencyKey,
         {
-          ok: false,
-          error: error.message,
-
-          duffel: {
-            type: error.type,
-            code: error.code,
-            field: error.field
-          },
-
-          offer:
-            safeOfferSummary(offer)
+          status: fraud ? "fraud_blocked" : "failed",
+          duffel_request_id: failure.log.request_id,
+          response_json: {
+            fraud_blocked: fraud === true,
+            duffel: failure.body.duffel || null
+          }
         }
       );
+
+      if (fraud) {
+        await recordFraudReviewEvent(
+          supabaseAdmin,
+          buildFraudReviewEvent({
+            requestId: failure.log.request_id,
+            errorType: failure.log.error_type,
+            errorCode: failure.log.error_code,
+            httpStatus: failure.log.http_status,
+            endpoint: "air/orders",
+            offerId: offer?.id || null,
+            userId: auth.user?.id || null,
+            liveMode: offer?.live_mode === true,
+            intakeSource: "booking_api"
+          })
+        );
+      }
+
+      return send(res, failure.httpStatus, {
+        ...failure.body,
+        offer: safeOfferSummary(offer)
+      });
     }
 
     const order =
       payload?.data || null;
 
     if (!order?.id) {
+      await finalizeOrderAttempt(
+        supabaseAdmin,
+        auth.user.id,
+        idempotencyKey,
+        { status: "failed", response_json: { error: "unexpected_order" } }
+      );
       return send(res, 502, {
         ok: false,
         error:
@@ -739,12 +846,32 @@ module.exports = async function handler(req, res) {
       Another safety assertion.
     */
     if (order.live_mode === true) {
+      await finalizeOrderAttempt(
+        supabaseAdmin,
+        auth.user.id,
+        idempotencyKey,
+        { status: "failed", response_json: { error: "live_order_blocked" } }
+      );
       return send(res, 500, {
         ok: false,
         error:
           "Safety check failed: Duffel returned a live order."
       });
     }
+
+    const orderSummary = safeOrderSummary(order);
+
+    await finalizeOrderAttempt(
+      supabaseAdmin,
+      auth.user.id,
+      idempotencyKey,
+      {
+        status: "succeeded",
+        order_id: order.id,
+        duffel_request_id: null,
+        response_json: { order: orderSummary }
+      }
+    );
 
     return send(res, 200, {
       ok: true,
@@ -757,8 +884,7 @@ module.exports = async function handler(req, res) {
       offer:
         safeOfferSummary(offer),
 
-      order:
-        safeOrderSummary(order)
+      order: orderSummary
     });
 
   } catch (error) {
