@@ -1166,6 +1166,26 @@
           document.documentElement.lang ||
           "fa"
       ).toLowerCase();
+      var code = raw.split(/[-_]/)[0];
+      var known = {
+        fa: 1,
+        en: 1,
+        it: 1,
+        ar: 1,
+        ckb: 1,
+        kmr: 1,
+        tr: 1,
+        de: 1,
+        fr: 1,
+        es: 1,
+        ru: 1,
+        ur: 1,
+        zh: 1,
+        hi: 1,
+        ja: 1,
+        ko: 1
+      };
+      if (known[code]) return code;
       if (raw.indexOf("fa") === 0) return "fa";
       if (raw.indexOf("it") === 0) return "it";
       if (raw.indexOf("en") === 0) return "en";
@@ -1173,6 +1193,12 @@
     } catch (_e) {
       return "fa";
     }
+  }
+
+  function hmDirForLang(code) {
+    return code === "fa" || code === "ar" || code === "ckb" || code === "ur" || code === "he"
+      ? "rtl"
+      : "ltr";
   }
 
   var HM_I18N = {
@@ -1303,7 +1329,7 @@
     var sendBtn = $("sendButton");
     if (sendBtn && pack.send) sendBtn.setAttribute("aria-label", pack.send);
     document.documentElement.setAttribute("lang", code);
-    document.documentElement.setAttribute("dir", code === "fa" ? "rtl" : "ltr");
+    document.documentElement.setAttribute("dir", hmDirForLang(code));
     var personalTab = $("inboxTabPersonal");
     var marketTab = $("inboxTabMarket");
     if (personalTab) {
@@ -1352,17 +1378,29 @@
   function syncLanguageButtons(lang) {
     var code = lang || currentUiLang();
     var label = $("hmLangCurrentLabel");
+    var names = {
+      fa: "فارسی · RTL",
+      en: "English · LTR",
+      it: "Italiano · LTR",
+      ar: "العربية · RTL",
+      ckb: "سۆرانی · RTL",
+      kmr: "Kurmancî · LTR",
+      tr: "Türkçe · LTR",
+      de: "Deutsch · LTR",
+      fr: "Français · LTR",
+      es: "Español · LTR",
+      ru: "Русский · LTR",
+      ur: "اردو · RTL",
+      zh: "中文 · LTR",
+      hi: "हिन्दी · LTR",
+      ja: "日本語 · LTR",
+      ko: "한국어 · LTR"
+    };
     if (label) {
-      label.textContent =
-        code === "fa"
-          ? "فارسی · RTL"
-          : code === "it"
-            ? "Italiano · LTR"
-            : "English · LTR";
+      label.textContent = names[code] || code + " · " + hmDirForLang(code).toUpperCase();
     }
-    ["fa", "it", "en"].forEach(function (l) {
-      var btn = document.querySelector('[data-hm-lang="' + l + '"]');
-      if (!btn) return;
+    document.querySelectorAll("[data-hm-lang]").forEach(function (btn) {
+      var l = btn.getAttribute("data-hm-lang");
       var on = l === code;
       btn.classList.toggle("on", on);
       btn.setAttribute("aria-pressed", on ? "true" : "false");
@@ -5259,6 +5297,25 @@
       if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
       if (mediaStream) mediaStream.getTracks().forEach(function (t) { t.stop(); });
     } catch (_e) {}
+    try {
+      if (global.HAVKAR_MESSENGER_MESSAGING && HAVKAR_MESSENGER_MESSAGING.stopLiveWaveform) {
+        HAVKAR_MESSENGER_MESSAGING.stopLiveWaveform();
+      }
+    } catch (_w) {}
+      try {
+        var stOff = global.state;
+        if (stOff && stOff.realtimeChannel && stOff.currentUser) {
+          stOff.realtimeChannel.send({
+            type: "broadcast",
+            event: "typing",
+            payload: {
+              user_id: String(stOff.currentUser.id),
+              typing: false,
+              recording: false
+            }
+          });
+        }
+      } catch (_recOff) {}
     mediaRecorder = null;
     mediaStream = null;
     mediaChunks = [];
@@ -5300,6 +5357,27 @@
       voiceSeconds = 0;
       var ov = $("hmVoiceRecorder");
       if (ov) ov.setAttribute("data-recording", "1");
+      try {
+        if (global.HAVKAR_MESSENGER_MESSAGING && HAVKAR_MESSENGER_MESSAGING.startLiveWaveform) {
+          HAVKAR_MESSENGER_MESSAGING.startLiveWaveform(mediaStream);
+        } else if (typeof startLiveWaveform === "function") {
+          startLiveWaveform(mediaStream);
+        }
+      } catch (_wave) {}
+      try {
+        var stRec = global.state;
+        if (stRec && stRec.realtimeChannel && stRec.currentUser) {
+          stRec.realtimeChannel.send({
+            type: "broadcast",
+            event: "typing",
+            payload: {
+              user_id: String(stRec.currentUser.id),
+              typing: false,
+              recording: true
+            }
+          });
+        }
+      } catch (_rec) {}
       voiceTimer = setInterval(function () {
         voiceSeconds += 1;
         var m = Math.floor(voiceSeconds / 60);
@@ -5527,7 +5605,25 @@
         ev.target.closest("button[data-hm-lang], #hmLangFa, #hmLangIt, #hmLangEn");
       if (langBtn && langBtn.tagName === "BUTTON") {
         var lang = String(langBtn.getAttribute("data-hm-lang") || "").toLowerCase();
-        if (lang === "fa" || lang === "it" || lang === "en") {
+        var allowedLang = {
+          fa: 1,
+          en: 1,
+          it: 1,
+          ar: 1,
+          ckb: 1,
+          kmr: 1,
+          tr: 1,
+          de: 1,
+          fr: 1,
+          es: 1,
+          ru: 1,
+          ur: 1,
+          zh: 1,
+          hi: 1,
+          ja: 1,
+          ko: 1
+        };
+        if (allowedLang[lang]) {
           try {
             localStorage.setItem("havkar_language", lang);
             localStorage.setItem("selectedLanguage", lang);
@@ -5535,16 +5631,7 @@
             sessionStorage.setItem("havkar_language", lang);
           } catch (_e) {}
           document.documentElement.setAttribute("lang", lang);
-          document.documentElement.setAttribute(
-            "dir",
-            lang === "fa" ||
-              lang === "ar" ||
-              lang === "ckb" ||
-              lang === "ur" ||
-              lang === "he"
-              ? "rtl"
-              : "ltr"
-          );
+          document.documentElement.setAttribute("dir", hmDirForLang(lang));
           try {
             if (document.body) {
               document.body.setAttribute(

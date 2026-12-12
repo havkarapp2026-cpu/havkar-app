@@ -2772,6 +2772,15 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
 
         </button>
 
+        <button
+            id="hmInChatSearchOpen"
+            class="chat-header-action"
+            type="button"
+            aria-label="جست‌وجوی پیام‌ها"
+            title="جست‌وجو در گفت‌وگو">
+            <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+        </button>
+
     </header>
 
     <!-- TRANSLATION SETTINGS -->
@@ -3378,6 +3387,7 @@ const HM_CHAT_UI_I18N = {
         personalMessage: "پیام شخصی",
         marketChat: "گفتگوی بازار",
         typing: "در حال نوشتن…",
+        recording: "در حال ضبط صدا…",
         online: "آنلاین",
         personalInbox: "صندوق شخصی",
         marketInbox: "صندوق بازار",
@@ -3432,6 +3442,7 @@ const HM_CHAT_UI_I18N = {
         personalMessage: "Messaggio personale",
         marketChat: "Chat mercato",
         typing: "Sta scrivendo…",
+        recording: "Sta registrando…",
         online: "Online",
         personalInbox: "Posta personale",
         marketInbox: "Posta mercato",
@@ -3486,6 +3497,7 @@ const HM_CHAT_UI_I18N = {
         personalMessage: "Personal message",
         marketChat: "Market chat",
         typing: "Typing…",
+        recording: "Recording…",
         online: "Online",
         personalInbox: "Personal inbox",
         marketInbox: "Market inbox",
@@ -4090,7 +4102,9 @@ const state = {
 
     peerOnline:false,
 
-    peerTyping:false
+    peerTyping:false,
+
+    peerRecording:false
 
 };
 
@@ -8048,6 +8062,13 @@ function refreshChatPresenceSubtitle(){
         conversation.ad.title
     ){
         /* Market listing title stays primary; presence is secondary. */
+        if(state.peerRecording){
+            subtitle.textContent =
+                conversation.ad.title +
+                " · " +
+                hmUiText("recording", "در حال ضبط صدا…");
+            return;
+        }
         if(state.peerTyping){
             subtitle.textContent =
                 conversation.ad.title +
@@ -8057,6 +8078,11 @@ function refreshChatPresenceSubtitle(){
         }
         subtitle.textContent =
             conversation.ad.title;
+        return;
+    }
+    if(state.peerRecording){
+        subtitle.textContent =
+            hmUiText("recording", "در حال ضبط صدا…");
         return;
     }
     if(state.peerTyping){
@@ -10758,8 +10784,10 @@ function attachConversationRealtime(
                         }
                         state.peerTyping =
                             !!body.typing;
+                        state.peerRecording =
+                            !!body.recording;
                         refreshChatPresenceSubtitle();
-                        if(state.peerTyping){
+                        if(state.peerTyping || state.peerRecording){
                             window.clearTimeout(
                                 state._peerTypingClear
                             );
@@ -10767,6 +10795,8 @@ function attachConversationRealtime(
                                 window.setTimeout(
                                     function(){
                                         state.peerTyping =
+                                            false;
+                                        state.peerRecording =
                                             false;
                                         refreshChatPresenceSubtitle();
                                     },
@@ -12858,7 +12888,7 @@ function showMediaPreviewThenSend(file, kindHint){
     pickAndSendMedia(file, kind);
 }
 
-async function pickAndSendMedia(file, kindHint){
+window.pickAndSendMedia = async function pickAndSendMedia(file, kindHint){
     if(!file || !state.currentUser || !supabaseClient){
         showToast("برای ارسال رسانه وارد شوید.", "error");
         return;
@@ -14733,6 +14763,7 @@ window.addEventListener(
 
 <script src="/havkar-messenger-calls.js?v=hm-wa-20261212d"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261212d"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-msg-20261212c"></script>
 <script src="/havkar-messenger-screens.js?v=hm-wa-20261212d"></script>
 <script src="/havkar-theme.js"></script>
 </body>
