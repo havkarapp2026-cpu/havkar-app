@@ -17,6 +17,7 @@
   var media = null;
   var accountSyncReady = false;
   var accountSyncBusy = false;
+  var pendingAccountPref = null;
   var ICON_SUN =
     '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0-5h1.2v3.2H12V2Zm0 16.8h1.2V22H12v-3.2ZM2 12h3.2v1.2H2V12Zm16.8 0H22v1.2h-3.2V12ZM4.9 4.9l2.3 2.3-.9.9-2.3-2.3.9-.9Zm12.8 12.8 2.3 2.3-.9.9-2.3-2.3.9-.9Zm0-12.8.9.9-2.3 2.3-.9-.9 2.3-2.3ZM4.9 19.1l.9-.9 2.3 2.3-.9.9-2.3-2.3Z"/></svg>';
   var ICON_MOON =
@@ -285,9 +286,14 @@
     if (!client || !client.auth || typeof client.auth.updateUser !== "function") {
       return Promise.resolve({ ok: false, reason: "no-client" });
     }
-    if (accountSyncBusy) return Promise.resolve({ ok: false, reason: "busy" });
-    accountSyncBusy = true;
     var preference = normalizePref(pref);
+    if (accountSyncBusy) {
+      /* Keep latest preference; flush after in-flight update finishes. */
+      pendingAccountPref = preference;
+      return Promise.resolve({ ok: false, reason: "busy_queued" });
+    }
+    accountSyncBusy = true;
+    pendingAccountPref = null;
     var payload = {};
     payload[ACCOUNT_META_KEY] = preference;
     return client.auth
@@ -297,6 +303,12 @@
         if (res && res.error) return { ok: false, error: res.error };
         accountSyncReady = true;
         updateSyncHints(true);
+        if (pendingAccountPref && pendingAccountPref !== preference) {
+          var next = pendingAccountPref;
+          pendingAccountPref = null;
+          return persistToAccount(next);
+        }
+        pendingAccountPref = null;
         return { ok: true };
       })
       .catch(function (err) {
@@ -320,14 +332,21 @@
           return null;
         }
         var meta = user.user_metadata || {};
-        var fromAccount = normalizePref(meta[ACCOUNT_META_KEY] || meta.appearance);
+        /* Raw meta must be checked BEFORE normalizePref — normalize always
+           returns light|dark|system, so empty account meta used to become
+           "system" and overwrite a real local preference on sign-in. */
+        var rawMeta = meta[ACCOUNT_META_KEY] || meta.appearance || "";
         accountSyncReady = true;
         updateSyncHints(true);
-        if (!fromAccount) {
-          /* Push current local preference so logout/login restores it. */
-          persistToAccount(readPreference());
-          return null;
+        if (!String(rawMeta || "").trim()) {
+          /* Push current local preference so logout/login restores it.
+             Must await — otherwise a later hydrate can race and treat the
+             still-empty meta as missing again, or tests/UI read stale meta. */
+          return persistToAccount(readPreference()).then(function () {
+            return null;
+          });
         }
+        var fromAccount = normalizePref(rawMeta);
         if (fromAccount !== readPreference()) {
           apply(fromAccount, { skipAccountSync: true });
         }
@@ -336,6 +355,38 @@
       .catch(function () {
         return null;
       });
+  }
+
+  function watchAuth() {
+    var client = getSupabaseClient();
+    if (!client || !client.auth || typeof client.auth.onAuthStateChange !== "function") {
+      return;
+    }
+    try {
+      client.auth.onAuthStateChange(function (event) {
+        var name = String(event || "");
+        if (
+          name === "SIGNED_IN" ||
+          name === "TOKEN_REFRESHED" ||
+          name === "USER_UPDATED" ||
+          name === "INITIAL_SESSION"
+        ) {
+          hydrateFromAccount();
+        } else if (name === "SIGNED_OUT") {
+          updateSyncHints(false);
+        }
+      });
+    } catch (_) {}
+  }
+
+  function watchCrossTabStorage() {
+    try {
+      root.addEventListener("storage", function (ev) {
+        if (!ev || ev.key !== STORAGE_KEY) return;
+        if (!ev.newValue) return;
+        apply(ev.newValue, { skipAccountSync: true });
+      });
+    } catch (_) {}
   }
 
   function updateSyncHints(signedIn) {
@@ -387,13 +438,19 @@
     mountHeaderToggle();
     bindThemeToggles();
     watchSystem();
+    watchCrossTabStorage();
+    watchAuth();
     markReady();
     /* Account hydrate is async — does not block first paint. */
     hydrateFromAccount();
-    /* Retry hydrate shortly after auth scripts finish loading. */
+    /* Retry hydrate after auth scripts finish loading (late supabase). */
     root.setTimeout(function () {
+      watchAuth();
       hydrateFromAccount();
     }, 1200);
+    root.setTimeout(function () {
+      hydrateFromAccount();
+    }, 3500);
   }
 
   if (root.document.readyState === "loading") {

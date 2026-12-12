@@ -1,0 +1,24 @@
+{
+  "_comment": "EXAMPLE ONLY — not a real Firebase project. Owner: Firebase Console → Project settings → Your apps → Android (online.havkar.app) → Download google-services.json → place as android/app/google-services.json (gitignored). Also set Vercel env HAVKAR_FCM_SERVICE_ACCOUNT_JSON from Service accounts → Generate new private key. Official URL: https://console.firebase.google.com/",
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "REPLACE_WITH_EXISTING_FIREBASE_PROJECT_ID",
+    "storage_bucket": "REPLACE.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:REPLACE",
+        "android_client_info": {
+          "package_name": "online.havkar.app"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "REPLACE_WITH_FIREBASE_ANDROID_API_KEY"
+        }
+      ]
+    }
+  ],
+  "configuration_version": "1"
+}
