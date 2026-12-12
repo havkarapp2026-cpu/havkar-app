@@ -9,3 +9,5 @@ captures/
 *.aab
 *.ap_
 *.idsig
+# Owner-provided Firebase Android config — do not invent; keep out of git until Owner OK.
+google-services.json

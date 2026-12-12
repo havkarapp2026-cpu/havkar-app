@@ -97,6 +97,8 @@ class MainActivity : AppCompatActivity() {
         setContentView(webView)
         configureWebView()
         maybeRequestNotifications()
+        // No-op until android/app/google-services.json exists (BuildConfig.HAVKAR_FCM_CLIENT_ENABLED).
+        HavkarFcmRegistrar.registerIfEnabled(this)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) webView.goBack() else finish()

@@ -40,21 +40,26 @@ test("notify API prefers FCM HTTP v1 and documents missing secrets", () => {
   assert.match(notify, /HAVKAR_FCM_SERVICE_ACCOUNT_JSON/);
   assert.match(notify, /missingPushSecrets/);
   assert.match(notify, /HAVKAR_APNS_KEY_P8/);
-  assert.match(notify, /google_services_json_in_repo:\s*false/);
+  assert.match(notify, /googleServicesJsonInRepo/);
+  assert.match(notify, /apns_send_implemented:\s*true/);
   assert.match(notify, /callkit_pushkit_ready:\s*false/);
   assert.match(notify, /e2ee_status:\s*"not_implemented"/);
   assert.match(notify, /action === "owner_ops"/);
   assert.match(notify, /preview_enabled/);
   assert.match(notify, /havkar_messenger_push_dedupe_claim/);
   assert.match(notify, /peerPreviewEnabled/);
+  assert.match(notify, /async function sendApns/);
+  assert.match(notify, /api\.sandbox\.push\.apple\.com/);
 });
 
-test("notify module exports v1 helpers without inventing credentials", () => {
+test("notify module exports v1 helpers without inventing credentials", async () => {
   const api = require("../lib/havkar-chat-notify-api.cjs");
   assert.equal(typeof api._test.sendFcmHttpV1, "function");
+  assert.equal(typeof api._test.sendApns, "function");
   assert.equal(typeof api._test.missingPushSecrets, "function");
   assert.equal(api._test.fcmHttpV1Configured(), false);
   assert.equal(api._test.apnsConfigured(), false);
+  assert.equal(api._test.googleServicesJsonInRepo(), false);
   const missing = api._test.missingPushSecrets();
   assert.ok(Array.isArray(missing));
   assert.ok(missing.some((row) => /FCM_SERVICE_ACCOUNT/i.test(row.name)));
@@ -63,6 +68,9 @@ test("notify module exports v1 helpers without inventing credentials", () => {
     assert.ok(row.where && row.where.length > 10);
     assert.doesNotMatch(row.where, /BEGIN PRIVATE KEY|AIza|sk_live/);
   }
+  const apnsSkip = await api._test.sendApns("deadbeef", { title: "t", body: "b" });
+  assert.equal(apnsSkip.skipped, true);
+  assert.match(String(apnsSkip.reason), /apns_not_configured/);
 });
 
 test("owner ops diagnostics wired without private bodies", () => {
@@ -75,10 +83,21 @@ test("owner ops diagnostics wired without private bodies", () => {
   assert.match(chat, /hide_body:\s*false/);
 });
 
-test("Android shell has no Firebase Messaging / google-services yet", () => {
-  assert.doesNotMatch(androidGradle, /com\.google\.gms|firebase-messaging/i);
-  assert.doesNotMatch(androidManifest, /FirebaseMessagingService/);
+test("Android FCM client stays flagged off until google-services.json exists", () => {
+  assert.match(androidGradle, /HAVKAR_FCM_CLIENT_ENABLED/);
+  assert.match(androidGradle, /googleServicesFile\.exists\(\)/);
+  /* Comment may mention MESSAGING_EVENT; live intent-filter must stay absent. */
+  assert.doesNotMatch(
+    androidManifest,
+    /<action\s+android:name="com\.google\.firebase\.MESSAGING_EVENT"/
+  );
   assert.equal(fs.existsSync(path.join(root, "android/app/google-services.json")), false);
+  assert.ok(
+    fs.existsSync(path.join(root, "android/app/src/fcmDisabled/java/online/havkar/app/HavkarFcmRegistrar.kt"))
+  );
+  assert.ok(
+    fs.existsSync(path.join(root, "android/app/google-services.json.example"))
+  );
 });
 
 test("controlled load assumptions stay free of paid services", () => {

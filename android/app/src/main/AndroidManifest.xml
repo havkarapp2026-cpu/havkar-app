@@ -55,5 +55,13 @@
             android:name=".TravelLocationService"
             android:exported="false"
             android:foregroundServiceType="location" />
+        <!-- FCM: HavkarFirebaseMessagingService compiles only when
+             android/app/google-services.json exists (BuildConfig.HAVKAR_FCM_CLIENT_ENABLED).
+             Until then do NOT register the Firebase messaging service action here —
+             a missing class would break the default (flagged-off) Play/sideload build.
+             Owner after placing google-services.json: register
+             .HavkarFirebaseMessagingService for the Firebase messaging event
+             (see https://firebase.google.com/docs/cloud-messaging/android/client ).
+        -->
     </application>
 </manifest>
