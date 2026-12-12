@@ -77,6 +77,22 @@
     }
   }
 
+  function sessionHasTurnUrls(sessionOrServers) {
+    var servers = Array.isArray(sessionOrServers)
+      ? sessionOrServers
+      : (sessionOrServers && sessionOrServers.iceServers) || [];
+    for (var i = 0; i < servers.length; i += 1) {
+      var entry = servers[i];
+      var urls = entry && entry.urls;
+      var list = Array.isArray(urls) ? urls : urls ? [urls] : [];
+      for (var j = 0; j < list.length; j += 1) {
+        var s = String(list[j] || "").toLowerCase();
+        if (s.indexOf("turn:") === 0 || s.indexOf("turns:") === 0) return true;
+      }
+    }
+    return false;
+  }
+
   function iceFromSession(session, options) {
     options = options || {};
     var forceRelay = false;
@@ -88,12 +104,25 @@
     } catch (_e) {
       forceRelay = options.preferRelay === true;
     }
+    // Never set policy=relay without TURN URLs — silent hang (Owner 2026-12-12).
+    if (forceRelay && !sessionHasTurnUrls(session)) {
+      forceRelay = false;
+      try {
+        state.lastFailReason = "relay_blocked_no_turn";
+      } catch (_r) {}
+    }
     var policy =
       options.iceTransportPolicy ||
       (forceRelay ? "relay" : null) ||
       session.iceTransportPolicy ||
       state.iceTransportPolicy ||
       "all";
+    if (policy === "relay" && !sessionHasTurnUrls(session)) {
+      policy = "all";
+      try {
+        state.lastFailReason = "relay_blocked_no_turn";
+      } catch (_p) {}
+    }
     var cfg = {
       iceServers: enrichIceServers(session.iceServers),
       iceCandidatePoolSize:
@@ -1119,8 +1148,17 @@
         };
       }
     }
+    var canRelay =
+      sessionHasTurnUrls(state.session) ||
+      sessionHasTurnUrls((state.session && state.session.iceServers) || []);
+    var wantRelay = !!options.preferRelay && canRelay;
+    if (options.preferRelay && !canRelay) {
+      try {
+        state.lastFailReason = "relay_blocked_no_turn";
+      } catch (_nr) {}
+    }
     var needRelayRebuild =
-      !!options.preferRelay && state.iceTransportPolicy !== "relay";
+      wantRelay && state.iceTransportPolicy !== "relay";
     if (needRelayRebuild) {
       await rebuildPeerKeepingTracks({ preferRelay: true });
     } else if (!state.pc) {
@@ -1459,6 +1497,7 @@
     restartIce: restartIce,
     rebuildPeerKeepingTracks: rebuildPeerKeepingTracks,
     enrichIceServers: enrichIceServers,
+    sessionHasTurnUrls: sessionHasTurnUrls,
     listVideoDevices: listVideoDevices,
     getMediaStatsSummary: getMediaStatsSummary,
     getDiagnosticsSnapshot: getDiagnosticsSnapshot,

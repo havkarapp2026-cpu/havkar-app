@@ -119,8 +119,8 @@
   /** Early ICE (caller→callee) before callee PC/remoteDescription — must not drop. */
   var pendingIceByCallId = Object.create(null);
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261212d";
-  var BUILD_ID = "hm-wa-20261212d";
+  var CACHE_BUST = "hm-wa-20261212g";
+  var BUILD_ID = "hm-wa-20261212g";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -421,14 +421,29 @@
         snap.sw = "controlled";
       }
     } catch (_sw) {}
+    var tipShown =
+      (global.HAVKAR_MESSENGER_BUILD_ID &&
+        String(global.HAVKAR_MESSENGER_BUILD_ID)) ||
+      BUILD_ID;
+    var iceMode =
+      (callActive && callActive.ice_mode) ||
+      (callActive && callActive.session && callActive.session.ice_mode) ||
+      "-";
+    var hasTurn =
+      snap.iceUrlKinds && Number(snap.iceUrlKinds.turn) + Number(snap.iceUrlKinds.turns) > 0
+        ? "yes"
+        : "no";
     var lines = [
       callT("ownerDiagTitle", "Call diagnostics (Owner only)"),
-      "tip=" + BUILD_ID,
+      "tip=" + tipShown,
+      "asset_tip=" + BUILD_ID,
       "role=" + ((callActive && callActive.role) || "-"),
       "sig=" + (snap.signalingState || "-"),
       "ice=" + (snap.iceConnectionState || "-"),
       "pc=" + (snap.connectionState || "-"),
       "policy=" + (snap.iceTransportPolicy || "-"),
+      "ice_mode=" + iceMode,
+      "has_turn=" + hasTurn,
       "gen=" + (snap.negotiationGen != null ? snap.negotiationGen : "-"),
       "seq=" + (snap.iceRestartSeq != null ? snap.iceRestartSeq : "-"),
       "iceServers=" + (snap.iceServerCount != null ? snap.iceServerCount : "-"),
@@ -508,6 +523,10 @@
         if (!body || body.ok !== true) {
           ownerMeteredDiagLines = [
             "metered=fetch_failed",
+            "err=" +
+              String(
+                (body && (body.error || body.note)) || "empty_or_non_ok"
+              ).slice(0, 80),
             "api_cannot_show=client_getStats_path,per_call_GB,dashboard_if_list_400"
           ];
           return;
@@ -2728,8 +2747,48 @@
     }
     iceRestartTimer = setTimeout(function () {
       iceRestartTimer = null;
+      var iceServers =
+        (callActive && callActive.iceServers) ||
+        (lastLocalOffer && lastLocalOffer.iceServers) ||
+        [];
+      var hasTurn = false;
+      try {
+        if (
+          global.HAVKAR_MESSENGER_CALLS &&
+          global.HAVKAR_MESSENGER_CALLS.sessionHasTurnUrls
+        ) {
+          hasTurn = !!global.HAVKAR_MESSENGER_CALLS.sessionHasTurnUrls(iceServers);
+        } else {
+          for (var i = 0; i < iceServers.length; i += 1) {
+            var urls = iceServers[i] && iceServers[i].urls;
+            var list = Array.isArray(urls) ? urls : urls ? [urls] : [];
+            for (var j = 0; j < list.length; j += 1) {
+              var u = String(list[j] || "").toLowerCase();
+              if (u.indexOf("turn:") === 0 || u.indexOf("turns:") === 0) {
+                hasTurn = true;
+                break;
+              }
+            }
+            if (hasTurn) break;
+          }
+        }
+      } catch (_ht) {
+        hasTurn = false;
+      }
+      if (!hasTurn) {
+        hmCallTrace("media_ice_auto_restart_skip_relay", {
+          reason: "no_turn_urls",
+          attempt: mediaIceRestartCount
+        });
+        setCallNote(
+          callT(
+            "turnMissing",
+            "Call path limited (no TURN). Retrying without relay…"
+          )
+        );
+      }
       reconnectActiveCall({
-        preferRelay: true,
+        preferRelay: hasTurn,
         auto: true
       });
     }, delay);
