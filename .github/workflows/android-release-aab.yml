@@ -215,14 +215,26 @@ jobs:
       - name: Confirm AAB + APK output
         id: artifacts
         run: |
+          set -euo pipefail
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
-          APK="android/app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$AAB" ]; then
             echo "AAB missing at $AAB"
             exit 1
           fi
-          if [ ! -f "$APK" ]; then
-            echo "APK missing at $APK"
+          # Signed builds emit app-release.apk; unsigned_smoke (no keystore file)
+          # emits app-release-unsigned.apk under the same release/ folder.
+          APK=""
+          for candidate in             android/app/build/outputs/apk/release/app-release.apk             android/app/build/outputs/apk/release/app-release-unsigned.apk
+          do
+            if [ -f "$candidate" ]; then
+              APK="$candidate"
+              break
+            fi
+          done
+          if [ -z "$APK" ]; then
+            echo "APK missing under android/app/build/outputs/apk/release/"
+            ls -la android/app/build/outputs/apk/release/ 2>/dev/null || true
+            find android/app/build/outputs -name '*.apk' -print 2>/dev/null || true
             exit 1
           fi
           echo "aab_path=$AAB" >> "$GITHUB_OUTPUT"
@@ -230,7 +242,7 @@ jobs:
           echo "aab_size=$(wc -c < "$AAB" | tr -d ' ')" >> "$GITHUB_OUTPUT"
           echo "apk_size=$(wc -c < "$APK" | tr -d ' ')" >> "$GITHUB_OUTPUT"
           echo "AAB present ($(wc -c < "$AAB" | tr -d ' ') bytes)."
-          echo "APK present ($(wc -c < "$APK" | tr -d ' ') bytes)."
+          echo "APK present at $APK ($(wc -c < "$APK" | tr -d ' ') bytes)."
 
       - name: Verify release signing when secrets were used
         if: env.BUILD_MODE == 'signed'
