@@ -1448,9 +1448,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
 [dir="ltr"] .message-row.sent .hm-receipt-slot{
     justify-content:flex-end;
 }
-.message-wrap[data-call-history="1"] .hm-receipt-slot{
-    display:none; /* never confuse call status with read receipts */
-}
+/* Call-history rows keep under-bubble receipts (✓ / ✓✓ / green ◯) like normal messages.
+   Call chrome/status stays in the rich call card — not in the receipt slot. */
 
 .message-checks{
     display:inline-flex;
@@ -6488,41 +6487,65 @@ async function enrichConversations(){
 
                 try{
 
-                    const unreadResult =
-                        await withTimeout(
-                            supabaseClient
-                                .from("messages")
-                                .select(
-                                    "id",
+                    /* Per-recipient unread (message_receipts), not aggregate is_read —
+                       so privacy/read_receipts-off and groups clear correctly. */
+                    let unreadN = null;
+                    try{
+                        const rpcUnread =
+                            await withTimeout(
+                                supabaseClient.rpc(
+                                    "havkar_conversation_unread_count",
                                     {
-                                        count:"exact",
-                                        head:true
+                                        p_conversation_id:
+                                            conversation.id
                                     }
                                 )
-                                .eq(
-                                    "conversation_id",
-                                    conversation.id
-                                )
-                                .eq(
-                                    "is_read",
-                                    false
-                                )
-                                .neq(
-                                    "sender_id",
-                                    state.currentUser.id
-                                )
-                        );
-
-                    if(
-                        !unreadResult.error &&
-                        Number.isFinite(
-                            unreadResult.count
-                        )
-                    ){
-
-                        conversation.unreadCount =
-                            unreadResult.count;
-
+                            );
+                        if(
+                            !rpcUnread.error &&
+                            Number.isFinite(
+                                Number(rpcUnread.data)
+                            )
+                        ){
+                            unreadN = Number(rpcUnread.data);
+                        }
+                    }catch(_rpcUnreadErr){}
+                    if(unreadN == null){
+                        const unreadResult =
+                            await withTimeout(
+                                supabaseClient
+                                    .from("messages")
+                                    .select(
+                                        "id",
+                                        {
+                                            count:"exact",
+                                            head:true
+                                        }
+                                    )
+                                    .eq(
+                                        "conversation_id",
+                                        conversation.id
+                                    )
+                                    .eq(
+                                        "is_read",
+                                        false
+                                    )
+                                    .neq(
+                                        "sender_id",
+                                        state.currentUser.id
+                                    )
+                            );
+                        if(
+                            !unreadResult.error &&
+                            Number.isFinite(
+                                unreadResult.count
+                            )
+                        ){
+                            unreadN = unreadResult.count;
+                        }
+                    }
+                    if(unreadN != null){
+                        conversation.unreadCount = unreadN;
                     }
 
                 }catch(error){
@@ -10552,11 +10575,8 @@ async function markMessagesRead(
         return;
     }
 
-    /* Privacy: do not mark peer messages read when the user disabled receipts. */
-    if(!readReceiptsEnabledForMe()){
-        return;
-    }
-
+    /* Always clear inbox unread via RPC. Server skips peer-visible read_at when
+       read_receipts_enabled=false; client must not early-return or the counter sticks. */
     try{
 
         const result =
@@ -11820,29 +11840,36 @@ function formatTime(
         now.getTime() -
         date.getTime();
 
-    if(difference < 0){
-
-        return date.toLocaleDateString(
-            undefined,
-            {
-                day:"numeric",
-                month:"short"
-            }
-        );
-
-    }
-
-    const minutes =
-        Math.floor(
-            difference / 60000
-        );
-
     const fa =
         String(
             document.documentElement.lang ||
             ""
         ).indexOf("fa") === 0 ||
         document.documentElement.getAttribute("dir") === "rtl";
+
+    const locale =
+        fa ? "fa-IR" : undefined;
+
+    const fullDateOpts = {
+        day: "numeric",
+        month: "short",
+        year:
+            date.getFullYear() === now.getFullYear()
+                ? undefined
+                : "numeric"
+    };
+
+    if(difference < 0){
+        return date.toLocaleDateString(
+            locale,
+            fullDateOpts
+        );
+    }
+
+    const minutes =
+        Math.floor(
+            difference / 60000
+        );
 
     if(minutes < 1){
         return fa ? "الان" : "Now";
@@ -11871,11 +11898,8 @@ function formatTime(
     }
 
     return date.toLocaleDateString(
-        fa ? "fa-IR" : undefined,
-        {
-            day:"numeric",
-            month:"short"
-        }
+        locale,
+        fullDateOpts
     );
 
 }
@@ -11902,13 +11926,44 @@ function formatMessageTime(
         return "";
     }
 
-    return date.toLocaleTimeString(
-        undefined,
-        {
-            hour:"2-digit",
-            minute:"2-digit"
-        }
-    );
+    const now =
+        new Date();
+    const fa =
+        String(
+            document.documentElement.lang ||
+            ""
+        ).indexOf("fa") === 0 ||
+        document.documentElement.getAttribute("dir") === "rtl";
+    const locale =
+        fa ? "fa-IR" : undefined;
+    const sameDay =
+        date.getFullYear() === now.getFullYear() &&
+        date.getMonth() === now.getMonth() &&
+        date.getDate() === now.getDate();
+    const timePart =
+        date.toLocaleTimeString(
+            locale,
+            {
+                hour: "2-digit",
+                minute: "2-digit"
+            }
+        );
+    if(sameDay){
+        return timePart;
+    }
+    const datePart =
+        date.toLocaleDateString(
+            locale,
+            {
+                day: "numeric",
+                month: "short",
+                year:
+                    date.getFullYear() === now.getFullYear()
+                        ? undefined
+                        : "numeric"
+            }
+        );
+    return datePart + " · " + timePart;
 
 }
 
