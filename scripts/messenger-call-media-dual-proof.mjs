@@ -6,6 +6,7 @@
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
+import http from "node:http";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -46,28 +47,42 @@ function redactIce(iceServers) {
   }));
 }
 
-async function runMode(browser, iceServers, policy) {
-  const ctxA = await browser.newContext({ permissions: ["microphone", "camera"] });
-  const ctxB = await browser.newContext({ permissions: ["microphone", "camera"] });
-  await ctxA.grantPermissions(["microphone", "camera"]);
-  await ctxB.grantPermissions(["microphone", "camera"]);
+function startHarnessServer() {
+  return new Promise((resolve) => {
+    const server = http.createServer((_req, res) => {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(
+        "<!doctype html><html><body><script>window.__havkarProof=1</script></body></html>"
+      );
+    });
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      resolve({
+        server,
+        origin: `http://127.0.0.1:${port}/`
+      });
+    });
+  });
+}
+
+async function runMode(browser, iceServers, policy, pageOrigin) {
+  const originBase = new URL(pageOrigin).origin;
+  const ctxA = await browser.newContext({
+    permissions: ["microphone", "camera"]
+  });
+  const ctxB = await browser.newContext({
+    permissions: ["microphone", "camera"]
+  });
+  await ctxA.grantPermissions(["microphone", "camera"], { origin: originBase });
+  await ctxB.grantPermissions(["microphone", "camera"], { origin: originBase });
   const pageA = await ctxA.newPage();
   const pageB = await ctxB.newPage();
 
-  const harness = async (role, remoteOffer) => {
-    return pageA.evaluate(
-      async ({ iceServers, policy, role, remoteOffer, holdMs }) => {
-        // This evaluate runs only in pageA; pageB uses a twin below.
-        return { skipped: true };
-      },
-      { iceServers, policy, role, remoteOffer, holdMs: HOLD_MS }
-    );
-  };
-  void harness;
-
   async function setup(page) {
-    await page.goto("about:blank");
-    await page.addInitScript(() => {});
+    await page.goto(pageOrigin, {
+      waitUntil: "domcontentloaded",
+      timeout: 60000
+    });
   }
   await setup(pageA);
   await setup(pageB);
@@ -374,20 +389,29 @@ async function main() {
     process.exit(2);
   }
   const kinds = countKinds(pub.iceServers);
+  const harness = await startHarnessServer();
   const browser = await chromium.launch({
     headless: true,
     args: [
       "--use-fake-ui-for-media-stream",
       "--use-fake-device-for-media-stream",
-      "--autoplay-policy=no-user-gesture-required"
+      "--autoplay-policy=no-user-gesture-required",
+      "--allow-file-access-from-files"
     ]
   });
-  const direct = await runMode(browser, pub.iceServers, "all");
-  const relay = await runMode(browser, pub.iceServers, "relay");
-  await browser.close();
+  let direct;
+  let relay;
+  try {
+    direct = await runMode(browser, pub.iceServers, "all", harness.origin);
+    relay = await runMode(browser, pub.iceServers, "relay", harness.origin);
+  } finally {
+    await browser.close();
+    harness.server.close();
+  }
   const out = {
     ok: direct.ok === true && relay.ok === true && kinds.turn + kinds.turns > 0,
     tip: TIP,
+    pageOrigin: harness.origin,
     ice: {
       mode: pub.mode || warmed.mode || null,
       label: warmed.label || null,
