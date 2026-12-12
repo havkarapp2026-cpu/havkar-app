@@ -9,12 +9,30 @@
       /havkar_db=staging|hm_deliv=/i.test(String(location.search || "")) ||
       /\.vercel\.app$/i.test(String(location.hostname || ""));
     if (stagingPreview) {
-      // Owner Continue surface: never paint Italian/EN Dual-Inbox chrome first.
-      localStorage.setItem("havkar_language", "fa");
-      localStorage.setItem("selectedLanguage", "fa");
-      sessionStorage.setItem("havkar_language", "fa");
-      document.documentElement.setAttribute("dir", "rtl");
-      document.documentElement.setAttribute("lang", "fa");
+      // Preview default is FA/RTL, but never overwrite a user-chosen language
+      // (settings switch + Workstream C RTL/LTR verification).
+      var existingLang = String(
+        localStorage.getItem("havkar_language") ||
+          localStorage.getItem("selectedLanguage") ||
+          sessionStorage.getItem("havkar_language") ||
+          ""
+      ).toLowerCase();
+      if (!existingLang) {
+        localStorage.setItem("havkar_language", "fa");
+        localStorage.setItem("selectedLanguage", "fa");
+        sessionStorage.setItem("havkar_language", "fa");
+        existingLang = "fa";
+      }
+      var previewRtl =
+        existingLang === "fa" ||
+        existingLang.indexOf("fa") === 0 ||
+        existingLang === "ar" ||
+        existingLang.indexOf("ar") === 0 ||
+        existingLang === "ckb" ||
+        existingLang === "ur" ||
+        existingLang === "he";
+      document.documentElement.setAttribute("lang", existingLang.split(/[-_]/)[0] || "fa");
+      document.documentElement.setAttribute("dir", previewRtl ? "rtl" : "ltr");
       return;
     }
     var lang = String(
