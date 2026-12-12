@@ -340,6 +340,17 @@ function isMessengerCallsRequest(req) {
   );
 }
 
+function isMessengerSocialRequest(req) {
+  const url = String((req && req.url) || "");
+  const action = String((req && req.body && req.body.action) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "messengerSocial") ||
+      url.indexOf("havkarAction=messengerSocial") !== -1 ||
+      url.indexOf("/api/messenger-social") !== -1 ||
+      action.indexOf("messenger_social_") === 0
+  );
+}
+
 function isHealthRequest(req) {
   const action = String((req && req.body && req.body.action) || "");
   const url = String((req && req.url) || "");
@@ -2232,6 +2243,22 @@ export default async function handler(req, res) {
     } catch (error) {
       console.error("HAVKAR messenger calls API error:", error && error.message);
       return sendError(res, 500, "Messenger calls API failed");
+    }
+  }
+
+  if (isMessengerSocialRequest(req)) {
+    if (req.method !== "GET" && req.method !== "POST") {
+      res.setHeader("Allow", "GET, POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const {
+        handler: messengerSocialHandler
+      } = require("../lib/havkar-messenger-social-api.cjs");
+      return await messengerSocialHandler(req, res);
+    } catch (error) {
+      console.error("HAVKAR messenger social API error:", error && error.message);
+      return sendError(res, 500, "Messenger social API failed");
     }
   }
 
