@@ -158,6 +158,10 @@
       "destination": "/api/create-event-checkout?havkarAction=messengerCalls"
     },
     {
+      "source": "/api/messenger-social",
+      "destination": "/api/create-event-checkout?havkarAction=messengerSocial"
+    },
+    {
       "source": "/api/currency-matrix",
       "destination": "/api/create-event-checkout?havkarAction=currencyMatrix"
     },
