@@ -165,6 +165,20 @@ async function hangupBoth(alice, bob) {
   await bob.waitForTimeout(800);
 }
 
+async function fulfillLocalScreens(context) {
+  const file = process.env.HM_SCREENS_FILE;
+  if (!file) return;
+  const body = fs.readFileSync(file);
+  await context.route("**/havkar-messenger-screens.js*", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/javascript; charset=utf-8",
+      headers: { "cache-control": "no-store" },
+      body
+    })
+  );
+}
+
 async function runSuite(label, { ctxBExtra, forceRelay } = {}) {
   const ctxA = await browser.newContext({
     ...devices["Pixel 7"],
@@ -179,6 +193,8 @@ async function runSuite(label, { ctxBExtra, forceRelay } = {}) {
   });
   await ctxA.grantPermissions(["microphone", "camera"]);
   await ctxB.grantPermissions(["microphone", "camera"]);
+  await fulfillLocalScreens(ctxA);
+  await fulfillLocalScreens(ctxB);
   const alice = await ctxA.newPage();
   const bob = await ctxB.newPage();
   const tips = { alice: await login(alice, A.email), bob: await login(bob, B.email) };
@@ -291,6 +307,8 @@ report.suites.weak_network = await runSuite("weak_network", {
     await new Promise((r) => setTimeout(r, 120));
     await route.continue();
   });
+  await fulfillLocalScreens(ctxA);
+  await fulfillLocalScreens(ctxB);
   await ctxA.grantPermissions(["microphone", "camera"]);
   await ctxB.grantPermissions(["microphone", "camera"]);
   const alice = await ctxA.newPage();

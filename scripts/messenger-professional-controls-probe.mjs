@@ -120,7 +120,11 @@ async function login(page, email, lang) {
     screens: !!(window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_SCREENS.openCallShell),
     ch: window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_SCREENS.incomingListenerState
       ? window.HAVKAR_MESSENGER_SCREENS.incomingListenerState()
-      : "missing"
+      : "missing",
+    trickle:
+      window.HAVKAR_MESSENGER_SCREENS &&
+      window.HAVKAR_MESSENGER_SCREENS.openCallShell &&
+      window.HAVKAR_MESSENGER_SCREENS.openCallShell.toString().includes("Callee buffers ICE")
   }));
   console.error("login_ready", email, JSON.stringify(ready));
   if (!ready.screens) {
@@ -252,6 +256,20 @@ const browser = await chromium.launch({
   ]
 });
 
+async function fulfillLocalScreens(context) {
+  const file = process.env.HM_SCREENS_FILE;
+  if (!file) return;
+  const body = fs.readFileSync(file);
+  await context.route("**/havkar-messenger-screens.js*", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/javascript; charset=utf-8",
+      headers: { "cache-control": "no-store" },
+      body
+    })
+  );
+}
+
 async function dual(langA, langB, viewportA, viewportB) {
   const ctxA = await browser.newContext({
     ...devices["Pixel 7"],
@@ -265,6 +283,8 @@ async function dual(langA, langB, viewportA, viewportB) {
   });
   await ctxA.grantPermissions(["microphone", "camera"]);
   await ctxB.grantPermissions(["microphone", "camera"]);
+  await fulfillLocalScreens(ctxA);
+  await fulfillLocalScreens(ctxB);
   const alice = await ctxA.newPage();
   const bob = await ctxB.newPage();
   const tips = {
@@ -326,14 +346,19 @@ async function dual(langA, langB, viewportA, viewportB) {
       }))
     ]);
     let offerReady = false;
+    let offerErr = null;
     if (ringAt) {
       try {
         await waitOfferReady(alice, bob);
         offerReady = true;
-      } catch (_offerWait) {
+      } catch (offerWait) {
         offerReady = false;
+        offerErr = String(offerWait && offerWait.message ? offerWait.message : offerWait).slice(0, 180);
       }
     }
+    const phasesAfterOffer = await alice.evaluate(() =>
+      (window.__HM_DIAL_PHASES || []).map((p) => p.step + ":" + p.rel_ms)
+    );
     const acceptAt = Date.now();
     if (ringAt && offerReady) {
       await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
@@ -370,6 +395,9 @@ async function dual(langA, langB, viewportA, viewportB) {
       dial_to_ring_ms: ringAt ? ringAt - t0 : null,
       harness_t0: t0,
       alice_phases: phases[0],
+      phases_after_offer: phasesAfterOffer,
+      offer_ready: offerReady,
+      offer_err: offerErr,
       bob_phases: phases[1],
       accept_to_media_ms: media.at ? media.at - acceptAt : null,
       accept_traces: { alice: acceptTraces[0], bob: acceptTraces[1] },

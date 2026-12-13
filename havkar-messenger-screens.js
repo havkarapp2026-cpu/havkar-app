@@ -120,6 +120,7 @@
   var pendingIceByCallId = Object.create(null);
   /** Durable answer/accept/offer poll — Realtime alone missed Owner↔Agata 2026-12-13. */
   var activeCallSignalPollTimer = null;
+  var activeCallSignalCatchupTimers = [];
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
@@ -3541,6 +3542,11 @@
       } catch (_p) {}
     }
     activeCallSignalPollTimer = null;
+    while (activeCallSignalCatchupTimers.length) {
+      try {
+        clearTimeout(activeCallSignalCatchupTimers.pop());
+      } catch (_c) {}
+    }
   }
 
   var pendingIncomingPollTimer = null;
@@ -3640,8 +3646,17 @@
     if (lastPolledSignalIdByCall[key] == null) {
       lastPolledSignalIdByCall[key] = 0;
     }
-    // Immediate catch-up, then interval until media live / hangup.
+    // Immediate catch-up, two early retries for a missed answer, then the slow interval.
     pollActiveCallSignalsOnce(callId).catch(function () {});
+    [300, 800].forEach(function (delay) {
+      activeCallSignalCatchupTimers.push(
+        setTimeout(function () {
+          if (!callActive || String(callActive.sessionId) !== key) return;
+          if (callMediaBytesLive && callRemoteAnswerApplied) return;
+          pollActiveCallSignalsOnce(callId).catch(function () {});
+        }, delay)
+      );
+    });
     activeCallSignalPollTimer = setInterval(function () {
       if (!callActive || String(callActive.sessionId) !== key) {
         stopActiveCallSignalPolling();
@@ -4158,6 +4173,17 @@
       .catch(function () {});
   }
 
+  async function persistAnswerForCatchup(payload) {
+    var kind = payload && payload.kind;
+    // Answer/accepted must be in the durable log before the callee returns,
+    // so the caller's early catch-up poll can see them when Realtime drops.
+    if (kind === "answer" || kind === "accepted") {
+      await persistCallSignalDurable(payload);
+      return;
+    }
+    persistCallSignalDurable(payload).catch(function () {});
+  }
+
   async function sendCallSignal(target, payload) {
     var client = await getClient();
     if (!client) return false;
@@ -4172,10 +4198,10 @@
       if (!userCh) return false;
       await userCh.send({ type: "broadcast", event: "havkar_call", payload: payload });
       markDialPhase("outbound_broadcast_sent", { kind: payload && payload.kind });
-      persistCallSignalDurable(payload).catch(function () {});
+      await persistAnswerForCatchup(payload);
       return true;
     }
-    persistCallSignalDurable(payload).catch(function () {});
+    await persistAnswerForCatchup(payload);
     if (!callSessionChannel) return false;
     await callSessionChannel.send({
       type: "broadcast",
@@ -4394,6 +4420,7 @@
       }
     } catch (_lease) {}
     pendingIncoming = mergeIncomingPayload(pendingIncoming, payload);
+    if (payload && payload.from_user_id) prewarmOutboundUserChannel(payload.from_user_id);
     var banner = $("hmIncomingCall");
     if (!banner) return;
     banner.hidden = false;
@@ -4738,6 +4765,14 @@
     }
     await Promise.all(answerSends);
     callLocalAnswerSent = true;
+    // One realtime retry. A dropped answer otherwise waits for the durable poll (~2s).
+    var answerCallId = payload.call_id;
+    var answerTo = payload.to_user_id;
+    setTimeout(function () {
+      if (!callActive || String(callActive.sessionId) !== String(answerCallId)) return;
+      if (callMediaBytesLive) return;
+      sendCallSignal({ kind: "user", userId: answerTo }, payload).catch(function () {});
+    }, 200);
     return true;
   }
 
@@ -5650,18 +5685,19 @@
       // stuck in have-local-offer while Agata had already accepted (2026-12-13).
       startActiveCallSignalPolling(session.id);
       startOwnerCallDiagnostics();
-      try {
-        await dispatchIncomingCallPush({
-          conversationId: session.conversation_id,
-          callId: session.id,
-          modality: modality,
-          callerName: myName
-        });
-      } catch (_pushErr) {
+      // Push must not hold the call function open. A late resume after hangup
+      // was rewriting the next call's shell back to ringing.
+      dispatchIncomingCallPush({
+        conversationId: session.conversation_id,
+        callId: session.id,
+        modality: modality,
+        callerName: myName
+      }).catch(function (_pushErr) {
         hmCallTrace("call_push_dispatch_fail", {
           message: (_pushErr && _pushErr.message) || "push_fail"
         });
-      }
+      });
+      if (!callActive || String(callActive.sessionId) !== String(session.id)) return;
       setCallPeerUi(peerName, modality, "ringing");
       setCallNote(
         "در حال زنگ زدن به " +
