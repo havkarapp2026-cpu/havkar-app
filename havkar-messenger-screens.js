@@ -1594,10 +1594,10 @@
     if (pack[key]) return pack[key];
     if (
       code !== "fa" &&
-      root.HAVKAR_I18N_KEY_MAP &&
-      typeof root.HAVKAR_I18N_KEY_MAP.resolveEnglish === "function"
+      global.HAVKAR_I18N_KEY_MAP &&
+      typeof global.HAVKAR_I18N_KEY_MAP.resolveEnglish === "function"
     ) {
-      return root.HAVKAR_I18N_KEY_MAP.resolveEnglish(key);
+      return global.HAVKAR_I18N_KEY_MAP.resolveEnglish(key);
     }
     return null;
   }
