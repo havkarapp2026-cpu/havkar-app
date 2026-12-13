@@ -119,8 +119,8 @@
   /** Early ICE (caller→callee) before callee PC/remoteDescription — must not drop. */
   var pendingIceByCallId = Object.create(null);
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261212g";
-  var BUILD_ID = "hm-wa-20261212g";
+  var CACHE_BUST = "hm-wa-20261213a";
+  var BUILD_ID = "hm-wa-20261213a";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -4119,7 +4119,29 @@
           : "شروع تماس ممکن نشد: " + started.error;
       // Keep shell visible with the error — do not silent-close (Owner instant hangup).
       enterCallErrorState(failNote, null);
-      setCallRetryVisible(false);
+      setCallRetryVisible(true);
+      // Log failed attempt for caller history. Do NOT notify callee — attempt
+      // never became a valid ringing session (mint/gate failed before signal).
+      try {
+        var failCallId =
+          (global.crypto &&
+            global.crypto.randomUUID &&
+            global.crypto.randomUUID()) ||
+          "fail-" + Date.now() + "-" + Math.random().toString(16).slice(2, 10);
+        callCardPosted = false;
+        postCallHistoryCard({
+          role: "caller",
+          sessionId: failCallId,
+          conversationId: peer.convId,
+          peerId: peer.peerId,
+          modality: modality,
+          status: "failed",
+          mediaLive: false,
+          durationSec: 0,
+          peerName: peerName,
+          startedAt: new Date().toISOString()
+        }).catch(function () {});
+      } catch (_failHist) {}
       return;
     }
 

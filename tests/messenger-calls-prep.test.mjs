@@ -400,7 +400,7 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   assert.match(screens, /touchCallSessionServer\(\s*[\s\S]*bgSnapshot/);
   assert.match(screens, /havkar_open_incoming_call/);
   assert.match(screens, /duration_sec,caller_id/);
-  assert.match(chat, /hm-wa-20261212g/);
+  assert.match(chat, /hm-wa-20261213a/);
   assert.match(chat, /hm-read-ring/);
   const touchSql = read(
     "supabase/migrations/20261207_messenger_call_touch_role_end_fix.sql"
@@ -568,6 +568,20 @@ test("Metered mint uses official JSON body and never echoes secretKey or static 
     assert.ok(!JSON.stringify(publicIceMintResult(minted)).includes("cred-scoped-api-key"));
     assert.equal(calls.length >= 2, true);
 
+    // Equality + Metered auth rejected → still hard-fail (true positive).
+    const confusedFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url);
+      if (u.includes("/api/v1/turn/current_usage")) {
+        return {
+          ok: false,
+          status: 401,
+          text: async () => "{}",
+          json: async () => ({ message: "Unauthorized" })
+        };
+      }
+      return confusedFetch(url, init);
+    };
     const confused = await mintMeteredCredentials(
       {
         ...env,
@@ -577,6 +591,30 @@ test("Metered mint uses official JSON body and never echoes secretKey or static 
     );
     assert.equal(confused.ok, false);
     assert.equal(confused.error, "metered_secret_looks_like_turn_password");
+
+    // Equality + Metered auth OK → false positive suppressed; mint continues.
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url);
+      if (u.includes("/api/v1/turn/current_usage")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ usageInGB: 0.01, quotaInGB: 0.5, overageInGB: 0 })
+        };
+      }
+      return confusedFetch(url, init);
+    };
+    const equalButValid = await mintMeteredCredentials(
+      {
+        ...env,
+        HAVKAR_TURN_API_SECRET: "static-turn-password",
+        HAVKAR_TURN_CREDENTIAL: "static-turn-password"
+      },
+      3600,
+      { label: "unit-equal-valid" }
+    );
+    assert.equal(equalButValid.ok, true);
+    assert.equal(equalButValid.mode, "metered_api");
   } finally {
     globalThis.fetch = originalFetch;
   }
