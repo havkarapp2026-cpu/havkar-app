@@ -145,8 +145,9 @@ async function waitOfferReady(alice, bob, ms = 22000) {
 
 async function waitMedia(alice, bob, ms = 16000) {
   const t0 = Date.now();
+  let last = null;
   while (Date.now() - t0 < ms) {
-    const last = await Promise.all([
+    last = await Promise.all([
       alice.evaluate(async () => window.HAVKAR_MESSENGER_CALLS.getMediaStatsSummary()),
       bob.evaluate(async () => window.HAVKAR_MESSENGER_CALLS.getMediaStatsSummary())
     ]);
@@ -155,7 +156,7 @@ async function waitMedia(alice, bob, ms = 16000) {
     if (ok) return { at: Date.now(), stats: last };
     await bob.waitForTimeout(200);
   }
-  return { at: null, stats: null };
+  return { at: null, stats: last };
 }
 
 async function hangupBoth(alice, bob) {
@@ -198,21 +199,31 @@ async function runSuite(label, { ctxBExtra, forceRelay } = {}) {
   const alice = await ctxA.newPage();
   const bob = await ctxB.newPage();
   const tips = { alice: await login(alice, A.email), bob: await login(bob, B.email) };
+  await alice.evaluate((peerId) => {
+    window.HAVKAR_MESSENGER_SCREENS?.prewarmOutboundUserChannel?.(peerId);
+  }, B.id);
+  await alice
+    .waitForFunction(
+      (peerId) => window.HAVKAR_MESSENGER_SCREENS?.outboundUserChannelReady?.(peerId),
+      B.id,
+      { timeout: 15000 }
+    )
+    .catch(() => null);
   if (forceRelay) {
     await Promise.all([
       alice.evaluate(() => {
-        try {
-          localStorage.setItem("hm_force_turn_relay", "1");
-        } catch (_e) {}
+        window.__HM_FORCE_RELAY = true;
+        if (window.HAVKAR_MESSENGER_CALLS?.setPreferRelay) {
+          window.HAVKAR_MESSENGER_CALLS.setPreferRelay(true);
+        }
       }),
       bob.evaluate(() => {
-        try {
-          localStorage.setItem("hm_force_turn_relay", "1");
-        } catch (_e) {}
+        window.__HM_FORCE_RELAY = true;
+        if (window.HAVKAR_MESSENGER_CALLS?.setPreferRelay) {
+          window.HAVKAR_MESSENGER_CALLS.setPreferRelay(true);
+        }
       })
     ]);
-    await alice.reload({ waitUntil: "domcontentloaded" });
-    await bob.reload({ waitUntil: "domcontentloaded" });
   }
   const dialRing = [];
   const acceptMedia = [];
@@ -228,17 +239,39 @@ async function runSuite(label, { ctxBExtra, forceRelay } = {}) {
       },
       { conv: CONV, peer: B.id }
     );
-    const ringAt = await waitIncoming(bob);
+    const ringAt = await waitIncoming(bob, label === "turn_relay" ? 25000 : 18000);
+    if (!ringAt && label === "turn_relay") {
+      const ph = await alice.evaluate(() =>
+        (window.__HM_DIAL_PHASES || []).map((p) => p.step + ":" + p.rel_ms).join(" ")
+      );
+      console.error("turn_no_ring", ph);
+    }
     let offerReady = false;
     if (ringAt) {
       try {
-        await waitOfferReady(alice, bob);
+        await waitOfferReady(alice, bob, label === "turn_relay" ? 45000 : 22000);
         offerReady = true;
-      } catch (_e) {}
+      } catch (err) {
+        if (label === "turn_relay") {
+          const ph = await alice.evaluate(() =>
+            (window.__HM_DIAL_PHASES || []).map((p) => p.step + ":" + p.rel_ms).join(" ")
+          );
+          console.error("turn_no_offer", String((err && err.message) || err).slice(0, 140), ph);
+        }
+      }
     }
     const acceptAt = Date.now();
     if (offerReady) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
-    const media = await waitMedia(alice, bob);
+    const media = await waitMedia(alice, bob, label === "turn_relay" ? 28000 : 16000);
+    console.error(
+      label,
+      JSON.stringify({
+        dial: ringAt ? ringAt - t0 : null,
+        offerReady,
+        accept: media.at ? media.at - acceptAt : null,
+        relay: (media.stats || []).map((s) => (s ? s.selectedPairRelay : null))
+      })
+    );
     const lat = await alice.evaluate(() =>
       window.HAVKAR_MESSENGER_SCREENS.getCallLatencySummary
         ? window.HAVKAR_MESSENGER_SCREENS.getCallLatencySummary()
