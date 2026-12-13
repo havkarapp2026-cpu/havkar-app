@@ -1,5 +1,5 @@
 /**
- * Physical Owner↔Agata accept failure (2026-12-13) — tip hm-wa-20261213d
+ * Physical Owner↔Agata accept failure (2026-12-13) — tip hm-wa-20261213e
  * Evidence: call 1f8db19d… had accepted durable rows but ZERO answer SDP;
  * caller stayed have-local-offer; Agata tip was stale 13a.
  */
@@ -12,13 +12,13 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 
-test("tip marker is hm-wa-20261213d", () => {
+test("tip marker is hm-wa-20261213e", () => {
   const chat = read("chat.html");
   const screens = read("havkar-messenger-screens.js");
   const bridge = read("havkar-messenger-auth-bridge.js");
-  assert.match(chat, /hm-wa-20261213d/);
-  assert.match(screens, /BUILD_ID = "hm-wa-20261213d"/);
-  assert.match(bridge, /hm-wa-20261213d/);
+  assert.match(chat, /hm-wa-20261213e/);
+  assert.match(screens, /BUILD_ID = "hm-wa-20261213e"/);
+  assert.match(bridge, /hm-wa-20261213e/);
   assert.doesNotMatch(screens, /BUILD_ID = "hm-wa-20261213c"/);
 });
 
@@ -60,4 +60,6 @@ test("call history compact: one datetime, status badge, no duplicate bubble time
   assert.match(rich, /Title = modality \+ direction only/);
   assert.match(chat, /message-row\[data-call-history="1"\] \.message-time/);
   assert.match(chat, /row\.dataset\.callHistory = "1"/);
+  assert.match(chat, /strip bulky green bubble chrome/);
+  assert.match(chat, /message-row\[data-call-history="1"\] \.message\{/);
 });
