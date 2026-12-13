@@ -33,14 +33,16 @@ function chatUrl() {
 }
 
 async function uiLogin(page, email, password) {
-  await page.goto(chatUrl(), { waitUntil: "domcontentloaded", timeout: 120000 });
-  await page.waitForTimeout(1000);
-  if (await page.locator("#email").count()) {
-    await page.fill("#email", email);
-    await page.fill("#password", password);
-    await page.click("#loginBtn");
-    await page.waitForTimeout(7000);
-  }
+  const next = "/chat.html?havkar_db=staging&hm_deliv=" + MARKER;
+  await page.goto(
+    `${PREVIEW}/login.html?havkar_db=staging&next=${encodeURIComponent(next)}`,
+    { waitUntil: "domcontentloaded", timeout: 120000 }
+  );
+  await page.waitForTimeout(800);
+  await page.fill("#email", email);
+  await page.fill("#password", password);
+  await page.click("#loginBtn");
+  await page.waitForTimeout(9000);
   if (!/chat\.html/.test(page.url())) {
     await page.goto(chatUrl(), { waitUntil: "domcontentloaded", timeout: 120000 });
     await page.waitForTimeout(3000);

@@ -38,16 +38,27 @@ function chatUrl(convId) {
 }
 
 async function login(page, email, password) {
-  await page.goto(chatUrl(CONV_ID), {
-    waitUntil: "domcontentloaded",
-    timeout: 120000
-  });
-  await page.waitForTimeout(1000);
-  if (await page.locator("#email").count()) {
-    await page.fill("#email", email);
-    await page.fill("#password", password);
-    await page.click("#loginBtn");
-    await page.waitForTimeout(8000);
+  const next = "/chat.html?havkar_db=staging&hm_deliv=" + MARKER;
+  await page.goto(
+    `${PREVIEW}/login.html?havkar_db=staging&next=${encodeURIComponent(next)}`,
+    { waitUntil: "domcontentloaded", timeout: 120000 }
+  );
+  await page.waitForTimeout(800);
+  const emailSel = (await page.locator("#email").count()) ? "#email" : 'input[type="email"]';
+  const passSel = (await page.locator("#password").count())
+    ? "#password"
+    : 'input[type="password"]';
+  await page.fill(emailSel, email);
+  await page.fill(passSel, password);
+  if (await page.locator("#loginBtn").count()) await page.click("#loginBtn");
+  else await page.locator('button[type="submit"]').first().click();
+  await page.waitForTimeout(9000);
+  if (!/chat\.html/.test(page.url())) {
+    await page.goto(chatUrl(CONV_ID), {
+      waitUntil: "domcontentloaded",
+      timeout: 120000
+    });
+    await page.waitForTimeout(4000);
   }
   must(/chat\.html/.test(page.url()), "login_failed:" + email);
   await page.waitForFunction(
