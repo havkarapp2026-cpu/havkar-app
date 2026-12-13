@@ -27521,7 +27521,7 @@ var HavkarMessengerE2EEWire = (() => {
         SessionCipher,
         FingerprintGenerator
       } = signalLib;
-      var WIRE_BUILD = "hm-e2ee-wire-20261213f";
+      var WIRE_BUILD = "hm-e2ee-wire-20261213g";
       var E2EE_PROTOCOL_V = 1;
       var PREVIEW_TOKEN = "[havkar-e2ee:v1]";
       var PRODUCTION_PUBLIC_E2EE = false;
@@ -27545,12 +27545,18 @@ var HavkarMessengerE2EEWire = (() => {
       }
       function encodeCipherBody(body) {
         if (typeof body === "string") {
-          return Buffer.from(body, "binary").toString("base64");
+          if (typeof Buffer !== "undefined") {
+            return Buffer.from(body, "binary").toString("base64");
+          }
+          return globalThis.btoa(body);
         }
-        return b64(Buffer.from(new Uint8Array(body)));
+        return b64(new Uint8Array(body));
       }
       function decodeCipherBody(b64Text) {
-        return Buffer.from(String(b64Text || ""), "base64").toString("binary");
+        if (typeof Buffer !== "undefined") {
+          return Buffer.from(String(b64Text || ""), "base64").toString("binary");
+        }
+        return globalThis.atob(String(b64Text || ""));
       }
       function createMemoryStore(label) {
         const state = {
@@ -27685,8 +27691,14 @@ var HavkarMessengerE2EEWire = (() => {
       }
       function toArrayBuffer(buf) {
         if (buf instanceof ArrayBuffer) return buf;
-        const b = Buffer.from(buf);
-        return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+        if (buf instanceof Uint8Array) {
+          return buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength);
+        }
+        if (typeof Buffer !== "undefined") {
+          const b = Buffer.from(buf);
+          return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+        }
+        return new Uint8Array(buf).buffer;
       }
       function importRemoteBundle(bundleRow) {
         if (!bundleRow || !bundleRow.identity_key_b64) {
@@ -27805,7 +27817,7 @@ var HavkarMessengerE2EEWire = (() => {
           v: 1,
           salt_b64: b64(salt),
           iv_b64: b64(iv),
-          ciphertext_b64: b64(Buffer.from(ct))
+          ciphertext_b64: b64(new Uint8Array(ct))
         };
       }
       function bundleRowFromDevice(device) {
