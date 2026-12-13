@@ -25,7 +25,11 @@
       confirmLeave: "Leave this group?",
       confirmRemove: "Remove this member?",
       community: "Community",
-      openAnnounce: "Open announcements"
+      openAnnounce: "Open announcements",
+      inviteLink: "Invite link",
+      transferOwner: "Transfer ownership",
+      transferPrompt: 'Type "transfer" to confirm',
+      newOwnerId: "New owner user id"
     },
     fa: {
       manageGroup: "تنظیمات گروه",
@@ -46,7 +50,11 @@
       confirmLeave: "از گروه خارج می‌شوید؟",
       confirmRemove: "این عضو حذف شود؟",
       community: "اجتماع",
-      openAnnounce: "باز کردن اطلاعیه"
+      openAnnounce: "باز کردن اطلاعیه",
+      inviteLink: "لینک دعوت",
+      transferOwner: "انتقال مالکیت",
+      transferPrompt: 'برای تأیید «transfer» را بنویسید',
+      newOwnerId: "شناسهٔ مالک جدید"
     },
     it: {
       manageGroup: "Impostazioni gruppo",
@@ -253,6 +261,12 @@
       t("members") +
       '</h3><div id="hmGaMembers"></div>' +
       '<div class="hm-group-admin-actions">' +
+      '<button type="button" class="hm-ga-btn" id="hmGaInviteBtn">' +
+      t("inviteLink") +
+      "</button>" +
+      '<button type="button" class="hm-ga-btn" id="hmGaTransferBtn">' +
+      t("transferOwner") +
+      "</button>" +
       '<button type="button" class="hm-ga-btn danger" id="hmGaLeaveBtn">' +
       t("leave") +
       "</button>" +
@@ -397,6 +411,41 @@
         });
         if (res.error) throw res.error;
         $("hmGaAddInput").value = "";
+        toast(t("saved"), "success");
+        paint();
+      } catch (err) {
+        toast((err && err.message) || "error", "error");
+      }
+    };
+
+    $("hmGaInviteBtn").onclick = async function () {
+      if (
+        global.HAVKAR_MESSENGER_SOCIAL &&
+        typeof global.HAVKAR_MESSENGER_SOCIAL.openGroupInviteForConversation === "function"
+      ) {
+        await global.HAVKAR_MESSENGER_SOCIAL.openGroupInviteForConversation(cid);
+        return;
+      }
+      toast("Invite", "error");
+    };
+
+    $("hmGaTransferBtn").onclick = async function () {
+      if (myRole !== "owner") {
+        toast(t("saved"), "error");
+        return;
+      }
+      var confirmText = window.prompt(t("transferPrompt"), "");
+      if (String(confirmText || "").toLowerCase() !== "transfer") return;
+      var newOwner = window.prompt(t("newOwnerId"), "");
+      if (!newOwner) return;
+      var client = getClient();
+      try {
+        var res = await client.rpc("havkar_transfer_group_ownership", {
+          p_conversation_id: cid,
+          p_new_owner_id: String(newOwner).trim(),
+          p_confirm: "transfer"
+        });
+        if (res.error) throw res.error;
         toast(t("saved"), "success");
         paint();
       } catch (err) {

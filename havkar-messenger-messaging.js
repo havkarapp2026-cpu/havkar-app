@@ -16,6 +16,220 @@
     "🏠", "✈️", "📱", "📎", "📍", "✅", "⭐", "💚"
   ];
 
+  var MSG_I18N = {
+    en: {
+      playbackSpeed: "Playback speed",
+      searchPlaceholder: "Search this chat…",
+      searchClose: "Close",
+      searchOpen: "Search messages",
+      noResults: "No results",
+      searching: "Searching…",
+      forwardTitle: "Forward to chat",
+      forwardCancel: "Cancel",
+      forwardLoading: "Loading…",
+      notesLabel: "Notes to self",
+      stickerNote: "Free HAVKAR pack (CC0) · upload your GIF/WebP/MP4 · no paid API",
+      emojiTab: "Emoji",
+      animatedTab: "Animated",
+      gifUpload: "Upload GIF/WebP/MP4",
+      stickerBtn: "Stickers / GIF",
+      resendEmpty: "Nothing to resend",
+      resendOk: "Resent",
+      resendFail: "Resend failed",
+      notesNeedLogin: "Sign in for notes",
+      notesOpenFail: "Could not open notes",
+      mediaSendFail: "Media send unavailable",
+      stickerFail: "Sticker send failed",
+      starSave: "Star / save",
+      hideForMe: "Delete for me",
+      forwardPick: "Forward to chat…",
+      starOk: "Message starred",
+      starFail: "Could not star",
+      hideConfirm: "Hide this message only for you?",
+      hideOk: "Hidden for you",
+      hideFail: "Could not hide",
+      noConvInMemory: "No chats in memory — open one from the list"
+    },
+    fa: {
+      playbackSpeed: "سرعت پخش",
+      searchPlaceholder: "جست‌وجو در این گفت‌وگو…",
+      searchClose: "بستن",
+      searchOpen: "جست‌وجوی پیام‌ها",
+      noResults: "نتیجه‌ای نیست",
+      searching: "در حال جست‌وجو…",
+      forwardTitle: "ارسال به گفت‌وگو",
+      forwardCancel: "لغو",
+      forwardLoading: "در حال بارگذاری…",
+      notesLabel: "یادداشت",
+      stickerNote:
+        "بستهٔ رایگان HAVKAR (CC0) · آپلود GIF/WebP/MP4 حلقه‌ای خودتان · بدون API پولی",
+      emojiTab: "ایموجی",
+      animatedTab: "متحرک",
+      gifUpload: "آپلود GIF/WebP/MP4",
+      stickerBtn: "استیکر / GIF",
+      resendEmpty: "متنی برای ارسال مجدد نیست",
+      resendOk: "ارسال مجدد انجام شد",
+      resendFail: "ارسال مجدد ناموفق",
+      notesNeedLogin: "برای یادداشت وارد شوید",
+      notesOpenFail: "باز کردن یادداشت ممکن نشد",
+      mediaSendFail: "ارسال رسانه در دسترس نیست",
+      stickerFail: "ارسال استیکر ناموفق بود",
+      starSave: "ستاره‌دار / ذخیره",
+      hideForMe: "حذف برای من",
+      forwardPick: "ارسال به گفت‌وگو…",
+      starOk: "پیام ستاره‌دار شد",
+      starFail: "ستاره‌دار کردن انجام نشد",
+      hideConfirm: "این پیام فقط برای شما پنهان شود؟",
+      hideOk: "پیام برای شما حذف شد",
+      hideFail: "حذف برای من انجام نشد",
+      noConvInMemory: "گفت‌وگویی در حافظه نیست — از فهرست اصلی یکی را باز کنید"
+    },
+    it: {
+      playbackSpeed: "Velocità riproduzione",
+      searchPlaceholder: "Cerca in questa chat…",
+      searchClose: "Chiudi",
+      searchOpen: "Cerca messaggi",
+      noResults: "Nessun risultato",
+      searching: "Ricerca…",
+      forwardTitle: "Inoltra alla chat",
+      forwardCancel: "Annulla",
+      forwardLoading: "Caricamento…",
+      notesLabel: "Note personali",
+      stickerNote: "Pacchetto HAVKAR gratuito (CC0) · carica GIF/WebP/MP4 · nessuna API a pagamento",
+      emojiTab: "Emoji",
+      animatedTab: "Animati",
+      gifUpload: "Carica GIF/WebP/MP4",
+      stickerBtn: "Sticker / GIF",
+      resendEmpty: "Niente da reinviare",
+      resendOk: "Reinviato",
+      resendFail: "Reinvio non riuscito",
+      notesNeedLogin: "Accedi per le note",
+      notesOpenFail: "Impossibile aprire le note",
+      mediaSendFail: "Invio media non disponibile",
+      stickerFail: "Invio sticker non riuscito",
+      starSave: "Preferito / salva",
+      hideForMe: "Elimina per me",
+      forwardPick: "Inoltra…",
+      starOk: "Messaggio in preferiti",
+      starFail: "Impossibile salvare",
+      hideConfirm: "Nascondere solo per te?",
+      hideOk: "Nascosto per te",
+      hideFail: "Impossibile nascondere",
+      noConvInMemory: "Nessuna chat in memoria"
+    },
+    sv: {
+      playbackSpeed: "Uppspelningshastighet",
+      searchPlaceholder: "Sök i chatten…",
+      searchClose: "Stäng",
+      searchOpen: "Sök meddelanden",
+      noResults: "Inga resultat",
+      searching: "Söker…",
+      forwardTitle: "Vidarebefordra till chatt",
+      forwardCancel: "Avbryt",
+      forwardLoading: "Laddar…",
+      notesLabel: "Anteckningar",
+      stickerNote: "Gratis HAVKAR-paket (CC0) · ladda upp GIF/WebP/MP4 · ingen betal-API",
+      emojiTab: "Emoji",
+      animatedTab: "Animerade",
+      gifUpload: "Ladda upp GIF/WebP/MP4",
+      stickerBtn: "Klistermärken / GIF",
+      resendEmpty: "Inget att skicka igen",
+      resendOk: "Skickat igen",
+      resendFail: "Kunde inte skicka igen",
+      notesNeedLogin: "Logga in för anteckningar",
+      notesOpenFail: "Kunde inte öppna anteckningar",
+      mediaSendFail: "Mediauppladdning otillgänglig",
+      stickerFail: "Klistermärke misslyckades",
+      starSave: "Stjärna / spara",
+      hideForMe: "Radera för mig",
+      forwardPick: "Vidarebefordra…",
+      starOk: "Meddelande stjärnmarkerat",
+      starFail: "Kunde inte spara",
+      hideConfirm: "Dölj bara för dig?",
+      hideOk: "Dolt för dig",
+      hideFail: "Kunde inte dölja",
+      noConvInMemory: "Inga chattar i minnet"
+    },
+    ckb: {
+      playbackSpeed: "خێرایی لێدان",
+      searchPlaceholder: "گەڕان لەم گفتوگۆیەدا…",
+      searchClose: "داخستن",
+      searchOpen: "گەڕانی پەیام",
+      noResults: "ئەنجام نییە",
+      searching: "گەڕان…",
+      forwardTitle: "ناردن بۆ گفتوگۆ",
+      forwardCancel: "هەڵوەشاندنەوە",
+      forwardLoading: "بارکردن…",
+      notesLabel: "تێبینی بۆ خۆم",
+      stickerNote: "پاکێجی بێبەرامبەری HAVKAR (CC0)",
+      emojiTab: "ئیمۆجی",
+      animatedTab: "جووڵاو",
+      gifUpload: "بارکردنی GIF/WebP/MP4",
+      stickerBtn: "ستیکەر / GIF",
+      resendEmpty: "شتێک نییە بۆ دووبارەکردنەوە",
+      resendOk: "دووبارە نێردرا",
+      resendFail: "دووبارەناردن سەرکەوتوو نەبوو",
+      notesNeedLogin: "بۆ تێبینی بچۆ ژوورەوە",
+      notesOpenFail: "کردنەوەی تێبینی سەرکەوتوو نەبوو",
+      mediaSendFail: "ناردنی میدیا بەردەست نییە",
+      stickerFail: "ناردنی ستیکەر سەرکەوتوو نەبوو",
+      starSave: "ئەستێرە / پاشەکەوت",
+      hideForMe: "سڕینەوە بۆ من",
+      forwardPick: "ناردن…",
+      starOk: "پەیام نیشانەکرا",
+      starFail: "نیشانەکردن سەرکەوتوو نەبوو",
+      hideConfirm: "تەنها بۆ تۆ بشاردرێتەوە؟",
+      hideOk: "بۆ تۆ شاردرایەوە",
+      hideFail: "شاردنەوە سەرکەوتوو نەبوو",
+      noConvInMemory: "گفتوگۆ لە بیرگەدا نییە"
+    },
+    kmr: {
+      playbackSpeed: "Leza lêdanê",
+      searchPlaceholder: "Di vê sohbetê de bigere…",
+      searchClose: "Bigire",
+      searchOpen: "Peyaman bigere",
+      noResults: "Encam tune",
+      searching: "Digere…",
+      forwardTitle: "Bişîne sohbetê",
+      forwardCancel: "Betal",
+      forwardLoading: "Barkirin…",
+      notesLabel: "Notên min",
+      stickerNote: "Peyka HAVKAR-a belaş (CC0)",
+      emojiTab: "Emoji",
+      animatedTab: "Animated",
+      gifUpload: "GIF/WebP/MP4 bar bike",
+      stickerBtn: "Sticker / GIF",
+      resendEmpty: "Tiştek ji bo dîsa şandinê tune",
+      resendOk: "Dîsa hate şandin",
+      resendFail: "Dîsa şandin bi ser neket",
+      notesNeedLogin: "Ji bo notan têkeve",
+      notesOpenFail: "Not nehat vekirin",
+      mediaSendFail: "Şandina medyayê tune",
+      stickerFail: "Sticker bi ser neket",
+      starSave: "Stêrk / tomar",
+      hideForMe: "Ji min rake",
+      forwardPick: "Bişîne…",
+      starOk: "Peyam hate tomarkirin",
+      starFail: "Tomarkirin bi ser neket",
+      hideConfirm: "Tenê ji te veşêre?",
+      hideOk: "Ji te veşartî",
+      hideFail: "Veşartin bi ser neket",
+      noConvInMemory: "Di bîrê de sohbet tune"
+    }
+  };
+
+  function msgLang() {
+    try {
+      if (typeof global.hmUiLang === "function") return global.hmUiLang();
+    } catch (_e) {}
+    return "en";
+  }
+
+  function mt(key) {
+    var pack = MSG_I18N[msgLang()] || MSG_I18N.en;
+    return (pack && pack[key]) || MSG_I18N.en[key] || key;
+  }
+
   function $(id) {
     return document.getElementById(id);
   }
@@ -127,7 +341,7 @@
     btn.type = "button";
     btn.className = "hm-voice-speed";
     btn.textContent = "1×";
-    btn.setAttribute("aria-label", "سرعت پخش");
+    btn.setAttribute("aria-label", mt("playbackSpeed"));
     btn.addEventListener("click", function (ev) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -181,8 +395,8 @@
       wrap.className = "hm-inchat-search";
       wrap.hidden = true;
       wrap.innerHTML =
-        '<input id="hmInChatSearchInput" type="search" placeholder="جست‌وجو در این گفت‌وگو…" autocomplete="off" />' +
-        '<button type="button" id="hmInChatSearchClose" aria-label="بستن">×</button>' +
+        '<input id="hmInChatSearchInput" type="search" autocomplete="off" />' +
+        '<button type="button" id="hmInChatSearchClose">×</button>' +
         '<div id="hmInChatSearchHits" class="hm-inchat-hits" hidden></div>';
       header.appendChild(wrap);
     } else if (wrap.parentNode !== header) {
@@ -196,12 +410,16 @@
       openBtn.type = "button";
       openBtn.id = "hmInChatSearchOpen";
       openBtn.className = "chat-header-action";
-      openBtn.setAttribute("aria-label", "جست‌وجوی پیام‌ها");
+      openBtn.setAttribute("aria-label", mt("searchOpen"));
       openBtn.innerHTML = '<i class="fas fa-magnifying-glass"></i>';
       header.appendChild(openBtn);
     }
     if (openBtn.dataset.hmSearchWired === "1") return;
     openBtn.dataset.hmSearchWired = "1";
+    var inp0 = $("hmInChatSearchInput");
+    if (inp0) inp0.placeholder = mt("searchPlaceholder");
+    var cls0 = $("hmInChatSearchClose");
+    if (cls0) cls0.setAttribute("aria-label", mt("searchClose"));
 
     openBtn.addEventListener("click", function () {
       wrap.hidden = false;
@@ -250,7 +468,7 @@
     });
     hitsBox.hidden = false;
     if (!rows.length) {
-      hitsBox.textContent = "نتیجه‌ای نیست";
+      hitsBox.textContent = mt("noResults");
       return;
     }
     hitsBox.innerHTML = rows
@@ -318,7 +536,7 @@
       return;
     }
     panel.hidden = false;
-    panel.innerHTML = "<p class=\"hm-adv-empty\">در حال جست‌وجو…</p>";
+    panel.innerHTML = "<p class=\"hm-adv-empty\">" + mt("searching") + "</p>";
     try {
       var res = await client.rpc("havkar_search_messenger_content", {
         p_query: q,
@@ -419,7 +637,7 @@
           var star = document.createElement("button");
           star.type = "button";
           star.className = "hm-msg-menu-item";
-          star.textContent = "ستاره‌دار / ذخیره";
+          star.textContent = mt("starSave");
           star.setAttribute("data-hm-star", mid);
           menu.appendChild(star);
         }
@@ -427,7 +645,7 @@
           var hide = document.createElement("button");
           hide.type = "button";
           hide.className = "hm-msg-menu-item danger";
-          hide.textContent = "حذف برای من";
+          hide.textContent = mt("hideForMe");
           hide.setAttribute("data-hm-hide", mid);
           menu.appendChild(hide);
         }
@@ -435,7 +653,7 @@
         if (oldFwd && !menu.querySelector("[data-hm-forward-pick]")) {
           oldFwd.setAttribute("data-hm-forward-pick", mid);
           oldFwd.removeAttribute("data-hm-forward");
-          oldFwd.textContent = "ارسال به گفت‌وگو…";
+          oldFwd.textContent = mt("forwardPick");
         }
       };
       global.openHmMessageMenu._hmMsgExtras = true;
@@ -451,16 +669,16 @@
         p_star: true
       });
       if (res.error) throw res.error;
-      toast("پیام ستاره‌دار شد", "success");
+      toast(mt("starOk"), "success");
     } catch (err) {
-      toast((err && err.message) || "ستاره‌دار کردن انجام نشد", "error");
+      toast((err && err.message) || mt("starFail"), "error");
     }
   }
 
   async function hideForMe(messageId) {
     var client = getClient();
     if (!client || !messageId) return;
-    if (!global.confirm("این پیام فقط برای شما پنهان شود؟")) return;
+    if (!global.confirm(mt("hideConfirm"))) return;
     try {
       var res = await client.rpc("havkar_hide_chat_message_for_me", {
         p_message_id: messageId
@@ -471,9 +689,9 @@
         var wrap = row.closest(".message-row") || row;
         wrap.remove();
       }
-      toast("پیام برای شما حذف شد", "success");
+      toast(mt("hideOk"), "success");
     } catch (err) {
-      toast((err && err.message) || "حذف برای من انجام نشد", "error");
+      toast((err && err.message) || mt("hideFail"), "error");
     }
   }
 
@@ -496,15 +714,24 @@
     var panel = document.createElement("div");
     panel.id = "hmForwardPicker";
     panel.className = "hm-forward-picker";
+    var chromeDir =
+      typeof global.hmUiChromeDir === "function" ? global.hmUiChromeDir() : "ltr";
     panel.innerHTML =
-      "<div class=\"hm-forward-card\" dir=\"rtl\">" +
-      "<strong>ارسال به گفت‌وگو</strong>" +
-      "<p class=\"hm-forward-preview\">" +
+      '<div class="hm-forward-card" dir="' +
+      chromeDir +
+      '">' +
+      "<strong>" +
+      mt("forwardTitle") +
+      "</strong>" +
+      '<p class="hm-forward-preview">' +
       escapeHtml(preview).slice(0, 160) +
       "</p>" +
-      "<div id=\"hmForwardList\" class=\"hm-forward-list\">در حال بارگذاری…</div>" +
-      "<button type=\"button\" id=\"hmForwardCancel\">لغو</button>" +
-      "</div>";
+      '<div id="hmForwardList" class="hm-forward-list">' +
+      mt("forwardLoading") +
+      "</div>" +
+      '<button type="button" id="hmForwardCancel">' +
+      mt("forwardCancel") +
+      "</button></div>";
     document.body.appendChild(panel);
     $("hmForwardCancel").onclick = function () {
       panel.remove();
@@ -513,7 +740,7 @@
     var list = (st && st.conversations) || [];
     var box = $("hmForwardList");
     if (!list.length) {
-      box.textContent = "گفت‌وگویی در حافظه نیست — از فهرست اصلی یکی را باز کنید";
+      box.textContent = mt("noConvInMemory");
       return;
     }
     box.innerHTML = list
@@ -547,7 +774,7 @@
     if (!client || !conversationId) return;
     var text = "↪️ " + String(preview || "").trim();
     if (!text || text === "↪️") {
-      toast("متنی برای ارسال مجدد نیست", "error");
+      toast(mt("resendEmpty"), "error");
       return;
     }
     try {
@@ -557,12 +784,12 @@
         p_client_message_id: global.crypto && crypto.randomUUID ? crypto.randomUUID() : null
       });
       if (res.error) throw res.error;
-      toast("ارسال مجدد انجام شد", "success");
+      toast(mt("resendOk"), "success");
       if (typeof global.openConversation === "function") {
         global.openConversation(conversationId);
       }
     } catch (err) {
-      toast((err && err.message) || "ارسال مجدد ناموفق", "error");
+      toast((err && err.message) || mt("resendFail"), "error");
     }
   }
 
@@ -570,7 +797,7 @@
   async function openNotesToSelf() {
     var client = getClient();
     if (!client) {
-      toast("برای یادداشت وارد شوید", "error");
+      toast(mt("notesNeedLogin"), "error");
       return;
     }
     try {
@@ -583,7 +810,7 @@
       }
       toast("یادداشت برای خودم", "success");
     } catch (err) {
-      toast((err && err.message) || "باز کردن یادداشت ممکن نشد", "error");
+      toast((err && err.message) || mt("notesOpenFail"), "error");
     }
   }
 
@@ -596,7 +823,7 @@
     btn.id = "hmNotesToSelfBtn";
     btn.className = "messenger-action-btn";
     btn.innerHTML =
-      '<i class="fas fa-book" aria-hidden="true"></i><span>یادداشت</span>';
+      '<i class="fas fa-book" aria-hidden="true"></i><span>' + mt("notesLabel") + "</span>";
     btn.addEventListener("click", openNotesToSelf);
     strip.appendChild(btn);
   }
@@ -660,7 +887,7 @@
       }
     } catch (_e) {}
     if (typeof global.pickAndSendMedia !== "function") {
-      toast("ارسال رسانه در دسترس نیست", "error");
+      toast(mt("mediaSendFail"), "error");
       return Promise.resolve();
     }
     return fetch(url)
@@ -675,7 +902,7 @@
         return global.pickAndSendMedia(file, kindHint || "gif");
       })
       .catch(function (err) {
-        toast((err && err.message) || "ارسال استیکر ناموفق بود", "error");
+        toast((err && err.message) || mt("stickerFail"), "error");
       });
   }
 
@@ -734,14 +961,18 @@
     panel.className = "hm-sticker-panel";
     panel.hidden = true;
     panel.innerHTML =
-      '<div class="hm-sticker-note">بستهٔ رایگان HAVKAR (CC0) · آپلود GIF/WebP/MP4 حلقه‌ای خودتان · بدون API پولی</div>' +
-      '<div class="hm-sticker-tabs">' +
-      '<button type="button" class="on" data-hm-sticker-tab="emoji">ایموجی</button>' +
-      '<button type="button" data-hm-sticker-tab="animated">متحرک</button>' +
-      "</div>" +
-      '<div class="hm-sticker-grid" id="hmStickerGrid"></div>' +
+      '<div class="hm-sticker-note">' +
+      mt("stickerNote") +
+      '</div><div class="hm-sticker-tabs">' +
+      '<button type="button" class="on" data-hm-sticker-tab="emoji">' +
+      mt("emojiTab") +
+      '</button><button type="button" data-hm-sticker-tab="animated">' +
+      mt("animatedTab") +
+      '</button></div><div class="hm-sticker-grid" id="hmStickerGrid"></div>' +
       '<div class="hm-sticker-actions">' +
-      '<button type="button" class="messenger-cta secondary" id="hmGifUploadBtn">آپلود GIF/WebP/MP4</button>' +
+      '<button type="button" class="messenger-cta secondary" id="hmGifUploadBtn">' +
+      mt("gifUpload") +
+      "</button>" +
       '<input id="hmGifUploadInput" type="file" accept="image/gif,image/webp,video/mp4,video/webm,.gif,.webp,.mp4,.webm" hidden />' +
       "</div>";
     area.parentNode.insertBefore(panel, area);
@@ -785,8 +1016,8 @@
       stickBtn.type = "button";
       stickBtn.id = "hmStickerButton";
       stickBtn.className = "emoji-btn";
-      stickBtn.setAttribute("aria-label", "استیکر");
-      stickBtn.title = "استیکر / GIF";
+      stickBtn.setAttribute("aria-label", mt("stickerBtn"));
+      stickBtn.title = mt("stickerBtn");
       stickBtn.textContent = "🎀";
       stickBtn.addEventListener("click", function () {
         panel.hidden = !panel.hidden;
