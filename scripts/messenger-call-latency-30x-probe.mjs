@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213x";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261213z";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-calls";
@@ -125,6 +125,21 @@ async function waitIncoming(bob, ms = 20000) {
   }
 }
 
+async function waitOfferReady(alice, bob, ms = 22000) {
+  await Promise.all([
+    alice.waitForFunction(
+      () =>
+        Array.isArray(window.__HM_DIAL_PHASES) &&
+        window.__HM_DIAL_PHASES.some((p) => p.step === "ring_offer_sent"),
+      { timeout: ms }
+    ),
+    bob.waitForFunction(() => {
+      const p = window.HAVKAR_MESSENGER_SCREENS?.getPendingIncoming?.();
+      return !!(p && p.sdp && Array.isArray(p.iceServers) && p.iceServers.length);
+    }, { timeout: ms })
+  ]);
+}
+
 async function waitMedia(alice, bob, ms = 16000) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
@@ -195,8 +210,15 @@ async function runSuite(label, { ctxBExtra, forceRelay } = {}) {
       { conv: CONV, peer: B.id }
     );
     const ringAt = await waitIncoming(bob);
+    let offerReady = false;
+    if (ringAt) {
+      try {
+        await waitOfferReady(alice, bob);
+        offerReady = true;
+      } catch (_e) {}
+    }
     const acceptAt = Date.now();
-    if (ringAt) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
+    if (offerReady) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
     const media = await waitMedia(alice, bob);
     const lat = await alice.evaluate(() =>
       window.HAVKAR_MESSENGER_SCREENS.getCallLatencySummary
@@ -287,8 +309,15 @@ report.suites.weak_network = await runSuite("weak_network", {
       { conv: CONV, peer: B.id }
     );
     const ringAt = await waitIncoming(bob, 28000);
+    let offerReady = false;
+    if (ringAt) {
+      try {
+        await waitOfferReady(alice, bob);
+        offerReady = true;
+      } catch (_e) {}
+    }
     const acceptAt = Date.now();
-    if (ringAt) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
+    if (offerReady) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
     const media = await waitMedia(alice, bob, 22000);
     dialRing.push(ringAt ? ringAt - t0 : null);
     acceptMedia.push(media.at ? media.at - acceptAt : null);

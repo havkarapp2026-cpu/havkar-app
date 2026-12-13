@@ -1151,9 +1151,14 @@ body[data-hm-theme="light"] .hm-call-row-meta{ color:#2e5a3a; }
   align-self:stretch; width:100%; max-width:min(640px,100%);
   display:flex; gap:12px; align-items:center; justify-content:center; flex-wrap:wrap;
   margin-top:auto;
+  max-height:46vh; overflow-x:hidden; overflow-y:auto;
   background:rgba(8,24,16,.92); border:1px solid var(--hm-border); border-radius:22px 22px 0 0;
   padding:12px 16px calc(14px + env(safe-area-inset-bottom));
   box-shadow:0 -8px 28px rgba(0,0,0,.35);
+}
+#hmCallShell[data-mode="voice"] #hmCallUpgrade:not([hidden]),
+#hmCallShell[data-mode="video"] #hmCallUpgrade:not([hidden]){
+  display:inline-grid; place-items:center;
 }
 #hmCallShell[data-mode="video"] .hm-call-controls{
   background:rgba(0,0,0,.72); backdrop-filter:blur(8px);

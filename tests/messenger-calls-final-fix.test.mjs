@@ -13,7 +13,7 @@ test("tip is hm-wa-20261213r and SW cache bumped", () => {
   const chat = fs.readFileSync("chat.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
   assert.match(chat, /hm-wa-20261213r/);
-  assert.match(screens, /hm-wa-20261213y/);
+  assert.match(screens, /hm-wa-20261213z/);
   assert.match(sw, /havkar-sw-20261212-push-firebase/);
 });
 
