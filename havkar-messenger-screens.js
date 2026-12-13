@@ -123,8 +123,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213q";
-  var BUILD_ID = "hm-wa-20261213q";
+  var CACHE_BUST = "hm-wa-20261213r";
+  var BUILD_ID = "hm-wa-20261213r";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -137,6 +137,10 @@
   var prewarmIceByCallId = Object.create(null);
   var warmTurnPromise = null;
   var warmTurnAtMs = 0;
+  /** Reuse subscribed Realtime user channels — subscribe-per-send added ~1–3s to dial→ring. */
+  var outboundUserChannels = Object.create(null);
+  var OUTBOUND_USER_CH_TTL_MS = 5 * 60 * 1000;
+  var callGateCache = { at: 0, result: null };
   var lastKnownUserId = null;
   /** Shared talk-clock: server media_live_at, not each device's local increment. */
   var callMediaLiveServerMs = 0;
@@ -4034,44 +4038,82 @@
     }
   }
 
+  function outboundUserChannelJoined(ch) {
+    if (!ch) return false;
+    var st = ch.state && String(ch.state);
+    return st === "joined" || st === "SUBSCRIBED";
+  }
+
+  async function acquireOutboundUserChannel(client, userId) {
+    if (!client || !userId) return null;
+    var key = String(userId);
+    var now = Date.now();
+    var entry = outboundUserChannels[key];
+    if (entry && entry.ch && now - entry.readyAt < OUTBOUND_USER_CH_TTL_MS) {
+      if (outboundUserChannelJoined(entry.ch)) {
+        entry.lastUsed = now;
+        hmCallTrace("outbound_user_ch_reuse", { user_id: key });
+        return entry.ch;
+      }
+    }
+    if (entry && entry.ch) {
+      try {
+        await client.removeChannel(entry.ch);
+      } catch (_rm0) {}
+      delete outboundUserChannels[key];
+    }
+    var userCh = client.channel("havkar-call-user-" + key, {
+      config: { broadcast: { self: false } }
+    });
+    var status = await new Promise(function (resolve) {
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (!settled) {
+          settled = true;
+          resolve("TIMED_OUT");
+        }
+      }, 8000);
+      userCh.subscribe(function (st) {
+        if (
+          !settled &&
+          (st === "SUBSCRIBED" || st === "CHANNEL_ERROR" || st === "TIMED_OUT")
+        ) {
+          settled = true;
+          clearTimeout(timer);
+          resolve(st);
+        }
+      });
+    });
+    if (status !== "SUBSCRIBED") {
+      try {
+        await client.removeChannel(userCh);
+      } catch (_e0) {}
+      return null;
+    }
+    outboundUserChannels[key] = { ch: userCh, readyAt: now, lastUsed: now };
+    hmCallTrace("outbound_user_ch_ready", { user_id: key });
+    return userCh;
+  }
+
+  function prewarmOutboundUserChannel(userId) {
+    if (!userId) return;
+    getClient()
+      .then(function (client) {
+        if (!client) return null;
+        return acquireOutboundUserChannel(client, userId);
+      })
+      .catch(function () {});
+  }
+
   async function sendCallSignal(target, payload) {
     var client = await getClient();
     if (!client) return false;
     // Fire-and-forget durable copy for critical kinds (Realtime + DB).
     persistCallSignalDurable(payload).catch(function () {});
     if (target && target.kind === "user" && target.userId) {
-      var userCh = client.channel("havkar-call-user-" + String(target.userId), {
-        config: { broadcast: { self: false } }
-      });
-      var status = await new Promise(function (resolve) {
-        var settled = false;
-        var timer = setTimeout(function () {
-          if (!settled) {
-            settled = true;
-            resolve("TIMED_OUT");
-          }
-        }, 8000);
-        userCh.subscribe(function (st) {
-          if (
-            !settled &&
-            (st === "SUBSCRIBED" || st === "CHANNEL_ERROR" || st === "TIMED_OUT")
-          ) {
-            settled = true;
-            clearTimeout(timer);
-            resolve(st);
-          }
-        });
-      });
-      if (status !== "SUBSCRIBED") {
-        try {
-          await client.removeChannel(userCh);
-        } catch (_e0) {}
-        return false;
-      }
+      var userCh = await acquireOutboundUserChannel(client, target.userId);
+      if (!userCh) return false;
       await userCh.send({ type: "broadcast", event: "havkar_call", payload: payload });
-      try {
-        await client.removeChannel(userCh);
-      } catch (_e) {}
       return true;
     }
     if (!callSessionChannel) return false;
@@ -5179,17 +5221,6 @@
       return openGroupMeshCall(mode === "video" ? "video" : "voice", opts);
     }
     var modality = mode === "video" ? "video" : "voice";
-    var gate = await probeCallGate();
-    hmCallTrace("auth_gate", {
-      authorized: !!(gate && gate.authorized),
-      reason: gate && gate.reason
-    });
-    if (!gate.authorized) {
-      if (typeof showToast === "function") {
-        showToast(gate.reason || "تماس زنده برای این Preview مجاز نیست", "error");
-      }
-      return;
-    }
     if (!global.HAVKAR_MESSENGER_CALLS) {
       if (typeof showToast === "function") showToast("ماژول WebRTC بارگذاری نشد", "error");
       hmCallTrace("webrtc_module_missing", {});
@@ -5248,13 +5279,10 @@
         : "تماس صوتی · در حال آماده‌سازی…"
     );
 
-    var listening = await ensureIncomingListener(true);
-    hmCallTrace("incoming_listener", { ok: !!listening });
-    if (!listening && typeof showToast === "function") {
-      showToast("Realtime تماس وصل نشد — صفحه را تازه کنید و دوباره تلاش کنید", "error");
-    }
-    // Overlap Metered/session mint with local mic acquire (session is the ~2.5s bottleneck).
     warmTurnCredentialOnce().catch(function () {});
+    if (peer.peerId) prewarmOutboundUserChannel(peer.peerId);
+    var gatePromise = probeCallGate();
+    var listenerPromise = ensureIncomingListener(false);
     var sessionCreatePromise = tryCreateCallSession(modality, peer);
     var earlyLocalStreamPromise = (async function () {
       try {
@@ -5275,7 +5303,37 @@
         return { ok: false, error: err };
       }
     })();
-    var started = await sessionCreatePromise;
+    var gateListeningStarted = await Promise.all([
+      gatePromise,
+      listenerPromise,
+      sessionCreatePromise
+    ]);
+    var gate = gateListeningStarted[0];
+    var listening = gateListeningStarted[1];
+    var started = gateListeningStarted[2];
+    hmCallTrace("auth_gate", {
+      authorized: !!(gate && gate.authorized),
+      reason: gate && gate.reason,
+      cached: callGateCache.at > 0 && Date.now() - callGateCache.at < 120000
+    });
+    if (!gate.authorized) {
+      if (typeof showToast === "function") {
+        showToast(gate.reason || "تماس زنده برای این Preview مجاز نیست", "error");
+      }
+      try {
+        var earlyAbort = await earlyLocalStreamPromise;
+        if (earlyAbort && earlyAbort.stream) {
+          earlyAbort.stream.getTracks().forEach(function (t) {
+            t.stop();
+          });
+        }
+      } catch (_ea) {}
+      return;
+    }
+    hmCallTrace("incoming_listener", { ok: !!listening });
+    if (!listening && typeof showToast === "function") {
+      showToast("Realtime تماس وصل نشد — صفحه را تازه کنید و دوباره تلاش کنید", "error");
+    }
     hmCallTrace("session_create", {
       ok: !!(started && started.ok),
       error: started && started.error,
@@ -5344,22 +5402,6 @@
     startOwnerCallDiagnostics();
 
     try {
-      // 1) Join signaling FIRST and wait for SUBSCRIBED
-      await joinCallSessionChannel(session.id, { onSignal: handleSessionSignal });
-      // Guard: a delayed close of a prior call must not leave us without callActive.
-      if (!callActive || String(callActive.sessionId) !== String(session.id)) {
-        callActive = {
-          role: "caller",
-          sessionId: session.id,
-          conversationId: session.conversation_id,
-          peerId: activePeerId,
-          modality: modality,
-          iceServers: session.iceServers
-        };
-        hmCallTrace("call_active_restored_after_join", { call_id: session.id });
-      }
-
-      // 2) Ring peer BEFORE getUserMedia so callee hears ring even if mic denied
       var myName = publicDisplayName(user);
       var ringingPayload = {
         kind: "ringing",
@@ -5382,13 +5424,16 @@
         at: ringCreateAt,
         modality: modality
       });
+
+      // Join session channel overlaps with first ring (do not block callee UI on subscribe).
+      var joinPromise = joinCallSessionChannel(session.id, {
+        onSignal: handleSessionSignal
+      });
+
       var ringOk = await sendCallSignal(
         { kind: "user", userId: activePeerId },
         ringingPayload
       );
-      // Also publish on session channel so late-joining callee can catch ring/offer.
-      await sendCallSignal("session", ringingPayload);
-      // Persist ringing row ASAP so catch-up/history/RLS see the session.
       touchCallSessionServer("ringing", 0).catch(function () {});
       startRingTone("outgoing");
       callStartedAtIso = new Date().toISOString();
@@ -5402,7 +5447,21 @@
         showToast("سیگنال زنگ به گیرنده نرسید (Realtime)", "error");
       }
 
-      // 3) Use media started in parallel with session mint (or acquire now if early failed).
+      await joinPromise;
+      if (!callActive || String(callActive.sessionId) !== String(session.id)) {
+        callActive = {
+          role: "caller",
+          sessionId: session.id,
+          conversationId: session.conversation_id,
+          peerId: activePeerId,
+          modality: modality,
+          iceServers: session.iceServers
+        };
+        hmCallTrace("call_active_restored_after_join", { call_id: session.id });
+      }
+      await sendCallSignal("session", ringingPayload).catch(function () {});
+
+      // Use media started in parallel with session mint (or acquire now if early failed).
       var localStream;
       try {
         hmCallTrace("getUserMedia_start", { modality: modality, parallel: true });
@@ -6223,7 +6282,15 @@
     if (typeof showToast === "function") showToast(callT("callRejected", "Call declined"), "info");
   }
 
-  async function probeCallGate() {
+  async function probeCallGate(force) {
+    var now = Date.now();
+    if (
+      !force &&
+      callGateCache.result &&
+      now - callGateCache.at < 120000
+    ) {
+      return callGateCache.result;
+    }
     try {
       var res = await fetch("/api/messenger-calls", {
         method: "POST",
@@ -6235,16 +6302,20 @@
         global.HAVKAR_MESSENGER_CALL_STATUS = body || null;
         global.callReadiness = body || null;
       } catch (_st) {}
-      if (body && body.live_sessions_allowed) {
-        return { authorized: true, body: body };
-      }
-      return {
-        authorized: false,
-        reason: "تماس هنوز برای این حساب فعال نیست",
-        body: body
-      };
+      var out =
+        body && body.live_sessions_allowed
+          ? { authorized: true, body: body }
+          : {
+              authorized: false,
+              reason: "تماس هنوز برای این حساب فعال نیست",
+              body: body
+            };
+      callGateCache = { at: now, result: out };
+      return out;
     } catch (_e) {
-      return { authorized: false, reason: "status API در دسترس نیست" };
+      var fail = { authorized: false, reason: "status API در دسترس نیست" };
+      callGateCache = { at: now, result: fail };
+      return fail;
     }
   }
 
