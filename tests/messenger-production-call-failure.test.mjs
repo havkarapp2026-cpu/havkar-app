@@ -106,7 +106,7 @@ test("client logs failed session_create into call history and shows call receipt
   const rich = fs.readFileSync(path.join(root, "havkar-messenger-rich.js"), "utf8");
   assert.match(screens, /status:\s*"failed"/);
   assert.match(screens, /postCallHistoryCard\(/);
-  assert.match(screens, /hm-wa-20261213k/);
+  assert.match(screens, /hm-wa-20261213l/);
   assert.match(chat, /Receipt ticks under bubble for outbound messages AND call-history/);
   assert.match(chat, /if\(sent\)\{/);
   assert.doesNotMatch(chat, /if\(sent && !callHistory\)/);
