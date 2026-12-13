@@ -69,7 +69,7 @@ function loadApi(storage) {
 }
 
 test("chat.html loads data-media module", () => {
-  assert.match(chat, /havkar-messenger-data-media\.js\?v=hm-wa-20261213k/);
+  assert.match(chat, /havkar-messenger-data-media\.js\?v=hm-wa-20261213l/);
 });
 
 test("wifi vs cellular and low-data rules are real", () => {
@@ -118,4 +118,5 @@ test("i18n covers Owner languages including ckb/kmr/sv", () => {
   assert.match(src, /mediaManager/);
   assert.match(src, /openMediaManager/);
   assert.match(src, /shouldAutoDownload/);
+  assert.match(src, /chat-screen-header/);
 });

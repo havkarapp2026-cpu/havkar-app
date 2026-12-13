@@ -843,10 +843,13 @@
   }
 
   function ensureChatMediaButton() {
+    if ($("hmOpenMediaManager")) return;
     var header =
+      document.querySelector("#chatScreen .chat-screen-header") ||
+      document.querySelector(".chat-screen-header") ||
       document.querySelector("#conversationView .chat-header") ||
       document.querySelector(".chat-header");
-    if (!header || $("hmOpenMediaManager")) return;
+    if (!header) return;
     var btn = document.createElement("button");
     btn.type = "button";
     btn.id = "hmOpenMediaManager";
@@ -857,7 +860,12 @@
     btn.addEventListener("click", function () {
       openMediaManager();
     });
-    header.appendChild(btn);
+    var searchBtn = $("hmInChatSearchOpen");
+    if (searchBtn && searchBtn.parentNode === header) {
+      header.insertBefore(btn, searchBtn);
+    } else {
+      header.appendChild(btn);
+    }
   }
 
   function onConnectionChange() {
@@ -880,6 +888,17 @@
       patchRichRenderer();
       ensureDataUsageSettings();
       ensureChatMediaButton();
+      // Chat header may mount after auth/boot — retry briefly.
+      if (typeof global.setInterval === "function") {
+        var tries = 0;
+        var retry = global.setInterval(function () {
+          tries += 1;
+          ensureChatMediaButton();
+          if ($("hmOpenMediaManager") || tries > 20) {
+            if (typeof global.clearInterval === "function") global.clearInterval(retry);
+          }
+        }, 500);
+      }
       applyDataUsageToTree(document);
       var c =
         global.navigator &&
@@ -910,6 +929,7 @@
         openMediaManager: openMediaManager,
         applyDataUsageToTree: applyDataUsageToTree,
         ensureDataUsageSettings: ensureDataUsageSettings,
+        ensureChatMediaButton: ensureChatMediaButton,
         t: t
       };
     } catch (err) {
