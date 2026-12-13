@@ -75,10 +75,10 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261213n">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213n"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261213o">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213o"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-wa-20261213n"></script>
+<script src="/havkar-smart-translate.js?v=hm-wa-20261213o"></script>
 <script>
 (function () {
   try {
@@ -2433,8 +2433,8 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261213n" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-wa-20261213n</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261213o" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-wa-20261213o</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2670,7 +2670,7 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261213n</code>
+      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261213o</code>
       <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -3232,8 +3232,8 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-wa-20261213n"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261213n"></script>
+<script src="/havkar-messenger-share.js?v=hm-wa-20261213o"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261213o"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3261,7 +3261,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261213n";
+    "hm-wa-20261213o";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "privsrv";
 const HAVKAR_MESSENGER_PR =
@@ -4213,6 +4213,13 @@ const state = {
     currentConversation:null,
 
     currentConversationId:null,
+
+    /* Progressive older-message paging (newest page first). */
+    messageOldestAt:null,
+
+    messageHasMore:false,
+
+    messageLoadingOlder:false,
 
     realtimeChannel:null,
 
@@ -8502,6 +8509,158 @@ async function enrichSingleConversation(
    LOAD MESSAGES
 ========================================================= */
 
+const HM_MESSAGE_SELECT =
+    "id,conversation_id,sender_id,message_text,translated_text,translation_target_lang,translation_source_lang,created_at,is_read,delivered_at,read_at,edited_at,deleted_at";
+
+function hmUpdateMessagePaging(pageRowsNewestFirst){
+    const rows = Array.isArray(pageRowsNewestFirst) ? pageRowsNewestFirst : [];
+    if(!rows.length){
+        state.messageHasMore = false;
+        state.messageOldestAt = null;
+        return;
+    }
+    const oldest = rows[rows.length - 1];
+    state.messageOldestAt = oldest && oldest.created_at ? oldest.created_at : null;
+    state.messageHasMore = rows.length >= MESSAGE_PAGE_SIZE;
+}
+
+function ensureOlderMessagesUi(){
+    const box = $("chatMessages");
+    if(!box){
+        return;
+    }
+    let bar = $("hmLoadOlderBar");
+    if(!bar){
+        bar = document.createElement("div");
+        bar.id = "hmLoadOlderBar";
+        bar.className = "hm-load-older-bar";
+        bar.innerHTML =
+            '<button type="button" id="hmLoadOlderBtn" class="retry-button">' +
+            hmUiText("loadOlderMessages", "Load older messages") +
+            "</button>" +
+            '<span id="hmLoadOlderStatus" class="hm-load-older-status" hidden></span>';
+        box.parentNode && box.parentNode.insertBefore(bar, box);
+        const btn = $("hmLoadOlderBtn");
+        if(btn){
+            btn.addEventListener("click", function(){
+                loadOlderMessages();
+            });
+        }
+        if(!box.dataset.hmOlderScrollWired){
+            box.dataset.hmOlderScrollWired = "1";
+            let ticking = false;
+            box.addEventListener(
+                "scroll",
+                function(){
+                    if(ticking){
+                        return;
+                    }
+                    ticking = true;
+                    window.requestAnimationFrame(function(){
+                        ticking = false;
+                        if(box.scrollTop < 72){
+                            loadOlderMessages();
+                        }
+                    });
+                },
+                { passive: true }
+            );
+        }
+    }
+    bar.hidden = false;
+    const btn = $("hmLoadOlderBtn");
+    const status = $("hmLoadOlderStatus");
+    if(state.messageLoadingOlder){
+        if(btn){
+            btn.hidden = true;
+        }
+        if(status){
+            status.hidden = false;
+            status.textContent = hmUiText("loadingOlder", "Loading…");
+        }
+    }else if(!state.messageHasMore){
+        if(btn){
+            btn.hidden = true;
+        }
+        if(status){
+            status.hidden = false;
+            status.textContent = hmUiText("noOlderMessages", "Beginning of conversation");
+        }
+    }else{
+        if(btn){
+            btn.hidden = false;
+        }
+        if(status){
+            status.hidden = true;
+        }
+    }
+}
+
+async function loadOlderMessages(){
+    const conversationId = state.currentConversationId;
+    const box = $("chatMessages");
+    if(
+        !conversationId ||
+        !box ||
+        state.messageLoadingOlder ||
+        state.messageHasMore === false ||
+        !state.messageOldestAt
+    ){
+        ensureOlderMessagesUi();
+        return;
+    }
+    state.messageLoadingOlder = true;
+    ensureOlderMessagesUi();
+    try{
+        const result = await withTimeout(
+            supabaseClient
+                .from("messages")
+                .select(HM_MESSAGE_SELECT)
+                .eq("conversation_id", conversationId)
+                .lt("created_at", state.messageOldestAt)
+                .order("created_at", { ascending: false })
+                .limit(MESSAGE_PAGE_SIZE)
+        );
+        if(result.error){
+            throw result.error;
+        }
+        if(String(state.currentConversationId || "") !== String(conversationId)){
+            return;
+        }
+        const newestFirst = Array.isArray(result.data) ? result.data : [];
+        if(!newestFirst.length){
+            state.messageHasMore = false;
+            return;
+        }
+        const prevHeight = box.scrollHeight;
+        const prevTop = box.scrollTop;
+        /* Prepend newest-of-page first so chronological order stays intact. */
+        newestFirst.forEach(function(message){
+            appendMessage(message, false, true);
+        });
+        const oldest = newestFirst[newestFirst.length - 1];
+        state.messageOldestAt = oldest && oldest.created_at ? oldest.created_at : state.messageOldestAt;
+        state.messageHasMore = newestFirst.length >= MESSAGE_PAGE_SIZE;
+        const newHeight = box.scrollHeight;
+        box.scrollTop = newHeight - prevHeight + prevTop;
+        try{
+            hmStripBadTranslationDom(box);
+            hmEnsureIncomingTranslations();
+        }catch(_ens){}
+    }catch(error){
+        console.error("[HAVKAR] Older message load error:", error);
+        showToast(
+            error && error.message === "REQUEST_TIMEOUT"
+                ? hmUiText("loadMessagesTimeout", "Message loading timed out.")
+                : hmUiText("loadMessagesFailed", "Unable to load messages."),
+            "error"
+        );
+    }finally{
+        state.messageLoadingOlder = false;
+        ensureOlderMessagesUi();
+    }
+}
+
 async function loadMessages(
     conversationId
 ){
@@ -8512,6 +8671,10 @@ async function loadMessages(
     if(!box){
         return;
     }
+
+    state.messageOldestAt = null;
+    state.messageHasMore = false;
+    state.messageLoadingOlder = false;
 
     if(
         state.currentConversation &&
@@ -8543,7 +8706,7 @@ async function loadMessages(
                 supabaseClient
                     .from("messages")
                     .select(
-                        "id,conversation_id,sender_id,message_text,translated_text,translation_target_lang,translation_source_lang,created_at,is_read,delivered_at,read_at"
+                        HM_MESSAGE_SELECT
                     )
                     .eq(
                         "conversation_id",
@@ -8573,12 +8736,13 @@ async function loadMessages(
         }
 
         /* Newest-first page → chronological for UI (long-chat speed). */
-        const pageRows = Array.isArray(result.data)
-            ? result.data.slice().reverse()
-            : [];
+        const newestFirst = Array.isArray(result.data) ? result.data : [];
+        const pageRows = newestFirst.slice().reverse();
+        hmUpdateMessagePaging(newestFirst);
         renderMessages(
             pageRows
         );
+        ensureOlderMessagesUi();
 
     }catch(error){
 
@@ -8737,7 +8901,8 @@ function renderMessages(
 
 function appendMessage(
     message,
-    scroll = true
+    scroll = true,
+    prepend = false
 ){
 
     if(
@@ -9110,9 +9275,11 @@ function appendMessage(
         wrap
     );
 
-    box.appendChild(
-        row
-    );
+    if(prepend && box.firstChild){
+        box.insertBefore(row, box.firstChild);
+    }else{
+        box.appendChild(row);
+    }
 
     renderMessageReactions(
         messageId
@@ -15152,12 +15319,13 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261213n"></script>
-<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213n"></script>
-<script src="/havkar-messenger-messaging.js?v=hm-wa-20261213n"></script>
-<script src="/havkar-messenger-data-media.js?v=hm-wa-20261213n"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261213o"></script>
+<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213o"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-wa-20261213o"></script>
+<script src="/havkar-messenger-data-media.js?v=hm-wa-20261213o"></script>
+<script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213o"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-e2ee-20261212a"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261213n"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261213o"></script>
 <script src="/havkar-messenger-social.js?v=hm-social-20261213h"></script>
 <script src="/havkar-theme.js"></script>
 </body>

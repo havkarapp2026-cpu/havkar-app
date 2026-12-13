@@ -30,7 +30,7 @@ const MEDIA =
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-features";
 const SUPA = "https://gispovnciifgikvgpzck.supabase.co";
 const PUB = "sb_publishable_KD8yd063Xik2oMyjevwWYg_tJK2jEKq";
-const TIP_EXPECT = process.env.HM_MARKER || "hm-wa-20261213n";
+const TIP_EXPECT = process.env.HM_MARKER || "hm-wa-20261213o";
 
 fs.mkdirSync(MEDIA, { recursive: true });
 const password = fs.readFileSync(PASS_FILE, "utf8").trim();

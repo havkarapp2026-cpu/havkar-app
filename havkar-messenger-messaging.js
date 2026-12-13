@@ -480,6 +480,19 @@
   function openForwardPicker(messageId, preview) {
     var existing = $("hmForwardPicker");
     if (existing) existing.remove();
+    if (!preview) {
+      try {
+        if (global.__hmBulkForwardText) {
+          preview = String(global.__hmBulkForwardText);
+          global.__hmBulkForwardText = "";
+        }
+      } catch (_bulk) {}
+    }
+    if (!preview && messageId) {
+      var row = document.querySelector('[data-message-id="' + messageId + '"]');
+      var t = row && row.querySelector(".message-text");
+      preview = t ? String(t.textContent || "").trim() : "";
+    }
     var panel = document.createElement("div");
     panel.id = "hmForwardPicker";
     panel.className = "hm-forward-picker";
@@ -1243,6 +1256,8 @@
       // Expose for screens / tests
       global.HAVKAR_MESSENGER_MESSAGING = {
         openNotesToSelf: openNotesToSelf,
+        openForwardPicker: openForwardPicker,
+        forwardToConversation: forwardToConversation,
         saveDraft: saveDraft,
         restoreDraft: restoreDraft,
         runAdvancedSearch: runAdvancedSearch,
