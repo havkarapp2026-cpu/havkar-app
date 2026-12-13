@@ -39,3 +39,13 @@ test("SW + chat still wire call clear and native FCM register", () => {
   assert.match(chat, /registerNativeFcmTokenIfPresent/);
   assert.match(chat, /havkar_clear_call_notify/);
 });
+
+test("settings build hint and SFU note stay admin-only in markup", () => {
+  const chat = read("chat.html");
+  assert.match(
+    chat,
+    /id="hmSettingsBuildHint"[^>]*class="[^"]*hm-admin-only[^"]*"[^>]*hidden/
+  );
+  assert.match(chat, /تماس گروهی چندنفره هنوز فعال نیست/);
+  assert.match(chat, /<p class="hm-admin-only" hidden[^>]*>Admin: SFU \(LiveKit/);
+});

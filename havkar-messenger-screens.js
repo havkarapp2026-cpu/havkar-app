@@ -1967,13 +1967,17 @@
       }
       if (statusEl) {
         if (body && body.live_sessions_allowed) {
-          var iceNote =
+          var hubUser = await currentUser();
+          var iceNote = "";
+          if (
+            isPrimaryOwnerUser(hubUser) &&
             body.readiness &&
             body.readiness.ice &&
             body.readiness.ice.stun_only_allowed &&
             !body.readiness.ice.turn_configured
-              ? " · مسیر رایگان STUN"
-              : "";
+          ) {
+            iceNote = " · مسیر رایگان STUN";
+          }
           statusEl.innerHTML =
             '<i class="fas fa-phone"></i> تماس فعال · برای زنگ ورودی، پیام‌رسان را باز نگه دارید' +
             iceNote;
@@ -2014,7 +2018,10 @@
         '<div class="hm-empty-block"><i class="fas fa-phone-slash"></i><p>هنوز تاریخچه تماسی نیست. پس از اولین تماس، اینجا نمایش داده می‌شود.</p></div>';
       return;
     }
-    var lang = callUiLang();
+    var hubLang = callUiLang();
+    if (hubLang === "ckb" || hubLang === "kmr") hubLang = "fa";
+    else if (hubLang === "sv") hubLang = "en";
+    var lang = hubLang;
     var statusHub = {
       fa: {
         ended: "پاسخ‌داده‌شده",
