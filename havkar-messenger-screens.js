@@ -123,8 +123,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213f";
-  var BUILD_ID = "hm-wa-20261213f";
+  var CACHE_BUST = "hm-wa-20261213g";
+  var BUILD_ID = "hm-wa-20261213g";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -136,6 +136,9 @@
   var lastAppliedRestartSeq = 0;
   var prewarmIceByCallId = Object.create(null);
   var lastKnownUserId = null;
+  /** Shared talk-clock: server media_live_at, not each device's local increment. */
+  var callMediaLiveServerMs = 0;
+  var lastOfferResendAt = 0;
   var HM_CALL_I18N = {
     fa: {
       peerFallback: "مخاطب",
@@ -157,6 +160,10 @@
       failed: "تماس ناموفق",
       permissionDenied:
         "مرورگر اجازه میکروفون/دوربین نداد. از قفل کنار آدرس → مجوزها → اجازه، سپس تلاش دوباره.",
+      permWhy: "برای تماس، یک‌بار اجازه میکروفون (و دوربین برای تصویر) لازم است.",
+      cameraOffPeer: "دوربین مخاطب خاموش است",
+      minimise: "کوچک‌کردن",
+      returnToCall: "بازگشت به تماس",
       permTitle: "مجوز میکروفون / دوربین",
       permClose: "متوجه شدم",
       waitingMedia: "قبول شد · منتظر فعال شدن رسانه…",
@@ -2492,6 +2499,33 @@
     }
   }
 
+  async function hintCallPermission(modality) {
+    try {
+      if (!navigator.permissions || !navigator.permissions.query) return "unknown";
+      var mic = await navigator.permissions.query({ name: "microphone" });
+      if (mic && mic.state === "denied") return "denied";
+      if (mic && mic.state === "prompt") {
+        setCallNote(
+          callT(
+            "permWhy",
+            modality === "video"
+              ? "Camera and microphone are needed once for this call."
+              : "Microphone is needed once for this call."
+          )
+        );
+      }
+      if (modality === "video") {
+        try {
+          var cam = await navigator.permissions.query({ name: "camera" });
+          if (cam && cam.state === "denied") return "denied";
+        } catch (_cam) {}
+      }
+      return (mic && mic.state) || "unknown";
+    } catch (_perm) {
+      return "unknown";
+    }
+  }
+
   function mediaErrorFrom(err) {
     var base = null;
     if (err && err.havkarMedia) base = err.havkarMedia;
@@ -2602,7 +2636,31 @@
       els.remoteVideo.playsInline = true;
       els.remoteVideo.setAttribute("playsinline", "true");
       els.remoteVideo.setAttribute("autoplay", "true");
+      setVideoHold("");
+      try {
+        stream.getVideoTracks().forEach(function (track) {
+          var hold = function () {
+            setVideoHold(callT("cameraOffPeer", "Peer camera is off"));
+          };
+          var clear = function () {
+            setVideoHold("");
+            retryPlay(els.remoteVideo, "remote_video");
+          };
+          track.onmute = hold;
+          track.onended = hold;
+          track.onunmute = clear;
+          if (track.muted || track.readyState === "ended") hold();
+        });
+      } catch (_vt) {}
       retryPlay(els.remoteVideo, "remote_video");
+      setTimeout(function () {
+        if (!els.remoteVideo || !callActive) return;
+        if (els.remoteVideo.videoWidth > 0) return;
+        try {
+          els.remoteVideo.srcObject = stream;
+        } catch (_re) {}
+        retryPlay(els.remoteVideo, "remote_video_reattach");
+      }, 1500);
       var pip = $("hmCallShellPip");
       if (pip && callLocalStream) {
         attachLocalPreview(callLocalStream, "video");
@@ -2644,15 +2702,16 @@
   }
 
   function startCallTimer(mode) {
-    // Duration counter ONLY after callee Accept + media path — never while ringing.
+    // Duration counter ONLY after real media bytes — never while ringing.
     if (callTimer) return;
-    if (!callRemoteAnswered) return;
-    callSeconds = 0;
+    if (!callRemoteAnswered || !callMediaBytesLive) return;
     var title = $("hmCallShellTitle");
     var timerEl = $("hmCallShellTimer");
-    var base = mode === "video" ? "تماس تصویری" : "تماس صوتی";
+    var base = mode === "video" ? callT("videoCall", "Video call") : callT("voiceCall", "Voice call");
     if (title) title.textContent = base;
     function paint() {
+      var anchor = callMediaLiveServerMs || callMediaLiveAtMs;
+      callSeconds = anchor ? Math.max(0, Math.floor((Date.now() - anchor) / 1000)) : 0;
       var m = Math.floor(callSeconds / 60);
       var s = callSeconds % 60;
       var clock = m + ":" + String(s).padStart(2, "0");
@@ -2665,10 +2724,55 @@
       }
     }
     paint();
-    callTimer = setInterval(function () {
-      callSeconds += 1;
-      paint();
-    }, 1000);
+    callTimer = setInterval(paint, 1000);
+    anchorCallClockToServer();
+  }
+
+  async function anchorCallClockToServer() {
+    if (!callActive || !callActive.sessionId) return;
+    var sessionId = callActive.sessionId;
+    for (var attempt = 0; attempt < 6; attempt += 1) {
+      if (!callActive || String(callActive.sessionId) !== String(sessionId)) return;
+      try {
+        var client = await getClient();
+        if (!client) return;
+        var res = await client
+          .from("messenger_call_sessions")
+          .select("media_live_at")
+          .eq("id", sessionId)
+          .maybeSingle();
+        var iso = res && res.data && res.data.media_live_at;
+        var ms = iso ? Date.parse(iso) : NaN;
+        if (Number.isFinite(ms)) {
+          callMediaLiveServerMs = ms;
+          hmCallTrace("clock_anchored", { media_live_at: iso, attempt: attempt });
+          return;
+        }
+      } catch (_clk) {}
+      await new Promise(function (r) {
+        setTimeout(r, 400);
+      });
+    }
+  }
+
+  function setVideoHold(message) {
+    var el = $("hmCallVideoHold");
+    if (!el) {
+      var shell = $("hmCallShell");
+      if (!shell) return;
+      el = document.createElement("p");
+      el.id = "hmCallVideoHold";
+      el.className = "hm-call-video-hold";
+      el.hidden = true;
+      shell.appendChild(el);
+    }
+    if (!message) {
+      el.hidden = true;
+      el.textContent = "";
+      return;
+    }
+    el.hidden = false;
+    el.textContent = message;
   }
 
   function syncConnectedCallChrome(modality) {
@@ -3075,6 +3179,8 @@
     mediaIceGiveUpTouched = false;
     iceRestartInFlight = false;
     iceRestartQueued = false;
+    callMediaLiveServerMs = 0;
+    lastOfferResendAt = 0;
     stopActiveCallSignalPolling();
     if (iceRestartTimer) {
       try {
@@ -4161,8 +4267,10 @@
         if (
           !callRemoteAnswerApplied &&
           lastLocalOffer &&
-          lastLocalOffer.call_id === callActive.sessionId
+          lastLocalOffer.call_id === callActive.sessionId &&
+          Date.now() - lastOfferResendAt > 2500
         ) {
+          lastOfferResendAt = Date.now();
           await sendCallSignal("session", lastLocalOffer);
           if (callActive.peerId) {
             await sendCallSignal(
@@ -4625,6 +4733,11 @@
       var localStream;
       try {
         hmCallTrace("getUserMedia_start", { modality: modality });
+        var permState = await hintCallPermission(modality);
+        if (permState === "denied") {
+          enterCallErrorState(callT("permissionDenied", "Mic denied"), { code: "permission_denied" });
+          return;
+        }
         localStream = await global.HAVKAR_MESSENGER_CALLS.acquireLocalMedia(modality);
         var trackCheck = assertLocalTracksForModality(localStream, modality);
         hmCallTrace("getUserMedia_ok", trackCheck);
@@ -4911,6 +5024,11 @@
       var localStream;
       try {
         hmCallTrace("accept_getUserMedia", { modality: modality });
+        var permStateAccept = await hintCallPermission(modality);
+        if (permStateAccept === "denied") {
+          enterCallErrorState(callT("permissionDenied", "Mic denied"), { code: "permission_denied" });
+          return;
+        }
         localStream = await global.HAVKAR_MESSENGER_CALLS.acquireLocalMedia(modality);
         var trackCheck = assertLocalTracksForModality(localStream, modality);
         hmCallTrace("accept_tracks", trackCheck);
@@ -5491,7 +5609,15 @@
         media_live: Boolean(snapshot.mediaLive),
         started_at: snapshot.startedAt || "",
         ended_at: new Date().toISOString(),
-        peer_name: snapshot.peerName || ""
+        peer_name: snapshot.peerName || "",
+        caller_id:
+          snapshot.callerId ||
+          (snapshot.role === "caller" ? snapshot.localUserId : snapshot.peerId) ||
+          "",
+        callee_id:
+          snapshot.calleeId ||
+          (snapshot.role === "callee" ? snapshot.localUserId : snapshot.peerId) ||
+          ""
       });
     } catch (encErr) {
       hmCallTrace("call_card_encode_fail", {
@@ -5578,9 +5704,10 @@
       clearCallPushNotify(closingSessionId);
     }
     if (callActive && closingSessionId) {
+      var talkAnchor = callMediaLiveServerMs || callMediaLiveAtMs;
       var talkSec =
-        callMediaBytesLive && callMediaLiveAtMs
-          ? Math.max(0, Math.floor((Date.now() - callMediaLiveAtMs) / 1000))
+        callMediaBytesLive && talkAnchor
+          ? Math.max(0, Math.floor((Date.now() - talkAnchor) / 1000))
           : 0;
       var terminalStatus = normalizeTerminalCallStatus(
         options.callStatus || (callMediaBytesLive ? "ended" : "cancelled"),
@@ -5596,7 +5723,8 @@
         mediaLive: callMediaBytesLive,
         durationSec: talkSec,
         startedAt: callStartedAtIso,
-        status: terminalStatus
+        status: terminalStatus,
+        localUserId: user && user.id
       };
       // Notify peer ASAP (unless we ARE the peer receiving hangup).
       if (!options.skipOutboundHangup) {
@@ -5661,6 +5789,7 @@
       shell.hidden = true;
       shell.setAttribute("data-call-phase", "idle");
       shell.removeAttribute("data-call-error");
+      shell.removeAttribute("data-minimized");
     }
     setCallRingPhase("idle");
     hmCallTrace("close_shell_hidden", {
@@ -6921,6 +7050,7 @@
       function t(step) {
         return by[step] && by[step].t ? by[step].t : null;
       }
+      var dial = t("click_open") || t("ring_create");
       var create = t("ring_create") || t("session_create");
       var incoming = t("incoming_ring");
       var accept = t("accept_click");
@@ -6934,6 +7064,8 @@
         media_connected_at: media,
         hangup_local_at: hangLocal,
         hangup_remote_at: hangPeer,
+        dial_to_ring_ms:
+          dial && incoming ? Math.max(0, incoming - dial) : null,
         create_to_incoming_ms:
           create && incoming ? Math.max(0, incoming - create) : null,
         accept_to_media_ms:
@@ -7146,6 +7278,32 @@
     bindOnce("hmCallShellEnd", function () {
       closeCallShell();
     });
+    bindOnce("hmCallMin", function () {
+      var shell = $("hmCallShell");
+      if (!shell || !callActive) return;
+      var on = shell.getAttribute("data-minimized") === "1";
+      if (on) {
+        shell.removeAttribute("data-minimized");
+        hmCallTrace("call_restored", { call_id: callActive.sessionId });
+      } else {
+        shell.setAttribute("data-minimized", "1");
+        hmCallTrace("call_minimized", { call_id: callActive.sessionId });
+      }
+    });
+    if (!document.documentElement.dataset.hmCallBackWired) {
+      document.documentElement.dataset.hmCallBackWired = "1";
+      document.addEventListener("havkar-call-back", function (ev) {
+        var d = (ev && ev.detail) || {};
+        var me = lastKnownUserId;
+        var peer = "";
+        if (me && d.caller_id && String(me) === String(d.caller_id)) {
+          peer = d.callee_id || "";
+        } else if (d.caller_id) {
+          peer = d.caller_id;
+        }
+        openCallShell(d.modality === "video" ? "video" : "voice", peer ? { peerId: peer } : {});
+      });
+    }
     bindOnce("hmCallRetryMedia", function () {
       retryCallMediaAcquisition();
     });

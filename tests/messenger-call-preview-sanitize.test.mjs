@@ -1,5 +1,5 @@
 /**
- * Call list/search/notification preview sanitize — tip hm-wa-20261213f
+ * Call list/search/notification preview sanitize — tip hm-wa-20261213g
  * Ensures raw [havkar-call] JSON never appears in human previews.
  */
 import test from "node:test";
@@ -100,13 +100,13 @@ function renderListPreview(api, document, messageText, prefix) {
   return { item, name, time, preview };
 }
 
-test("tip marker is hm-wa-20261213f", () => {
+test("tip marker is hm-wa-20261213g", () => {
   const chat = read("chat.html");
   const entry = read("messenger-owner-entry.html");
   const bridge = read("havkar-messenger-auth-bridge.js");
-  assert.match(chat, /hm-wa-20261213f/);
-  assert.match(entry, /hm-wa-20261213f/);
-  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213f"/);
+  assert.match(chat, /hm-wa-20261213g/);
+  assert.match(entry, /hm-wa-20261213g/);
+  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213g"/);
   assert.match(chat, /formatCallPreview/);
   assert.doesNotMatch(chat, /hm-wa-20261207m/);
 });
@@ -313,8 +313,8 @@ test("real list-row render: all statuses stay human; name/time intact; no raw JS
     assert.equal(title.textContent, modDir);
     assert.ok(statusBadge);
     assert.match(String(statusBadge.textContent), /./);
-    // Details hold technical id — not the list preview.
-    const details = body && body.children[3];
+    // Details hold technical id — not the list preview. Callback button sits before details.
+    const details = body && body.children[4];
     assert.ok(details);
     const idLine = details.children[1];
     assert.match(String(idLine && idLine.children[0] && idLine.children[0].textContent), /aaaaaaaa/);
