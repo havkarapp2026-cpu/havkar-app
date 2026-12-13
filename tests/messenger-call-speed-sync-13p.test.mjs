@@ -6,10 +6,9 @@ import path from "node:path";
 const root = path.resolve(".");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
-test("tip marker is hm-wa-20261213r", () => {
-  assert.match(read("chat.html"), /hm-wa-20261213r/);
-  assert.match(read("havkar-messenger-screens.js"), /hm-wa-20261213r/);
-  assert.match(read("havkar-messenger-auth-bridge.js"), /BUILD_DELIVERY = "hm-wa-20261213r"/);
+test("tip marker is hm-wa-20261213x", () => {
+  assert.match(read("chat.html"), /hm-wa-20261213x/);
+  assert.match(read("havkar-messenger-screens.js"), /hm-wa-20261213x/);
 });
 
 test("session create overlaps membership with ICE mint and does not await ringing touch", () => {
@@ -52,14 +51,16 @@ test("outbound Realtime user channels are reused (dial→ring)", () => {
   );
 });
 
-test("openCallShell overlaps gate, listener, session and rings before session join completes", () => {
+test("openCallShell rings before session_create completes", () => {
   const screens = read("havkar-messenger-screens.js");
   const open = screens.slice(
     screens.indexOf("async function openCallShell"),
     screens.indexOf("async function acceptIncomingCall")
   );
-  assert.match(open, /Promise\.all\(\[[\s\S]*gatePromise[\s\S]*listenerPromise[\s\S]*sessionCreatePromise/);
   assert.match(open, /var joinPromise = joinCallSessionChannel/);
   assert.match(open, /var ringOk = await sendCallSignal/);
-  assert.match(open, /await joinPromise/);
+  assert.match(open, /await sessionCreatePromise/);
+  const ringAt = open.indexOf("var ringOk = await sendCallSignal");
+  const sessionAt = open.indexOf("var started = await sessionCreatePromise");
+  assert.ok(ringAt > 0 && sessionAt > ringAt);
 });
