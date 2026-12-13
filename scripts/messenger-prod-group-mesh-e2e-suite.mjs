@@ -59,7 +59,7 @@ async function tokenFor(email, password) {
   });
   const body = await res.json();
   must(body.access_token, "api_login_failed:" + email);
-  return body.access_token;
+  return body;
 }
 
 async function rpc(token, name, args) {
@@ -79,23 +79,38 @@ async function rpc(token, name, args) {
 function chatUrl() {
   const u = new URL(PREVIEW + "/chat.html");
   u.searchParams.set("hm_deliv", MARKER);
+  u.searchParams.set("havkar_db", "production");
   return u.toString();
 }
 
 async function uiLogin(page, email, password) {
-  await page.goto(
-    `${PREVIEW}/login.html?next=${encodeURIComponent("/chat.html?hm_deliv=" + MARKER)}`,
-    { waitUntil: "domcontentloaded", timeout: 120000 }
+  const sess = await tokenFor(email, password);
+  await page.addInitScript(
+    ({ session, marker }) => {
+      try {
+        sessionStorage.setItem("havkar_db", "production");
+        localStorage.setItem("havkar_db", "production");
+        localStorage.setItem("havkar_lang", "en");
+        localStorage.setItem(
+          "sb-gispovnciifgikvgpzck-auth-token",
+          JSON.stringify(session)
+        );
+      } catch (_e) {}
+      window.__HM_MARKER = marker;
+    },
+    { session: sess, marker: MARKER }
   );
-  await page.waitForTimeout(600);
-  await page.fill("#email", email);
-  await page.fill("#password", password);
-  await page.click("#loginBtn");
-  await page.waitForTimeout(8000);
-  if (!/chat\.html/.test(page.url())) {
-    await page.goto(chatUrl(), { waitUntil: "domcontentloaded", timeout: 120000 });
-    await page.waitForTimeout(2500);
-  }
+  await page.goto(chatUrl(), { waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.waitForTimeout(4000);
+  await page.waitForFunction(
+    () =>
+      !!(
+        window.supabaseClient &&
+        window.supabaseClient.auth &&
+        window.HAVKAR_MESSENGER_MESH_GROUP
+      ),
+    { timeout: 60000 }
+  );
 }
 
 function createSignalBus() {
@@ -282,8 +297,10 @@ async function main() {
   const report = { when: new Date().toISOString(), preview: PREVIEW, checks: [], scenarios: [] };
   const push = (name, ok, detail) => report.checks.push({ name, ok: !!ok, detail: detail ?? null });
 
-  const tokA = await tokenFor(USERS[0].email, password);
-  const tokB = await tokenFor(USERS[1].email, password);
+  const sessA = await tokenFor(USERS[0].email, password);
+  const sessB = await tokenFor(USERS[1].email, password);
+  const tokA = sessA.access_token;
+  const tokB = sessB.access_token;
   const flags = await fetch(
     `${SUPA}/rest/v1/messenger_feature_flags?flag_key=in.(group_mesh_enabled,e2ee_public)&select=flag_key,enabled`,
     { headers: { apikey: KEY, Authorization: "Bearer " + tokA } }
@@ -312,17 +329,28 @@ async function main() {
   });
   push("signal_spoof_blocked", spoof.status >= 400, { status: spoof.status });
 
+  const started = await rpc(tokA, "havkar_create_messenger_call_session", {
+    p_conversation_id: "1fd69e67-0658-4254-a161-d68328f1d92c",
+    p_callee_id: USERS[1].id,
+    p_modality: "voice"
+  });
+  const liveCallId = started.json && started.json.id;
+  push("session_create_1to1", started.status === 200 && !!liveCallId, {
+    status: started.status
+  });
   let rateLimited = false;
-  for (let i = 0; i < 80; i++) {
-    const r = await rpc(tokA, "havkar_post_messenger_call_signal", {
-      p_call_id: "00000000-0000-4000-8000-000000000088",
-      p_to_user_id: USERS[1].id,
-      p_kind: "mesh_ice",
-      p_payload: { i }
-    });
-    if (r.status === 429 || /rate_limited/i.test(JSON.stringify(r.json))) {
-      rateLimited = true;
-      break;
+  if (liveCallId) {
+    for (let i = 0; i < 320; i++) {
+      const r = await rpc(tokA, "havkar_post_messenger_call_signal", {
+        p_call_id: liveCallId,
+        p_to_user_id: USERS[1].id,
+        p_kind: "mesh_ice",
+        p_payload: { i }
+      });
+      if (r.status === 429 || /rate_limited/i.test(JSON.stringify(r.json))) {
+        rateLimited = true;
+        break;
+      }
     }
   }
   push("call_signal_rate_limited", rateLimited, { rateLimited });
