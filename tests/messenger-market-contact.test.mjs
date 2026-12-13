@@ -24,6 +24,7 @@ const delivery = read("delivery.html");
 const events = read("events.html");
 const adDetails = read("ad-details.html");
 const stay = read("accommodation-stay.html");
+const adView = read("ad-view.html");
 
 test("migration expands market categories and adds anti-harassment columns", () => {
   assert.match(migration, /havkar_get_or_create_market_contact/);
@@ -78,6 +79,9 @@ test("shared JS helper and section entry points exist", () => {
   assert.match(events, /openEventMarketContact/);
   assert.match(stay, /category: "accommodation"/);
   assert.match(adDetails, /No client INSERT fallback/);
+  assert.match(adView, /openAdMarketContact/);
+  assert.match(adView, /category: "advertising"/);
+  assert.match(adView, /Message advertiser/);
 });
 
 test("listing RPC still routes through Market contact", () => {
