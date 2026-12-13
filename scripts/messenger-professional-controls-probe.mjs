@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213z";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261214a";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-calls";
@@ -177,7 +177,7 @@ async function waitMedia(alice, bob, { video = false } = {}, ms = 14000) {
     } else if (aA > 0 && bA > 0) {
       return { at: Date.now(), stats: last };
     }
-    await bob.waitForTimeout(250);
+    await bob.waitForTimeout(80);
   }
   return { at: null, stats: last };
 }
@@ -339,6 +339,20 @@ async function dual(langA, langB, viewportA, viewportB) {
       await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
     }
     const media = await waitMedia(alice, bob);
+    const acceptTraces = await Promise.all([
+      alice.evaluate((tAccept) =>
+        (window.__HM_CALL_TRACE || [])
+          .filter((r) => r && r.t >= tAccept - 80)
+          .map((r) => ({ step: r.step, rel: r.t - tAccept })),
+        acceptAt
+      ),
+      bob.evaluate((tAccept) =>
+        (window.__HM_CALL_TRACE || [])
+          .filter((r) => r && r.t >= tAccept - 80)
+          .map((r) => ({ step: r.step, rel: r.t - tAccept })),
+        acceptAt
+      )
+    ]);
     const clocks = await Promise.all([
       alice.evaluate(() => ({
         timer: document.getElementById("hmCallShellTimer")?.textContent || "",
@@ -358,6 +372,7 @@ async function dual(langA, langB, viewportA, viewportB) {
       alice_phases: phases[0],
       bob_phases: phases[1],
       accept_to_media_ms: media.at ? media.at - acceptAt : null,
+      accept_traces: { alice: acceptTraces[0], bob: acceptTraces[1] },
       clocks,
       rtt_ms: [stats?.[0]?.currentRoundTripTimeMs, stats?.[1]?.currentRoundTripTimeMs],
       jitter_ms: [stats?.[0]?.jitterMs, stats?.[1]?.jitterMs],

@@ -12,7 +12,7 @@ test("tip marker is hm-wa-20261213r and SW bumped", () => {
   const screens = read("havkar-messenger-screens.js");
   const chat = read("chat.html");
   const sw = read("sw.js");
-  assert.match(screens, /hm-wa-20261213z/);
+  assert.match(screens, /hm-wa-20261214a/);
   assert.match(chat, /hm-wa-20261213r/);
   assert.match(sw, /havkar-sw-20261212-push-firebase/);
 });

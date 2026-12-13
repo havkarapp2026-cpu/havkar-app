@@ -123,8 +123,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213z";
-  var BUILD_ID = "hm-wa-20261213z";
+  var CACHE_BUST = "hm-wa-20261214a";
+  var BUILD_ID = "hm-wa-20261214a";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -3811,9 +3811,11 @@
     if (!callActive || !pendingOutboundIce.length) return;
     var queued = pendingOutboundIce.splice(0, pendingOutboundIce.length);
     hmCallTrace("ice_flush_outbound", { count: queued.length });
-    for (var i = 0; i < queued.length; i += 1) {
-      await emitIceCandidate(queued[i], user);
-    }
+    await Promise.all(
+      queued.map(function (cand) {
+        return emitIceCandidate(cand, user).catch(function () {});
+      })
+    );
   }
 
   async function emitIceCandidate(candidateJson, user) {
@@ -3826,11 +3828,12 @@
       to_user_id: callActive.peerId,
       candidate: candidateJson
     };
-    // Dual-channel: session (primary) + user (covers early ICE before callee joins).
-    await sendCallSignal("session", payload);
+    // Dual-channel in parallel: session (primary) + user (covers early ICE).
+    var iceSends = [sendCallSignal("session", payload)];
     if (callActive.peerId) {
-      await sendCallSignal({ kind: "user", userId: callActive.peerId }, payload);
+      iceSends.push(sendCallSignal({ kind: "user", userId: callActive.peerId }, payload));
     }
+    await Promise.all(iceSends);
   }
 
   async function stopCallLocalMedia(opts) {
@@ -4729,10 +4732,11 @@
         (callActive && callActive.modality) ||
         "video";
     }
-    await sendCallSignal("session", payload);
+    var answerSends = [sendCallSignal("session", payload)];
     if (callActive.peerId) {
-      await sendCallSignal({ kind: "user", userId: callActive.peerId }, payload);
+      answerSends.push(sendCallSignal({ kind: "user", userId: callActive.peerId }, payload));
     }
+    await Promise.all(answerSends);
     callLocalAnswerSent = true;
     return true;
   }
@@ -5549,6 +5553,9 @@
       await sendCallSignal({ kind: "user", userId: activePeerId }, ringingPayload);
 
       await joinPromise;
+      // Callee buffers ICE before Accept (ice_buffered_pre_accept). Trickle now
+      // so host candidates are already queued when Accept starts the peer.
+      callPeerSessionReady = true;
       if (!callActive || String(callActive.sessionId) !== String(session.id)) {
         callActive = {
           role: "caller",
