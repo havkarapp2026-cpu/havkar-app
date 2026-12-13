@@ -119,8 +119,8 @@
   /** Early ICE (caller→callee) before callee PC/remoteDescription — must not drop. */
   var pendingIceByCallId = Object.create(null);
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213a";
-  var BUILD_ID = "hm-wa-20261213a";
+  var CACHE_BUST = "hm-wa-20261213b";
+  var BUILD_ID = "hm-wa-20261213b";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -1814,21 +1814,60 @@
         '<div class="hm-empty-block"><i class="fas fa-phone-slash"></i><p>هنوز تاریخچه تماسی نیست. پس از اولین تماس، اینجا نمایش داده می‌شود.</p></div>';
       return;
     }
-    var statusFaHub = {
-      ended: "پاسخ‌داده‌شده",
-      rejected: "رد شده",
-      failed: "ناموفق",
-      cancelled: "لغو شده",
-      missed: "از‌دست‌رفته",
-      ringing: "در حال زنگ",
-      accepted: "پذیرفته (باز)",
-      media_live: "رسانه فعال",
-      pending: "در انتظار"
+    var lang = callUiLang();
+    var statusHub = {
+      fa: {
+        ended: "پاسخ‌داده‌شده",
+        rejected: "رد شده",
+        failed: "ناموفق",
+        cancelled: "لغو شده",
+        missed: "از‌دست‌رفته",
+        ringing: "در حال زنگ",
+        accepted: "پذیرفته",
+        media_live: "رسانه فعال",
+        pending: "در انتظار"
+      },
+      it: {
+        ended: "Risposta",
+        rejected: "Rifiutata",
+        failed: "Fallita",
+        cancelled: "Annullata",
+        missed: "Persa",
+        ringing: "Squillo",
+        accepted: "Accettata",
+        media_live: "Media attiva",
+        pending: "In attesa"
+      },
+      en: {
+        ended: "Answered",
+        rejected: "Rejected",
+        failed: "Failed",
+        cancelled: "Cancelled",
+        missed: "Missed",
+        ringing: "Ringing",
+        accepted: "Accepted",
+        media_live: "Media live",
+        pending: "Pending"
+      }
     };
+    var dirHub = {
+      fa: { out: "خروجی", in: "ورودی" },
+      it: { out: "In uscita", in: "In entrata" },
+      en: { out: "Outgoing", in: "Incoming" }
+    };
+    var modHub = {
+      fa: { voice: "صوتی", video: "تصویری" },
+      it: { voice: "Audio", video: "Video" },
+      en: { voice: "Voice", video: "Video" }
+    };
+    var pack = statusHub[lang] || statusHub.fa;
+    var dirs = dirHub[lang] || dirHub.fa;
+    var mods = modHub[lang] || modHub.fa;
     hist.innerHTML = rows
       .map(function (r) {
-        var dir = r.caller_id === (user && user.id) ? "خروجی" : "ورودی";
-        var mod = r.modality === "video" ? "تصویری" : "صوتی";
+        var isOut = r.caller_id === (user && user.id);
+        var dir = isOut ? dirs.out : dirs.in;
+        var mod = r.modality === "video" ? mods.video : mods.voice;
         var rawStatus = String(r.status || "").toLowerCase();
         // Stuck mid-call rows: if media went live but end never persisted, still show honestly.
         if (rawStatus === "accepted" && r.media_live_at && !r.ended_at) {
@@ -1836,36 +1875,59 @@
         } else if (rawStatus === "ended" && !(Number(r.duration_sec) > 0) && !r.media_live_at) {
           rawStatus = "cancelled";
         }
-        var st = statusFaHub[rawStatus] || rawStatus || "نامشخص";
+        var st = pack[rawStatus] || rawStatus || "—";
         var idFull = String(r.id || "");
         var whenSrc = r.ended_at || r.answered_at || r.created_at || "";
-        var when = String(whenSrc).replace("T", " ").slice(0, 16);
+        // Single compact datetime — avoid duplicating date+time elsewhere.
+        var when = "";
+        if (whenSrc) {
+          try {
+            var d = new Date(whenSrc);
+            if (!isNaN(d.getTime())) {
+              when =
+                d.toLocaleDateString(lang === "it" ? "it-IT" : lang === "en" ? "en-GB" : "fa-IR", {
+                  month: "short",
+                  day: "numeric"
+                }) +
+                " · " +
+                d.toLocaleTimeString(lang === "it" ? "it-IT" : lang === "en" ? "en-GB" : "fa-IR", {
+                  hour: "2-digit",
+                  minute: "2-digit"
+                });
+            }
+          } catch (_wd) {
+            when = String(whenSrc).replace("T", " ").slice(0, 16);
+          }
+        }
         var durSec = Number(r.duration_sec || 0);
         var durTxt =
           (rawStatus === "ended" || rawStatus === "accepted") && durSec > 0
-            ? " · " +
-              Math.floor(durSec / 60) +
-              ":" +
-              String(durSec % 60).padStart(2, "0")
+            ? Math.floor(durSec / 60) + ":" + String(durSec % 60).padStart(2, "0")
             : "";
         return (
           '<div class="hm-call-row" data-filter-status="' +
           escapeHtml(rawStatus || r.status || "") +
           '" data-filter-dir="' +
-          (r.caller_id === (user && user.id) ? "out" : "in") +
+          (isOut ? "out" : "in") +
           '" data-call-id="' +
           escapeHtml(idFull) +
           '">' +
           '<i class="fas ' +
           (r.modality === "video" ? "fa-video" : "fa-phone") +
           '"></i>' +
-          "<div><strong>" +
+          '<div class="hm-call-row-main"><div class="hm-call-row-top"><strong>' +
           escapeHtml(mod + " · " + dir) +
-          "</strong><span>" +
-          escapeHtml(st + durTxt + (when ? " · " + when : "")) +
+          '</strong><span class="hm-call-row-status" data-status="' +
+          escapeHtml(rawStatus) +
+          '">' +
+          escapeHtml(st) +
+          '</span></div><span class="hm-call-row-meta">' +
+          escapeHtml((durTxt ? durTxt + " · " : "") + (when || "")) +
           "</span>" +
           (idFull
-            ? '<details class="hm-call-row-details"><summary>جزئیات</summary><code class="hm-call-row-id">' +
+            ? '<details class="hm-call-row-details"><summary>' +
+              escapeHtml(lang === "it" ? "Dettagli" : lang === "en" ? "Details" : "جزئیات") +
+              '</summary><code class="hm-call-row-id">' +
               escapeHtml(idFull) +
               "</code></details>"
             : "") +
@@ -2288,6 +2350,11 @@
   function setCallRetryVisible(show) {
     var btn = $("hmCallRetryMedia");
     if (btn) btn.hidden = !show;
+    // Keep a single mic control: mute stays the only microphone glyph.
+    // Retry uses rotate icon and must not compete as a second mic.
+    var mute = $("hmCallMute");
+    if (mute && show) mute.hidden = true;
+    else if (mute && !show) mute.hidden = false;
     var shell = $("hmCallShell");
     if (shell) {
       if (show) shell.setAttribute("data-call-error", "1");
