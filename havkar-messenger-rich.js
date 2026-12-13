@@ -151,9 +151,22 @@
         media_live: mediaLive,
         started_at: trim(item.started_at).slice(0, 40),
         ended_at: trim(item.ended_at).slice(0, 40),
-        peer_name: trim(item.peer_name).slice(0, 80)
+        peer_name: trim(item.peer_name).slice(0, 80),
+        caller_id: trim(item.caller_id).slice(0, 64),
+        callee_id: trim(item.callee_id).slice(0, 64)
       })
     );
+  }
+
+  /** Viewer-relative direction. New rows use caller_id. Old rows store the poster's own direction. */
+  function directionForViewer(call, viewerId, senderId) {
+    var viewer = trim(viewerId);
+    var caller = trim(call && call.caller_id);
+    var sender = trim(senderId);
+    if (viewer && caller) return viewer === caller ? "out" : "in";
+    var stored = call && call.direction === "in" ? "in" : "out";
+    if (viewer && sender && viewer !== sender) return stored === "in" ? "out" : "in";
+    return stored;
   }
 
   function parseCall(text) {
@@ -171,7 +184,9 @@
         media_live: Boolean(obj.media_live),
         started_at: trim(obj.started_at),
         ended_at: trim(obj.ended_at),
-        peer_name: trim(obj.peer_name)
+        peer_name: trim(obj.peer_name),
+        caller_id: trim(obj.caller_id),
+        callee_id: trim(obj.callee_id)
       };
     } catch (_e) {
       return null;
@@ -405,6 +420,26 @@
                         : "پایان‌یافته"
                     : String(status || "");
     statusLine.textContent = statusLabel;
+    var back = document.createElement("button");
+    back.type = "button";
+    back.className = "havkar-call-back";
+    back.textContent =
+      previewLang === "it" ? "Richiama" : previewLang === "en" ? "Call back" : "تماس مجدد";
+    back.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      try {
+        document.dispatchEvent(
+          new CustomEvent("havkar-call-back", {
+            detail: {
+              modality: call.modality,
+              caller_id: call.caller_id || "",
+              callee_id: call.callee_id || ""
+            }
+          })
+        );
+      } catch (_cb) {}
+    });
     // UUID / tech ids only inside details — never in the chat list row text.
     var details = document.createElement("details");
     details.className = "havkar-call-card-details";
@@ -468,6 +503,7 @@
     body.appendChild(title);
     body.appendChild(meta);
     body.appendChild(statusLine);
+    body.appendChild(back);
     body.appendChild(details);
     card.appendChild(icon);
     card.appendChild(body);
@@ -530,6 +566,8 @@
       ".havkar-call-card-body{flex:1;min-width:0}" +
       ".havkar-call-card-body strong{display:block;font-size:.84rem;color:#0a2f18;line-height:1.25;font-weight:800}" +
       ".havkar-call-card-meta{margin-top:2px;font-size:.72rem;color:#1b4332;line-height:1.25;font-weight:650}" +
+      ".havkar-call-back{display:inline-block;margin:4px 0 0 6px;border:1px solid #1b5e20;background:#e8f5e9;color:#0d3b1e;border-radius:999px;padding:2px 8px;font-size:.66rem;font-weight:800;cursor:pointer}" +
+      "html[data-hm-theme=dark] .havkar-call-back,body[data-hm-theme=dark] .havkar-call-back{background:#14321c;color:#e8f5e9;border-color:#2ee54d}" +
       ".havkar-call-card-status{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;font-size:.66rem;font-weight:800;letter-spacing:.01em;background:rgba(46,125,50,.16);color:#0d3b1e}" +
       ".havkar-call-card-status[data-status=failed],.havkar-call-card-status[data-status=missed],.havkar-call-card-status[data-status=rejected]{background:rgba(198,40,40,.14);color:#b71c1c}" +
       ".havkar-call-card-status[data-status=cancelled]{background:rgba(84,110,122,.16);color:#37474f}" +
@@ -751,6 +789,7 @@
     encodeCall: encodeCall,
     parseCall: parseCall,
     formatCallPreview: formatCallPreview,
+    directionForViewer: directionForViewer,
     formatCallDuration: formatCallDuration,
     resolvePreviewLang: resolvePreviewLang,
     buildCallCard: buildCallCard,

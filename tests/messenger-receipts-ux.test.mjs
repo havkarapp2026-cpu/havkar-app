@@ -1,5 +1,5 @@
 /**
- * Owner comprehensive receipts / bubble / call-row UX — tip hm-wa-20261213f
+ * Owner comprehensive receipts / bubble / call-row UX — tip hm-wa-20261213g
  */
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -16,9 +16,9 @@ test("marker tip m + auth bridge aligned", () => {
   const bridge = read("havkar-messenger-auth-bridge.js");
   const entry = read("messenger-owner-entry.html");
   const sw = read("sw.js");
-  assert.match(chat, /hm-wa-20261213f/);
-  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213f"/);
-  assert.match(entry, /hm-wa-20261213f/);
+  assert.match(chat, /hm-wa-20261213g/);
+  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213g"/);
+  assert.match(entry, /hm-wa-20261213g/);
   assert.match(sw, /havkar-sw-20261212-push-firebase/);
   assert.doesNotMatch(chat, /hm-wa-20261207j/);
   assert.doesNotMatch(chat, /hm-wa-20261207k/);
