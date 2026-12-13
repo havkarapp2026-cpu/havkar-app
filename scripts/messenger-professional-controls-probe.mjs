@@ -33,7 +33,13 @@ const AUTH_STORAGE_KEY = "sb-gispovnciifgikvgpzck-auth-token";
 
 fs.mkdirSync(OUT, { recursive: true });
 
+const sessionCache = new Map();
+
 async function apiLogin(email) {
+  const cached = sessionCache.get(email);
+  if (cached && cached.expires_at && cached.expires_at * 1000 > Date.now() + 120000) {
+    return cached;
+  }
   let lastBody = null;
   for (let attempt = 0; attempt < 6; attempt++) {
     if (attempt > 0) {
@@ -45,7 +51,10 @@ async function apiLogin(email) {
       body: JSON.stringify({ email, password: PASS })
     });
     const body = await res.json();
-    if (body.access_token) return body;
+    if (body.access_token) {
+      sessionCache.set(email, body);
+      return body;
+    }
     lastBody = body;
   }
   throw new Error(
