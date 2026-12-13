@@ -62,7 +62,7 @@
       lang === "kmr";
     if (ltrUi) {
       document.documentElement.setAttribute("dir", "ltr");
-      document.documentElement.setAttribute("lang", lang.slice(0, 2));
+      document.documentElement.setAttribute("lang", (lang.split(/[-_]/)[0] || "en"));
     } else if (rtl) {
       document.documentElement.setAttribute("dir", "rtl");
       if (!lang || lang === "fa" || lang.indexOf("fa") === 0) {
@@ -75,10 +75,10 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261213e">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213e"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261213f">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213f"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-wa-20261213e"></script>
+<script src="/havkar-smart-translate.js?v=hm-wa-20261213f"></script>
 <script>
 (function () {
   try {
@@ -2433,8 +2433,8 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261213e" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-wa-20261213e</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261213f" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-wa-20261213f</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2654,7 +2654,10 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
       <div><strong>زبان</strong><span id="hmLangCurrentLabel">فارسی · RTL</span></div>
       <div class="hm-lang-switch" role="group" aria-label="Language">
         <button type="button" class="hm-lang-btn" data-hm-lang="fa" id="hmLangFa">فارسی</button>
+        <button type="button" class="hm-lang-btn" data-hm-lang="ckb" id="hmLangCkb">کوردی</button>
+        <button type="button" class="hm-lang-btn" data-hm-lang="kmr" id="hmLangKmr">Kurmancî</button>
         <button type="button" class="hm-lang-btn" data-hm-lang="it" id="hmLangIt">Italiano</button>
+        <button type="button" class="hm-lang-btn" data-hm-lang="sv" id="hmLangSv">Svenska</button>
         <button type="button" class="hm-lang-btn" data-hm-lang="en" id="hmLangEn">English</button>
       </div>
     </div>
@@ -2667,7 +2670,7 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261213e</code>
+      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261213f</code>
       <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -3228,8 +3231,8 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-wa-20261213e"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261213e"></script>
+<script src="/havkar-messenger-share.js?v=hm-wa-20261213f"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261213f"></script>
 <script src="/havkar-qr.js?v=hm-social-20261212h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261212h"></script>
 <script>
@@ -3257,7 +3260,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261213e";
+    "hm-wa-20261213f";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "privsrv";
 const HAVKAR_MESSENGER_PR =
@@ -3628,19 +3631,53 @@ function hmUiLang(){
         if(raw.indexOf("en") === 0) return "en";
         if(raw.indexOf("ar") === 0) return "ar";
         if(raw.indexOf("ckb") === 0) return "ckb";
-        if(raw.indexOf("ku") === 0 || raw.indexOf("kmr") === 0) return "ku";
+        if(raw.indexOf("kmr") === 0) return "kmr";
+        if(raw.indexOf("ku") === 0) return "kmr";
         if(raw.indexOf("ur") === 0) return "ur";
         if(raw.indexOf("he") === 0) return "he";
         if(raw.indexOf("sv") === 0) return "sv";
         if(raw.indexOf("de") === 0) return "de";
         if(raw.indexOf("fr") === 0) return "fr";
         if(raw.indexOf("es") === 0) return "es";
+        if(raw.indexOf("pt") === 0) return "pt";
+        if(raw.indexOf("nl") === 0) return "nl";
+        if(raw.indexOf("pl") === 0) return "pl";
+        if(raw.indexOf("id") === 0) return "id";
         if(raw.indexOf("tr") === 0) return "tr";
+        if(raw.indexOf("ru") === 0) return "ru";
+        if(raw.indexOf("zh") === 0) return "zh";
+        if(raw.indexOf("ja") === 0) return "ja";
+        if(raw.indexOf("ko") === 0) return "ko";
+        if(raw.indexOf("hi") === 0) return "hi";
         if(raw.indexOf("fa") === 0) return "fa";
-        return "fa";
+        return "en";
     }catch(_e){
         return "fa";
     }
+}
+
+/** Date/number locale follows THIS user's UI language, never document dir alone. */
+function hmDateLocale(){
+    const code = hmUiLang();
+    const map = {
+        fa: "fa-IR",
+        ar: "ar",
+        ckb: "ckb",
+        ur: "ur",
+        he: "he",
+        it: "it-IT",
+        sv: "sv-SE",
+        en: "en-GB",
+        de: "de-DE",
+        fr: "fr-FR",
+        es: "es-ES",
+        pt: "pt-PT",
+        nl: "nl-NL",
+        pl: "pl-PL",
+        kmr: "ku",
+        tr: "tr-TR"
+    };
+    return map[code] || undefined;
 }
 
 /** UI chrome direction from chosen language (not navigator, not body CSS force). */
@@ -5040,7 +5077,8 @@ function changeTranslationTarget(
     value
 ){
 
-    /* Recipient mode: changing translate target means changing UI language. */
+    /* Translation target is independent of UI language.
+       Only the settings language control may change havkar_language. */
     const target =
         hmNormalizeLang(value) || hmUiLang();
 
@@ -5049,15 +5087,7 @@ function changeTranslationTarget(
     }
 
     try{
-        localStorage.setItem("havkar_language", target);
-        localStorage.setItem("selectedLanguage", target);
-        localStorage.setItem("language", target);
-        sessionStorage.setItem("havkar_language", target);
-        document.documentElement.setAttribute("lang", target);
-        document.documentElement.setAttribute(
-            "dir",
-            target === "fa" ? "rtl" : "ltr"
-        );
+        localStorage.setItem("havkar_translate_target", target);
     }catch(_e){}
 
     state.translationTarget = target;
@@ -11915,15 +11945,8 @@ function formatTime(
         now.getTime() -
         date.getTime();
 
-    const fa =
-        String(
-            document.documentElement.lang ||
-            ""
-        ).indexOf("fa") === 0 ||
-        document.documentElement.getAttribute("dir") === "rtl";
-
-    const locale =
-        fa ? "fa-IR" : undefined;
+    const locale = hmDateLocale();
+    const fa = hmUiLang() === "fa";
 
     const fullDateOpts = {
         day: "numeric",
@@ -12003,14 +12026,7 @@ function formatMessageTime(
 
     const now =
         new Date();
-    const fa =
-        String(
-            document.documentElement.lang ||
-            ""
-        ).indexOf("fa") === 0 ||
-        document.documentElement.getAttribute("dir") === "rtl";
-    const locale =
-        fa ? "fa-IR" : undefined;
+    const locale = hmDateLocale();
     const sameDay =
         date.getFullYear() === now.getFullYear() &&
         date.getMonth() === now.getMonth() &&
@@ -15011,11 +15027,11 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261213e"></script>
-<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213e"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261213f"></script>
+<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213f"></script>
 <script src="/havkar-messenger-messaging.js?v=hm-social-20261212h"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-e2ee-20261212a"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261213e"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261213f"></script>
 <script src="/havkar-messenger-social.js?v=hm-social-20261212h"></script>
 <script src="/havkar-theme.js"></script>
 </body>

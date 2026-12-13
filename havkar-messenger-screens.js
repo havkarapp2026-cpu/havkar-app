@@ -123,8 +123,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213e";
-  var BUILD_ID = "hm-wa-20261213e";
+  var CACHE_BUST = "hm-wa-20261213f";
+  var BUILD_ID = "hm-wa-20261213f";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -284,18 +284,7 @@
     try {
       if (typeof global.hmUiLang === "function") return global.hmUiLang();
     } catch (_e) {}
-    try {
-      var raw = String(
-        localStorage.getItem("havkar_language") ||
-          document.documentElement.lang ||
-          "fa"
-      ).toLowerCase();
-      if (raw.indexOf("it") === 0) return "it";
-      if (raw.indexOf("en") === 0) return "en";
-      return "fa";
-    } catch (_e2) {
-      return "fa";
-    }
+    return currentUiLang();
   }
 
   function isPrimaryOwnerUser(user) {
@@ -661,10 +650,7 @@
     try {
       var shell = $("hmCallShell");
       if (shell) {
-        shell.setAttribute(
-          "dir",
-          callUiLang() === "fa" || callUiLang() === "ar" ? "rtl" : "ltr"
-        );
+        shell.setAttribute("dir", hmDirForLang(callUiLang()));
       }
       var title = $("hmCallShellTitle");
       var mode = shell && shell.getAttribute("data-mode");
@@ -692,10 +678,7 @@
       if (endBtn) endBtn.setAttribute("aria-label", callT("ending", "End"));
       var incomingCard = document.querySelector("#hmIncomingCall .hm-incoming-card");
       if (incomingCard) {
-        incomingCard.setAttribute(
-          "dir",
-          callUiLang() === "fa" || callUiLang() === "ar" ? "rtl" : "ltr"
-        );
+        incomingCard.setAttribute("dir", hmDirForLang(callUiLang()));
       }
       var permTitle = $("hmMediaPermissionTitle");
       if (permTitle) permTitle.textContent = callT("permTitle", "Mic / camera permission");
@@ -705,10 +688,7 @@
       if (permClose) permClose.textContent = callT("permClose", "Got it");
       var permCard = document.querySelector("#hmMediaPermissionGuide .hm-media-permission-card");
       if (permCard) {
-        permCard.setAttribute(
-          "dir",
-          callUiLang() === "fa" || callUiLang() === "ar" ? "rtl" : "ltr"
-        );
+        permCard.setAttribute("dir", hmDirForLang(callUiLang()));
       }
     } catch (_i18n) {}
   }
@@ -1268,13 +1248,21 @@
         zh: 1,
         hi: 1,
         ja: 1,
-        ko: 1
+        ko: 1,
+        sv: 1,
+        pt: 1,
+        nl: 1,
+        pl: 1,
+        id: 1
       };
       if (known[code]) return code;
       if (raw.indexOf("fa") === 0) return "fa";
       if (raw.indexOf("it") === 0) return "it";
       if (raw.indexOf("en") === 0) return "en";
-      return "fa";
+      if (raw.indexOf("sv") === 0) return "sv";
+      if (raw.indexOf("kmr") === 0) return "kmr";
+      if (raw.indexOf("ckb") === 0) return "ckb";
+      return "en";
     } catch (_e) {
       return "fa";
     }
@@ -1376,20 +1364,103 @@
       online: "Online",
       personalInbox: "Personal inbox",
       marketInbox: "Market inbox"
+    },
+    sv: {
+      share: "Dela",
+      group: "Grupp",
+      contacts: "Kontakter",
+      voiceCall: "Röstsamtal",
+      videoCall: "Videosamtal",
+      appearance: "Utseende",
+      themeDark: "Mörk smaragd",
+      themeLight: "Ljus smaragd",
+      settings: "Inställningar",
+      chats: "Chattar",
+      calls: "Samtal",
+      channels: "Kanaler",
+      communities: "Gemenskaper",
+      personal: "Personligt",
+      market: "Marknad",
+      all: "Alla",
+      unread: "Olästa",
+      groups: "Grupper",
+      noMessages: "Inga meddelanden ännu",
+      retry: "Försök igen",
+      send: "Skicka",
+      typeMessage: "Skriv ett meddelande…",
+      personalMessage: "Personligt meddelande",
+      marketChat: "Marknadschatt",
+      typing: "Skriver…",
+      online: "Online",
+      personalInbox: "Personlig inkorg",
+      marketInbox: "Marknadsinkorg"
+    },
+    ckb: {
+      share: "هاوبەشکردن",
+      group: "گرووپ",
+      contacts: "پەیوەندییەکان",
+      voiceCall: "پەیوەندی دەنگی",
+      videoCall: "پەیوەندی ڤیدیۆ",
+      appearance: "ڕووکار",
+      themeDark: "زەمەردی تاریک",
+      themeLight: "زەمەردی ڕووناک",
+      settings: "ڕێکخستنەکان",
+      chats: "گفتوگۆ",
+      calls: "پەیوەندییەکان",
+      channels: "کەناڵەکان",
+      communities: "کۆمەڵگەکان",
+      personal: "کەسی",
+      market: "بازاڕ",
+      all: "هەموو",
+      unread: "نەخوێندراو",
+      groups: "گرووپەکان",
+      noMessages: "هێشتا پەیام نییە",
+      retry: "دووبارە",
+      send: "ناردن",
+      typeMessage: "پەیام بنووسە…",
+      personalMessage: "پەیامی کەسی",
+      marketChat: "گفتوگۆی بازاڕ",
+      typing: "دەنووسێت…",
+      online: "سەرهێڵ",
+      personalInbox: "سندووقی کەسی",
+      marketInbox: "سندووقی بازاڕ"
+    },
+    kmr: {
+      share: "Parve bike",
+      group: "Kom",
+      contacts: "Têkilî",
+      voiceCall: "Bangê dengî",
+      videoCall: "Bangê vîdyoyê",
+      appearance: "Xuyanî",
+      themeDark: "Zemerrê tarî",
+      themeLight: "Zemerrê ronî",
+      settings: "Mîheng",
+      chats: "Axaftin",
+      calls: "Bang",
+      channels: "Kanal",
+      communities: "Civak",
+      personal: "Kesane",
+      market: "Bazar",
+      all: "Hemû",
+      unread: "Nexwendî",
+      groups: "Kom",
+      noMessages: "Hê peyam tune",
+      retry: "Dîsa biceribîne",
+      send: "Bişîne",
+      typeMessage: "Peyamê binivîse…",
+      personalMessage: "Peyama kesane",
+      marketChat: "Axaftina bazarê",
+      typing: "Dinivîse…",
+      online: "Serhêl",
+      personalInbox: "Qutiya kesane",
+      marketInbox: "Qutiya bazarê"
     }
   };
 
   function applyHmI18n(lang) {
     var code = lang || currentUiLang();
-    /* Messenger Owner FA surface: never leave filter/Contacts chrome in English. */
-    if (
-      !lang &&
-      (document.documentElement.getAttribute("dir") === "rtl" ||
-        String(document.documentElement.lang || "").indexOf("fa") === 0)
-    ) {
-      code = "fa";
-    }
-    var pack = HM_I18N[code] || HM_I18N.fa;
+    /* Never replace the signed-in user's language with Persian because dir is rtl. */
+    var pack = HM_I18N[code] || HM_I18N.en || HM_I18N.fa;
     document.querySelectorAll("[data-hm-i18n]").forEach(function (el) {
       var key = el.getAttribute("data-hm-i18n");
       if (key && pack[key]) el.textContent = pack[key];
@@ -1492,6 +1563,7 @@
       fa: "فارسی · RTL",
       en: "English · LTR",
       it: "Italiano · LTR",
+      sv: "Svenska · LTR",
       ar: "العربية · RTL",
       ckb: "سۆرانی · RTL",
       kmr: "Kurmancî · LTR",
@@ -6933,7 +7005,7 @@
         ev.preventDefault();
         ev.stopPropagation();
         var lang = String(btn.getAttribute("data-hm-lang") || "").toLowerCase();
-        if (!(lang === "fa" || lang === "it" || lang === "en")) return;
+        if (!lang || !/^[a-z]{2,3}$/.test(lang)) return;
         try {
           localStorage.setItem("havkar_language", lang);
           localStorage.setItem("selectedLanguage", lang);
@@ -7303,12 +7375,9 @@
         localStorage.setItem("havkar_language", "fa");
         existingLang = "fa";
       }
-      var bootLang = callUiLang();
+      var bootLang = currentUiLang();
       document.documentElement.setAttribute("lang", bootLang);
-      document.documentElement.setAttribute(
-        "dir",
-        bootLang === "fa" || bootLang === "ar" ? "rtl" : "ltr"
-      );
+      document.documentElement.setAttribute("dir", hmDirForLang(bootLang));
       applyHmI18n(bootLang);
       syncLanguageButtons(bootLang);
       applyCallShellI18n();
