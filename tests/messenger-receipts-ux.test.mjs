@@ -17,8 +17,8 @@ test("marker tip m + auth bridge aligned", () => {
   const entry = read("messenger-owner-entry.html");
   const sw = read("sw.js");
   assert.match(chat, /hm-wa-20261213r/);
-  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213r"/);
-  assert.match(entry, /hm-wa-20261213r/);
+  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
+  assert.match(entry, /hm-wa-20261213x/);
   assert.match(sw, /havkar-sw-20261212-push-firebase/);
   assert.doesNotMatch(chat, /hm-wa-20261207j/);
   assert.doesNotMatch(chat, /hm-wa-20261207k/);

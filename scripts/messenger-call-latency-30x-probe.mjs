@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213r";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261213x";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-calls";
@@ -83,12 +83,17 @@ async function login(page, email) {
     () => !!(window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_CALLS),
     { timeout: 90000 }
   );
-  await page.evaluate(() => {
-    if (window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_SCREENS.ensureIncomingListener) {
-      return window.HAVKAR_MESSENGER_SCREENS.ensureIncomingListener(true);
-    }
-    return false;
-  });
+  await page
+    .waitForFunction(
+      () =>
+        !!(
+          window.HAVKAR_MESSENGER_SCREENS &&
+          window.HAVKAR_MESSENGER_SCREENS.incomingListenerReady &&
+          window.HAVKAR_MESSENGER_SCREENS.incomingListenerReady()
+        ),
+      { timeout: 20000 }
+    )
+    .catch(() => null);
   await page.evaluate(() => {
     return fetch("/api/messenger-calls", {
       method: "POST",
@@ -100,18 +105,18 @@ async function login(page, email) {
 }
 
 async function waitIncoming(bob, ms = 20000) {
-  const t0 = Date.now();
-  while (Date.now() - t0 < ms) {
-    if (
-      await bob.evaluate(() => {
+  try {
+    await bob.waitForFunction(
+      () => {
         const el = document.getElementById("hmIncomingCall");
-        return el && !el.hidden;
-      })
-    )
-      return Date.now();
-    await bob.waitForTimeout(80);
+        return !!(el && !el.hidden);
+      },
+      { timeout: ms }
+    );
+    return await bob.evaluate(() => window.__HM_INCOMING_UI_AT || Date.now());
+  } catch (_e) {
+    return null;
   }
-  return null;
 }
 
 async function waitMedia(alice, bob, ms = 16000) {
@@ -175,8 +180,8 @@ async function runSuite(label, { ctxBExtra, forceRelay } = {}) {
   for (let i = 0; i < SAMPLES; i++) {
     const t0 = Date.now();
     await alice.evaluate(
-      async ({ conv, peer }) => {
-        await window.HAVKAR_MESSENGER_SCREENS.openCallShell("voice", {
+      ({ conv, peer }) => {
+        void window.HAVKAR_MESSENGER_SCREENS.openCallShell("voice", {
           conversationId: conv,
           peerId: peer
         });
@@ -267,8 +272,8 @@ report.suites.weak_network = await runSuite("weak_network", {
   for (let i = 0; i < n; i++) {
     const t0 = Date.now();
     await alice.evaluate(
-      async ({ conv, peer }) => {
-        await window.HAVKAR_MESSENGER_SCREENS.openCallShell("voice", {
+      ({ conv, peer }) => {
+        void window.HAVKAR_MESSENGER_SCREENS.openCallShell("voice", {
           conversationId: conv,
           peerId: peer
         });

@@ -123,8 +123,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213r";
-  var BUILD_ID = "hm-wa-20261213r";
+  var CACHE_BUST = "hm-wa-20261213x";
+  var BUILD_ID = "hm-wa-20261213x";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -811,6 +811,58 @@
       if (String(localStorage.getItem("hm_secure_diag") || "") === "1") return true;
     } catch (_e) {}
     return false;
+  }
+
+  function markDialPhase(step, extra) {
+    var now = Date.now();
+    var pnow =
+      typeof performance !== "undefined" && performance.now
+        ? performance.now()
+        : now;
+    try {
+      if (!global.__HM_DIAL_P0) {
+        global.__HM_DIAL_T0 = now;
+        global.__HM_DIAL_P0 = pnow;
+        global.__HM_DIAL_PHASES = [];
+      }
+      var row = {
+        step: String(step || ""),
+        t: now,
+        rel_ms: Math.round(pnow - global.__HM_DIAL_P0),
+        extra: extra || null
+      };
+      global.__HM_DIAL_PHASES = (global.__HM_DIAL_PHASES || []).concat([row]);
+    } catch (_ph) {}
+    hmCallTrace("phase_" + String(step || ""), extra || null);
+  }
+
+  function markRingPhase(step, extra) {
+    var now = Date.now();
+    try {
+      global.__HM_RING_PHASES = (global.__HM_RING_PHASES || []).concat([
+        { step: String(step || ""), t: now, extra: extra || null }
+      ]);
+    } catch (_rp) {}
+    hmCallTrace("ring_phase_" + String(step || ""), extra || null);
+  }
+
+  function resetDialPhases() {
+    try {
+      global.__HM_DIAL_T0 = 0;
+      global.__HM_DIAL_P0 = 0;
+      global.__HM_DIAL_PHASES = [];
+    } catch (_rd) {}
+  }
+
+  function newCallUuid() {
+    try {
+      if (global.crypto && global.crypto.randomUUID) return global.crypto.randomUUID();
+    } catch (_u) {}
+    return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) {
+      var r = (Math.random() * 16) | 0;
+      var v = c === "x" ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
   }
 
   /** Full call pipeline instrumentation — console always; strip only with secure diag. */
@@ -4049,12 +4101,10 @@
     var key = String(userId);
     var now = Date.now();
     var entry = outboundUserChannels[key];
-    if (entry && entry.ch && now - entry.readyAt < OUTBOUND_USER_CH_TTL_MS) {
-      if (outboundUserChannelJoined(entry.ch)) {
-        entry.lastUsed = now;
-        hmCallTrace("outbound_user_ch_reuse", { user_id: key });
-        return entry.ch;
-      }
+    if (entry && entry.ch && outboundUserChannelJoined(entry.ch)) {
+      entry.lastUsed = now;
+      hmCallTrace("outbound_user_ch_reuse", { user_id: key });
+      return entry.ch;
     }
     if (entry && entry.ch) {
       try {
@@ -4111,9 +4161,15 @@
     // Fire-and-forget durable copy for critical kinds (Realtime + DB).
     persistCallSignalDurable(payload).catch(function () {});
     if (target && target.kind === "user" && target.userId) {
+      markDialPhase("outbound_ch_acquire_start", { user_id: String(target.userId) });
       var userCh = await acquireOutboundUserChannel(client, target.userId);
+      markDialPhase("outbound_ch_acquire_done", {
+        ok: !!userCh,
+        reused: !!(userCh && outboundUserChannelJoined(userCh))
+      });
       if (!userCh) return false;
       await userCh.send({ type: "broadcast", event: "havkar_call", payload: payload });
+      markDialPhase("outbound_broadcast_sent", { kind: payload && payload.kind });
       return true;
     }
     if (!callSessionChannel) return false;
@@ -4251,7 +4307,10 @@
       callUserChannel &&
       callUserChannel.state &&
       String(callUserChannel.state);
-    if (callUserChannel && !force && existingState === "joined") {
+    if (
+      callUserChannel &&
+      (existingState === "joined" || existingState === "SUBSCRIBED")
+    ) {
       return true;
     }
     if (callUserChannel) {
@@ -4295,6 +4354,7 @@
       return false;
     }
     callUserChannel = ch;
+    hmCallTrace("incoming_listener_subscribed", { user_id: String(user.id) });
     return true;
   }
 
@@ -4342,6 +4402,7 @@
       global.__HM_INCOMING_CALL_ID = payload.call_id || null;
       global.__HM_RING_UI_AT = lastIncomingUiAtMs;
     } catch (_lat) {}
+    markRingPhase("ui_render", { call_id: payload.call_id || null });
     hmCallTrace("incoming_ring", {
       modality: modality,
       call_id: payload.call_id,
@@ -4394,6 +4455,9 @@
     if (!keepPending) pendingIncoming = null;
     var banner = $("hmIncomingCall");
     if (banner) banner.hidden = true;
+    try {
+      global.__HM_INCOMING_UI_AT = 0;
+    } catch (_clrIn) {}
   }
 
   function scheduleRingExpire(callId) {
@@ -4510,6 +4574,12 @@
 
   async function handleIncomingSignal(payload) {
     if (!payload || !payload.kind) return;
+    if (payload.kind === "ringing" || payload.kind === "offer") {
+      markRingPhase("signal_receipt", {
+        kind: payload.kind,
+        call_id: payload.call_id || null
+      });
+    }
     // Fast path for first ring: use cached user id so UI is not gated on auth await.
     var cachedId = lastKnownUserId;
     if (
@@ -5212,6 +5282,8 @@
     if (!shell) return;
     opts = opts || {};
     callTraceLog = [];
+    resetDialPhases();
+    markDialPhase("click_open", { mode: mode });
     hmCallTrace("click_open", { mode: mode });
     var convForMesh =
       (opts && opts.conversation) ||
@@ -5228,8 +5300,13 @@
     }
 
     var user = await currentUser();
+    markDialPhase("auth_user", { ok: !!(user && user.id) });
     var peer = resolveCallPeer(user, opts);
     hmCallTrace("resolve_peer", {
+      convId: peer && peer.convId,
+      peerId: peer && peer.peerId
+    });
+    markDialPhase("resolve_peer", {
       convId: peer && peer.convId,
       peerId: peer && peer.peerId
     });
@@ -5282,8 +5359,8 @@
     warmTurnCredentialOnce().catch(function () {});
     if (peer.peerId) prewarmOutboundUserChannel(peer.peerId);
     var gatePromise = probeCallGate();
-    var listenerPromise = ensureIncomingListener(false);
-    var sessionCreatePromise = tryCreateCallSession(modality, peer);
+    var clientCallId = newCallUuid();
+    var sessionCreatePromise = tryCreateCallSession(modality, peer, clientCallId);
     var earlyLocalStreamPromise = (async function () {
       try {
         var permEarly = await hintCallPermission(modality);
@@ -5303,18 +5380,19 @@
         return { ok: false, error: err };
       }
     })();
-    var gateListeningStarted = await Promise.all([
-      gatePromise,
-      listenerPromise,
-      sessionCreatePromise
-    ]);
-    var gate = gateListeningStarted[0];
-    var listening = gateListeningStarted[1];
-    var started = gateListeningStarted[2];
+    var cachedGate =
+      callGateCache.result && Date.now() - callGateCache.at < 120000
+        ? callGateCache.result
+        : null;
+    var gate = cachedGate || (await gatePromise);
+    markDialPhase("auth_gate", {
+      authorized: !!(gate && gate.authorized),
+      cached: !!cachedGate
+    });
     hmCallTrace("auth_gate", {
       authorized: !!(gate && gate.authorized),
       reason: gate && gate.reason,
-      cached: callGateCache.at > 0 && Date.now() - callGateCache.at < 120000
+      cached: !!cachedGate
     });
     if (!gate.authorized) {
       if (typeof showToast === "function") {
@@ -5330,71 +5408,15 @@
       } catch (_ea) {}
       return;
     }
-    hmCallTrace("incoming_listener", { ok: !!listening });
-    if (!listening && typeof showToast === "function") {
-      showToast("Realtime تماس وصل نشد — صفحه را تازه کنید و دوباره تلاش کنید", "error");
-    }
-    hmCallTrace("session_create", {
-      ok: !!(started && started.ok),
-      error: started && started.error,
-      hasIce: !!(
-        started &&
-        started.body &&
-        started.body.session &&
-        started.body.session.iceServers &&
-        started.body.session.iceServers.length
-      )
-    });
-    if (!started.ok) {
-      try {
-        var earlyFail = await earlyLocalStreamPromise;
-        if (earlyFail && earlyFail.stream) {
-          earlyFail.stream.getTracks().forEach(function (t) {
-            t.stop();
-          });
-        }
-      } catch (_ef) {}
-      var failNote =
-        started.error === "conversation_required_pick_chat"
-          ? "ابتدا گفت‌وگوی شخصی را باز کنید، بعد تماس بگیرید."
-          : "شروع تماس ممکن نشد: " + started.error;
-      // Keep shell visible with the error — do not silent-close (Owner instant hangup).
-      enterCallErrorState(failNote, null);
-      setCallRetryVisible(true);
-      // Log failed attempt for caller history. Do NOT notify callee — attempt
-      // never became a valid ringing session (mint/gate failed before signal).
-      try {
-        var failCallId =
-          (global.crypto &&
-            global.crypto.randomUUID &&
-            global.crypto.randomUUID()) ||
-          "fail-" + Date.now() + "-" + Math.random().toString(16).slice(2, 10);
-        callCardPosted = false;
-        postCallHistoryCard({
-          role: "caller",
-          sessionId: failCallId,
-          conversationId: peer.convId,
-          peerId: peer.peerId,
-          modality: modality,
-          status: "failed",
-          mediaLive: false,
-          durationSec: 0,
-          peerName: peerName,
-          startedAt: new Date().toISOString()
-        }).catch(function () {});
-      } catch (_failHist) {}
-      return;
-    }
 
-    var session = started.body.session;
-    var activePeerId = session.callee_id || peer.peerId;
+    var activePeerId = peer.peerId;
     callActive = {
       role: "caller",
-      sessionId: session.id,
-      conversationId: session.conversation_id,
+      sessionId: clientCallId,
+      conversationId: peer.convId,
       peerId: activePeerId,
       modality: modality,
-      iceServers: session.iceServers
+      iceServers: []
     };
     callConnectMs = null;
     lastAppliedRestartSeq = 0;
@@ -5405,28 +5427,29 @@
       var myName = publicDisplayName(user);
       var ringingPayload = {
         kind: "ringing",
-        call_id: session.id,
-        conversation_id: session.conversation_id,
+        call_id: clientCallId,
+        conversation_id: peer.convId,
         from_user_id: user && user.id,
         to_user_id: activePeerId,
         from_display_name: myName,
         modality: modality,
-        mode: session.mode,
-        iceServers: session.iceServers
+        mode: "production",
+        iceServers: []
       };
       var ringCreateAt = Date.now();
       try {
         global.__HM_RING_CREATE_AT = ringCreateAt;
-        global.__HM_RING_CREATE_CALL_ID = session.id;
+        global.__HM_RING_CREATE_CALL_ID = clientCallId;
       } catch (_rc) {}
       hmCallTrace("ring_create", {
-        call_id: session.id,
+        call_id: clientCallId,
         at: ringCreateAt,
-        modality: modality
+        modality: modality,
+        before_session: true
       });
+      markDialPhase("ring_send_start", { call_id: clientCallId });
 
-      // Join session channel overlaps with first ring (do not block callee UI on subscribe).
-      var joinPromise = joinCallSessionChannel(session.id, {
+      var joinPromise = joinCallSessionChannel(clientCallId, {
         onSignal: handleSessionSignal
       });
 
@@ -5434,6 +5457,7 @@
         { kind: "user", userId: activePeerId },
         ringingPayload
       );
+      markDialPhase("ring_send_done", { ok: !!ringOk });
       touchCallSessionServer("ringing", 0).catch(function () {});
       startRingTone("outgoing");
       callStartedAtIso = new Date().toISOString();
@@ -5446,6 +5470,79 @@
       if (!ringOk && typeof showToast === "function") {
         showToast("سیگنال زنگ به گیرنده نرسید (Realtime)", "error");
       }
+
+      var started = await sessionCreatePromise;
+      markDialPhase("session_create_done", {
+        ok: !!(started && started.ok),
+        error: started && started.error
+      });
+      hmCallTrace("session_create", {
+        ok: !!(started && started.ok),
+        error: started && started.error,
+        hasIce: !!(
+          started &&
+          started.body &&
+          started.body.session &&
+          started.body.session.iceServers &&
+          started.body.session.iceServers.length
+        )
+      });
+      if (!started.ok) {
+        try {
+          var earlyFail = await earlyLocalStreamPromise;
+          if (earlyFail && earlyFail.stream) {
+            earlyFail.stream.getTracks().forEach(function (t) {
+              t.stop();
+            });
+          }
+        } catch (_ef) {}
+        sendCallSignal(
+          { kind: "user", userId: activePeerId },
+          {
+            kind: "hangup",
+            call_id: clientCallId,
+            from_user_id: user && user.id,
+            to_user_id: activePeerId
+          }
+        ).catch(function () {});
+        var failNote =
+          started.error === "conversation_required_pick_chat"
+            ? "ابتدا گفت‌وگوی شخصی را باز کنید، بعد تماس بگیرید."
+            : "شروع تماس ممکن نشد: " + started.error;
+        enterCallErrorState(failNote, null);
+        setCallRetryVisible(true);
+        try {
+          callCardPosted = false;
+          postCallHistoryCard({
+            role: "caller",
+            sessionId: clientCallId,
+            conversationId: peer.convId,
+            peerId: peer.peerId,
+            modality: modality,
+            status: "failed",
+            mediaLive: false,
+            durationSec: 0,
+            peerName: peerName,
+            startedAt: new Date().toISOString()
+          }).catch(function () {});
+        } catch (_failHist) {}
+        return;
+      }
+
+      var session = started.body.session;
+      activePeerId = session.callee_id || peer.peerId;
+      callActive = {
+        role: "caller",
+        sessionId: session.id,
+        conversationId: session.conversation_id,
+        peerId: activePeerId,
+        modality: modality,
+        iceServers: session.iceServers
+      };
+      ringingPayload.call_id = session.id;
+      ringingPayload.conversation_id = session.conversation_id;
+      ringingPayload.mode = session.mode;
+      ringingPayload.iceServers = session.iceServers;
 
       await joinPromise;
       if (!callActive || String(callActive.sessionId) !== String(session.id)) {
@@ -6319,7 +6416,7 @@
     }
   }
 
-  async function tryCreateCallSession(modality, resolvedPeer) {
+  async function tryCreateCallSession(modality, resolvedPeer, clientCallId) {
     try {
       var client = await getClient();
       var user = await currentUser();
@@ -6345,7 +6442,8 @@
           action: "messenger_calls_session_create",
           conversation_id: peer.convId,
           callee_id: peer.peerId,
-          modality: modality || "voice"
+          modality: modality || "voice",
+          client_call_id: clientCallId || null
         })
       });
       var body = await res.json();
@@ -7869,6 +7967,28 @@
     rejectIncomingCall: rejectIncomingCall,
     reconnectActiveCall: reconnectActiveCall,
     ensureIncomingListener: ensureIncomingListener,
+    incomingListenerReady: function () {
+      return outboundUserChannelJoined(callUserChannel);
+    },
+    incomingListenerState: function () {
+      return callUserChannel && callUserChannel.state
+        ? String(callUserChannel.state)
+        : "none";
+    },
+    getDialPhases: function () {
+      try {
+        return (global.__HM_DIAL_PHASES || []).slice();
+      } catch (_g) {
+        return [];
+      }
+    },
+    getRingPhases: function () {
+      try {
+        return (global.__HM_RING_PHASES || []).slice();
+      } catch (_g2) {
+        return [];
+      }
+    },
     showIncomingBanner: showIncomingBanner,
     getPendingIncoming: function () {
       return pendingIncoming || null;
@@ -8245,7 +8365,7 @@
         ) {
           global.HAVKAR_MESSENGER_CALLS.handleSystemInterference("visible");
         }
-        ensureIncomingListener(true)
+        ensureIncomingListener(false)
           .then(function (ok) {
             updateIncomingReadyBadge(!!ok);
             catchUpOpenRingingCalls();
@@ -8254,7 +8374,7 @@
       }
     });
     window.addEventListener("focus", function () {
-      ensureIncomingListener(true)
+      ensureIncomingListener(false)
         .then(function (ok) {
           updateIncomingReadyBadge(!!ok);
           catchUpOpenRingingCalls();
@@ -8262,7 +8382,7 @@
         .catch(function () {});
     });
     window.addEventListener("pageshow", function () {
-      ensureIncomingListener(true)
+      ensureIncomingListener(false)
         .then(function (ok) {
           updateIncomingReadyBadge(!!ok);
           catchUpOpenRingingCalls();
@@ -8328,6 +8448,14 @@
     watchChatScreen();
     refreshCallPills();
     startIncomingKeepalive();
+    ensureIncomingListener(false)
+      .then(function (ok) {
+        updateIncomingReadyBadge(!!ok);
+        var peerBoot = resolveCallPeer(null, {});
+        if (peerBoot && peerBoot.peerId) prewarmOutboundUserChannel(peerBoot.peerId);
+      })
+      .catch(function () {});
+    probeCallGate().catch(function () {});
     try {
       if (ringCatchupTimer) clearInterval(ringCatchupTimer);
       ringCatchupTimer = setInterval(function () {

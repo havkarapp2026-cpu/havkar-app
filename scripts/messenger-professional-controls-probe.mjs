@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213r";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261213x";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-calls";
@@ -100,22 +100,32 @@ async function login(page, email, lang) {
     () => !!(window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_CALLS),
     { timeout: 60000 }
   );
+  await page.waitForFunction(
+    () =>
+      !!(
+        window.HAVKAR_MESSENGER_SCREENS &&
+        window.HAVKAR_MESSENGER_SCREENS.incomingListenerReady &&
+        window.HAVKAR_MESSENGER_SCREENS.incomingListenerReady()
+      ),
+    { timeout: 20000 }
+  ).catch(() => null);
   return page.evaluate(() => window.HAVKAR_MESSENGER_BUILD_ID);
 }
 
 async function waitIncoming(bob, ms = 18000) {
-  const t0 = Date.now();
-  while (Date.now() - t0 < ms) {
-    if (
-      await bob.evaluate(() => {
+  try {
+    await bob.waitForFunction(
+      () => {
         const el = document.getElementById("hmIncomingCall");
-        return el && !el.hidden;
-      })
-    )
-      return Date.now();
-    await bob.waitForTimeout(100);
+        return !!(el && !el.hidden);
+      },
+      { timeout: ms }
+    );
+    const uiAt = await bob.evaluate(() => window.__HM_INCOMING_UI_AT || Date.now());
+    return uiAt || Date.now();
+  } catch (_e) {
+    return null;
   }
-  return null;
 }
 
 async function waitMedia(alice, bob, { video = false } = {}, ms = 14000) {
@@ -207,10 +217,17 @@ async function dual(langA, langB, viewportA, viewportB) {
   const { alice, bob, tips, ctxA, ctxB } = await dual("fa", "it");
   report.tips = tips;
   for (let i = 0; i < SAMPLES; i++) {
+    await bob.evaluate(() => {
+      window.__HM_RING_PHASES = [];
+      window.__HM_INCOMING_UI_AT = 0;
+    });
     const t0 = Date.now();
     await alice.evaluate(
-      async ({ conv, peer }) => {
-        await window.HAVKAR_MESSENGER_SCREENS.openCallShell("voice", {
+      ({ conv, peer }) => {
+        window.__HM_DIAL_PHASES = [];
+        window.__HM_DIAL_P0 = 0;
+        window.__HM_DIAL_T0 = Date.now();
+        void window.HAVKAR_MESSENGER_SCREENS.openCallShell("voice", {
           conversationId: conv,
           peerId: peer
         });
@@ -218,6 +235,17 @@ async function dual(langA, langB, viewportA, viewportB) {
       { conv: CONV, peer: B.id }
     );
     const ringAt = await waitIncoming(bob);
+    const phases = await Promise.all([
+      alice.evaluate(() => ({
+        phases: window.__HM_DIAL_PHASES || [],
+        ch: window.HAVKAR_MESSENGER_SCREENS?.incomingListenerState?.()
+      })),
+      bob.evaluate(() => ({
+        phases: window.__HM_RING_PHASES || [],
+        ch: window.HAVKAR_MESSENGER_SCREENS?.incomingListenerState?.(),
+        incomingAt: window.__HM_INCOMING_UI_AT || 0
+      }))
+    ]);
     const acceptAt = Date.now();
     if (ringAt) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
     const media = await waitMedia(alice, bob);
@@ -236,6 +264,9 @@ async function dual(langA, langB, viewportA, viewportB) {
     report.latency_samples.push({
       i: i + 1,
       dial_to_ring_ms: ringAt ? ringAt - t0 : null,
+      harness_t0: t0,
+      alice_phases: phases[0],
+      bob_phases: phases[1],
       accept_to_media_ms: media.at ? media.at - acceptAt : null,
       clocks,
       rtt_ms: [stats?.[0]?.currentRoundTripTimeMs, stats?.[1]?.currentRoundTripTimeMs],
@@ -783,7 +814,9 @@ for (const lang of ["fa", "it", "sv", "ckb", "kmr", "en"]) {
 }
 
 const OUT_JSON = process.env.OUT_JSON || "professional-controls-13j.json";
-fs.writeFileSync(path.join(OUT, OUT_JSON), JSON.stringify(report, null, 2));
+const outJsonPath = path.isAbsolute(OUT_JSON) ? OUT_JSON : path.join(OUT, OUT_JSON);
+fs.mkdirSync(path.dirname(outJsonPath), { recursive: true });
+fs.writeFileSync(outJsonPath, JSON.stringify(report, null, 2));
 const dials = report.latency_samples.map((s) => s.dial_to_ring_ms).filter((n) => n != null);
 const accs = report.latency_samples.map((s) => s.accept_to_media_ms).filter((n) => n != null);
 const avg = (a) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null);
