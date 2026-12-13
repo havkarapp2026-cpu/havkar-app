@@ -123,8 +123,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213m";
-  var BUILD_ID = "hm-wa-20261213m";
+  var CACHE_BUST = "hm-wa-20261213n";
+  var BUILD_ID = "hm-wa-20261213n";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -3297,6 +3297,96 @@
     activeCallSignalPollTimer = null;
   }
 
+  var pendingIncomingPollTimer = null;
+
+  function stopPendingIncomingHangupPolling() {
+    if (pendingIncomingPollTimer) {
+      clearInterval(pendingIncomingPollTimer);
+      pendingIncomingPollTimer = null;
+    }
+  }
+
+  function startPendingIncomingHangupPolling(callId) {
+    stopPendingIncomingHangupPolling();
+    if (!callId) return;
+    var key = String(callId);
+    var afterId = Number(lastPolledSignalIdByCall[key] || 0);
+    pendingIncomingPollTimer = setInterval(function () {
+      pollPendingIncomingHangupOnce(callId, afterId)
+        .then(function (next) {
+          if (typeof next === "number") afterId = next;
+        })
+        .catch(function () {});
+    }, 900);
+    pollPendingIncomingHangupOnce(callId, afterId).catch(function () {});
+  }
+
+  async function pollPendingIncomingHangupOnce(callId, afterId) {
+    if (
+      !pendingIncoming ||
+      String(pendingIncoming.call_id) !== String(callId)
+    ) {
+      stopPendingIncomingHangupPolling();
+      return afterId;
+    }
+    try {
+      var client = await getClient();
+      if (!client) return afterId;
+      var q = client
+        .from("messenger_call_signals")
+        .select("id,kind,from_user_id,payload")
+        .eq("call_id", callId)
+        .in("kind", ["hangup", "reject", "cancelled"])
+        .order("id", { ascending: true })
+        .limit(10);
+      if (afterId > 0) q = q.gt("id", afterId);
+      var res = await q;
+      if (res.error || !Array.isArray(res.data) || !res.data.length) {
+        // Also check session status in case signal was missed.
+        var sess = await client
+          .from("messenger_call_sessions")
+          .select("status")
+          .eq("id", callId)
+          .maybeSingle();
+        var st = sess && sess.data && sess.data.status;
+        if (
+          st &&
+          /^(ended|rejected|failed|cancelled|missed)$/i.test(String(st))
+        ) {
+          hideIncomingBanner();
+          stopPendingIncomingHangupPolling();
+          hmCallTrace("incoming_cleared_by_session", { call_id: callId, status: st });
+        }
+        return afterId;
+      }
+      var me = lastKnownUserId;
+      var maxId = afterId;
+      for (var i = 0; i < res.data.length; i += 1) {
+        var row = res.data[i];
+        maxId = Math.max(maxId, Number(row.id) || 0);
+        if (me && row.from_user_id && String(row.from_user_id) === String(me)) continue;
+        hideIncomingBanner();
+        stopPendingIncomingHangupPolling();
+        if (typeof showToast === "function") {
+          showToast(callT("callCancelled", "Call cancelled"), "info");
+        }
+        hmCallTrace("incoming_cleared_by_poll", {
+          call_id: callId,
+          kind: row.kind,
+          id: row.id
+        });
+        break;
+      }
+      lastPolledSignalIdByCall[String(callId)] = Math.max(
+        Number(lastPolledSignalIdByCall[String(callId)] || 0),
+        maxId
+      );
+      return maxId;
+    } catch (_e) {
+      return afterId;
+    }
+  }
+
   function startActiveCallSignalPolling(callId) {
     if (!callId) return;
     stopActiveCallSignalPolling();
@@ -4050,10 +4140,14 @@
     if (!alreadySame || !ringOsc) startRingTone("incoming");
     // Pre-warm TURN/ICE on ring (before Accept) for faster media after accept.
     prewarmIncomingCallIce(pendingIncoming || payload);
+    if (pendingIncoming && pendingIncoming.call_id) {
+      startPendingIncomingHangupPolling(pendingIncoming.call_id);
+    }
   }
 
   function hideIncomingBanner(keepPending) {
     stopRingTone();
+    stopPendingIncomingHangupPolling();
     if (ringExpireTimer) {
       clearTimeout(ringExpireTimer);
       ringExpireTimer = null;
