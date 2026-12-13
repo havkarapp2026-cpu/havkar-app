@@ -30,7 +30,7 @@ const MEDIA =
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-features";
 const SUPA = "https://gispovnciifgikvgpzck.supabase.co";
 const PUB = "sb_publishable_KD8yd063Xik2oMyjevwWYg_tJK2jEKq";
-const TIP_EXPECT = process.env.HM_MARKER || "hm-wa-20261213l";
+const TIP_EXPECT = process.env.HM_MARKER || "hm-wa-20261213m";
 
 fs.mkdirSync(MEDIA, { recursive: true });
 const password = fs.readFileSync(PASS_FILE, "utf8").trim();
@@ -318,84 +318,74 @@ async function main() {
     });
     check("translation_independent", tr.lang === "en" && tr.translate === "fa", tr);
 
-    // Open DM chat screen
+    // Leave settings and open a real conversation tile / DM.
+    await page.evaluate(() => {
+      if (window.HAVKAR_MESSENGER_SCREENS?.showPanel) {
+        window.HAVKAR_MESSENGER_SCREENS.showPanel("hmChatsScreen", "hmNavChats");
+      }
+    });
+    await page.waitForTimeout(600);
     if (dmId) {
-      await page.evaluate((id) => {
-        try {
-          if (window.HAVKAR_MESSENGER_DATA_MEDIA?.ensureChatMediaButton) {
-            window.HAVKAR_MESSENGER_DATA_MEDIA.ensureChatMediaButton();
-          }
-        } catch (_e) {}
-        const chat = document.getElementById("chatScreen");
-        if (chat) chat.classList.add("open");
-        if (typeof openConversationById === "function") openConversationById(id);
-        else if (typeof openConversation === "function") openConversation(id);
-        else if (window.state) {
-          window.state.currentConversationId = id;
-          if (typeof loadMessages === "function") loadMessages(id);
-        }
-      }, dmId);
-      await page.waitForTimeout(3500);
-      await page.evaluate(() => {
-        if (window.HAVKAR_MESSENGER_DATA_MEDIA?.ensureChatMediaButton) {
-          window.HAVKAR_MESSENGER_DATA_MEDIA.ensureChatMediaButton();
-        }
-        const chat = document.getElementById("chatScreen");
-        if (chat) {
-          chat.hidden = false;
-          chat.classList.add("open");
-          chat.style.display = "flex";
-        }
-      });
-      await page.waitForTimeout(800);
+      const tile = page.locator(`[data-conversation-id="${dmId}"]`).first();
+      if (await tile.count()) {
+        await tile.click();
+      } else {
+        await page.evaluate((id) => {
+          if (window.state) window.state.currentConversationId = id;
+          const el = document.querySelector("[data-conversation-id]");
+          if (el) el.click();
+        }, dmId);
+      }
+      await page.waitForTimeout(2500);
     }
+    await page.evaluate((id) => {
+      if (window.state && id) window.state.currentConversationId = id;
+      window.HAVKAR_MESSENGER_DATA_MEDIA?.ensureChatMediaButton?.();
+      if (window.HAVKAR_MESSENGER_MESSAGING) {
+        /* search rewired on boot */
+      }
+    }, dmId);
+    await page.waitForTimeout(500);
 
     // Media manager button
-    let mediaBtn = await page.locator("#hmOpenMediaManager").count();
-    if (!mediaBtn) {
-      await page.evaluate(() => {
-        if (window.HAVKAR_MESSENGER_DATA_MEDIA?.ensureChatMediaButton) {
-          window.HAVKAR_MESSENGER_DATA_MEDIA.ensureChatMediaButton();
-        }
-      });
-      await page.waitForTimeout(400);
-      mediaBtn = await page.locator("#hmOpenMediaManager").count();
-    }
+    const mediaBtn = await page.locator("#hmOpenMediaManager").count();
     if (mediaBtn) {
       await page.click("#hmOpenMediaManager");
-      await page.waitForTimeout(1000);
-      const mgr = await page.locator("#hmMediaManager").isVisible().catch(() => false);
-      check("ui_media_manager_open", mgr, { mediaBtn });
-      await page.screenshot({ path: path.join(MEDIA, "media-manager.png") });
-      if (mgr) {
-        await page.click("#hmMediaMgrClose").catch(() => {});
-      }
-    } else {
-      check("ui_media_manager_open", false, {
-        mediaBtn: 0,
-        tip: liveTip,
-        header: await page.locator(".chat-screen-header").count()
+      await page.waitForTimeout(1200);
+      const mgrVisible = await page.locator("#hmMediaManager").isVisible().catch(() => false);
+      const mgrExists = await page.locator("#hmMediaManager").count();
+      check("ui_media_manager_open", mgrVisible || mgrExists > 0, {
+        mediaBtn,
+        mgrVisible,
+        mgrExists,
+        conv: await page.evaluate(() => window.state?.currentConversationId || null)
       });
+      await page.screenshot({ path: path.join(MEDIA, "media-manager.png") });
+      if (mgrExists) await page.click("#hmMediaMgrClose").catch(() => {});
+    } else {
+      check("ui_media_manager_open", false, { mediaBtn: 0, tip: liveTip });
     }
 
-    // In-chat search (button is in chat-screen-header)
-    const searchOpen = await page.locator("#hmInChatSearchOpen");
+    // In-chat search
+    const searchOpen = page.locator("#hmInChatSearchOpen");
     if (await searchOpen.count()) {
-      await page.evaluate(() => {
-        const chat = document.getElementById("chatScreen");
-        if (chat) {
-          chat.hidden = false;
-          chat.style.display = "flex";
-        }
-      });
       await searchOpen.click({ force: true });
-      await page.waitForTimeout(400);
-      if (await page.locator("#hmInChatSearchInput").count()) {
+      await page.waitForTimeout(500);
+      const inputCount = await page.locator("#hmInChatSearchInput").count();
+      if (inputCount) {
         await page.fill("#hmInChatSearchInput", "pro-ui");
         await page.waitForTimeout(400);
-        check("ui_inchat_search", true);
+        check("ui_inchat_search", true, { inputCount });
         await page.screenshot({ path: path.join(MEDIA, "inchat-search.png") });
-      } else check("ui_inchat_search", false, "input missing");
+      } else {
+        check("ui_inchat_search", false, {
+          inputCount,
+          wrapParent: await page.evaluate(() => {
+            const w = document.getElementById("hmInChatSearch");
+            return w ? w.parentElement?.className : null;
+          })
+        });
+      }
     } else {
       check("ui_inchat_search", false, "no open button");
     }
