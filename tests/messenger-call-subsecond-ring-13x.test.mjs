@@ -6,10 +6,10 @@ import path from "node:path";
 const root = path.resolve(".");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
-test("tip marker is hm-wa-20261213x on screens + chat BUILD_ID", () => {
-  assert.match(read("havkar-messenger-screens.js"), /BUILD_ID = "hm-wa-20261213x"/);
-  assert.match(read("chat.html"), /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261213x/);
-  assert.match(read("chat.html"), /havkar-messenger-screens\.js\?v=hm-wa-20261213x/);
+test("tip marker is hm-wa-20261213y on screens + chat BUILD_ID", () => {
+  assert.match(read("havkar-messenger-screens.js"), /BUILD_ID = "hm-wa-20261213y"/);
+  assert.match(read("chat.html"), /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261213y/);
+  assert.match(read("chat.html"), /havkar-messenger-screens\.js\?v=hm-wa-20261213y/);
 });
 
 test("session_create rate allows a 30-call bench", () => {
@@ -31,8 +31,9 @@ test("openCallShell sends ringing before awaiting session_create", () => {
   assert.match(open, /before_session: true/);
   assert.match(open, /var ringOk = await sendCallSignal/);
   const ringAt = open.indexOf("var ringOk = await sendCallSignal");
+  const joinAt = open.indexOf("var joinPromise = joinCallSessionChannel");
   const sessionAt = open.indexOf("var started = await sessionCreatePromise");
-  assert.ok(ringAt > 0 && sessionAt > ringAt);
+  assert.ok(ringAt > 0 && joinAt > ringAt && sessionAt > ringAt);
   assert.doesNotMatch(open, /listenerPromise/);
 });
 

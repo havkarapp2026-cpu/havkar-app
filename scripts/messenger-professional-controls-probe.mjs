@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213x";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261213y";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-calls";
@@ -169,9 +169,33 @@ async function waitMedia(alice, bob, { video = false } = {}, ms = 14000) {
 
 async function hangupBoth(alice, bob) {
   await alice.evaluate(() => document.getElementById("hmCallShellEnd")?.click());
-  await bob.waitForTimeout(500);
   await bob.evaluate(() => document.getElementById("hmCallShellEnd")?.click());
-  await bob.waitForTimeout(1200);
+  await Promise.all([
+    alice
+      .waitForFunction(() => {
+        const s = document.getElementById("hmCallShell");
+        return !s || s.hidden;
+      }, { timeout: 8000 })
+      .catch(() => null),
+    bob
+      .waitForFunction(() => {
+        const s = document.getElementById("hmCallShell");
+        const inc = document.getElementById("hmIncomingCall");
+        return (!s || s.hidden) && (!inc || inc.hidden);
+      }, { timeout: 8000 })
+      .catch(() => null)
+  ]);
+  await bob
+    .waitForFunction(
+      () =>
+        !!(
+          window.HAVKAR_MESSENGER_SCREENS &&
+          window.HAVKAR_MESSENGER_SCREENS.incomingListenerReady &&
+          window.HAVKAR_MESSENGER_SCREENS.incomingListenerReady()
+        ),
+      { timeout: 8000 }
+    )
+    .catch(() => null);
 }
 
 async function liveTracks(page) {
@@ -226,6 +250,23 @@ async function dual(langA, langB, viewportA, viewportB) {
     alice: await login(alice, A.email, langA),
     bob: await login(bob, B.email, langB)
   };
+  await alice.evaluate((peerId) => {
+    if (window.HAVKAR_MESSENGER_SCREENS?.prewarmOutboundUserChannel) {
+      window.HAVKAR_MESSENGER_SCREENS.prewarmOutboundUserChannel(peerId);
+    }
+  }, B.id);
+  await alice
+    .waitForFunction(
+      (peerId) =>
+        !!(
+          window.HAVKAR_MESSENGER_SCREENS &&
+          window.HAVKAR_MESSENGER_SCREENS.outboundUserChannelReady &&
+          window.HAVKAR_MESSENGER_SCREENS.outboundUserChannelReady(peerId)
+        ),
+      B.id,
+      { timeout: 15000 }
+    )
+    .catch(() => null);
   return { ctxA, ctxB, alice, bob, tips };
 }
 
@@ -263,6 +304,16 @@ async function dual(langA, langB, viewportA, viewportB) {
         incomingAt: window.__HM_INCOMING_UI_AT || 0
       }))
     ]);
+    if (ringAt) {
+      await alice
+        .waitForFunction(
+          () =>
+            Array.isArray(window.__HM_DIAL_PHASES) &&
+            window.__HM_DIAL_PHASES.some((p) => p.step === "session_create_done"),
+          { timeout: 12000 }
+        )
+        .catch(() => null);
+    }
     const acceptAt = Date.now();
     if (ringAt) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
     const media = await waitMedia(alice, bob);
