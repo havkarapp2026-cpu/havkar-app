@@ -261,6 +261,9 @@
     }
     if (raw.indexOf("it") === 0) return "it";
     if (raw.indexOf("en") === 0) return "en";
+    if (raw.indexOf("ckb") === 0) return "ckb";
+    if (raw.indexOf("kmr") === 0 || raw === "ku") return "kmr";
+    if (raw.indexOf("sv") === 0) return "sv";
     return "fa";
   }
 
@@ -312,6 +315,54 @@
       answered: "Risposta",
       fallback: "Chiamata",
       details: "Dettagli"
+    },
+    ckb: {
+      voice: "دەنگ",
+      video: "ڤیدیۆ",
+      inbound: "هاتوو",
+      outbound: "چوو",
+      callPrefix: "پەیوەندی",
+      missed: "پەیوەندی لەدەستچوو",
+      rejected: "پەیوەندی ڕەتکرایەوە",
+      cancelled: "پەیوەندی هەڵوەشێنرایەوە",
+      failed: "پەیوەندی سەرکەوتوو نەبوو",
+      ringing: "لە زەنگدان",
+      accepted: "لە پەیوەندیدا",
+      answered: "وەڵامدراو",
+      fallback: "پەیوەندی",
+      details: "وردەکاری"
+    },
+    kmr: {
+      voice: "deng",
+      video: "video",
+      inbound: "hatin",
+      outbound: "derketî",
+      callPrefix: "Bang",
+      missed: "Bang windabû",
+      rejected: "Bang red kirin",
+      cancelled: "Bang betal kirin",
+      failed: "Bang bi ser neket",
+      ringing: "Di zengilê de",
+      accepted: "Di bangê de",
+      answered: "Bersiv dayî",
+      fallback: "Bang",
+      details: "Hûragahî"
+    },
+    sv: {
+      voice: "röst",
+      video: "video",
+      inbound: "inkommande",
+      outbound: "utgående",
+      callPrefix: "Samtal",
+      missed: "Missat samtal",
+      rejected: "Avvisat samtal",
+      cancelled: "Avbrutet samtal",
+      failed: "Misslyckat samtal",
+      ringing: "Ringer",
+      accepted: "I samtal",
+      answered: "Besvarat",
+      fallback: "Samtal",
+      details: "Detaljer"
     }
   };
 

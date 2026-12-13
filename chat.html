@@ -3569,7 +3569,9 @@ const HM_CHAT_UI_I18N = {
         autoTranslateBarOff: "ترجمه خودکار",
         langNameFa: "فارسی",
         langNameIt: "Italiano",
-        langNameEn: "English"
+        langNameEn: "English",
+        previewYou: "شما: ",
+        noMessagesYet: "هنوز پیامی نیست"
     },
     it: {
         loadMessagesTimeout: "Caricamento messaggi scaduto.",
@@ -3627,7 +3629,9 @@ const HM_CHAT_UI_I18N = {
         autoTranslateBarOff: "Traduzione automatica",
         langNameFa: "Persiano",
         langNameIt: "Italiano",
-        langNameEn: "Inglese"
+        langNameEn: "Inglese",
+        previewYou: "Tu: ",
+        noMessagesYet: "Nessun messaggio ancora"
     },
     en: {
         loadMessagesTimeout: "Message loading timed out.",
@@ -3685,7 +3689,21 @@ const HM_CHAT_UI_I18N = {
         autoTranslateBarOff: "Auto Translate",
         langNameFa: "Persian",
         langNameIt: "Italian",
-        langNameEn: "English"
+        langNameEn: "English",
+        previewYou: "You: ",
+        noMessagesYet: "No messages yet"
+    },
+    ckb: {
+        previewYou: "تۆ: ",
+        noMessagesYet: "هێشتا پەیامێک نییە"
+    },
+    kmr: {
+        previewYou: "Tu: ",
+        noMessagesYet: "Hêj peyam tune"
+    },
+    sv: {
+        previewYou: "Du: ",
+        noMessagesYet: "Inga meddelanden än"
     }
 };
 
@@ -7436,7 +7454,7 @@ function createConversationElement(
             String(
                 state.currentUser.id
             )
-                ? "شما: "
+                ? hmUiText("previewYou", "You: ")
                 : "";
 
         let tick = "";
@@ -7476,7 +7494,7 @@ function createConversationElement(
     }else{
 
         preview.textContent =
-            "هنوز پیامی نیست";
+            hmUiText("noMessagesYet", "No messages yet");
         preview.setAttribute("dir", "auto");
 
     }
@@ -7624,7 +7642,8 @@ function formatMessagePreviewText(raw, opts){
                 : text;
         const callPreview =
             HAVKAR_MESSENGER_RICH.formatCallPreview(
-                viewerCall
+                viewerCall,
+                hmUiLang()
             );
         if(callPreview){
             return callPreview;
