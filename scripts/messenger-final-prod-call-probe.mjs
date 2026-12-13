@@ -27,7 +27,7 @@ const BOB = {
 const CONV = "714a72c2-e810-4645-8355-7dc6de467eba";
 const SUPA = "https://gispovnciifgikvgpzck.supabase.co";
 const PUBLISHABLE = "sb_publishable_KD8yd063Xik2oMyjevwWYg_tJK2jEKq";
-const EXPECT_TIP = process.env.HM_MARKER || "hm-wa-20261213j";
+const EXPECT_TIP = process.env.HM_MARKER || "hm-wa-20261213k";
 
 function must(cond, msg) {
   if (!cond) throw new Error(msg);
