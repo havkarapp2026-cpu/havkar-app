@@ -6,10 +6,10 @@ import path from "node:path";
 const root = path.resolve(".");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
-test("tip marker is hm-wa-20261213y on screens + chat BUILD_ID", () => {
-  assert.match(read("havkar-messenger-screens.js"), /BUILD_ID = "hm-wa-20261213y"/);
-  assert.match(read("chat.html"), /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261213y/);
-  assert.match(read("chat.html"), /havkar-messenger-screens\.js\?v=hm-wa-20261213y/);
+test("tip marker is hm-wa-20261213z on screens + chat BUILD_ID", () => {
+  assert.match(read("havkar-messenger-screens.js"), /BUILD_ID = "hm-wa-20261213z"/);
+  assert.match(read("chat.html"), /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261213z/);
+  assert.match(read("chat.html"), /havkar-messenger-screens\.js\?v=hm-wa-20261213z/);
 });
 
 test("session_create rate allows a 30-call bench", () => {
@@ -44,6 +44,16 @@ test("inbound user channel is reused when already joined", () => {
     screens.indexOf("function mergeIncomingPayload")
   );
   assert.match(fn, /existingState === "joined" \|\| existingState === "SUBSCRIBED"/);
+});
+
+test("accept waits for offer SDP and video upgrade stays visible", () => {
+  const p = read("scripts/messenger-professional-controls-probe.mjs");
+  const x = read("scripts/messenger-call-latency-30x-probe.mjs");
+  assert.match(p, /ring_offer_sent/);
+  assert.match(x, /ring_offer_sent/);
+  assert.match(p, /upgrade_visible_on_video/);
+  assert.match(read("havkar-messenger-theme.css"), /data-mode="video"\] #hmCallUpgrade:not\(\[hidden\]\)/);
+  assert.match(read("havkar-messenger-screens.js"), /ring_ice_update/);
 });
 
 test("latency probes do not await openCallShell before measuring ring", () => {

@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213y";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261213z";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-calls";
@@ -145,6 +145,21 @@ async function waitIncoming(bob, ms = 18000) {
   }
 }
 
+async function waitOfferReady(alice, bob, ms = 22000) {
+  await Promise.all([
+    alice.waitForFunction(
+      () =>
+        Array.isArray(window.__HM_DIAL_PHASES) &&
+        window.__HM_DIAL_PHASES.some((p) => p.step === "ring_offer_sent"),
+      { timeout: ms }
+    ),
+    bob.waitForFunction(() => {
+      const p = window.HAVKAR_MESSENGER_SCREENS?.getPendingIncoming?.();
+      return !!(p && p.sdp && Array.isArray(p.iceServers) && p.iceServers.length);
+    }, { timeout: ms })
+  ]);
+}
+
 async function waitMedia(alice, bob, { video = false } = {}, ms = 14000) {
   const t0 = Date.now();
   let last = null;
@@ -211,6 +226,12 @@ async function liveTracks(page) {
 const report = {
   marker: MARKER,
   simulated: true,
+  measurement: {
+    dial_to_ring_ms:
+      "Callee ring-render time (__HM_INCOMING_UI_AT set inside showIncomingBanner when #hmIncomingCall is shown) minus the harness clock immediately before openCallShell. Not caller send time. Caller ring_send_done is alice_phases.rel_ms from click_open.",
+    accept_to_media_ms:
+      "Harness clock immediately before #hmIncomingAccept click, after caller ring_offer_sent and callee pendingIncoming has SDP plus iceServers, until both peers report inboundAudioBytes > 0."
+  },
   tips: {},
   latency_samples: [],
   buttons: {},
@@ -304,18 +325,19 @@ async function dual(langA, langB, viewportA, viewportB) {
         incomingAt: window.__HM_INCOMING_UI_AT || 0
       }))
     ]);
+    let offerReady = false;
     if (ringAt) {
-      await alice
-        .waitForFunction(
-          () =>
-            Array.isArray(window.__HM_DIAL_PHASES) &&
-            window.__HM_DIAL_PHASES.some((p) => p.step === "session_create_done"),
-          { timeout: 12000 }
-        )
-        .catch(() => null);
+      try {
+        await waitOfferReady(alice, bob);
+        offerReady = true;
+      } catch (_offerWait) {
+        offerReady = false;
+      }
     }
     const acceptAt = Date.now();
-    if (ringAt) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
+    if (ringAt && offerReady) {
+      await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
+    }
     const media = await waitMedia(alice, bob);
     const clocks = await Promise.all([
       alice.evaluate(() => ({
@@ -363,11 +385,19 @@ async function dual(langA, langB, viewportA, viewportB) {
   );
   const ringAt = await waitIncoming(bob);
   report.buttons.accept = { ok: !!ringAt, note: "incoming visible" };
-  if (ringAt) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
+  let videoReady = false;
+  if (ringAt) {
+    try {
+      await waitOfferReady(alice, bob);
+      videoReady = true;
+    } catch (_e) {}
+  }
+  const videoAcceptAt = Date.now();
+  if (videoReady) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
   const media = await waitMedia(alice, bob, { video: true });
   report.buttons.accept_media = {
     ok: !!media.at,
-    accept_to_media_ms: media.at && ringAt ? media.at - ringAt : null
+    accept_to_media_ms: media.at ? media.at - videoAcceptAt : null
   };
 
   // mute
@@ -484,12 +514,51 @@ async function dual(langA, langB, viewportA, viewportB) {
   });
   report.buttons.low_data = { ok: !!low.lowData, detail: low };
 
-  // upgrade is hidden in video — test voice path separately below
-  report.buttons.upgrade_hidden_on_video = {
-    ok: await alice.evaluate(() => {
+  const upgradeViewports = [
+    { name: "phone_portrait", width: 390, height: 844 },
+    { name: "phone_landscape", width: 844, height: 390 },
+    { name: "tablet_portrait", width: 768, height: 1024 },
+    { name: "tablet_landscape", width: 1024, height: 768 }
+  ];
+  const upgradeByViewport = {};
+  for (const vp of upgradeViewports) {
+    await alice.setViewportSize({ width: vp.width, height: vp.height });
+    await alice.waitForTimeout(150);
+    upgradeByViewport[vp.name] = await alice.evaluate(() => {
       const el = document.getElementById("hmCallUpgrade");
-      return !el || el.hidden;
-    })
+      if (!el) return { ok: false, reason: "missing" };
+      el.scrollIntoView({ block: "nearest", inline: "nearest" });
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      const visible =
+        !el.hidden &&
+        style.display !== "none" &&
+        style.visibility !== "hidden" &&
+        r.width >= 8 &&
+        r.height >= 8 &&
+        r.bottom > 0 &&
+        r.top < window.innerHeight &&
+        r.left < window.innerWidth &&
+        r.right > 0;
+      return {
+        ok: visible,
+        hidden: !!el.hidden,
+        target: el.getAttribute("data-modality-target"),
+        label: el.getAttribute("aria-label"),
+        top: Math.round(r.top),
+        bottom: Math.round(r.bottom),
+        w: Math.round(r.width),
+        h: Math.round(r.height)
+      };
+    });
+    await alice.screenshot({
+      path: path.join(OUT, "upgrade-video-" + vp.name + ".png")
+    });
+  }
+  report.buttons.upgrade_visible_on_video = {
+    ok: upgradeViewports.every((vp) => upgradeByViewport[vp.name] && upgradeByViewport[vp.name].ok),
+    detail: upgradeByViewport,
+    note: "voice↔video control must stay on screen during a video call (downgrade target=voice)"
   };
 
   // double-tap end guard: click twice quickly, shell should stay closing once
@@ -567,7 +636,12 @@ async function dual(langA, langB, viewportA, viewportB) {
     },
     { conv: CONV, peer: B.id }
   );
-  if (await waitIncoming(bob)) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
+  if (await waitIncoming(bob)) {
+    try {
+      await waitOfferReady(alice, bob);
+      await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
+    } catch (_e) {}
+  }
   await waitMedia(alice, bob);
   const upgradeClick = await alice.evaluate(() => {
     const el = document.getElementById("hmCallUpgrade");

@@ -123,8 +123,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213y";
-  var BUILD_ID = "hm-wa-20261213y";
+  var CACHE_BUST = "hm-wa-20261213z";
+  var BUILD_ID = "hm-wa-20261213z";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -5543,6 +5543,10 @@
       ringingPayload.conversation_id = session.conversation_id;
       ringingPayload.mode = session.mode;
       ringingPayload.iceServers = session.iceServers;
+      markDialPhase("ring_ice_update", {
+        n: (session.iceServers && session.iceServers.length) || 0
+      });
+      await sendCallSignal({ kind: "user", userId: activePeerId }, ringingPayload);
 
       await joinPromise;
       if (!callActive || String(callActive.sessionId) !== String(session.id)) {
@@ -5617,6 +5621,7 @@
 
       var offer = await global.HAVKAR_MESSENGER_CALLS.createOffer();
       hmCallTrace("sdp_offer", { type: offer && offer.type });
+      markDialPhase("sdp_offer", { type: offer && offer.type });
       var offerPayload = {
         kind: "offer",
         call_id: session.id,
@@ -5633,6 +5638,7 @@
       await sendCallSignal({ kind: "user", userId: activePeerId }, offerPayload);
       await sendCallSignal("session", offerPayload);
       hmCallTrace("ring_offer_sent", { peerId: activePeerId });
+      markDialPhase("ring_offer_sent", { peerId: activePeerId });
       // Caller must poll durable accepted/answer — Realtime alone left Owner
       // stuck in have-local-offer while Agata had already accepted (2026-12-13).
       startActiveCallSignalPolling(session.id);
@@ -5918,7 +5924,14 @@
         return;
       }
       setCallRetryVisible(false);
-      await joinAndStashPromise;
+      if (!payload.sdp && pendingOfferByCallId[String(session.id)]) {
+        payload.sdp = pendingOfferByCallId[String(session.id)];
+      }
+      if (!payload.sdp) {
+        await joinAndStashPromise;
+      } else {
+        joinAndStashPromise.catch(function () {});
+      }
       acceptedSignalPromise.catch(function () {});
 
       await global.HAVKAR_MESSENGER_CALLS.startPeer(

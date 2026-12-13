@@ -16,7 +16,7 @@ const client = fs.readFileSync("havkar-messenger-calls.js", "utf8");
 test("tip marker is hm-wa-20261213r", () => {
   assert.match(chat, /hm-wa-20261213r/);
   assert.match(sw, /havkar-sw-20261212-push-firebase/);
-  assert.match(screens, /hm-wa-20261213y/);
+  assert.match(screens, /hm-wa-20261213z/);
   assert.doesNotMatch(chat, /hm-wa-20261211x/);
 });
 
