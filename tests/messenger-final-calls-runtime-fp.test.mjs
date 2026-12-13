@@ -24,11 +24,11 @@ const {
   };
 })();
 
-test("tip marker is hm-wa-20261213l and retry media is not a second mic", () => {
+test("tip marker is hm-wa-20261213m and retry media is not a second mic", () => {
   const chat = fs.readFileSync(path.join(root, "chat.html"), "utf8");
   const screens = fs.readFileSync(path.join(root, "havkar-messenger-screens.js"), "utf8");
-  assert.match(chat, /hm-wa-20261213l/);
-  assert.match(screens, /hm-wa-20261213l/);
+  assert.match(chat, /hm-wa-20261213m/);
+  assert.match(screens, /hm-wa-20261213m/);
   assert.match(chat, /id="hmCallRetryMedia"[^>]*>\s*<i class="fas fa-arrow-rotate-right"/);
   assert.doesNotMatch(chat, /hmCallRetryMedia[^>]*>\s*<i class="fas fa-microphone-lines"/);
   assert.match(screens, /Keep a single mic control/);

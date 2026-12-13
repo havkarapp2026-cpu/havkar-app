@@ -166,21 +166,29 @@
 
   /* ---------- In-chat search ---------- */
   function ensureInChatSearch() {
-    if ($("hmInChatSearch")) return;
     var header =
+      document.querySelector("#chatScreen .chat-screen-header") ||
+      document.querySelector(".chat-screen-header") ||
       document.querySelector("#conversationView .chat-header") ||
       document.querySelector(".chat-header") ||
       $("conversationView");
     if (!header) return;
-    var wrap = document.createElement("div");
-    wrap.id = "hmInChatSearch";
-    wrap.className = "hm-inchat-search";
-    wrap.hidden = true;
-    wrap.innerHTML =
-      '<input id="hmInChatSearchInput" type="search" placeholder="جست‌وجو در این گفت‌وگو…" autocomplete="off" />' +
-      '<button type="button" id="hmInChatSearchClose" aria-label="بستن">×</button>' +
-      '<div id="hmInChatSearchHits" class="hm-inchat-hits" hidden></div>';
-    header.appendChild(wrap);
+
+    var wrap = $("hmInChatSearch");
+    if (!wrap) {
+      wrap = document.createElement("div");
+      wrap.id = "hmInChatSearch";
+      wrap.className = "hm-inchat-search";
+      wrap.hidden = true;
+      wrap.innerHTML =
+        '<input id="hmInChatSearchInput" type="search" placeholder="جست‌وجو در این گفت‌وگو…" autocomplete="off" />' +
+        '<button type="button" id="hmInChatSearchClose" aria-label="بستن">×</button>' +
+        '<div id="hmInChatSearchHits" class="hm-inchat-hits" hidden></div>';
+      header.appendChild(wrap);
+    } else if (wrap.parentNode !== header) {
+      // Older builds attached this to a list-row .chat-header — move it.
+      header.appendChild(wrap);
+    }
 
     var openBtn = $("hmInChatSearchOpen");
     if (!openBtn) {
@@ -192,6 +200,8 @@
       openBtn.innerHTML = '<i class="fas fa-magnifying-glass"></i>';
       header.appendChild(openBtn);
     }
+    if (openBtn.dataset.hmSearchWired === "1") return;
+    openBtn.dataset.hmSearchWired = "1";
 
     openBtn.addEventListener("click", function () {
       wrap.hidden = false;

@@ -40,8 +40,8 @@ test("session signal accepts modality_upgrade renegotiation offers after answer"
   assert.match(src, /upgradeAnswer/);
 });
 
-test("tip cache-bust is hm-wa-20261213l", () => {
+test("tip cache-bust is hm-wa-20261213m", () => {
   const screens = fs.readFileSync(path.join(root, "havkar-messenger-screens.js"), "utf8");
-  assert.match(screens, /hm-wa-20261213l/);
+  assert.match(screens, /hm-wa-20261213m/);
   assert.doesNotMatch(screens, /hm-wa-20261213b/);
 });
