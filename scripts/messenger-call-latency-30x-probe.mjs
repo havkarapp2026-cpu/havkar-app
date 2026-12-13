@@ -23,7 +23,10 @@ const B = {
   email: "dualinbox.prod.b.1796333999@havkar.test",
   id: "7d02ee86-91ca-4a7e-b58d-d7bb2b74803a"
 };
-const SAMPLES = Math.max(30, Number(process.env.SAMPLES || 30));
+const SAMPLES = Math.max(1, Number(process.env.SAMPLES || 30));
+const GOOD_N = process.env.SKIP_GOOD === "1" ? 0 : Math.max(30, SAMPLES);
+const WEAK_N = Math.max(1, Number(process.env.WEAK_N || Math.min(12, SAMPLES)));
+const TURN_N = Math.max(1, Number(process.env.TURN_N || SAMPLES));
 const SUPA = "https://gispovnciifgikvgpzck.supabase.co";
 const PUB = "sb_publishable_KD8yd063Xik2oMyjevwWYg_tJK2jEKq";
 const AUTH_STORAGE_KEY = "sb-gispovnciifgikvgpzck-auth-token";
@@ -198,7 +201,7 @@ async function runSuite(label, { ctxBExtra, forceRelay } = {}) {
   const dialRing = [];
   const acceptMedia = [];
   const traceDial = [];
-  for (let i = 0; i < SAMPLES; i++) {
+  for (let i = 0; i < (label === "turn_relay" ? TURN_N : GOOD_N); i++) {
     const t0 = Date.now();
     await alice.evaluate(
       ({ conv, peer }) => {
@@ -296,7 +299,7 @@ report.suites.weak_network = await runSuite("weak_network", {
   await login(bob, B.email);
   const dialRing = [];
   const acceptMedia = [];
-  const n = Math.min(12, SAMPLES);
+  const n = WEAK_N;
   for (let i = 0; i < n; i++) {
     const t0 = Date.now();
     await alice.evaluate(
