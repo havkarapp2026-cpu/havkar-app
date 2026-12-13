@@ -93,7 +93,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-wa-20261212-push-firebase";
+    var SW_URL = "/sw.js?v=hm-wa-20261214c-push-audit";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -11801,7 +11801,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-wa-20261212-push-firebase",
+                "/sw.js?v=hm-wa-20261214c-push-audit",
                 { scope: "/" }
             );
             if(registration && registration.update){

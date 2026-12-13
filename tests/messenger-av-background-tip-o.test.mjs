@@ -27,8 +27,8 @@ test("tip marker is hm-wa-20261213r", () => {
   assert.match(entry, /hm-wa-20261213x/);
   assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
   assert.match(screens, /hm-wa-20261214a/);
-  assert.match(sw, /havkar-sw-20261212-push-firebase/);
-  assert.match(swReg, /hm-wa-20261212-push-firebase/);
+  assert.match(sw, /havkar-sw-20261214c-push-audit/);
+  assert.match(swReg, /hm-wa-20261214c-push-audit/);
   assert.doesNotMatch(chat, /hm-wa-20261207n/);
 });
 

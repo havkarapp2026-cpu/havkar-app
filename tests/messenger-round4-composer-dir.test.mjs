@@ -13,7 +13,7 @@ const sw = fs.readFileSync("sw.js", "utf8");
 
 test("tip marker is hm-wa-20261213s", () => {
   assert.match(chat, /hm-wa-20261213s/);
-  assert.match(sw, /havkar-sw-20261212-push-firebase/);
+  assert.match(sw, /havkar-sw-20261214c-push-audit/);
   assert.doesNotMatch(chat, /hm-wa-20261211w/);
 });
 
