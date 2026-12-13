@@ -119,8 +119,8 @@
   /** Early ICE (caller→callee) before callee PC/remoteDescription — must not drop. */
   var pendingIceByCallId = Object.create(null);
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213b";
-  var BUILD_ID = "hm-wa-20261213b";
+  var CACHE_BUST = "hm-wa-20261213c";
+  var BUILD_ID = "hm-wa-20261213c";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -3838,6 +3838,13 @@
       to_user_id: callActive.peerId,
       sdp: { type: answer.type, sdp: answer.sdp }
     };
+    if (answer.modality_upgrade) {
+      payload.modality_upgrade = true;
+      payload.modality =
+        answer.modality ||
+        (callActive && callActive.modality) ||
+        "video";
+    }
     await sendCallSignal("session", payload);
     if (callActive.peerId) {
       await sendCallSignal({ kind: "user", userId: callActive.peerId }, payload);
@@ -3890,7 +3897,11 @@
           pending: pendingOutboundIce.length
         });
       } else if (payload.kind === "answer" && payload.sdp) {
-        if (callRemoteAnswerApplied) {
+        var sigForAnswer =
+          (api.getState && api.getState().signalingState) || "";
+        var upgradeAnswer =
+          payload.modality_upgrade === true || sigForAnswer === "have-local-offer";
+        if (callRemoteAnswerApplied && !upgradeAnswer) {
           hmCallTrace("answer_ignored_duplicate", { call_id: payload.call_id });
           return;
         }
@@ -3901,22 +3912,34 @@
         }
         callRemoteAnswerApplied = true;
         callPeerSessionReady = true;
+        if (payload.modality_upgrade && payload.modality) {
+          callActive.modality = payload.modality === "video" ? "video" : "voice";
+          applyCallModeChrome(callActive.modality, "connected");
+        }
         markCallRemoteAnswered((callActive && callActive.modality) || "voice");
         setCallNote(callT("answerReceived", "Answer received · connecting…"));
         stopRingTone();
         await flushOutboundIce(user);
-      } else if (
-        payload.kind === "offer" &&
-        payload.sdp &&
-        callActive &&
-        callActive.role === "callee"
-      ) {
-        if (callLocalAnswerSent) {
-          hmCallTrace("offer_ignored_already_answered", {
-            call_id: payload.call_id,
-            signaling: api.getState && api.getState().signalingState
-          });
+      } else if (payload.kind === "offer" && payload.sdp && callActive) {
+        var isModalityUpgrade = payload.modality_upgrade === true;
+        var isInitialCalleeOffer =
+          callActive.role === "callee" && !callLocalAnswerSent;
+        if (!isModalityUpgrade && !isInitialCalleeOffer) {
+          if (callLocalAnswerSent) {
+            hmCallTrace("offer_ignored_already_answered", {
+              call_id: payload.call_id,
+              signaling: api.getState && api.getState().signalingState
+            });
+          }
           return;
+        }
+        if (isModalityUpgrade) {
+          // Allow renegotiation answer after the initial handshake.
+          callLocalAnswerSent = false;
+          if (payload.modality) {
+            callActive.modality =
+              payload.modality === "video" ? "video" : "voice";
+          }
         }
         callAwaitingOffer = false;
         if (payload.iceServers && payload.iceServers.length && callActive) {
@@ -3929,7 +3952,14 @@
         }
         await flushBufferedIncomingIce(payload.call_id || callActive.sessionId);
         var answer = await api.createAnswer();
+        if (isModalityUpgrade && answer && !answer.ignored) {
+          answer.modality_upgrade = true;
+          answer.modality = callActive.modality;
+        }
         await sendAnswerSignal(user, answer);
+        if (isModalityUpgrade) {
+          applyCallModeChrome(callActive.modality || "video", "connected");
+        }
         callPeerSessionReady = true;
         markCallRemoteAnswered((callActive && callActive.modality) || "voice");
         setCallNote(callT("connecting", "Answer sent · connecting…"));
@@ -4707,43 +4737,25 @@
       to_user_id: callActive.peerId,
       target_modality: target
     };
-    await sendCallSignal("session", out);
-    if (callActive.peerId) {
-      await sendCallSignal({ kind: "user", userId: callActive.peerId }, out);
-    }
+    // Acceptor prepares local camera only — requester owns the renegotiation offer.
+    // Creating offers on both sides caused have-local-offer glare (no video bytes).
     if (accept && global.HAVKAR_MESSENGER_CALLS && global.HAVKAR_MESSENGER_CALLS.applyModalityChange) {
       try {
-        var changed = await global.HAVKAR_MESSENGER_CALLS.applyModalityChange(target, {
-          consent: true
+        await global.HAVKAR_MESSENGER_CALLS.applyModalityChange(target, {
+          consent: true,
+          renegotiate: false
         });
         callActive.modality = target;
         applyCallModeChrome(target, "connected");
-        if (changed && changed.sdp) {
-          await sendAnswerSignal(user, {
-            type: changed.type,
-            sdp: changed.sdp
-          }).catch(function () {});
-          // Prefer sending as offer renegotiation.
-          var renego = {
-            kind: "offer",
-            call_id: callActive.sessionId,
-            conversation_id: callActive.conversationId,
-            from_user_id: user && user.id,
-            to_user_id: callActive.peerId,
-            modality: target,
-            sdp: { type: changed.type, sdp: changed.sdp },
-            modality_upgrade: true
-          };
-          await sendCallSignal("session", renego);
-          if (callActive.peerId) {
-            await sendCallSignal({ kind: "user", userId: callActive.peerId }, renego);
-          }
-        }
       } catch (err) {
         if (typeof showToast === "function") {
           showToast(sanitizeUserFacingCallError((err && err.message) || "modality"), "error");
         }
       }
+    }
+    await sendCallSignal("session", out);
+    if (callActive.peerId) {
+      await sendCallSignal({ kind: "user", userId: callActive.peerId }, out);
     }
   }
 

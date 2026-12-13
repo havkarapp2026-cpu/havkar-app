@@ -564,11 +564,14 @@
     var fp = sdpFingerprint(desc);
 
     // Idempotent guards — duplicate offer/answer must not call setLocal/Remote again.
+    // Renegotiation (voice→video): allow a new answer while have-local-offer even if
+    // remoteAnswerApplied is still true from the initial handshake.
     if (type === "answer") {
-      if (state.remoteAnswerApplied || sig === "stable") {
+      if (sig === "have-local-offer") {
+        // proceed — modality upgrade / ICE restart answer
+      } else if (state.remoteAnswerApplied || sig === "stable") {
         return { ok: true, ignored: true, reason: "answer_already_applied", signalingState: sig };
-      }
-      if (sig !== "have-local-offer") {
+      } else {
         throw new Error("wrong_state_for_remote_answer:" + sig);
       }
     }
@@ -901,7 +904,16 @@
       state.cameraOff = true;
     }
     state.modalityPending = null;
-    // Renegotiate so peer receives new tracks.
+    // Acceptor may prepare local camera tracks without creating an offer
+    // (prevents voice→video glare: both peers stuck in have-local-offer).
+    if (options.renegotiate === false) {
+      return {
+        ok: true,
+        modality: state.session.modality,
+        renegotiate: false
+      };
+    }
+    // Requester renegotiates so peer receives new tracks.
     var offer = await state.pc.createOffer();
     await state.pc.setLocalDescription(offer);
     state.localOfferApplied = true;
