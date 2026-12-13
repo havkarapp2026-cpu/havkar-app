@@ -47,6 +47,11 @@ async function uiLogin(page, email, password) {
     await page.goto(chatUrl(), { waitUntil: "domcontentloaded", timeout: 120000 });
     await page.waitForTimeout(3000);
   }
+  await page.waitForFunction(
+    () =>
+      !!(window.supabaseClient && window.supabaseClient.auth),
+    { timeout: 45000 }
+  ).catch(() => {});
 }
 
 /** Node-side signal bus keyed by user label. */

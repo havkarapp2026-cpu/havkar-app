@@ -5,7 +5,7 @@
 (function (root) {
   "use strict";
 
-  var BUILD = "hm-mesh-group-20261213f";
+  var BUILD = "hm-mesh-group-20261213g";
   var MAX = 4;
 
   function MeshRoom(opts) {
@@ -61,10 +61,15 @@
     return pc;
   };
 
+  MeshRoom.prototype.shouldInitiate = function (remoteUserId) {
+    return String(this.localUserId).localeCompare(String(remoteUserId)) < 0;
+  };
+
   MeshRoom.prototype.createOffersToAll = async function () {
     const out = [];
     for (const mid of this.memberIds) {
       if (mid === this.localUserId) continue;
+      if (!this.shouldInitiate(mid)) continue;
       const pc = this.ensurePeer(mid);
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
@@ -77,7 +82,11 @@
   };
 
   MeshRoom.prototype.handleRemoteOffer = async function (fromUserId, sdp) {
+    if (this.shouldInitiate(fromUserId)) return false;
     const pc = this.ensurePeer(fromUserId);
+    if (pc.signalingState !== "stable" && pc.signalingState !== "have-remote-offer") {
+      return false;
+    }
     await pc.setRemoteDescription(sdp);
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
@@ -94,8 +103,13 @@
   MeshRoom.prototype.handleRemoteAnswer = async function (fromUserId, sdp) {
     const pc = this.pcs.get(String(fromUserId));
     if (!pc) return false;
-    await pc.setRemoteDescription(sdp);
-    return true;
+    if (pc.signalingState !== "have-local-offer") return false;
+    try {
+      await pc.setRemoteDescription(sdp);
+      return true;
+    } catch (_e) {
+      return false;
+    }
   };
 
   MeshRoom.prototype.handleIce = async function (fromUserId, candidate) {
