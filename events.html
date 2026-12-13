@@ -2626,6 +2626,7 @@
 <script src="/havkar-global-filters.js"></script>
 
     <script src="/havkar-supabase-config.js"></script>
+    <script src="/havkar-market-contact.js?v=market-contact-20261213a"></script>
     <script src="/stellar-wallet-bundle.js"></script>
     <script src="/havkar-xlm-checkout.js"></script>
 <script type="module">
@@ -4066,6 +4067,36 @@
         };
 
 
+        window.openEventMarketContact = async function(id) {
+            const event =
+                allEvents.find(function(item) {
+                    return String(item.id) === String(id);
+                });
+            if (!event || !event.user_id) {
+                showToast("Organizer messaging unavailable.", "error");
+                return;
+            }
+            if (!window.HAVKAR_MARKET_CONTACT || !window.HAVKAR_MARKET_CONTACT.open) {
+                showToast("Messenger Market contact unavailable.", "error");
+                return;
+            }
+            const result = await window.HAVKAR_MARKET_CONTACT.open({
+                category: "events",
+                contextRef: String(event.id),
+                listingId: Number(event.id),
+                providerId: event.user_id,
+                context: {
+                    title: event.title || "Event",
+                    href: "/events.html",
+                    category: "events"
+                },
+                client: typeof supabaseClient !== "undefined" ? supabaseClient : null
+            });
+            if (!result || !result.ok) {
+                showToast((result && result.error) || "Could not open organizer conversation.", "error");
+            }
+        };
+
         window.openEventDetails = function(id) {
             const event =
                 allEvents.find(
@@ -4256,6 +4287,18 @@
                             ${et("Share")}
                         </button>
 
+                        ${
+                            !isOwner && event.user_id
+                                ? `<button
+                            class="btn btn-secondary"
+                            type="button"
+                            onclick="openEventMarketContact('${escapeHtml(String(event.id))}')"
+                        >
+                            <i class="fas fa-comments"></i>
+                            ${et("Message organizer")}
+                        </button>`
+                                : ""
+                        }
 
                         <button
                             class="btn btn-secondary"
