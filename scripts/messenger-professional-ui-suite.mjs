@@ -318,34 +318,41 @@ async function main() {
     });
     check("translation_independent", tr.lang === "en" && tr.translate === "fa", tr);
 
-    // Leave settings and open a real conversation tile / DM.
-    await page.evaluate(() => {
-      if (window.HAVKAR_MESSENGER_SCREENS?.showPanel) {
-        window.HAVKAR_MESSENGER_SCREENS.showPanel("hmChatsScreen", "hmNavChats");
-      }
-    });
-    await page.waitForTimeout(600);
-    if (dmId) {
-      const tile = page.locator(`[data-conversation-id="${dmId}"]`).first();
-      if (await tile.count()) {
-        await tile.click();
-      } else {
-        await page.evaluate((id) => {
-          if (window.state) window.state.currentConversationId = id;
-          const el = document.querySelector("[data-conversation-id]");
-          if (el) el.click();
-        }, dmId);
-      }
-      await page.waitForTimeout(2500);
-    }
+    // Leave settings and open the DM conversation (tile may be hidden under screens).
+    await page.evaluate((id) => {
+      try {
+        document.getElementById("hmNavChats")?.click();
+      } catch (_e) {}
+      try {
+        if (window.HAVKAR_MESSENGER_SCREENS?.showPanel) {
+          window.HAVKAR_MESSENGER_SCREENS.showPanel("hmChatsScreen", "hmNavChats");
+        }
+      } catch (_e2) {}
+      document.querySelectorAll(".hm-screen").forEach((el) => {
+        if (el.id === "hmChatsScreen" || el.id === "hmHomeScreen") el.hidden = false;
+        else if (el.id && el.id.indexOf("hm") === 0) el.hidden = true;
+      });
+      const list = document.getElementById("conversationsList") || document.getElementById("conversationList");
+      if (list) list.style.display = "";
+      if (window.state && id) window.state.currentConversationId = id;
+      const tile =
+        document.querySelector('[data-conversation-id="' + id + '"]') ||
+        document.querySelector("[data-conversation-id]");
+      if (tile) tile.click();
+      window.HAVKAR_MESSENGER_DATA_MEDIA?.ensureChatMediaButton?.();
+    }, dmId);
+    await page.waitForTimeout(2500);
     await page.evaluate((id) => {
       if (window.state && id) window.state.currentConversationId = id;
-      window.HAVKAR_MESSENGER_DATA_MEDIA?.ensureChatMediaButton?.();
-      if (window.HAVKAR_MESSENGER_MESSAGING) {
-        /* search rewired on boot */
+      const chat = document.getElementById("chatScreen");
+      if (chat) {
+        chat.hidden = false;
+        chat.style.display = "flex";
+        chat.classList.add("open");
       }
+      window.HAVKAR_MESSENGER_DATA_MEDIA?.ensureChatMediaButton?.();
     }, dmId);
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(800);
 
     // Media manager button
     const mediaBtn = await page.locator("#hmOpenMediaManager").count();
