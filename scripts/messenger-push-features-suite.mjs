@@ -21,6 +21,7 @@ const BASE = (
   process.env.BASE_URL ||
   ""
 ).replace(/\/$/, "");
+const SHARE = String(process.env.VERCEL_SHARE || "").trim();
 const PASS_FILE =
   process.env.E2E_PASS_FILE || "/tmp/havkar-push-features/e2e.pass";
 const OUT =
@@ -32,7 +33,15 @@ const ALICE_ID = "a142e407-a008-4402-8ee6-f158b1f5b575";
 const BOB_ID = "5a1117b8-4903-4527-a2b1-596e9f2cc3be";
 const CONV_ID =
   process.env.MSG_CONV_ID || "eb821270-0258-4fc7-9b4d-39e9ecff30b4";
+const GROUP_CONV_DEFAULT = "c25b7577-fcd9-4b45-b799-ce714860e130";
 const STAGING_URL = "https://keglioewbkgdabsizvys.supabase.co";
+
+function withShare(url) {
+  if (!SHARE) return url;
+  const u = new URL(url);
+  u.searchParams.set("_vercel_share", SHARE);
+  return u.toString();
+}
 
 function must(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -112,27 +121,34 @@ async function rpc(token, anon, name, args) {
 
 async function notify(action, token, payload) {
   must(BASE, "PREVIEW_URL/BASE_URL required");
-  const res = await fetch(`${BASE}/api/chat-notify?action=${action}`, {
-    method: action === "status" ? "GET" : "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json"
-    },
-    body:
-      action === "status"
-        ? undefined
-        : JSON.stringify(Object.assign({ action }, payload || {}))
-  });
+  const res = await fetch(
+    withShare(`${BASE}/api/chat-notify?action=${action}`),
+    {
+      method: action === "status" ? "GET" : "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json"
+      },
+      body:
+        action === "status"
+          ? undefined
+          : JSON.stringify(Object.assign({ action }, payload || {}))
+    }
+  );
   const json = await res.json().catch(() => ({}));
   return { ok: res.ok, status: res.status, json };
 }
 
 async function insertMessage(token, anon, text) {
-  const clientMsgId = "pushfeat-" + crypto.randomUUID();
-  const r = await rpc(token, anon, "havkar_send_message", {
+  const clientMsgId = crypto.randomUUID();
+  const r = await rpc(token, anon, "havkar_send_chat_message", {
     p_conversation_id: CONV_ID,
     p_message_text: text,
-    p_client_message_id: clientMsgId
+    p_client_message_id: clientMsgId,
+    p_translated_text: null,
+    p_translation_target_lang: null,
+    p_translation_source_lang: null,
+    p_reply_to_message_id: null
   });
   must(r.ok && r.json && r.json.id, "send_message_failed:" + JSON.stringify(r.json));
   return r.json;
@@ -154,7 +170,9 @@ async function main() {
   results.checks.alice_login = true;
   results.checks.bob_login = true;
 
-  const statusRes = await fetch(`${BASE}/api/chat-notify?action=status&probe=fcm`);
+  const statusRes = await fetch(
+    withShare(`${BASE}/api/chat-notify?action=status&probe=fcm`)
+  );
   const status = await statusRes.json();
   results.checks.status = {
     ok: statusRes.ok,
@@ -254,6 +272,16 @@ async function main() {
     must(c.json && c.json.ok, "notify_call_failed_" + modality + "_" + event);
   }
 
+  /* Re-register after prune so block/mute peer filters can be observed. */
+  const fakeFcm2 = "havkar_push_features_fake2_" + crypto.randomUUID().replace(/-/g, "");
+  const reg2 = await notify("register", bob.access_token, {
+    platform: "android",
+    fcm_token: fakeFcm2,
+    endpoint: "fcm:" + fakeFcm2
+  });
+  results.checks.register_after_prune = { ok: Boolean(reg2.json && reg2.json.ok) };
+  must(reg2.json && reg2.json.ok, "re_register_failed");
+
   /* Block: Bob blocks Alice → Alice notify should see no eligible peers */
   await sb(bob.access_token, anon, "POST", "user_blocks", {
     blocker_id: BOB_ID,
@@ -349,7 +377,7 @@ async function main() {
   });
 
   /* Group call deferred: find or create a groupish conversation id if provided */
-  const groupConv = process.env.GROUP_CONV_ID || "";
+  const groupConv = process.env.GROUP_CONV_ID || GROUP_CONV_DEFAULT;
   if (groupConv) {
     const g = await notify("notify_call", alice.access_token, {
       conversation_id: groupConv,
@@ -373,11 +401,16 @@ async function main() {
     };
   }
 
-  /* unregister fake token */
+  /* unregister fake tokens */
   const unreg = await notify("unregister", bob.access_token, {
     endpoint: "fcm:" + fakeFcm
   });
-  results.checks.unregister = { ok: Boolean(unreg.json && unreg.json.ok) };
+  const unreg2 = await notify("unregister", bob.access_token, {
+    endpoint: "fcm:" + fakeFcm2
+  });
+  results.checks.unregister = {
+    ok: Boolean(unreg.json && unreg.json.ok) || Boolean(unreg2.json && unreg2.json.ok)
+  };
 
   results.finished_at = new Date().toISOString();
   results.final_ok = true;
