@@ -118,9 +118,13 @@
   var pendingOfferByCallId = Object.create(null);
   /** Early ICE (caller→callee) before callee PC/remoteDescription — must not drop. */
   var pendingIceByCallId = Object.create(null);
+  /** Durable answer/accept/offer poll — Realtime alone missed Owner↔Agata 2026-12-13. */
+  var activeCallSignalPollTimer = null;
+  var lastPolledSignalIdByCall = Object.create(null);
+  var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213c";
-  var BUILD_ID = "hm-wa-20261213c";
+  var CACHE_BUST = "hm-wa-20261213d";
+  var BUILD_ID = "hm-wa-20261213d";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -387,24 +391,32 @@
     stopCallNetQualityMonitor();
     var el = $("hmOwnerCallDiag");
     if (el) {
-      el.hidden = true;
       el.textContent = "";
+    }
+    var wrap = $("hmOwnerCallDiagWrap");
+    if (wrap) {
+      wrap.hidden = true;
+      try {
+        wrap.open = false;
+      } catch (_o) {}
     }
   }
 
   function refreshOwnerCallDiagnostics(forceShow) {
     var el = $("hmOwnerCallDiag");
+    var wrap = $("hmOwnerCallDiagWrap");
     if (!el) return;
     var userId = lastKnownUserId;
     var ownerId =
       (global.HAVKAR_OPERATOR && global.HAVKAR_OPERATOR.primaryOwnerUserId) ||
       PRIMARY_OWNER_USER_ID;
     if (!userId || String(userId) !== String(ownerId)) {
-      el.hidden = true;
+      el.textContent = "";
+      if (wrap) wrap.hidden = true;
       return;
     }
     if (!callActive && !forceShow) {
-      el.hidden = true;
+      if (wrap) wrap.hidden = true;
       return;
     }
     var api = global.HAVKAR_MESSENGER_CALLS;
@@ -489,7 +501,21 @@
       });
     }
     el.textContent = lines.concat(ownerMeteredDiagLines || []).join("\n");
-    el.hidden = false;
+    if (wrap) {
+      wrap.hidden = false;
+      var sum = wrap.querySelector("summary");
+      if (sum) {
+        sum.textContent =
+          "Diag · tip=" +
+          tipShown +
+          " · sig=" +
+          (snap.signalingState || "-") +
+          " · media=" +
+          (callMediaBytesLive ? "yes" : "no");
+      }
+    } else {
+      el.hidden = false;
+    }
     maybeRefreshOwnerMeteredDiag();
   }
 
@@ -2977,11 +3003,173 @@
     mediaIceGiveUpTouched = false;
     iceRestartInFlight = false;
     iceRestartQueued = false;
+    stopActiveCallSignalPolling();
     if (iceRestartTimer) {
       try {
         clearTimeout(iceRestartTimer);
       } catch (_irt) {}
       iceRestartTimer = null;
+    }
+  }
+
+  function stopActiveCallSignalPolling() {
+    if (activeCallSignalPollTimer) {
+      try {
+        clearInterval(activeCallSignalPollTimer);
+      } catch (_p) {}
+    }
+    activeCallSignalPollTimer = null;
+  }
+
+  function startActiveCallSignalPolling(callId) {
+    if (!callId) return;
+    stopActiveCallSignalPolling();
+    var key = String(callId);
+    if (lastPolledSignalIdByCall[key] == null) {
+      lastPolledSignalIdByCall[key] = 0;
+    }
+    // Immediate catch-up, then interval until media live / hangup.
+    pollActiveCallSignalsOnce(callId).catch(function () {});
+    activeCallSignalPollTimer = setInterval(function () {
+      if (!callActive || String(callActive.sessionId) !== key) {
+        stopActiveCallSignalPolling();
+        return;
+      }
+      if (callMediaBytesLive && callRemoteAnswerApplied) {
+        stopActiveCallSignalPolling();
+        return;
+      }
+      pollActiveCallSignalsOnce(callId).catch(function () {});
+    }, ACTIVE_SIGNAL_POLL_MS);
+  }
+
+  function stashDurableOfferFromRow(callId, payload) {
+    if (!callId || !payload || !payload.sdp) return false;
+    var sdp =
+      payload.sdp.type && payload.sdp.sdp
+        ? payload.sdp
+        : payload.sdp;
+    if (!sdp || !sdp.type || !sdp.sdp) return false;
+    pendingOfferByCallId[String(callId)] = sdp;
+    if (
+      pendingIncoming &&
+      String(pendingIncoming.call_id) === String(callId)
+    ) {
+      pendingIncoming.sdp = sdp;
+      if (payload.iceServers && payload.iceServers.length) {
+        pendingIncoming.iceServers = payload.iceServers;
+      }
+    }
+    if (callActive && String(callActive.sessionId) === String(callId)) {
+      if (payload.iceServers && payload.iceServers.length) {
+        callActive.iceServers = payload.iceServers;
+      }
+    }
+    hmCallTrace("offer_stashed_pre_pc", { call_id: callId });
+    return true;
+  }
+
+  async function loadDurableOfferForCall(callId) {
+    if (!callId) return null;
+    try {
+      var client = await getClient();
+      if (!client) return null;
+      var res = await client
+        .from("messenger_call_signals")
+        .select("id,kind,payload,created_at")
+        .eq("call_id", callId)
+        .eq("kind", "offer")
+        .order("id", { ascending: false })
+        .limit(3);
+      if (res.error || !Array.isArray(res.data) || !res.data.length) {
+        return null;
+      }
+      for (var i = 0; i < res.data.length; i += 1) {
+        var row = res.data[i];
+        var p = row.payload && typeof row.payload === "object" ? row.payload : {};
+        var sdp = p.sdp;
+        if (sdp && sdp.type && sdp.sdp) {
+          stashDurableOfferFromRow(callId, p);
+          if (row.id && Number(row.id) > (lastPolledSignalIdByCall[String(callId)] || 0)) {
+            lastPolledSignalIdByCall[String(callId)] = Number(row.id);
+          }
+          return sdp;
+        }
+      }
+    } catch (_load) {
+      hmCallTrace("durable_offer_load_fail", { call_id: callId });
+    }
+    return null;
+  }
+
+  async function pollActiveCallSignalsOnce(callId) {
+    if (!callId || !callActive) return;
+    var key = String(callId);
+    if (String(callActive.sessionId) !== key) return;
+    try {
+      var client = await getClient();
+      if (!client) return;
+      var afterId = Number(lastPolledSignalIdByCall[key] || 0);
+      var q = client
+        .from("messenger_call_signals")
+        .select("id,kind,payload,from_user_id,to_user_id,created_at")
+        .eq("call_id", callId)
+        .order("id", { ascending: true })
+        .limit(30);
+      if (afterId > 0) q = q.gt("id", afterId);
+      var res = await q;
+      if (res.error || !Array.isArray(res.data) || !res.data.length) return;
+      var me = lastKnownUserId;
+      for (var i = 0; i < res.data.length; i += 1) {
+        var row = res.data[i];
+        if (!row || row.id == null) continue;
+        lastPolledSignalIdByCall[key] = Math.max(
+          Number(lastPolledSignalIdByCall[key] || 0),
+          Number(row.id)
+        );
+        var kind = String(row.kind || "");
+        if (
+          kind !== "offer" &&
+          kind !== "answer" &&
+          kind !== "accepted" &&
+          kind !== "hangup" &&
+          kind !== "reject" &&
+          kind !== "ice_restart"
+        ) {
+          continue;
+        }
+        if (me && row.from_user_id && String(row.from_user_id) === String(me)) {
+          continue;
+        }
+        var p = row.payload && typeof row.payload === "object" ? row.payload : {};
+        var merged = Object.assign({}, p, {
+          kind: kind || p.kind,
+          call_id: callId,
+          from_user_id: row.from_user_id || p.from_user_id,
+          to_user_id: row.to_user_id || p.to_user_id,
+          _durable_poll: true
+        });
+        var api = global.HAVKAR_MESSENGER_CALLS;
+        var hasPc = !!(api && api.getState && api.getState().hasPc);
+        if (kind === "offer" && merged.sdp && !hasPc) {
+          stashDurableOfferFromRow(callId, merged);
+          continue;
+        }
+        if (
+          kind === "offer" &&
+          merged.sdp &&
+          callActive.role === "callee" &&
+          !callLocalAnswerSent
+        ) {
+          pendingOfferByCallId[key] = merged.sdp;
+        }
+        hmCallTrace("signal_poll_apply", { kind: kind, id: row.id });
+        await handleSessionSignal(merged);
+      }
+    } catch (err) {
+      hmCallTrace("signal_poll_fail", {
+        error: (err && err.message) || "poll"
+      });
     }
   }
 
@@ -3230,8 +3418,9 @@
     }
   }
 
-  async function replayDurableCallSignals(callId) {
+  async function replayDurableCallSignals(callId, opts) {
     if (!callId) return;
+    opts = opts || {};
     try {
       var client = await getClient();
       if (!client) return;
@@ -3242,6 +3431,8 @@
         .order("id", { ascending: true })
         .limit(40);
       if (res.error || !Array.isArray(res.data)) return;
+      var api = global.HAVKAR_MESSENGER_CALLS;
+      var hasPc = !!(api && api.getState && api.getState().hasPc);
       for (var i = 0; i < res.data.length; i++) {
         var row = res.data[i];
         var p = row.payload && typeof row.payload === "object" ? row.payload : {};
@@ -3252,12 +3443,28 @@
           to_user_id: row.to_user_id || p.to_user_id,
           _durable_replay: true
         });
+        if (row.id != null) {
+          lastPolledSignalIdByCall[String(callId)] = Math.max(
+            Number(lastPolledSignalIdByCall[String(callId)] || 0),
+            Number(row.id)
+          );
+        }
         if (
           merged.kind === "offer" ||
           merged.kind === "answer" ||
           merged.kind === "ice_restart" ||
           merged.kind === "accepted"
         ) {
+          // Physical fail 2026-12-13: replay before startPeer threw peer_not_started
+          // and never filled pendingOfferByCallId — stash offers until PC exists.
+          if (
+            merged.kind === "offer" &&
+            merged.sdp &&
+            (!hasPc || opts.stashOffersOnly)
+          ) {
+            stashDurableOfferFromRow(callId, merged);
+            continue;
+          }
           hmCallTrace("signal_replay", { kind: merged.kind, id: row.id });
           await handleSessionSignal(merged);
         }
@@ -3877,6 +4084,7 @@
     try {
       if (payload.kind === "accepted" && callActive && callActive.role === "caller") {
         callPeerSessionReady = true;
+        setCallRingPhase("connecting");
         // Re-send offer only if answer has not arrived yet (callee may have missed first).
         if (
           !callRemoteAnswerApplied &&
@@ -3884,9 +4092,28 @@
           lastLocalOffer.call_id === callActive.sessionId
         ) {
           await sendCallSignal("session", lastLocalOffer);
-          setCallNote(callT("waitingMedia", "Peer accepted · offer resent"));
-          hmCallTrace("offer_resent_on_accepted", { call_id: callActive.sessionId });
+          if (callActive.peerId) {
+            await sendCallSignal(
+              { kind: "user", userId: callActive.peerId },
+              lastLocalOffer
+            );
+          }
+          setCallNote(
+            payload.need_offer
+              ? callT("waitingMedia", "Peer needs offer · resent")
+              : callT("waitingMedia", "Peer accepted · offer resent")
+          );
+          hmCallTrace("offer_resent_on_accepted", {
+            call_id: callActive.sessionId,
+            need_offer: !!payload.need_offer,
+            via_poll: !!payload._durable_poll
+          });
         } else {
+          setCallNote(
+            callRemoteAnswerApplied
+              ? callT("answerReceived", "Answer received · connecting…")
+              : callT("waitingMedia", "Peer accepted · connecting…")
+          );
           hmCallTrace("accepted_skip_resend", {
             remoteAnswerApplied: callRemoteAnswerApplied
           });
@@ -3921,6 +4148,12 @@
         stopRingTone();
         await flushOutboundIce(user);
       } else if (payload.kind === "offer" && payload.sdp && callActive) {
+        var stOffer = api.getState ? api.getState() : {};
+        if (!stOffer.hasPc) {
+          stashDurableOfferFromRow(callActive.sessionId || payload.call_id, payload);
+          callAwaitingOffer = true;
+          return;
+        }
         var isModalityUpgrade = payload.modality_upgrade === true;
         var isInitialCalleeOffer =
           callActive.role === "callee" && !callLocalAnswerSent;
@@ -4377,6 +4610,10 @@
       await sendCallSignal({ kind: "user", userId: activePeerId }, offerPayload);
       await sendCallSignal("session", offerPayload);
       hmCallTrace("ring_offer_sent", { peerId: activePeerId });
+      // Caller must poll durable accepted/answer — Realtime alone left Owner
+      // stuck in have-local-offer while Agata had already accepted (2026-12-13).
+      startActiveCallSignalPolling(session.id);
+      startOwnerCallDiagnostics();
       try {
         await dispatchIncomingCallPush({
           conversationId: session.conversation_id,
@@ -4564,8 +4801,19 @@
       await joinCallSessionChannel(session.id, { onSignal: handleSessionSignal });
       // Callee is on session channel — peer-ready for outbound ICE.
       callPeerSessionReady = true;
-      // Replay durable offer/answer if Realtime packet was missed during ring.
-      replayDurableCallSignals(session.id).catch(function () {});
+      // Load durable offer into stash BEFORE media/PC — never apply without PC
+      // (Owner physical fail: replay threw peer_not_started, no answer written).
+      if (!payload.sdp) {
+        var durableOffer = await loadDurableOfferForCall(session.id);
+        if (durableOffer) payload.sdp = durableOffer;
+      }
+      if (!payload.sdp && pendingOfferByCallId[String(session.id)]) {
+        payload.sdp = pendingOfferByCallId[String(session.id)];
+      }
+      await replayDurableCallSignals(session.id, { stashOffersOnly: true });
+      if (!payload.sdp && pendingOfferByCallId[String(session.id)]) {
+        payload.sdp = pendingOfferByCallId[String(session.id)];
+      }
 
       // tip-o answer latency: signal accepted in parallel with getUserMedia so
       // caller can re-push offer while callee acquires mic/cam.
@@ -4632,6 +4880,10 @@
       if (!payload.sdp && pendingOfferByCallId[String(session.id)]) {
         payload.sdp = pendingOfferByCallId[String(session.id)];
       }
+      if (!payload.sdp) {
+        payload.sdp = await loadDurableOfferForCall(session.id);
+      }
+      startActiveCallSignalPolling(session.id);
       if (payload.sdp) {
         callAwaitingOffer = false;
         if (!callLocalAnswerSent) {
@@ -4657,13 +4909,16 @@
           callT("connecting", "Accepted · waiting for offer…") +
             (peerName ? " · " + peerName : "")
         );
-        // Poll briefly for late offer (Realtime fanout race after Accept).
-        var waitOfferUntil = Date.now() + 4000;
+        // Poll DB + buffer up to 12s (Realtime fanout / slow tablet).
+        var waitOfferUntil = Date.now() + 12000;
         while (callAwaitingOffer && Date.now() < waitOfferUntil && callActive) {
           await new Promise(function (r) {
-            setTimeout(r, 250);
+            setTimeout(r, 400);
           });
           var buffered = pendingOfferByCallId[String(session.id)];
+          if (!buffered) {
+            buffered = await loadDurableOfferForCall(session.id);
+          }
           if (buffered && !callLocalAnswerSent) {
             callAwaitingOffer = false;
             var lateApply = await global.HAVKAR_MESSENGER_CALLS.acceptRemoteDescription(
@@ -4681,15 +4936,22 @@
           }
         }
         if (callAwaitingOffer) {
-          // Nudge caller to re-send offer.
-          await sendCallSignal("session", {
+          // Nudge caller to re-send offer (session + user channel + durable).
+          var needOfferPayload = {
             kind: "accepted",
             call_id: session.id,
             conversation_id: session.conversation_id,
             from_user_id: user && user.id,
             to_user_id: payload.from_user_id,
             need_offer: true
-          });
+          };
+          await sendCallSignal("session", needOfferPayload);
+          if (payload.from_user_id) {
+            await sendCallSignal(
+              { kind: "user", userId: payload.from_user_id },
+              needOfferPayload
+            );
+          }
           hmCallTrace("accept_need_offer_nudge", { call_id: session.id });
         }
       }
@@ -5238,6 +5500,7 @@
     var closingModality =
       (callActive && callActive.modality) || "voice";
     stopOwnerCallDiagnostics();
+    stopActiveCallSignalPolling();
     callAcceptAtMs = 0;
     if (closingSessionId) {
       clearCallPushNotify(closingSessionId);

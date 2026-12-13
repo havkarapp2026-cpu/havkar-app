@@ -326,7 +326,8 @@
     var card = document.createElement("div");
     card.className = "havkar-call-card havkar-call-card-compact havkar-call-row";
     card.setAttribute("data-modality", call.modality);
-    card.setAttribute("data-status", call.status);
+    var status = normalizeCallPreviewStatus(call.status);
+    card.setAttribute("data-status", status);
     card.setAttribute("data-direction", call.direction);
     var icon = document.createElement("div");
     icon.className = "havkar-call-card-icon";
@@ -345,10 +346,10 @@
     var title = document.createElement("strong");
     var previewLang = resolvePreviewLang();
     var pack = CALL_PREVIEW_I18N[previewLang] || CALL_PREVIEW_I18N.fa;
-    // Thread card title stays human; UUID only under Details.
-    title.textContent =
-      formatCallPreview(call, previewLang) ||
-      pack.fallback;
+    // Title = modality + direction only; status lives in the badge (no duplicate).
+    var mod = call.modality === "video" ? pack.video : pack.voice;
+    var dir = call.direction === "in" ? pack.inbound : pack.outbound;
+    title.textContent = pack.callPrefix + " " + mod + " " + dir;
     var meta = document.createElement("div");
     meta.className = "havkar-call-card-meta";
     var when = call.ended_at || call.started_at || "";
@@ -356,13 +357,13 @@
     try {
       var ts = when ? Date.parse(String(when)) : NaN;
       if (Number.isFinite(ts)) {
-        whenShort = new Date(ts).toLocaleString(undefined, {
-          year: "numeric",
-          month: "2-digit",
-          day: "2-digit",
-          hour: "2-digit",
-          minute: "2-digit"
-        });
+        var loc =
+          previewLang === "it" ? "it-IT" : previewLang === "en" ? "en-GB" : "fa-IR";
+        var d = new Date(ts);
+        whenShort =
+          d.toLocaleDateString(loc, { month: "short", day: "numeric" }) +
+          " · " +
+          d.toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit" });
       }
     } catch (_tz) {
       whenShort = when ? String(when).replace("T", " ").slice(0, 16) : "";
@@ -374,9 +375,10 @@
           ? "Ora sconosciuta"
           : "زمان نامشخص";
     var dur =
-      call.media_live && call.status === "ended" && call.duration_sec > 0
+      call.media_live && status === "ended" && call.duration_sec > 0
         ? formatCallDuration(call.duration_sec)
         : "";
+    // Single datetime here — bubble .message-time is hidden for call-history rows.
     meta.textContent =
       (whenShort || unknownWhen) + (dur ? " · " + dur : "");
     var statusLine = document.createElement("div");
@@ -519,32 +521,33 @@
       ".havkar-live-bar[hidden]{display:none!important}" +
       ".havkar-live-bar button{min-height:36px;border:0;border-radius:10px;background:#c62828;color:#fff;font-weight:800;padding:0 12px;cursor:pointer}" +
       ".havkar-loc-card.is-expired{opacity:.72;filter:grayscale(.15)}" +
-      ".havkar-call-card,.havkar-call-row{display:flex;gap:8px;align-items:flex-start;border:0;border-bottom:1px solid rgba(46,125,50,.22);border-radius:0;padding:8px 2px;background:transparent;max-width:min(100%,320px);min-height:0;box-shadow:none}" +
+      ".havkar-call-card,.havkar-call-row{display:flex;gap:8px;align-items:flex-start;border:0;border-bottom:1px solid rgba(46,125,50,.28);border-radius:0;padding:6px 2px;background:transparent;max-width:min(100%,300px);min-height:0;box-shadow:none}" +
       ".havkar-call-card-compact{min-height:0}" +
-      ".havkar-call-card[data-modality=video]{background:transparent;border-color:rgba(46,125,50,.22)}" +
-      ".havkar-call-card-icon{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgba(46,229,77,.16);color:#1b5e20;font-size:.85rem;font-weight:800;flex:0 0 auto}" +
-      ".havkar-call-card[data-status=failed] .havkar-call-card-icon,.havkar-call-card[data-status=missed] .havkar-call-card-icon,.havkar-call-card[data-status=rejected] .havkar-call-card-icon{background:rgba(198,40,40,.12);color:#b71c1c}" +
-      ".havkar-call-card[data-status=cancelled] .havkar-call-card-icon{background:rgba(84,110,122,.14);color:#455a64}" +
+      ".havkar-call-card[data-modality=video]{background:transparent;border-color:rgba(46,125,50,.28)}" +
+      ".havkar-call-card-icon{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:rgba(46,229,77,.2);color:#0d3b1e;font-size:.82rem;font-weight:800;flex:0 0 auto}" +
+      ".havkar-call-card[data-status=failed] .havkar-call-card-icon,.havkar-call-card[data-status=missed] .havkar-call-card-icon,.havkar-call-card[data-status=rejected] .havkar-call-card-icon{background:rgba(198,40,40,.14);color:#b71c1c}" +
+      ".havkar-call-card[data-status=cancelled] .havkar-call-card-icon{background:rgba(84,110,122,.16);color:#37474f}" +
       ".havkar-call-card-body{flex:1;min-width:0}" +
-      ".havkar-call-card-body strong{display:block;font-size:.86rem;color:#0d3b1e;line-height:1.35;font-weight:800}" +
-      ".havkar-call-card-meta{margin-top:2px;font-size:.74rem;color:#2e5a3a;line-height:1.3}" +
-      ".havkar-call-card-status{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;font-size:.68rem;font-weight:800;letter-spacing:.01em;background:rgba(46,125,50,.12);color:#1b5e20}" +
-      ".havkar-call-card-status[data-status=failed],.havkar-call-card-status[data-status=missed],.havkar-call-card-status[data-status=rejected]{background:rgba(198,40,40,.12);color:#b71c1c}" +
-      ".havkar-call-card-status[data-status=cancelled]{background:rgba(84,110,122,.14);color:#455a64}" +
-      ".havkar-call-card-status[data-status=ended]{background:rgba(46,125,50,.14);color:#1b5e20}" +
+      ".havkar-call-card-body strong{display:block;font-size:.84rem;color:#0a2f18;line-height:1.25;font-weight:800}" +
+      ".havkar-call-card-meta{margin-top:2px;font-size:.72rem;color:#1b4332;line-height:1.25;font-weight:650}" +
+      ".havkar-call-card-status{display:inline-block;margin-top:3px;padding:1px 8px;border-radius:999px;font-size:.66rem;font-weight:800;letter-spacing:.01em;background:rgba(46,125,50,.16);color:#0d3b1e}" +
+      ".havkar-call-card-status[data-status=failed],.havkar-call-card-status[data-status=missed],.havkar-call-card-status[data-status=rejected]{background:rgba(198,40,40,.14);color:#b71c1c}" +
+      ".havkar-call-card-status[data-status=cancelled]{background:rgba(84,110,122,.16);color:#37474f}" +
+      ".havkar-call-card-status[data-status=ended]{background:rgba(46,125,50,.18);color:#0d3b1e}" +
       ".havkar-call-card-details{margin-top:2px}" +
-      ".havkar-call-card-details>summary{cursor:pointer;font-size:.66rem;color:#2e7d32;font-weight:700;list-style:none}" +
+      ".havkar-call-card-details>summary{cursor:pointer;font-size:.64rem;color:#1b5e20;font-weight:700;list-style:none}" +
       ".havkar-call-card-details>summary::-webkit-details-marker{display:none}" +
-      ".havkar-call-card-id{margin-top:4px;font-size:.62rem;color:#546e7a;font-family:ui-monospace,monospace;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}" +
+      ".havkar-call-card-id{margin-top:4px;font-size:.62rem;color:#455a64;font-family:ui-monospace,monospace;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}" +
       ".havkar-call-id-copy{border:1px solid #2e7d32;background:#e8f5e9;color:#1b5e20;border-radius:8px;padding:2px 8px;font-size:.68rem;cursor:pointer}" +
-      "html[data-hm-theme=dark] .havkar-call-card-body strong,body[data-hm-theme=dark] .havkar-call-card-body strong,.message-row .havkar-call-card-body strong{color:#c8e6c9}" +
-      "html[data-hm-theme=dark] .havkar-call-card-meta,body[data-hm-theme=dark] .havkar-call-card-meta{color:#8faf97}" +
-      "html[data-hm-theme=dark] .havkar-call-card-icon,body[data-hm-theme=dark] .havkar-call-card-icon{color:#b9f6ca;background:rgba(46,229,77,.16)}" +
-      "html[data-hm-theme=dark] .havkar-call-card-status,body[data-hm-theme=dark] .havkar-call-card-status{background:rgba(46,125,50,.22);color:#c8e6c9}" +
+      "html[data-hm-theme=dark] .havkar-call-card-body strong,body[data-hm-theme=dark] .havkar-call-card-body strong,.message-row .havkar-call-card-body strong{color:#e8f5e9}" +
+      "html[data-hm-theme=dark] .havkar-call-card-meta,body[data-hm-theme=dark] .havkar-call-card-meta{color:#b9f6ca}" +
+      "html[data-hm-theme=dark] .havkar-call-card-icon,body[data-hm-theme=dark] .havkar-call-card-icon{color:#e8f5e9;background:rgba(46,229,77,.22)}" +
+      "html[data-hm-theme=dark] .havkar-call-card-status,body[data-hm-theme=dark] .havkar-call-card-status{background:rgba(46,125,50,.28);color:#e8f5e9}" +
       "html[data-hm-theme=dark] .havkar-call-id-copy,body[data-hm-theme=dark] .havkar-call-id-copy{background:#14321c;color:#c8e6c9;border-color:#2ee54d}" +
-      "html[data-hm-theme=light] .havkar-call-card-body strong,body[data-hm-theme=light] .havkar-call-card-body strong{color:#0d3b1e}" +
-      "html[data-hm-theme=light] .havkar-call-card-meta,body[data-hm-theme=light] .havkar-call-card-meta{color:#2e5a3a}" +
-      "html[data-hm-theme=light] .message-row .havkar-call-card-body strong,body[data-hm-theme=light] .message-row .havkar-call-card-body strong{color:#0d3b1e}" +
+      "html[data-hm-theme=light] .havkar-call-card-body strong,body[data-hm-theme=light] .havkar-call-card-body strong{color:#0a2f18}" +
+      "html[data-hm-theme=light] .havkar-call-card-meta,body[data-hm-theme=light] .havkar-call-card-meta{color:#1b4332}" +
+      "html[data-hm-theme=light] .message-row .havkar-call-card-body strong,body[data-hm-theme=light] .message-row .havkar-call-card-body strong{color:#0a2f18}" +
+      ".message-row[data-call-history='1'] .message-time,.message-row .bubble[data-call-history='1'] .message-time{display:none!important}" +
       ".havkar-voice-note{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:14px;background:#e8f5e9;max-width:min(100%,240px)}" +
       ".havkar-voice-note audio{width:160px;height:32px}" +
       ".havkar-voice-note-label{font-size:.75rem;font-weight:700;color:#1b5e20;white-space:nowrap}";

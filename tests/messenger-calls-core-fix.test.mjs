@@ -13,10 +13,10 @@ const callsApi = fs.readFileSync("lib/havkar-messenger-calls-api.cjs", "utf8");
 const sw = fs.readFileSync("sw.js", "utf8");
 const client = fs.readFileSync("havkar-messenger-calls.js", "utf8");
 
-test("tip marker is hm-wa-20261213c", () => {
-  assert.match(chat, /hm-wa-20261213c/);
+test("tip marker is hm-wa-20261213d", () => {
+  assert.match(chat, /hm-wa-20261213d/);
   assert.match(sw, /havkar-sw-20261212-push-firebase/);
-  assert.match(screens, /hm-wa-20261213c/);
+  assert.match(screens, /hm-wa-20261213d/);
   assert.doesNotMatch(chat, /hm-wa-20261211x/);
 });
 
@@ -41,7 +41,8 @@ test("call shell has no decorative green-ring asset", () => {
 test("call history posts only from caller + display dedupe", () => {
   assert.match(screens, /callee_no_duplicate_card/);
   assert.match(chat, /seenCallIds/);
-  assert.match(rich, /toLocaleString/);
+  assert.match(rich, /toLocaleDateString/);
+  assert.match(rich, /toLocaleTimeString/);
 });
 
 test("call UI i18n packs for fa/it/en", () => {
