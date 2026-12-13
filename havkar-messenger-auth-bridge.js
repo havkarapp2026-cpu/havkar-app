@@ -282,7 +282,40 @@
     location.replace(pinnedMessengerUrl(targetPath));
   }
 
-  function previewLoginUrl() {
+  /**
+   * OAuth return URL for Messenger Staging (default) OR allowlisted Owner Finance next.
+   * - No args / non-finance next: unchanged Messenger behaviour
+     (Production origin when invoked from Preview, next=chat).
+   - Allowlisted /owner-finance.html (or /finance.html): same-origin Preview/host
+     login so Google OAuth does not discard finance next.
+   */
+  function previewLoginUrl(nextOverride) {
+    var financeNext = "";
+    try {
+      if (
+        root.HAVKAR_CANONICAL &&
+        typeof root.HAVKAR_CANONICAL.safeNextPath === "function" &&
+        typeof root.HAVKAR_CANONICAL.isAllowedOwnerFinanceNext === "function"
+      ) {
+        var cleaned = root.HAVKAR_CANONICAL.safeNextPath(nextOverride || "");
+        if (root.HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(cleaned)) {
+          financeNext = cleaned;
+        }
+      }
+    } catch (_e) {}
+
+    if (financeNext) {
+      var financeOrigin = location.origin;
+      var financeLogin =
+        financeOrigin +
+        "/login.html?next=" +
+        encodeURIComponent(financeNext);
+      if (wantsStagingDb()) {
+        financeLogin += "&havkar_db=staging";
+      }
+      return financeLogin;
+    }
+
     var origin = isProductionHost(location.hostname)
       ? location.origin
       : PRODUCTION_ORIGIN;

@@ -670,10 +670,20 @@ button:disabled {
     }
     var params = new URLSearchParams(location.search || "");
     var next = params.get("next") || "";
+    var safeNext =
+      window.HAVKAR_CANONICAL && typeof HAVKAR_CANONICAL.safeNextPath === "function"
+        ? HAVKAR_CANONICAL.safeNextPath(next)
+        : "";
+    var financeNext =
+      safeNext &&
+      window.HAVKAR_CANONICAL &&
+      typeof HAVKAR_CANONICAL.isAllowedOwnerFinanceNext === "function" &&
+      HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(safeNext);
     var messengerIntent =
-      params.get("havkar_db") === "staging" ||
-      params.get("hm_deliv") ||
-      /chat\.html|messenger/i.test(next);
+      !financeNext &&
+      (params.get("havkar_db") === "staging" ||
+        params.get("hm_deliv") ||
+        /chat\.html|messenger/i.test(next));
     if (messengerIntent && window.HAVKAR_MESSENGER_AUTH) {
       HAVKAR_MESSENGER_AUTH.rememberReturn(
         next || HAVKAR_MESSENGER_AUTH.defaultMessengerPath()
@@ -753,8 +763,44 @@ document.querySelectorAll("[data-password-target]").forEach(button => {
   });
 });
 
+function getAllowedOwnerFinanceNextFromUrl() {
+  try {
+    if (
+      !window.HAVKAR_CANONICAL ||
+      typeof HAVKAR_CANONICAL.safeNextPath !== "function" ||
+      typeof HAVKAR_CANONICAL.isAllowedOwnerFinanceNext !== "function"
+    ) {
+      return "";
+    }
+    const raw = new URLSearchParams(location.search || "").get("next");
+    const cleaned = HAVKAR_CANONICAL.safeNextPath(raw);
+    if (cleaned && HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(cleaned)) {
+      return cleaned;
+    }
+  } catch (_e) {}
+  return "";
+}
+
+function goAllowedOwnerFinanceNext() {
+  const financeNext = getAllowedOwnerFinanceNextFromUrl();
+  if (!financeNext) return false;
+  try {
+    if (window.HAVKAR_MESSENGER_AUTH && typeof HAVKAR_MESSENGER_AUTH.clearReturn === "function") {
+      HAVKAR_MESSENGER_AUTH.clearReturn();
+    }
+  } catch (_clear) {}
+  const target =
+    window.HAVKAR_CANONICAL &&
+    typeof window.HAVKAR_CANONICAL.sameOriginPathUrl === "function"
+      ? window.HAVKAR_CANONICAL.sameOriginPathUrl(financeNext)
+      : new URL(financeNext, window.location.origin).href;
+  window.location.replace(target);
+  return true;
+}
+
 function isMessengerLoginFlow() {
   try {
+    if (getAllowedOwnerFinanceNextFromUrl()) return false;
     const params = new URLSearchParams(location.search || "");
     return (
       HAVKAR_DB_ENV === "staging" ||
@@ -1080,24 +1126,39 @@ googleBtn.addEventListener("click", async () => {
                 new URLSearchParams(window.location.search).get("next")
               )
             : "";
-        const messengerNext =
-            nextPath ||
-            (HAVKAR_DB_ENV === "staging"
-                ? "/chat.html?havkar_db=staging"
-                : "");
+        const financeNext =
+            nextPath &&
+            window.HAVKAR_CANONICAL &&
+            typeof HAVKAR_CANONICAL.isAllowedOwnerFinanceNext === "function" &&
+            HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(nextPath)
+                ? nextPath
+                : "";
+        const messengerNext = financeNext
+            ? ""
+            : nextPath ||
+              (HAVKAR_DB_ENV === "staging"
+                  ? "/chat.html?havkar_db=staging"
+                  : "");
         if (messengerNext && window.HAVKAR_MESSENGER_AUTH) {
             HAVKAR_MESSENGER_AUTH.rememberReturn(messengerNext);
         }
         /*
-         * Messenger Staging Google: redirect_to THIS Preview origin first.
+         * Owner Finance next: OAuth must return to THIS origin with next preserved.
+         * Messenger Staging Google: previewLoginUrl() (Production-safe messenger path).
          * Do NOT use staging.havkar.online Site-URL bridge here — production still
          * ships a stale bridge PREVIEW (daca79) that delivers OLD Messenger
          * (Buyer/Seller, no build badge). Owner 2026-12-06 12:51 failure.
-         * If GoTrue rejects Preview redirect_to, show a clear error (no silent
-         * bounce to a wrong Preview alias).
          */
         let redirectTo;
-        if (HAVKAR_DB_ENV === "staging" || messengerNext) {
+        if (financeNext && window.HAVKAR_MESSENGER_AUTH &&
+            typeof HAVKAR_MESSENGER_AUTH.previewLoginUrl === "function") {
+            redirectTo = HAVKAR_MESSENGER_AUTH.previewLoginUrl(financeNext);
+        } else if (financeNext) {
+            const u = new URL("/login.html", window.location.origin);
+            u.searchParams.set("next", financeNext);
+            if (HAVKAR_DB_ENV === "staging") u.searchParams.set("havkar_db", "staging");
+            redirectTo = u.href;
+        } else if (HAVKAR_DB_ENV === "staging" || messengerNext) {
             const pinnedLogin =
                 window.HAVKAR_MESSENGER_AUTH &&
                 typeof HAVKAR_MESSENGER_AUTH.previewLoginUrl === "function"
@@ -1319,6 +1380,11 @@ async function login() {
 
         window.setTimeout(
             function(){
+                // Owner Finance allowlisted next wins over Staging→Messenger hijack.
+                if (goAllowedOwnerFinanceNext()) {
+                    return;
+                }
+
                 // Messenger / Staging Preview: never bounce to index or foreign Site URL.
                 if (
                     window.HAVKAR_MESSENGER_AUTH &&
@@ -2075,6 +2141,12 @@ function authCallbackMessage(){
             const hashHasAuth =
                 window.HAVKAR_MESSENGER_AUTH &&
                 HAVKAR_MESSENGER_AUTH.hasAuthHash(window.location.hash);
+
+            // Allowlisted Owner Finance next (email or Google return) — before Messenger.
+            if (getAllowedOwnerFinanceNextFromUrl()) {
+                if (goAllowedOwnerFinanceNext()) return;
+            }
+
             const messengerFlow =
                 isMessengerLoginFlow() ||
                 hashHasAuth;
