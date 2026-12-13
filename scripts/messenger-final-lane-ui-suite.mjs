@@ -3,7 +3,7 @@
  *   PROD_URL=https://havkar.online \
  *   FEAT_IDS_FILE=/tmp/havkar-pro-features/feat_ids.json \
  *   E2E_PASS_FILE=/tmp/havkar-pro-features/feat.e2e.pass \
- *   HM_MARKER=hm-wa-20261213s \
+ *   HM_MARKER=hm-wa-20261213t \
  *   node scripts/messenger-final-lane-ui-suite.mjs
  */
 import fs from "node:fs";
@@ -20,7 +20,8 @@ const IDS = JSON.parse(
     "utf8"
   )
 );
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213s";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261213t";
+const AUTH_KEY = "sb-gispovnciifgikvgpzck-auth-token";
 const OUT =
   process.env.OUT_FILE ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-features/final-lane-ui-suite.json";
@@ -68,7 +69,47 @@ function stripScripts(html) {
   return String(html || "").replace(/<script[\s\S]*?<\/script>/gi, "");
 }
 
-async function openChat(page, email, lang) {
+async function seedAuthPage(page, session, lang) {
+  await page.goto(`${PROD}/login.html`, {
+    waitUntil: "domcontentloaded",
+    timeout: 120000
+  });
+  await page.evaluate(
+    ({ key, sess, l }) => {
+      localStorage.setItem("havkar_language", l);
+      localStorage.setItem("selectedLanguage", l);
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          access_token: sess.access_token,
+          refresh_token: sess.refresh_token,
+          expires_at: sess.expires_at,
+          expires_in: sess.expires_in,
+          token_type: sess.token_type || "bearer",
+          user: sess.user
+        })
+      );
+    },
+    { key: AUTH_KEY, sess: session, l: lang }
+  );
+  await page.goto(`${PROD}/chat.html?v=${MARKER}&nocache=${Date.now()}`, {
+    waitUntil: "domcontentloaded",
+    timeout: 120000
+  });
+  await page.waitForTimeout(3500);
+  if (await page.locator("#accountContinueMessenger").count()) {
+    const vis = await page.locator("#accountContinueMessenger").isVisible().catch(() => false);
+    if (vis) await page.click("#accountContinueMessenger");
+  }
+  await page.waitForTimeout(1200);
+}
+
+/** Reuse REST session to avoid auth rate limits (password grant only in REST login()). */
+async function openChat(page, email, lang, session) {
+  if (session && session.access_token) {
+    await seedAuthPage(page, session, lang);
+    return;
+  }
   await page.goto(`${PROD}/login.html?next=${encodeURIComponent("/chat.html")}`, {
     waitUntil: "domcontentloaded",
     timeout: 120000
@@ -169,7 +210,7 @@ async function main() {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     try {
-      await openChat(page, IDS.email_a, lang);
+      await openChat(page, IDS.email_a, lang, sessA);
       const snap = await page.evaluate(() => ({
         lang: document.documentElement.lang,
         dir: document.documentElement.dir,
@@ -198,7 +239,7 @@ async function main() {
   const ctxA = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const pageA = await ctxA.newPage();
   try {
-    await openChat(pageA, IDS.email_a, "en");
+    await openChat(pageA, IDS.email_a, "en", sessA);
     if (dmId) await openDm(pageA, dmId);
     const receipt = await pageA.evaluate((messageId) => {
       const row = document.querySelector('[data-message-id="' + messageId + '"]');
@@ -240,14 +281,25 @@ async function main() {
       try {
         await window.HAVKAR_MESSENGER_SOCIAL?.openStoriesPanel?.();
       } catch (_e) {}
+      await new Promise((r) => setTimeout(r, 400));
+      const root = document.getElementById("hmMessengerSheet") || document.body;
       return {
-        close: !!document.querySelector('[data-aud="close"]'),
-        life48: !!document.querySelector('[data-life="48"]'),
-        life72: !!document.querySelector('[data-life="72"]')
+        close: !!root.querySelector('[data-aud="close"]'),
+        life48: !!root.querySelector('[data-life="48"]'),
+        life72: !!root.querySelector('[data-life="72"]')
       };
     });
     check("story_48_72_audience_ui", story.life48 && story.life72 && story.close, story);
 
+    await pageA.evaluate(() => {
+      try {
+        window.HAVKAR_MESSENGER_SCREENS?.showPanel?.(
+          "hmCommunitiesScreen",
+          "hmNavCommunities"
+        );
+      } catch (_e) {}
+    });
+    await pageA.waitForTimeout(800);
     const community = await pageA.evaluate(() => ({
       btn: document.querySelector("[data-hm-community-admin]") !== null,
       api: !!window.HAVKAR_MESSENGER_COMMUNITY_ADMIN
@@ -255,7 +307,7 @@ async function main() {
     check("community_admin_wiring", community.api, community);
 
     const gaps = await pageA.evaluate(() => ({
-      nine: !!window.HAVKAR_MESSENGER_NINE_GAPS,
+      nine: !!window.HAVKAR_MESSENGER_NINE,
       messaging: !!window.HAVKAR_MESSENGER_MESSAGING
     }));
     check("multi_select_module", !!gaps.nine, gaps);

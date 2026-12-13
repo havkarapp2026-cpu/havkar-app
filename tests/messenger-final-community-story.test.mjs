@@ -25,6 +25,6 @@ test("community admin script wired", () => {
   assert.match(social, /havkar_react_messenger_story/);
 });
 
-test("tip marker hm-wa-20261213s", () => {
-  assert.match(chat, /hm-wa-20261213s/);
+test("tip marker hm-wa-20261213t", () => {
+  assert.match(chat, /hm-wa-20261213t/);
 });
