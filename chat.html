@@ -8566,7 +8566,51 @@ async function enrichSingleConversation(
 ========================================================= */
 
 const HM_MESSAGE_SELECT =
-    "id,conversation_id,sender_id,message_text,translated_text,translation_target_lang,translation_source_lang,created_at,is_read,delivered_at,read_at,edited_at,deleted_at";
+    "id,conversation_id,sender_id,message_text,translated_text,translation_target_lang,translation_source_lang,created_at,is_read,delivered_at,read_at,edited_at,deleted_at,e2ee_v,ciphertext,e2ee_envelope";
+
+async function hmTryInitE2EEStaging(){
+    try{
+        var staging = globalThis.HavkarMessengerE2EEStaging;
+        if(!staging || typeof staging.init !== "function"){
+            return;
+        }
+        if(!state.currentUser || !supabaseClient){
+            return;
+        }
+        await staging.init(state.currentUser.id, supabaseClient);
+    }catch(_e2eeInit){}
+}
+
+async function hmAugmentSendPayloadE2EE(rpcPayload, originalText){
+    try{
+        var staging = globalThis.HavkarMessengerE2EEStaging;
+        if(
+            !staging ||
+            typeof staging.isStagingWireActive !== "function" ||
+            !staging.isStagingWireActive()
+        ){
+            return rpcPayload;
+        }
+        var conv = state.currentConversation;
+        if(!conv || conv.is_group === true){
+            return rpcPayload;
+        }
+        var peerId = conversationPeerUserId(conv);
+        if(!peerId){
+            return rpcPayload;
+        }
+        var enc = await staging.encryptOutbound(
+            originalText,
+            peerId,
+            supabaseClient
+        );
+        rpcPayload.p_message_text = enc.preview_text;
+        rpcPayload.p_e2ee_v = enc.e2ee_v;
+        rpcPayload.p_ciphertext = enc.ciphertext;
+        rpcPayload.p_e2ee_envelope = enc.e2ee_envelope;
+    }catch(_e2eeSend){}
+    return rpcPayload;
+}
 
 function hmUpdateMessagePaging(pageRowsNewestFirst){
     const rows = Array.isArray(pageRowsNewestFirst) ? pageRowsNewestFirst : [];
@@ -9079,8 +9123,16 @@ function appendMessage(
             message.message_text
         )
     );
-    const rawMessageText =
+    let rawMessageText =
         hmViewerCallPayload(message);
+    if(
+        globalThis.HavkarMessengerE2EE &&
+        typeof HavkarMessengerE2EE.resolveDisplayText === "function"
+    ){
+        rawMessageText = HavkarMessengerE2EE.resolveDisplayText(
+            message
+        );
+    }
     /* Must capture return value — bare `shareRendered` was an undeclared
        ReferenceError on received messages, so loadMessages showed
        "Unable to load messages" while the list preview still worked. */
@@ -9089,6 +9141,18 @@ function appendMessage(
             text,
             rawMessageText
         );
+    if(
+        message.e2ee_v > 0 &&
+        globalThis.HavkarMessengerE2EEStaging &&
+        typeof HavkarMessengerE2EEStaging.decryptInbound === "function"
+    ){
+        HavkarMessengerE2EEStaging.decryptInbound(
+            message,
+            supabaseClient
+        ).then(function(decrypted){
+            paintMessengerMessageText(text, decrypted);
+        });
+    }
 
     const viewerLang = hmUiLang();
     const usefulStored =
@@ -10551,7 +10615,7 @@ async function sendMessage(
         const clientMessageId =
             state.pendingClientMessageId;
 
-        const rpcPayload = {
+        let rpcPayload = {
             p_conversation_id:
                 state.currentConversationId,
             p_message_text:
@@ -10564,6 +10628,11 @@ async function sendMessage(
             rpcPayload.p_reply_to_message_id =
                 state.replyToMessageId;
         }
+
+        rpcPayload = await hmAugmentSendPayloadE2EE(
+            rpcPayload,
+            originalText
+        );
 
         const result =
             await withTimeout(
@@ -12586,6 +12655,8 @@ function setupAuthListener(){
 
                 state.currentUser =
                     session.user;
+
+                hmTryInitE2EEStaging();
 
             }
 
@@ -15405,6 +15476,7 @@ window.addEventListener(
 })();
 </script>
 
+<<<<<<< HEAD
 <script src="/havkar-messenger-calls.js?v=hm-wa-20261213u"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213u"></script>
 <script src="/havkar-messenger-messaging.js?v=hm-wa-20261213u"></script>
@@ -15413,6 +15485,19 @@ window.addEventListener(
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261213u"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-screens.js?v=hm-wa-20261213u"></script>
+=======
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261213s"></script>
+<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213s"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-wa-20261213s"></script>
+<script src="/havkar-messenger-data-media.js?v=hm-wa-20261213s"></script>
+<script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213s"></script>
+<script src="/havkar-messenger-community-admin.js?v=hm-wa-20261213s"></script>
+<script src="/havkar-messenger-mesh-group.js?v=hm-final-20261213f"></script>
+<script src="/havkar-messenger-e2ee.js?v=hm-final-20261213f"></script>
+<script src="/havkar-messenger-e2ee-wire.bundle.js?v=hm-final-20261213f"></script>
+<script src="/havkar-messenger-e2ee-staging.js?v=hm-final-20261213f"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261213s"></script>
+>>>>>>> 8b488df (feat(messenger): staging group mesh gate and E2EE wire path)
 <script src="/havkar-messenger-social.js?v=hm-social-20261213h"></script>
 <script src="/havkar-theme.js"></script>
 </body>

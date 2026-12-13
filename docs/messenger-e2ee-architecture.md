@@ -46,4 +46,5 @@ Honesty: TLS + RLS ≠ end-to-end encryption. Do not label transport crypto as E
 ## Prototype proof
 
 - `lib/havkar-messenger-e2ee-prototype.cjs` + `tests/messenger-round3-security.test.mjs` encrypt/decrypt 1:1 text offline.
-- Not wired into Production send path.
+- `lib/havkar-messenger-e2ee-wire.cjs` + `havkar-messenger-e2ee-staging.js` — staging send path when **`e2ee_staging_wire`** server flag is true (Production `e2ee_public` stays **false**).
+- Browser bundle: `havkar-messenger-e2ee-wire.bundle.js` (build: `node scripts/build-messenger-e2ee-wire.mjs`).
