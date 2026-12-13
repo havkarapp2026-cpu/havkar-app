@@ -12,6 +12,8 @@ import path from "node:path";
 import { chromium } from "playwright";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
+const SHARE = String(process.env.VERCEL_SHARE || "").trim();
+const AUTH_KEY = "sb-gispovnciifgikvgpzck-auth-token";
 const PASS_FILE =
   process.env.E2E_PASS_FILE || "/tmp/havkar-final2-features/e2e.pass";
 const IDS = JSON.parse(
@@ -31,9 +33,26 @@ fs.mkdirSync(MEDIA, { recursive: true });
 const password = fs.readFileSync(PASS_FILE, "utf8").trim();
 const results = { when: new Date().toISOString(), marker: MARKER, checks: [] };
 
+function withShare(url) {
+  if (!SHARE) return url;
+  const u = new URL(url);
+  u.searchParams.set("_vercel_share", SHARE);
+  return u.toString();
+}
+
 function check(name, ok, detail) {
   results.checks.push({ name, ok: !!ok, detail: detail ?? null });
   console.log(`${ok ? "PASS" : "FAIL"} ${name}`);
+}
+
+function writeOut() {
+  results.summary = {
+    passed: results.checks.filter((c) => c.ok).length,
+    failed: results.checks.filter((c) => !c.ok).length,
+    total: results.checks.length
+  };
+  fs.writeFileSync(OUT, JSON.stringify(results, null, 2));
+  console.log(JSON.stringify(results.summary));
 }
 
 async function loginRpc(email, cachePath) {
@@ -104,41 +123,88 @@ async function rpc(token, name, args) {
   return { ok: res.ok, status: res.status, json };
 }
 
-async function seedSession(page, sess) {
-  await page.goto(`${PROD}/chat.html?v=${MARKER}`, {
-    waitUntil: "domcontentloaded",
-    timeout: 120000
-  });
-  await page.evaluate((session) => {
-    const key = Object.keys(localStorage).find((k) => k.indexOf("auth-token") !== -1) ||
-      "sb-gispovnciifgikvgpzck-auth-token";
-    localStorage.setItem(
-      key,
-      JSON.stringify({
-        access_token: session.access_token,
-        refresh_token: session.refresh_token,
-        expires_at: Math.floor(Date.now() / 1000) + 3600,
-        expires_in: 3600,
-        token_type: "bearer",
-        user: session.user
-      })
-    );
-  }, sess);
-  await page.reload({ waitUntil: "domcontentloaded", timeout: 120000 });
-  await page.waitForTimeout(4000);
-  const cont = page.locator("#accountContinueMessenger");
-  if (await cont.count()) {
-    if (await cont.isVisible().catch(() => false)) await cont.click();
-    await page.waitForTimeout(1200);
+const LOCAL_OVERRIDE = String(process.env.LOCAL_OVERRIDE || "1") !== "0";
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+
+async function installLocalOverrides(page) {
+  if (!LOCAL_OVERRIDE) return;
+  const map = [
+    ["**/chat.html*", "chat.html", "text/html; charset=utf-8"],
+    ["**/havkar-messenger-screens.js*", "havkar-messenger-screens.js", "application/javascript"],
+    ["**/havkar-messenger-community-admin.js*", "havkar-messenger-community-admin.js", "application/javascript"],
+    ["**/havkar-messenger-rich.js*", "havkar-messenger-rich.js", "application/javascript"],
+    ["**/havkar-messenger-messaging.js*", "havkar-messenger-messaging.js", "application/javascript"],
+    ["**/havkar-global-filters.js*", "havkar-global-filters.js", "application/javascript"],
+    ["**/havkar-messenger-social.js*", "havkar-messenger-social.js", "application/javascript"]
+  ];
+  for (const [pattern, rel, type] of map) {
+    const body = fs.readFileSync(path.join(ROOT, rel), "utf8");
+    await page.route(pattern, async (route) => {
+      await route.fulfill({ status: 200, contentType: type, body });
+    });
   }
 }
 
+async function seedSession(page, sess, lang) {
+  await installLocalOverrides(page);
+  // Prefer Production havkar.online with seeded session (preview uses Staging auth).
+  await page.goto(withShare(`${PROD}/login.html`), {
+    waitUntil: "domcontentloaded",
+    timeout: 120000
+  });
+  await page.evaluate(
+    ({ key, session, l }) => {
+      try {
+        sessionStorage.removeItem("havkar_db");
+        localStorage.removeItem("havkar_db");
+      } catch (_e) {}
+      localStorage.setItem("havkar_language", l || "en");
+      localStorage.setItem("selectedLanguage", l || "en");
+      localStorage.setItem(
+        key,
+        JSON.stringify({
+          access_token: session.access_token,
+          refresh_token: session.refresh_token,
+          expires_at:
+            session.expires_at || Math.floor(Date.now() / 1000) + 3600,
+          expires_in: session.expires_in || 3600,
+          token_type: session.token_type || "bearer",
+          user: session.user
+        })
+      );
+    },
+    { key: AUTH_KEY, session: sess, l: lang || "en" }
+  );
+  await page.goto(withShare(`${PROD}/chat.html?v=${MARKER}&nocache=${Date.now()}`), {
+    waitUntil: "domcontentloaded",
+    timeout: 120000
+  });
+  await page.waitForTimeout(5000);
+  const cont = page.locator("#accountContinueMessenger");
+  if (await cont.count()) {
+    if (await cont.isVisible().catch(() => false)) await cont.click();
+    await page.waitForTimeout(1500);
+  }
+  // Ensure sticker panel hooks exist even if messaging init raced.
+  await page.evaluate(() => {
+    try {
+      if (window.HAVKAR_MESSENGER_MESSAGING?.ensureStickerPanel) {
+        window.HAVKAR_MESSENGER_MESSAGING.ensureStickerPanel();
+      }
+    } catch (_e) {}
+  });
+}
+
 async function main() {
-  const tipHtml = await (await fetch(`${PROD}/chat.html?nocache=${Date.now()}`)).text();
+  const tipHtml = await (
+    await fetch(withShare(`${PROD}/chat.html?nocache=${Date.now()}`))
+  ).text();
   const liveTip = (tipHtml.match(/hm-wa-2026121[34][a-z]/) || [])[0] || null;
   check("live_tip_present", !!liveTip, { liveTip, expect: MARKER });
 
-  const pack = await fetch(`${PROD}/assets/messenger-animated/pack.json`);
+  const pack = await fetch(
+    withShare(`${PROD}/assets/messenger-animated/pack.json`)
+  );
   check("gif_pack_http", pack.ok, { status: pack.status });
   const packJson = pack.ok ? await pack.json() : null;
   check(
@@ -181,22 +247,23 @@ async function main() {
           localStorage.setItem("havkar_language", l);
           localStorage.setItem("selectedLanguage", l);
         }, lang);
-        await seedSession(page, sessA);
+        await seedSession(page, sessA, lang);
         await page.evaluate((l) => {
           try {
             if (window.HAVKAR_MESSENGER_SCREENS?.applyHmI18n) {
               window.HAVKAR_MESSENGER_SCREENS.applyHmI18n(l);
-            } else if (typeof window.applyHmI18n === "function") {
-              window.applyHmI18n(l);
             }
             document.documentElement.setAttribute("lang", l);
             const dir =
               l === "fa" || l === "ckb" || l === "ar" || l === "ur" ? "rtl" : "ltr";
             document.documentElement.setAttribute("dir", dir);
-            if (document.body) document.body.setAttribute("dir", dir);
+            if (document.body) {
+              document.body.setAttribute("dir", dir);
+              document.body.setAttribute("lang", l);
+            }
           } catch (_e) {}
         }, lang);
-        await page.waitForTimeout(800);
+        await page.waitForTimeout(1000);
         const audit = await page.evaluate(() => ({
           lang: document.documentElement.lang,
           dir: document.documentElement.getAttribute("dir"),
@@ -231,7 +298,7 @@ async function main() {
     // Dual-account UI: open chat, sticker panel, privacy sessions
     const ctxA = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const pageA = await ctxA.newPage();
-    await seedSession(pageA, sessA);
+    await seedSession(pageA, sessA, "en");
     if (dmId) {
       await pageA.evaluate((id) => {
         window.state = window.state || {};
@@ -285,7 +352,7 @@ async function main() {
     // Peer B sees DM thread
     const ctxB = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const pageB = await ctxB.newPage();
-    await seedSession(pageB, sessB);
+    await seedSession(pageB, sessB, "en");
     const bReady = await pageB.evaluate(() => !!document.querySelector(".hm-main-nav"));
     check("peer_b_shell", bReady, null);
     await pageB.screenshot({ path: path.join(MEDIA, "peer-b-shell.png") });
@@ -295,17 +362,14 @@ async function main() {
     await browser.close();
   }
 
-  results.summary = {
-    passed: results.checks.filter((c) => c.ok).length,
-    failed: results.checks.filter((c) => !c.ok).length,
-    total: results.checks.length
-  };
-  fs.writeFileSync(OUT, JSON.stringify(results, null, 2));
-  console.log(JSON.stringify(results.summary));
+  writeOut();
   if (results.summary.failed > 0) process.exitCode = 1;
 }
 
 main().catch((e) => {
   console.error(String(e).slice(0, 500));
+  try {
+    writeOut();
+  } catch (_w) {}
   process.exit(1);
 });

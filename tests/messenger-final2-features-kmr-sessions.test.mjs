@@ -72,3 +72,10 @@ test("tip marker is hm-wa-20261214b on screens + chat build id", () => {
   assert.match(screens, /CACHE_BUST = "hm-wa-20261214b"/);
   assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID =\s*"hm-wa-20261214b"/);
 });
+
+test("story panel wires havkar_set_close_friend toggles", () => {
+  const social = read("havkar-messenger-social.js");
+  assert.match(social, /hmStoryManageClose/);
+  assert.match(social, /havkar_set_close_friend/);
+  assert.match(social, /is_close_friend/);
+});
