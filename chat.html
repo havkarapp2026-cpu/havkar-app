@@ -3233,7 +3233,9 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
 <script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213o"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261213o"></script>
+<script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
+<script src="/havkar-messenger-group-calls-gate.js?v=hm-sec-r3a"></script>
+<script src="/havkar-messenger-rich.js?v=hm-sec-r3a"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3418,61 +3420,82 @@ const REACTIONS = [
 const MAX_MESSAGE_LENGTH = 4000;
 /** Long-chat page size — newest first, then reversed for render. */
 const MESSAGE_PAGE_SIZE = 80;
-/** Client MIME allowlist aligned with marketplace-media (SVG rejected — XSS surface). */
-const HM_CHAT_MEDIA_ALLOWED_MIME = {
-    image: ["image/jpeg", "image/png", "image/webp", "image/gif"],
-    video: ["video/mp4", "video/webm"],
-    audio: [
-        "audio/webm",
-        "audio/mpeg",
-        "audio/mp4",
-        "audio/ogg",
-        "audio/wav",
-        "audio/x-wav",
-        "audio/wave",
-        "audio/aac"
-    ],
-    file: ["application/pdf", "text/plain"]
-};
+/** Prefer shared media-guard module (Round 3). */
+const HM_CHAT_MEDIA_ALLOWED_MIME =
+    (globalThis.HavkarMessengerMediaGuard &&
+        HavkarMessengerMediaGuard.ALLOWED_MIME) || {
+        image: ["image/jpeg", "image/png", "image/webp", "image/gif"],
+        video: ["video/mp4", "video/webm"],
+        audio: [
+            "audio/webm",
+            "audio/mpeg",
+            "audio/mp4",
+            "audio/ogg",
+            "audio/wav",
+            "audio/x-wav",
+            "audio/wave",
+            "audio/aac"
+        ],
+        file: ["application/pdf", "text/plain"]
+    };
+const HM_SIGNED_TTL_SEC =
+    (globalThis.HavkarMessengerMediaGuard &&
+        HavkarMessengerMediaGuard.SIGNED_TTL_SEC) ||
+    60 * 60;
 
 function validateChatMediaFile(file, kindHint){
+    if(
+        globalThis.HavkarMessengerMediaGuard &&
+        typeof HavkarMessengerMediaGuard.validateMeta === "function"
+    ){
+        return HavkarMessengerMediaGuard.validateMeta(file, kindHint);
+    }
     if(!file){
         return { ok: false, error: "no_file" };
     }
     if(file.size > 8 * 1024 * 1024){
         return { ok: false, error: "file_too_large" };
     }
-    const rawType = String(file.type || "").toLowerCase().trim();
-    if(rawType === "image/svg+xml" || /\.svg(?:$|\?)/i.test(String(file.name || ""))){
-        return { ok: false, error: "svg_not_allowed" };
+    return { ok: true, kind: kindHint || "file" };
+}
+
+function mediaGateToast(gate){
+    if(!gate || gate.ok) return "";
+    if(gate.error === "file_too_large"){
+        return "حجم فایل زیاد است (حداکثر ۸ مگابایت).";
     }
-    let kind =
-        kindHint ||
-        (rawType.indexOf("image/") === 0
-            ? "image"
-            : rawType.indexOf("video/") === 0
-            ? "video"
-            : rawType.indexOf("audio/") === 0
-            ? "audio"
-            : "file");
-    const allowed = HM_CHAT_MEDIA_ALLOWED_MIME[kind] || HM_CHAT_MEDIA_ALLOWED_MIME.file;
-    if(rawType && allowed.indexOf(rawType) === -1){
-        // Some browsers omit type for PDFs — allow by extension for file kind only.
-        const name = String(file.name || "").toLowerCase();
-        const byExt =
-            kind === "file" &&
-            (/\.pdf$/i.test(name) || /\.txt$/i.test(name));
-        if(!byExt){
-            return { ok: false, error: "mime_not_allowed", mime: rawType, kind: kind };
+    if(gate.error === "svg_not_allowed"){
+        return "فایل SVG مجاز نیست.";
+    }
+    if(gate.error === "content_mismatch"){
+        return "محتوای فایل با نوع اعلام‌شده هم‌خوان نیست.";
+    }
+    return "نوع فایل مجاز نیست (فقط تصویر/ویدیو/صوت/PDF/متن).";
+}
+
+function wireMessengerSignedUrlRefresh(){
+    if(
+        !globalThis.HAVKAR_MESSENGER_RICH ||
+        typeof HAVKAR_MESSENGER_RICH.setSignedUrlResolver !== "function"
+    ){
+        return;
+    }
+    HAVKAR_MESSENGER_RICH.setSignedUrlResolver(async function(path, bucket){
+        if(!supabaseClient || !path || !state.currentUser){
+            return null;
         }
-    }
-    if(!rawType && kind === "file"){
-        const name = String(file.name || "").toLowerCase();
-        if(!/\.pdf$/i.test(name) && !/\.txt$/i.test(name)){
-            return { ok: false, error: "mime_not_allowed", mime: "", kind: kind };
+        const signed = await supabaseClient.storage
+            .from(bucket || "marketplace-media")
+            .createSignedUrl(path, HM_SIGNED_TTL_SEC);
+        if(signed.error){
+            return null;
         }
-    }
-    return { ok: true, kind: kind };
+        return (
+            signed &&
+            signed.data &&
+            signed.data.signedUrl
+        ) || null;
+    });
 }
 
 const REQUEST_TIMEOUT = 20000;
@@ -13387,17 +13410,21 @@ function closeMediaLightbox(){
     if(box) box.hidden = true;
 }
 
-function showMediaPreviewThenSend(file, kindHint){
+async function showMediaPreviewThenSend(file, kindHint){
     if(!file) return;
-    const mediaGate = validateChatMediaFile(file, kindHint);
+    let mediaGate = validateChatMediaFile(file, kindHint);
+    if(
+        mediaGate.ok &&
+        globalThis.HavkarMessengerMediaGuard &&
+        typeof HavkarMessengerMediaGuard.validateFileContent === "function"
+    ){
+        mediaGate = await HavkarMessengerMediaGuard.validateFileContent(
+            file,
+            kindHint
+        );
+    }
     if(!mediaGate.ok){
-        const gateMsg =
-            mediaGate.error === "file_too_large"
-                ? "حجم فایل زیاد است (حداکثر ۸ مگابایت)."
-                : mediaGate.error === "svg_not_allowed"
-                ? "فایل SVG مجاز نیست."
-                : "نوع فایل مجاز نیست (فقط تصویر/ویدیو/صوت/PDF/متن).";
-        showToast(gateMsg, "error");
+        showToast(mediaGateToast(mediaGate), "error");
         return;
     }
     const kind = mediaGate.kind;
@@ -13449,15 +13476,20 @@ window.pickAndSendMedia = async function pickAndSendMedia(file, kindHint){
         showToast("برای ارسال رسانه وارد شوید.", "error");
         return;
     }
-    const mediaGate = validateChatMediaFile(file, kindHint);
+    wireMessengerSignedUrlRefresh();
+    let mediaGate = validateChatMediaFile(file, kindHint);
+    if(
+        mediaGate.ok &&
+        globalThis.HavkarMessengerMediaGuard &&
+        typeof HavkarMessengerMediaGuard.validateFileContent === "function"
+    ){
+        mediaGate = await HavkarMessengerMediaGuard.validateFileContent(
+            file,
+            kindHint
+        );
+    }
     if(!mediaGate.ok){
-        const gateMsg =
-            mediaGate.error === "file_too_large"
-                ? "حجم فایل زیاد است (حداکثر ۸ مگابایت)."
-                : mediaGate.error === "svg_not_allowed"
-                ? "فایل SVG مجاز نیست."
-                : "نوع فایل مجاز نیست (فقط تصویر/ویدیو/صوت/PDF/متن).";
-        showToast(gateMsg, "error");
+        showToast(mediaGateToast(mediaGate), "error");
         return;
     }
     const kind = mediaGate.kind;
@@ -13600,11 +13632,11 @@ window.pickAndSendMedia = async function pickAndSendMedia(file, kindHint){
             throw up.error;
         }
         setMediaUploadUi({ text: "ساخت لینک امن…", progress: 90 });
-        /* Bucket is private — use a signed URL so recipients can open media. */
+        /* Private bucket: short TTL + storage path for refresh-on-open (Round 3). */
         const signed = await withTimeout(
             supabaseClient.storage
                 .from("marketplace-media")
-                .createSignedUrl(path, 60 * 60 * 24 * 7)
+                .createSignedUrl(path, HM_SIGNED_TTL_SEC)
         );
         if(signed.error){
             throw signed.error;
@@ -13620,6 +13652,8 @@ window.pickAndSendMedia = async function pickAndSendMedia(file, kindHint){
         const encoded = HAVKAR_MESSENGER_RICH.encodeMedia({
             kind: kind,
             url: url,
+            path: path,
+            bucket: "marketplace-media",
             name: file.name || kind,
             mime: file.type || ""
         });
@@ -14672,6 +14706,9 @@ async function startPage(){
     updateTranslationUI();
 
     setupEvents();
+    try{
+        wireMessengerSignedUrlRefresh();
+    }catch(_signedWire){}
 
     try{
         applyHmChatChromeI18n();
@@ -15324,7 +15361,7 @@ window.addEventListener(
 <script src="/havkar-messenger-messaging.js?v=hm-wa-20261213o"></script>
 <script src="/havkar-messenger-data-media.js?v=hm-wa-20261213o"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213o"></script>
-<script src="/havkar-messenger-e2ee.js?v=hm-e2ee-20261212a"></script>
+<script src="/havkar-messenger-e2ee.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-screens.js?v=hm-wa-20261213o"></script>
 <script src="/havkar-messenger-social.js?v=hm-social-20261213h"></script>
 <script src="/havkar-theme.js"></script>

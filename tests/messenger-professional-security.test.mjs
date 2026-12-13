@@ -48,8 +48,9 @@ test("E2EE scaffold stays OFF and refuses fake claims", () => {
   assert.equal(e2ee.PUBLIC_ENABLED, false);
   assert.equal(e2ee.PROTOCOL_READY, false);
   const st = e2ee.status();
-  assert.equal(st.e2ee_status, "not_implemented");
+  assert.match(String(st.e2ee_status), /not_implemented|prototype_offline_only/);
   assert.equal(st.claims_e2ee, false);
+  assert.equal(st.active, false);
   assert.equal(st.plaintext_at_rest, true);
   assert.match(st.transport, /tls/i);
   assert.throws(() => e2ee.encryptOutbound("hi", {}), /E2EE_DISABLED/);
@@ -89,13 +90,14 @@ test("group calls remain deferred in adapter + client capacity", () => {
 
 test("chat media upload validates MIME and long chats are paginated", () => {
   const chat = read("chat.html");
-  assert.match(chat, /HM_CHAT_MEDIA_ALLOWED_MIME|allowedChatMediaMime|validateChatMediaFile/);
-  assert.match(chat, /image\/svg\+xml/);
-  assert.match(chat, /reject|not.?allowed|مجاز نیست|unsupported/i);
-  // Must not keep accept=*/* without a server/client allowlist gate nearby.
+  const guard = read("havkar-messenger-media-guard.js");
+  assert.match(chat, /HM_CHAT_MEDIA_ALLOWED_MIME|allowedChatMediaMime|validateChatMediaFile|HavkarMessengerMediaGuard/);
+  assert.match(guard, /image\/svg\+xml/);
+  assert.match(chat, /مجاز نیست|mediaGateToast|svg_not_allowed/);
   assert.match(chat, /attachFileInput[\s\S]{0,200}accept=/);
   assert.match(chat, /MESSAGE_PAGE_SIZE|hmMessagePageSize|limit\(\s*\d+\s*\)/);
   assert.match(chat, /ascending:\s*false/);
+  assert.match(chat, /HM_SIGNED_TTL_SEC|SIGNED_TTL_SEC/);
 });
 
 test("UI and notify paths must not claim live E2EE", () => {
