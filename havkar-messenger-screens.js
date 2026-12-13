@@ -123,8 +123,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213o";
-  var BUILD_ID = "hm-wa-20261213o";
+  var CACHE_BUST = "hm-wa-20261213p";
+  var BUILD_ID = "hm-wa-20261213p";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -135,6 +135,8 @@
   var callLowDataOn = false;
   var lastAppliedRestartSeq = 0;
   var prewarmIceByCallId = Object.create(null);
+  var warmTurnPromise = null;
+  var warmTurnAtMs = 0;
   var lastKnownUserId = null;
   /** Shared talk-clock: server media_live_at, not each device's local increment. */
   var callMediaLiveServerMs = 0;
@@ -192,7 +194,19 @@
       mediaArrived: "رسانهٔ مخاطب رسید · منتظر فعال شدن…",
       peerMediaArrived: "رسانهٔ مخاطب رسید",
       waitingVideo: "صدا فعال · منتظر تصویر…",
-      ownerDiagTitle: "تشخیص تماس (فقط مالک)"
+      ownerDiagTitle: "تشخیص تماس (فقط مالک)",
+      upgradeToVideo: "ارتقای تصویری",
+      downgradeToAudio: "فقط صدا",
+      waitingModalityConsent: "منتظر رضایت مخاطب برای ویدیو…",
+      waitingAudioConsent: "منتظر رضایت مخاطب برای فقط‌صدا…",
+      modalityRequested: "درخواست ویدیو ارسال شد — منتظر رضایت",
+      audioRequested: "درخواست فقط‌صدا ارسال شد — منتظر رضایت",
+      modalityConsentPrompt: "مخاطب می‌خواهد به ویدیو برود. دوربین اجازه داده شود؟",
+      audioConsentPrompt: "مخاطب می‌خواهد فقط صدا باشد. بدون دوربین ادامه؟",
+      modalityAccepted: "ارتقای تصویری پذیرفته شد",
+      audioAccepted: "به فقط‌صدا تغییر کرد",
+      modalityRejected: "مخاطب ارتقای تصویری را رد کرد",
+      audioRejected: "مخاطب تغییر به فقط‌صدا را رد کرد"
     },
     it: {
       peerFallback: "Contatto",
@@ -239,7 +253,19 @@
       mediaArrived: "Media ricevuti · in attesa di attivazione…",
       peerMediaArrived: "Media dell’altro ricevuti",
       waitingVideo: "Audio attivo · in attesa del video…",
-      ownerDiagTitle: "Diagnostica chiamata (solo Owner)"
+      ownerDiagTitle: "Diagnostica chiamata (solo Owner)",
+      upgradeToVideo: "Passa a video",
+      downgradeToAudio: "Solo audio",
+      waitingModalityConsent: "In attesa del consenso video…",
+      waitingAudioConsent: "In attesa del consenso solo-audio…",
+      modalityRequested: "Richiesta video inviata — in attesa del consenso",
+      audioRequested: "Richiesta solo-audio inviata — in attesa del consenso",
+      modalityConsentPrompt: "Il peer vuole passare al video. Consentire la fotocamera?",
+      audioConsentPrompt: "Il peer vuole passare solo all’audio. Continuare senza fotocamera?",
+      modalityAccepted: "Upgrade video accettato",
+      audioAccepted: "Passato a solo audio",
+      modalityRejected: "Il peer ha rifiutato l’upgrade video",
+      audioRejected: "Il peer ha rifiutato il passaggio a solo audio"
     },
     en: {
       peerFallback: "Contact",
@@ -286,7 +312,19 @@
       mediaArrived: "Peer media arrived · waiting to activate…",
       peerMediaArrived: "Peer media arrived",
       waitingVideo: "Audio up · waiting for video…",
-      ownerDiagTitle: "Call diagnostics (Owner only)"
+      ownerDiagTitle: "Call diagnostics (Owner only)",
+      upgradeToVideo: "Upgrade to video",
+      downgradeToAudio: "Switch to audio",
+      waitingModalityConsent: "Waiting for peer to accept video…",
+      waitingAudioConsent: "Waiting for peer to accept audio-only…",
+      modalityRequested: "Video upgrade requested — waiting for consent",
+      audioRequested: "Audio switch requested — waiting for consent",
+      modalityConsentPrompt: "Peer wants to switch to video. Allow camera?",
+      audioConsentPrompt: "Peer wants to switch to audio-only. Continue without camera?",
+      modalityAccepted: "Video upgrade accepted",
+      audioAccepted: "Switched to audio",
+      modalityRejected: "Peer declined video upgrade",
+      audioRejected: "Peer declined audio switch"
     }
   };
 
@@ -304,6 +342,60 @@
       (global.HAVKAR_OPERATOR && global.HAVKAR_OPERATOR.primaryOwnerUserId) ||
       PRIMARY_OWNER_USER_ID;
     return String(id) === String(ownerId);
+  }
+
+  /**
+   * Warm Metered TURN slot on boot / before dial so session_create hits cache
+   * instead of a cold Metered mint (~2.5s). Auth-gated; no secrets stored client-side.
+   */
+  async function warmTurnCredentialOnce(force) {
+    var now = Date.now();
+    if (!force && warmTurnPromise && now - warmTurnAtMs < 10 * 60 * 1000) {
+      return warmTurnPromise;
+    }
+    warmTurnAtMs = now;
+    warmTurnPromise = (async function () {
+      try {
+        var user = await currentUser();
+        if (!user) return { ok: false, error: "no_user" };
+        var sess = null;
+        try {
+          var client = await getClient();
+          if (client && client.auth && client.auth.getSession) {
+            sess = await client.auth.getSession();
+          }
+        } catch (_s) {}
+        var token =
+          sess &&
+          sess.data &&
+          sess.data.session &&
+          sess.data.session.access_token;
+        if (!token) return { ok: false, error: "no_token" };
+        var res = await fetch("/api/messenger-calls", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token
+          },
+          body: JSON.stringify({ action: "messenger_calls_warm_turn" })
+        });
+        var body = await res.json().catch(function () {
+          return null;
+        });
+        hmCallTrace("warm_turn", {
+          ok: !!(body && body.ok),
+          cache_hit: !!(body && body.cache_hit),
+          ice: body && body.iceServers ? body.iceServers.length : 0
+        });
+        return body || { ok: false };
+      } catch (err) {
+        hmCallTrace("warm_turn_fail", {
+          message: (err && err.message) || "warm"
+        });
+        return { ok: false, error: (err && err.message) || "warm" };
+      }
+    })();
+    return warmTurnPromise;
   }
 
   async function prewarmIncomingCallIce(payload) {
@@ -2371,7 +2463,14 @@
       if (btnSwitch) btnSwitch.hidden = true;
       if (btnCam) btnCam.hidden = true;
       if (btnSpeaker) btnSpeaker.hidden = false;
-      if (btnUpgrade) btnUpgrade.hidden = false;
+      if (btnUpgrade) {
+        btnUpgrade.hidden = false;
+        btnUpgrade.setAttribute("aria-label", callT("upgradeToVideo", "Upgrade to video"));
+        btnUpgrade.setAttribute("title", callT("upgradeToVideo", "Upgrade to video"));
+        btnUpgrade.setAttribute("data-modality-target", "video");
+        var upIcon = btnUpgrade.querySelector("i");
+        if (upIcon) upIcon.className = "fas fa-video";
+      }
       if (btnShare) btnShare.hidden = true;
       if (remoteVideo) remoteVideo.hidden = true;
       if (pip) pip.hidden = true;
@@ -2384,7 +2483,15 @@
       if (btnSwitch) btnSwitch.hidden = false;
       if (btnCam) btnCam.hidden = false;
       if (btnSpeaker) btnSpeaker.hidden = true;
-      if (btnUpgrade) btnUpgrade.hidden = true;
+      if (btnUpgrade) {
+        // Video → voice downgrade with peer consent (Round3 item 3).
+        btnUpgrade.hidden = false;
+        btnUpgrade.setAttribute("aria-label", callT("downgradeToAudio", "Switch to audio"));
+        btnUpgrade.setAttribute("title", callT("downgradeToAudio", "Switch to audio"));
+        btnUpgrade.setAttribute("data-modality-target", "voice");
+        var downIcon = btnUpgrade.querySelector("i");
+        if (downIcon) downIcon.className = "fas fa-phone";
+      }
       if (btnShare) {
         var canShare =
           !!(
@@ -4803,7 +4910,29 @@
     if (!listening && typeof showToast === "function") {
       showToast("Realtime تماس وصل نشد — صفحه را تازه کنید و دوباره تلاش کنید", "error");
     }
-    var started = await tryCreateCallSession(modality, peer);
+    // Overlap Metered/session mint with local mic acquire (session is the ~2.5s bottleneck).
+    warmTurnCredentialOnce().catch(function () {});
+    var sessionCreatePromise = tryCreateCallSession(modality, peer);
+    var earlyLocalStreamPromise = (async function () {
+      try {
+        var permEarly = await hintCallPermission(modality);
+        if (permEarly === "denied") return { ok: false, denied: true };
+        var stream = await global.HAVKAR_MESSENGER_CALLS.acquireLocalMedia(modality);
+        var chk = assertLocalTracksForModality(stream, modality);
+        if (!chk.ok) {
+          try {
+            stream.getTracks().forEach(function (t) {
+              t.stop();
+            });
+          } catch (_e) {}
+          return { ok: false, check: chk };
+        }
+        return { ok: true, stream: stream, check: chk };
+      } catch (err) {
+        return { ok: false, error: err };
+      }
+    })();
+    var started = await sessionCreatePromise;
     hmCallTrace("session_create", {
       ok: !!(started && started.ok),
       error: started && started.error,
@@ -4816,6 +4945,14 @@
       )
     });
     if (!started.ok) {
+      try {
+        var earlyFail = await earlyLocalStreamPromise;
+        if (earlyFail && earlyFail.stream) {
+          earlyFail.stream.getTracks().forEach(function (t) {
+            t.stop();
+          });
+        }
+      } catch (_ef) {}
       var failNote =
         started.error === "conversation_required_pick_chat"
           ? "ابتدا گفت‌وگوی شخصی را باز کنید، بعد تماس بگیرید."
@@ -4922,29 +5059,39 @@
         showToast("سیگنال زنگ به گیرنده نرسید (Realtime)", "error");
       }
 
-      // 3) Acquire local media (Android-friendly). Permission fail still leaves ring+hangup path.
+      // 3) Use media started in parallel with session mint (or acquire now if early failed).
       var localStream;
       try {
-        hmCallTrace("getUserMedia_start", { modality: modality });
-        var permState = await hintCallPermission(modality);
-        if (permState === "denied") {
+        hmCallTrace("getUserMedia_start", { modality: modality, parallel: true });
+        var earlyMedia = await earlyLocalStreamPromise;
+        if (earlyMedia && earlyMedia.denied) {
           enterCallErrorState(callT("permissionDenied", "Mic denied"), { code: "permission_denied" });
           return;
         }
-        localStream = await global.HAVKAR_MESSENGER_CALLS.acquireLocalMedia(modality);
-        var trackCheck = assertLocalTracksForModality(localStream, modality);
-        hmCallTrace("getUserMedia_ok", trackCheck);
-        if (!trackCheck.ok) {
-          try {
-            localStream.getTracks().forEach(function (t) {
-              t.stop();
+        if (earlyMedia && earlyMedia.ok && earlyMedia.stream) {
+          localStream = earlyMedia.stream;
+          hmCallTrace("getUserMedia_ok", earlyMedia.check || { ok: true, parallel: true });
+        } else {
+          var permState = await hintCallPermission(modality);
+          if (permState === "denied") {
+            enterCallErrorState(callT("permissionDenied", "Mic denied"), { code: "permission_denied" });
+            return;
+          }
+          localStream = await global.HAVKAR_MESSENGER_CALLS.acquireLocalMedia(modality);
+          var trackCheck = assertLocalTracksForModality(localStream, modality);
+          hmCallTrace("getUserMedia_ok", trackCheck);
+          if (!trackCheck.ok) {
+            try {
+              localStream.getTracks().forEach(function (t) {
+                t.stop();
+              });
+            } catch (_st) {}
+            enterCallErrorState(trackCheck.fa, {
+              code: trackCheck.code,
+              fa: trackCheck.fa
             });
-          } catch (_st) {}
-          enterCallErrorState(trackCheck.fa, {
-            code: trackCheck.code,
-            fa: trackCheck.fa
-          });
-          return;
+            return;
+          }
         }
         callLocalStream = localStream;
         attachLocalPreview(localStream, modality);
@@ -4952,7 +5099,6 @@
       } catch (mediaErr) {
         var classified = mediaErrorFrom(mediaErr);
         hmCallTrace("getUserMedia_fail", classified);
-        // Keep ringing path + shell open. Do NOT hangup/close — Owner must see the error.
         enterCallErrorState(
           (classified.fa || "مجوز رسانه رد شد") +
             " · زنگ ادامه دارد؛ مجوز را Allow کنید و «تلاش دوباره» بزنید",
@@ -5194,25 +5340,30 @@
     startOwnerCallDiagnostics();
 
     try {
-      await joinCallSessionChannel(session.id, { onSignal: handleSessionSignal });
-      // Callee is on session channel — peer-ready for outbound ICE.
-      callPeerSessionReady = true;
-      // Load durable offer into stash BEFORE media/PC — never apply without PC
-      // (Owner physical fail: replay threw peer_not_started, no answer written).
-      if (!payload.sdp) {
-        var durableOffer = await loadDurableOfferForCall(session.id);
-        if (durableOffer) payload.sdp = durableOffer;
-      }
-      if (!payload.sdp && pendingOfferByCallId[String(session.id)]) {
-        payload.sdp = pendingOfferByCallId[String(session.id)];
-      }
-      await replayDurableCallSignals(session.id, { stashOffersOnly: true });
-      if (!payload.sdp && pendingOfferByCallId[String(session.id)]) {
-        payload.sdp = pendingOfferByCallId[String(session.id)];
-      }
+      // Parallelize: join+durable offer stash with getUserMedia + accepted signal.
+      // Sequential durable load before GUM caused accept→gum ≈ 2s on cold paths.
+      hmCallTrace("accept_getUserMedia", { modality: modality });
+      var joinAndStashPromise = (async function () {
+        await joinCallSessionChannel(session.id, { onSignal: handleSessionSignal });
+        callPeerSessionReady = true;
+        if (!payload.sdp) {
+          var durableOffer = await loadDurableOfferForCall(session.id);
+          if (durableOffer) payload.sdp = durableOffer;
+        }
+        if (!payload.sdp && pendingOfferByCallId[String(session.id)]) {
+          payload.sdp = pendingOfferByCallId[String(session.id)];
+        }
+        await replayDurableCallSignals(session.id, { stashOffersOnly: true });
+        if (!payload.sdp && pendingOfferByCallId[String(session.id)]) {
+          payload.sdp = pendingOfferByCallId[String(session.id)];
+        }
+        hmCallTrace("offer_stashed_pre_pc", { call_id: session.id, has_sdp: !!payload.sdp });
+      })().catch(function (joinErr) {
+        hmCallTrace("accept_join_fail", {
+          message: (joinErr && joinErr.message) || "join"
+        });
+      });
 
-      // tip-o answer latency: signal accepted in parallel with getUserMedia so
-      // caller can re-push offer while callee acquires mic/cam.
       var acceptedPayload = {
         kind: "accepted",
         call_id: session.id,
@@ -5234,7 +5385,6 @@
 
       var localStream;
       try {
-        hmCallTrace("accept_getUserMedia", { modality: modality });
         var permStateAccept = await hintCallPermission(modality);
         if (permStateAccept === "denied") {
           enterCallErrorState(callT("permissionDenied", "Mic denied"), { code: "permission_denied" });
@@ -5261,7 +5411,6 @@
       } catch (mediaErr) {
         var classified = mediaErrorFrom(mediaErr);
         hmCallTrace("accept_media_fail", classified);
-        // Keep shell open for retry — do not reject/close silently (Owner instant hangup).
         enterCallErrorState(
           (classified.fa || "مجوز رسانه رد شد") +
             " · تماس باز ماند؛ مجوز را Allow کنید و تلاش دوباره بزنید",
@@ -5270,7 +5419,8 @@
         return;
       }
       setCallRetryVisible(false);
-      await acceptedSignalPromise;
+      await joinAndStashPromise;
+      acceptedSignalPromise.catch(function () {});
 
       await global.HAVKAR_MESSENGER_CALLS.startPeer(
         session,
@@ -5381,9 +5531,18 @@
     if (callActive.peerId) {
       await sendCallSignal({ kind: "user", userId: callActive.peerId }, payload);
     }
-    setCallNote(callT("waitingModalityConsent", "Waiting for peer to accept video…"));
+    var waitMsg =
+      want === "video"
+        ? callT("waitingModalityConsent", "Waiting for peer to accept video…")
+        : callT("waitingAudioConsent", "Waiting for peer to accept audio-only…");
+    setCallNote(waitMsg);
     if (typeof showToast === "function") {
-      showToast(callT("modalityRequested", "Video upgrade requested — waiting for consent"), "info");
+      showToast(
+        want === "video"
+          ? callT("modalityRequested", "Video upgrade requested — waiting for consent")
+          : callT("audioRequested", "Audio switch requested — waiting for consent"),
+        "info"
+      );
     }
   }
 
@@ -5430,13 +5589,19 @@
       return;
     }
     if (payload.kind === "modality_request") {
+      var wantMod = payload.target_modality === "video" ? "video" : "voice";
       var ok = true;
       try {
         ok = window.confirm(
-          callT(
-            "modalityConsentPrompt",
-            "Peer wants to switch to video. Allow camera?"
-          )
+          wantMod === "video"
+            ? callT(
+                "modalityConsentPrompt",
+                "Peer wants to switch to video. Allow camera?"
+              )
+            : callT(
+                "audioConsentPrompt",
+                "Peer wants to switch to audio-only. Continue without camera?"
+              )
         );
       } catch (_c) {
         ok = false;
@@ -5470,7 +5635,12 @@
             }
           }
           if (typeof showToast === "function") {
-            showToast(callT("modalityAccepted", "Video upgrade accepted"), "success");
+            showToast(
+              target === "video"
+                ? callT("modalityAccepted", "Video upgrade accepted")
+                : callT("audioAccepted", "Switched to audio"),
+              "success"
+            );
           }
         } catch (err) {
           if (typeof showToast === "function") {
@@ -5481,9 +5651,14 @@
       return;
     }
     if (payload.kind === "modality_reject") {
-      setCallNote(callT("modalityRejected", "Peer declined video upgrade"));
+      var rejTarget = payload.target_modality === "video" ? "video" : "voice";
+      var rejMsg =
+        rejTarget === "video"
+          ? callT("modalityRejected", "Peer declined video upgrade")
+          : callT("audioRejected", "Peer declined audio switch");
+      setCallNote(rejMsg);
       if (typeof showToast === "function") {
-        showToast(callT("modalityRejected", "Peer declined video upgrade"), "info");
+        showToast(rejMsg, "info");
       }
     }
   }
@@ -6871,7 +7046,11 @@
         return;
       }
       if (ev.target.closest && ev.target.closest("#hmCallUpgrade")) {
-        requestCallModalityUpgrade("video");
+        var upBtn = $("hmCallUpgrade");
+        var wantTarget =
+          (upBtn && upBtn.getAttribute("data-modality-target")) ||
+          ((callActive && callActive.modality) === "video" ? "voice" : "video");
+        requestCallModalityUpgrade(wantTarget === "voice" ? "voice" : "video");
         return;
       }
       if (ev.target.closest && ev.target.closest("#hmCallShare")) {
@@ -7721,6 +7900,10 @@
     setTimeout(function () {
       catchUpOpenRingingCalls();
     }, 700);
+    // Prefetch Metered warm TURN so first dial hits cache (dial→ring bottleneck).
+    setTimeout(function () {
+      warmTurnCredentialOnce().catch(function () {});
+    }, 1200);
     window.addEventListener("online", function () {
       ensureIncomingListener(true).catch(function () {});
       catchUpOpenRingingCalls();
