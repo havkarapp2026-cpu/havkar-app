@@ -1,5 +1,5 @@
 /**
- * Physical Owner↔Agata accept failure (2026-12-13) — tip hm-wa-20261213g
+ * Physical Owner↔Agata accept failure (2026-12-13) — tip hm-wa-20261213h
  * Evidence: call 1f8db19d… had accepted durable rows but ZERO answer SDP;
  * caller stayed have-local-offer; Agata tip was stale 13a.
  */
@@ -12,13 +12,13 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
 
-test("tip marker is hm-wa-20261213g", () => {
+test("tip marker is hm-wa-20261213h", () => {
   const chat = read("chat.html");
   const screens = read("havkar-messenger-screens.js");
   const bridge = read("havkar-messenger-auth-bridge.js");
-  assert.match(chat, /hm-wa-20261213g/);
-  assert.match(screens, /BUILD_ID = "hm-wa-20261213g"/);
-  assert.match(bridge, /hm-wa-20261213g/);
+  assert.match(chat, /hm-wa-20261213h/);
+  assert.match(screens, /BUILD_ID = "hm-wa-20261213h"/);
+  assert.match(bridge, /hm-wa-20261213h/);
   assert.doesNotMatch(screens, /BUILD_ID = "hm-wa-20261213c"/);
 });
 
