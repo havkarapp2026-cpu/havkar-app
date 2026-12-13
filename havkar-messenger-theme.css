@@ -615,6 +615,12 @@ body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
   padding:12px 14px; border-radius:16px; border:1px solid var(--hm-border);
   background:var(--hm-bg-card); color:var(--hm-text); font-weight:700; cursor:pointer; text-align:right;
 }
+html[dir="ltr"] .hm-quick-actions button,
+body[dir="ltr"] .hm-quick-actions button,
+html[dir="ltr"] .hm-person-row,
+html[dir="ltr"] .hm-settings-row{
+  text-align:left;
+}
 .hm-quick-actions button i{
   width:36px; height:36px; border-radius:12px; display:grid; place-items:center;
   background:rgba(46,229,77,.14); color:var(--hm-accent);
@@ -756,6 +762,16 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   -webkit-overflow-scrolling:touch;
 }
 #hmCallShell .hm-call-center-stage{ flex:1 1 auto; display:grid; place-items:center; min-height:0; }
+#hmCallHistoryList{
+  display:flex; flex-direction:column; gap:4px; max-width:min(720px,100%); margin:0 auto;
+}
+#hmCallHistoryList .hm-call-row{
+  margin-bottom:0;
+  padding:8px 10px;
+  border-radius:12px;
+  border:1px solid var(--hm-border);
+  border-bottom:1px solid var(--hm-border);
+}
 .hm-call-row{
   display:flex; gap:8px; align-items:flex-start; padding:6px 8px;
   border-bottom:1px solid var(--hm-border); color:var(--hm-text);
@@ -1446,6 +1462,12 @@ body.hm-chat-open .hm-fab,
   display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center;
   margin:0 8px 8px; padding:10px 12px; border-radius:14px;
   background:#0d2818; border:1px solid rgba(46,229,77,.35); color:#e8f5e9;
+}
+html[data-hm-theme="light"] .hm-msg-select-bar,
+body[data-hm-theme="light"] .hm-msg-select-bar{
+  background:#e8f5ec !important;
+  color:var(--hm-text) !important;
+  border-color:var(--hm-border) !important;
 }
 .hm-msg-select-bar[hidden]{ display:none !important; }
 .hm-msg-select-bar button{

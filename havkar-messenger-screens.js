@@ -2063,6 +2063,21 @@
     var pack = statusHub[lang] || statusHub.fa;
     var dirs = dirHub[lang] || dirHub.fa;
     var mods = modHub[lang] || modHub.fa;
+    var ownerCallDetail = isPrimaryOwnerUser(user);
+    try {
+      if (
+        !ownerCallDetail &&
+        typeof location !== "undefined" &&
+        location.search &&
+        (location.search.indexOf("hm_admin=1") >= 0 ||
+          location.search.indexOf("hm_debug=1") >= 0)
+      ) {
+        ownerCallDetail = true;
+      }
+      if (!ownerCallDetail && localStorage.getItem("havkar_hm_admin") === "1") {
+        ownerCallDetail = true;
+      }
+    } catch (_ownDet) {}
     hist.innerHTML = rows
       .map(function (r) {
         var isOut = r.caller_id === (user && user.id);
@@ -2124,9 +2139,9 @@
           '</span></div><span class="hm-call-row-meta">' +
           escapeHtml((durTxt ? durTxt + " · " : "") + (when || "")) +
           "</span>" +
-          (idFull
-            ? '<details class="hm-call-row-details"><summary>' +
-              escapeHtml(lang === "it" ? "Dettagli" : lang === "en" ? "Details" : "جزئیات") +
+          (ownerCallDetail && idFull
+            ? '<details class="hm-call-row-details hm-owner-call-history-detail"><summary>' +
+              escapeHtml(lang === "it" ? "ID (Owner)" : lang === "en" ? "ID (Owner)" : "شناسه (Owner)") +
               '</summary><code class="hm-call-row-id">' +
               escapeHtml(idFull) +
               "</code></details>"
