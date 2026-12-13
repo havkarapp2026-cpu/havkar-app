@@ -324,6 +324,14 @@ body.messenger-theme[data-hm-theme="light"] .bottom-nav.hm-main-nav{
   border-top-color:var(--hm-border) !important;
   box-shadow:0 -4px 18px rgba(8,40,20,.08);
 }
+html[data-hm-theme="light"] .bottom-nav.hm-main-nav .hm-nav-item:not(.active),
+body[data-hm-theme="light"] .bottom-nav.hm-main-nav .hm-nav-item:not(.active){
+  color:#1f4d38 !important;
+}
+html[data-hm-theme="light"] .bottom-nav.hm-main-nav .hm-nav-item.active,
+body[data-hm-theme="light"] .bottom-nav.hm-main-nav .hm-nav-item.active{
+  color:var(--hm-accent) !important;
+}
 
 .nav-item{
   color:var(--hm-muted) !important;
