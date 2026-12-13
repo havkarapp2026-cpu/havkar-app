@@ -2423,6 +2423,15 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
         <button type="button" class="market-chip on" data-market-category="all">همه بازار</button>
         <button type="button" class="market-chip" data-market-category="listing">خرید و فروش</button>
         <button type="button" class="market-chip" data-market-category="jobs">کار و استخدام</button>
+        <button type="button" class="market-chip" data-market-category="services">خدمات</button>
+        <button type="button" class="market-chip" data-market-category="accommodation">اقامت</button>
+        <button type="button" class="market-chip" data-market-category="health">سلامت</button>
+        <button type="button" class="market-chip" data-market-category="delivery">ارسال</button>
+        <button type="button" class="market-chip" data-market-category="events">رویداد</button>
+        <button type="button" class="market-chip" data-market-category="advertising">تبلیغات</button>
+        <button type="button" class="market-chip" data-market-category="transport">حمل‌ونقل</button>
+        <button type="button" class="market-chip" data-market-category="tickets">بلیط</button>
+        <button type="button" class="market-chip" data-market-category="other">سایر</button>
     </div>
 
     <div id="contactsConsentCard" class="contacts-consent-card" hidden>
@@ -3181,6 +3190,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
 
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
+<script src="/havkar-market-contact.js?v=market-contact-20261213a"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213b"></script>
 <script src="/havkar-messenger-rich.js?v=hm-wa-20261213b"></script>
@@ -5903,7 +5913,7 @@ async function loadConversations(){
                     supabaseClient
                         .from("conversations")
                         .select(
-                            "id,ad_id,buyer_id,seller_id,created_at,updated_at,is_group,title,inbox_kind,market_listing_id,market_deal_id,market_category"
+                            "id,ad_id,buyer_id,seller_id,created_at,updated_at,is_group,title,inbox_kind,market_listing_id,market_deal_id,market_category,market_context,market_customer_outreach_count,market_provider_replied_at"
                         )
                         .or(
                             "buyer_id.eq." +
@@ -6016,7 +6026,7 @@ async function loadConversations(){
                                     "conversations"
                                 )
                                 .select(
-                                    "id,ad_id,buyer_id,seller_id,created_at,updated_at,is_group,title,inbox_kind,market_listing_id,market_deal_id,market_category"
+                                    "id,ad_id,buyer_id,seller_id,created_at,updated_at,is_group,title,inbox_kind,market_listing_id,market_deal_id,market_category,market_context,market_customer_outreach_count,market_provider_replied_at"
                                 )
                                 .in(
                                     "id",
@@ -8116,28 +8126,37 @@ function refreshChatPresenceSubtitle(){
     }
     const conversation =
         state.currentConversation;
+    var marketTitle =
+        (conversation &&
+            conversation.ad &&
+            conversation.ad.title) ||
+        (conversation &&
+            conversation.market_context &&
+            conversation.market_context.title) ||
+        (conversation && conversation.title) ||
+        "";
     if(
         conversation &&
-        conversation.ad &&
-        conversation.ad.title
+        conversationInboxKind(conversation) === "market" &&
+        marketTitle
     ){
-        /* Market listing title stays primary; presence is secondary. */
+        /* Market product/service context stays primary; presence is secondary. */
         if(state.peerRecording){
             subtitle.textContent =
-                conversation.ad.title +
+                marketTitle +
                 " · " +
                 hmUiText("recording", "در حال ضبط صدا…");
             return;
         }
         if(state.peerTyping){
             subtitle.textContent =
-                conversation.ad.title +
+                marketTitle +
                 " · " +
                 hmUiText("typing", "Typing…");
             return;
         }
         subtitle.textContent =
-            conversation.ad.title;
+            marketTitle;
         return;
     }
     if(state.peerRecording){
@@ -10183,6 +10202,18 @@ async function sendMessage(
             );
 
         if(result.error){
+            var limitMsg = String(
+                (result.error && (result.error.message || result.error.details || result.error.code)) ||
+                ""
+            );
+            if(/market_contact_limit/i.test(limitMsg)){
+                throw new Error(
+                    hmUiText(
+                        "marketContactLimit",
+                        "پس از ۲ پیام باید منتظر پاسخ واقعی فروشنده/ارائه‌دهنده بمانید. تماس صوتی/تصویری و فایل هم مسدود است."
+                    )
+                );
+            }
             throw result.error;
         }
 

@@ -4224,63 +4224,10 @@ async function openSellerMessage(){
                 : rpc.data;
 
         if(rpc.error || !conversation || !conversation.id){
-
-            console.warn(
-                "[HAVKAR] Listing conversation RPC unavailable, using scoped client fallback:",
-                rpc.error
+            // No client INSERT fallback — Market inbox + anti-harassment must be server RPC only.
+            throw rpc.error || new Error(
+                "Messenger Market listing conversation RPC unavailable."
             );
-
-            const existing =
-                await supabaseClient
-                    .from("conversations")
-                    .select(
-                        "id,ad_id,buyer_id,seller_id,created_at,updated_at"
-                    )
-                    .eq("ad_id", listingId)
-                    .eq("buyer_id", buyerId)
-                    .eq("seller_id", sellerId)
-                    .maybeSingle();
-
-            if(existing.error){
-                throw existing.error;
-            }
-
-            conversation = existing.data;
-
-            if(!conversation || !conversation.id){
-                const created =
-                    await supabaseClient
-                        .from("conversations")
-                        .insert({
-                            ad_id: listingId,
-                            buyer_id: buyerId,
-                            seller_id: sellerId
-                        })
-                        .select(
-                            "id,ad_id,buyer_id,seller_id,created_at,updated_at"
-                        )
-                        .single();
-
-                if(created.error){
-                    const retry =
-                        await supabaseClient
-                            .from("conversations")
-                            .select(
-                                "id,ad_id,buyer_id,seller_id,created_at,updated_at"
-                            )
-                            .eq("ad_id", listingId)
-                            .eq("buyer_id", buyerId)
-                            .eq("seller_id", sellerId)
-                            .maybeSingle();
-
-                    if(retry.error || !retry.data?.id){
-                        throw created.error;
-                    }
-                    conversation = retry.data;
-                }else{
-                    conversation = created.data;
-                }
-            }
         }
 
         if(

@@ -55,6 +55,10 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     <button type="button" id="msgBtn">Send message</button>
     <div id="thread"></div>
     <p id="msgStatus" role="status"></p>
+    <hr style="border:none;border-top:1px solid #d7e6dc;margin:14px 0">
+    <p class="notice">Commercial inquiry only (no clinical details) opens in Messenger Market with the 2-message anti-harassment rule. Clinical messaging stays in the secure health channel above.</p>
+    <button type="button" id="marketMsgBtn" class="secondary">Messenger Market contact</button>
+    <p id="marketMsgStatus" role="status"></p>
   </div>
   <div class="card">
     <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)">Patient reviews</h2>
@@ -69,6 +73,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   <p><a href="health.html">Directory</a> · <a href="reviews.html?mine=1">My Reviews</a> · <a href="health-rankings.html">Rankings</a></p>
 </main>
 <script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-market-contact.js?v=market-contact-20261213a"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
@@ -219,6 +224,32 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
         p.textContent = m.body;
         thread.appendChild(p);
       });
+    }
+  };
+
+  document.getElementById("marketMsgBtn").onclick = async function () {
+    if (!(await ensureAuth())) return;
+    var status = document.getElementById("marketMsgStatus");
+    status.textContent = "Opening Messenger Market…";
+    if (!window.HAVKAR_MARKET_CONTACT || !window.HAVKAR_MARKET_CONTACT.open) {
+      status.textContent = "Messenger Market contact unavailable.";
+      return;
+    }
+    var title =
+      (document.querySelector("#profile strong") &&
+        document.querySelector("#profile strong").textContent) ||
+      "Health provider";
+    var result = await window.HAVKAR_MARKET_CONTACT.open({
+      category: "health",
+      contextRef: id,
+      context: {
+        title: title,
+        href: "/health-provider.html?id=" + encodeURIComponent(id),
+        category: "health"
+      }
+    });
+    if (!result || !result.ok) {
+      status.textContent = (result && result.error) || "Could not open Market conversation.";
     }
   };
 
