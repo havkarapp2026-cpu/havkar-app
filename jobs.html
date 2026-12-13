@@ -2089,7 +2089,7 @@ html[data-theme="dark"] .muted{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="/havkar-supabase-config.js"></script>
-<script src="/havkar-market-contact.js?v=market-contact-20261213a"></script>
+<script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <script src="/havkar-global-filters.js"></script>
 <script src="/havkar-jobs.js"></script>
 <script src="/havkar-job-applications.js"></script>
@@ -2122,6 +2122,7 @@ const supabaseClient =
       }
     }
   );
+window.supabaseClient = supabaseClient;
 
 let jobs = [];
 let currentUser = null;
@@ -3149,7 +3150,6 @@ async function openJobMarketContactById(jobId){
     alert(jobsT("marketContactMissing", "Messenger Market contact is unavailable."));
     return;
   }
-  const client = window.supabaseClient || (window.HAVKAR && window.HAVKAR.supabase) || null;
   const result = await window.HAVKAR_MARKET_CONTACT.open({
     category: "jobs",
     contextRef: String(job.id),
@@ -3160,7 +3160,7 @@ async function openJobMarketContactById(jobId){
       href: "/jobs.html",
       category: "jobs"
     },
-    client: client
+    client: supabaseClient
   });
   if(!result || !result.ok){
     alert((result && result.error) || jobsT("messageEmployerFailed", "Could not open employer conversation."));
