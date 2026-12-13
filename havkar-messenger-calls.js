@@ -50,8 +50,8 @@
     remoteAudioEl: null
   };
 
-  /** Max verified mesh participants (1:1). Group mesh unproven — hidden until measured. */
-  var VERIFIED_MESH_CAPACITY = 2;
+  /** Max verified mesh participants (full-mesh group voice/video). */
+  var VERIFIED_MESH_CAPACITY = 4;
 
   function signalingState() {
     return state.pc ? state.pc.signalingState : "closed";
@@ -1070,7 +1070,7 @@
       group_calls_enabled: false,
       sfu: false,
       note:
-        "Only 1:1 mesh is verified. Multi-party mesh/SFU not enabled — no paid SFU without Owner approval."
+        "Group mesh cap 4 when HavkarMessengerGroupCallsGate is loaded. No paid SFU."
     };
   }
 

@@ -1,47 +1,65 @@
 /**
- * HAVKAR Messenger — group-call gate (Round 3 item 7).
- * Keeps multi-party OFF. Documents free/low-cost options; no paid SFU enabled.
- * Small-mesh prototype flag is hard-OFF until Owner approves a measured plan.
+ * HAVKAR Messenger — group-call gate.
+ * Small full-mesh voice/video is ON for ≤4 participants (0$ extra).
+ * Rollback: HAVKAR_GROUP_MESH_PROD=false or messenger_feature_flags.group_mesh_enabled=false.
  */
 (function (global) {
   "use strict";
 
-  var BUILD = "hm-group-calls-gate-20261213f";
+  var BUILD = "hm-group-calls-gate-20261213w";
   var SMALL_MESH_MAX_PARTICIPANTS = 4;
+
+  function flagFalse(env, name) {
+    try {
+      env = env || (typeof process !== "undefined" ? process.env : {});
+      return String(env[name] || "").toLowerCase() === "false";
+    } catch (_e) {}
+    return false;
+  }
+
+  /** Kill switch (default ON). */
+  function serverMeshRollback(env) {
+    return flagFalse(env, "HAVKAR_GROUP_MESH_PROD");
+  }
 
   function serverStagingMeshAllowed(env) {
     try {
       env = env || (typeof process !== "undefined" ? process.env : {});
-      return String(env.HAVKAR_GROUP_MESH_STAGING || "").toLowerCase() === "true";
+      if (serverMeshRollback(env)) return false;
+      return true;
+    } catch (_e) {}
+    return !serverMeshRollback(env);
+  }
+
+  function clientMeshRollback() {
+    try {
+      var params = new URLSearchParams(location.search || "");
+      if (String(params.get("hm_group_mesh") || "").toLowerCase() === "off") {
+        return true;
+      }
+      if (String(localStorage.getItem("havkar_group_mesh") || "").toLowerCase() === "off") {
+        return true;
+      }
     } catch (_e) {}
     return false;
   }
 
   function clientStagingMeshAllowed() {
-    try {
-      var auth = global.HAVKAR_MESSENGER_AUTH;
-      if (auth && typeof auth.wantsStagingDb === "function" && auth.wantsStagingDb()) {
-        return true;
-      }
-      var host = String(location.hostname || "").toLowerCase();
-      if (host === "staging.havkar.online") return true;
-      if (host.endsWith(".vercel.app") && host !== "havkar-app.vercel.app") return true;
-    } catch (_e2) {}
-    return false;
+    if (clientMeshRollback()) return false;
+    return true;
   }
 
   function smallMeshPrototypeEnabled() {
-    return serverStagingMeshAllowed() || clientStagingMeshAllowed();
+    return serverStagingMeshAllowed() && clientStagingMeshAllowed();
   }
 
-  /** Staging/test only — never true on Production customer traffic without preview flag. */
   var SMALL_MESH_PROTOTYPE_ENABLED = smallMeshPrototypeEnabled();
 
   function capacity() {
-    var meshOn = SMALL_MESH_PROTOTYPE_ENABLED === true;
+    var meshOn = smallMeshPrototypeEnabled() === true;
     return {
       build: BUILD,
-      architecture: meshOn ? "mesh_small_staging" : "mesh_1to1",
+      architecture: meshOn ? "mesh_small" : "mesh_1to1",
       verified_participants: meshOn ? SMALL_MESH_MAX_PARTICIPANTS : 2,
       group_calls_enabled: meshOn,
       small_mesh_prototype_enabled: meshOn,
@@ -49,10 +67,12 @@
       sfu: false,
       sfu_vendor: null,
       cost_usd_month_extra: 0,
+      rollback_env: "HAVKAR_GROUP_MESH_PROD=false",
+      rollback_flag: "group_mesh_enabled",
       note_en:
-        "Group calls stay deferred. Free options researched (LiveKit Build hard-cap free tier; Daily free minutes with pay-as-you-go risk; self-host SFU needs VPS). No paid service enabled.",
+        "Group mesh voice/video capped at 4 (full-mesh, $0). Rollback: HAVKAR_GROUP_MESH_PROD=false or flag group_mesh_enabled=false.",
       note_fa:
-        "تماس گروهی غیرفعال است. گزینه‌های رایگان/کم‌هزینه فقط پژوهش شده‌اند؛ هیچ SFU پولی فعال نیست."
+        "تماس گروهی mesh حداکثر ۴ نفر (هزینه ۰). برای rollback پرچم group_mesh_enabled را خاموش کنید."
     };
   }
 
@@ -61,18 +81,29 @@
     if (n <= 2) {
       return { ok: true, mode: "1to1" };
     }
-    var meshOn = SMALL_MESH_PROTOTYPE_ENABLED === true;
-    if (options && options.env && serverStagingMeshAllowed(options.env)) {
-      meshOn = true;
+    var env = options && options.env;
+    var meshOn = !serverMeshRollback(env);
+    if (options && options.flagEnabled === false) {
+      meshOn = false;
     }
-    if (meshOn && n <= SMALL_MESH_MAX_PARTICIPANTS) {
-      return { ok: true, mode: "small_mesh_prototype" };
+    if (!meshOn) {
+      return {
+        ok: false,
+        error: "group_calls_deferred",
+        reason: "group mesh rollback is ON."
+      };
     }
-    return {
-      ok: false,
-      error: "group_calls_deferred",
-      reason: "SFU/mesh not Owner-approved; keep 1:1 only."
-    };
+    if (n > SMALL_MESH_MAX_PARTICIPANTS) {
+      return {
+        ok: false,
+        error: "group_calls_capacity_exceeded",
+        reason:
+          "Group calls are limited to " +
+          SMALL_MESH_MAX_PARTICIPANTS +
+          " participants (full-mesh cap)."
+      };
+    }
+    return { ok: true, mode: "small_mesh" };
   }
 
   var api = {
@@ -80,7 +111,9 @@
     SMALL_MESH_PROTOTYPE_ENABLED: SMALL_MESH_PROTOTYPE_ENABLED,
     SMALL_MESH_MAX_PARTICIPANTS: SMALL_MESH_MAX_PARTICIPANTS,
     serverStagingMeshAllowed: serverStagingMeshAllowed,
+    serverMeshRollback: serverMeshRollback,
     clientStagingMeshAllowed: clientStagingMeshAllowed,
+    smallMeshPrototypeEnabled: smallMeshPrototypeEnabled,
     capacity: capacity,
     assertMayStartGroupCall: assertMayStartGroupCall
   };
