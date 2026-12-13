@@ -45,7 +45,7 @@ AS $$
 DECLARE
   uid uuid := auth.uid();
   wire boolean := false;
-  device_id smallint := coalesce((p_bundle->>'device_id')::smallint, 1);
+  v_device_id smallint := coalesce((p_bundle->>'device_id')::smallint, 1);
 BEGIN
   IF uid IS NULL THEN
     RAISE EXCEPTION 'not_authenticated' USING ERRCODE = '42501';
@@ -55,7 +55,7 @@ BEGIN
   IF NOT wire THEN
     RAISE EXCEPTION 'e2ee_staging_wire_off' USING ERRCODE = 'P0001';
   END IF;
-  IF NOT public.havkar_messenger_rate_allow('send', 30, 60) THEN
+  IF NOT public.havkar_messenger_rate_allow('e2ee_publish', 30, 60) THEN
     RAISE EXCEPTION 'rate_limited' USING ERRCODE = 'P0001';
   END IF;
   IF p_bundle IS NULL OR coalesce(p_bundle->>'identity_key_b64', '') = '' THEN
@@ -65,7 +65,7 @@ BEGIN
     user_id, device_id, registration_id, identity_key_b64, signed_pre_key, one_time_pre_keys
   ) VALUES (
     uid,
-    device_id,
+    v_device_id,
     coalesce((p_bundle->>'registration_id')::integer, 1),
     p_bundle->>'identity_key_b64',
     coalesce(p_bundle->'signed_pre_key', '{}'::jsonb),
@@ -77,7 +77,7 @@ BEGIN
     signed_pre_key = EXCLUDED.signed_pre_key,
     one_time_pre_keys = EXCLUDED.one_time_pre_keys,
     updated_at = now();
-  RETURN jsonb_build_object('ok', true, 'user_id', uid, 'device_id', device_id);
+  RETURN jsonb_build_object('ok', true, 'user_id', uid, 'device_id', v_device_id);
 END;
 $$;
 

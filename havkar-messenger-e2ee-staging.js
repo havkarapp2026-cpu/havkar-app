@@ -124,7 +124,14 @@
       return { ok: false, reason: "e2ee_staging_wire_off" };
     }
     cachedDevice = await ensureLocalDevice(userId);
-    await publishBundle(client, cachedDevice);
+    var published = await publishBundle(client, cachedDevice);
+    if (!published.ok) {
+      return {
+        ok: false,
+        reason: published.error || "publish_failed",
+        build: BUILD
+      };
+    }
     return { ok: true, build: BUILD };
   }
 

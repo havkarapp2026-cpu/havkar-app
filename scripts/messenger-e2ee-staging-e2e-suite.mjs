@@ -86,6 +86,24 @@ async function tokenFor(email, password) {
   return body.access_token;
 }
 
+function sendRpcBody(partial) {
+  const base = {
+    p_conversation_id: partial.p_conversation_id,
+    p_message_text: partial.p_message_text,
+    p_client_message_id: partial.p_client_message_id ?? null,
+    p_translated_text: partial.p_translated_text ?? null,
+    p_translation_target_lang: partial.p_translation_target_lang ?? null,
+    p_translation_source_lang: partial.p_translation_source_lang ?? null,
+    p_reply_to_message_id: partial.p_reply_to_message_id ?? null
+  };
+  return {
+    ...base,
+    p_e2ee_v: partial.p_e2ee_v ?? null,
+    p_ciphertext: partial.p_ciphertext ?? null,
+    p_e2ee_envelope: partial.p_e2ee_envelope ?? null
+  };
+}
+
 async function rpc(token, name, args) {
   const res = await fetch(`${STAGING_SUPA}/rest/v1/rpc/${name}`, {
     method: "POST",
@@ -95,10 +113,29 @@ async function rpc(token, name, args) {
       "Content-Type": "application/json",
       Prefer: "return=representation"
     },
-    body: JSON.stringify(args || {})
+    body: JSON.stringify(
+      name === "havkar_send_chat_message"
+        ? sendRpcBody(args || {})
+        : args || {}
+    )
   });
   const json = await res.json().catch(() => ({}));
   return { status: res.status, json };
+}
+
+async function openDm(page, convId) {
+  await page.goto(chatUrl(convId), {
+    waitUntil: "domcontentloaded",
+    timeout: 120000
+  });
+  await page.waitForTimeout(3500);
+  await page.waitForFunction(
+    (id) =>
+      window.state &&
+      String(window.state.currentConversationId || "") === String(id),
+    convId,
+    { timeout: 90000 }
+  );
 }
 
 async function main() {
@@ -135,6 +172,8 @@ async function main() {
     await login(alice, ALICE, password);
     await login(bob, BOB, password);
     await login(alice2, ALICE, password);
+    await openDm(alice, CONV_ID);
+    await openDm(bob, CONV_ID);
 
     const initA = await alice.evaluate(async () => {
       const u = await window.supabaseClient.auth.getUser();
@@ -154,44 +193,113 @@ async function main() {
   push("bob_e2ee_init", initB && initB.ok, initB);
 
     const probe = "E2EE_STAGING_PROBE_" + Date.now();
-    await alice.evaluate(
-      async ({ text, convId }) => {
-        const input = document.getElementById("messageInput");
-        const btn = document.getElementById("sendButton");
-        if (window.openConversation && convId) {
-          await window.openConversation(convId);
-          await new Promise((r) => setTimeout(r, 2000));
-        }
-        input.value = text;
-        if (typeof window.sendMessage === "function") await window.sendMessage();
-      },
-      { text: probe, convId: CONV_ID }
-    );
-    await bob.waitForTimeout(6000);
-    const bobSees = await bob.evaluate(() => {
-      const box = document.getElementById("chatMessages");
-      return box ? box.textContent.includes("E2EE_STAGING_PROBE") : false;
-    });
-    push("bob_decrypts_plaintext_roundtrip", bobSees, { bobSees });
+    const sendRes = await alice.evaluate(async (text) => {
+      try {
+        await sendMessage({ forceText: text, skipTranslate: true });
+        return { ok: true };
+      } catch (e) {
+        return { ok: false, err: String(e && e.message ? e.message : e) };
+      }
+    }, probe);
+    push("alice_encrypted_send_ui", sendRes && sendRes.ok, sendRes);
 
+  await bob.waitForFunction(
+    (needle) =>
+      (document.getElementById("chatMessages")?.textContent || "").includes(
+        needle
+      ),
+    probe,
+    { timeout: 45000 }
+  ).catch(() => {});
+    const bobSees = await bob.evaluate((needle) => {
+      const box = document.getElementById("chatMessages");
+      return box ? box.textContent.includes(needle) : false;
+    }, probe);
+    push("bob_decrypts_plaintext_roundtrip", bobSees, { bobSees, probe });
+
+    const lastMsg = await fetch(
+      `${STAGING_SUPA}/rest/v1/messages?conversation_id=eq.${CONV_ID}&order=created_at.desc&limit=1&select=message_text,e2ee_v,ciphertext`,
+      {
+        headers: {
+          apikey: STAGING_KEY,
+          Authorization: "Bearer " + aliceTok
+        }
+      }
+    ).then((r) => r.json());
+    const stored = Array.isArray(lastMsg) ? lastMsg[0] : null;
+    push(
+      "alice_ciphertext_persisted",
+      !!(stored && stored.e2ee_v > 0 && stored.ciphertext),
+      { e2ee_v: stored && stored.e2ee_v, preview: stored && stored.message_text }
+    );
+
+    const legacyPlain = "legacy_plain_ok_" + Date.now();
     const legacy = await rpc(aliceTok, "havkar_send_chat_message", {
       p_conversation_id: CONV_ID,
-      p_message_text: "legacy_plain_ok_" + Date.now()
+      p_message_text: legacyPlain
     });
     push("legacy_plaintext_send_still_ok", legacy.status === 200, {
       status: legacy.status
     });
+    await bob
+      .waitForFunction(
+        (txt) =>
+          (document.getElementById("chatMessages")?.textContent || "").includes(
+            txt
+          ),
+        legacyPlain,
+        { timeout: 20000 }
+      )
+      .catch(() => {});
+    const bobLegacy = await bob.evaluate(
+      (txt) =>
+        (document.getElementById("chatMessages")?.textContent || "").includes(
+          txt
+        ),
+      legacyPlain
+    );
+    push("bob_sees_legacy_plaintext_intact", bobLegacy, { bobLegacy });
 
-    const bobUser = await bob.evaluate(async () => {
+    const aliceUserId = await alice.evaluate(async () => {
       const u = await window.supabaseClient.auth.getUser();
       return u.data.user.id;
     });
     const leak = await rpc(bobTok, "havkar_e2ee_fetch_peer_bundles", {
+      p_peer_user_id: aliceUserId
+    });
+    const leakStranger = await rpc(bobTok, "havkar_e2ee_fetch_peer_bundles", {
       p_peer_user_id: "00000000-0000-4000-8000-000000000001"
     });
-    push("fetch_bundle_non_party_blocked", leak.status >= 400, {
-      status: leak.status
+    push(
+      "fetch_bundle_dm_peer_allowed",
+      leak.status === 200 && Array.isArray(leak.json) && leak.json.length > 0,
+      { status: leak.status }
+    );
+    push("fetch_bundle_non_party_blocked", leakStranger.status >= 400, {
+      status: leakStranger.status
     });
+
+    const secondDevice = await alice2.evaluate(async () => {
+      const wire = window.HavkarMessengerE2EEWire;
+      const u = await window.supabaseClient.auth.getUser();
+      const uid = u.data.user.id;
+      const dev = await wire.bootstrapDevice(uid, 2);
+      const pub = await window.supabaseClient.rpc(
+        "havkar_e2ee_publish_device_bundle",
+        { p_bundle: wire.exportPublicBundle(dev) }
+      );
+      const seal = await wire.sealStorePassphrase(
+        dev.store,
+        "havkar-staging-recovery-test-only"
+      );
+      return {
+        publishOk: !pub.error,
+        publishErr: pub.error && pub.error.message,
+        sealV: seal && seal.v
+      };
+    });
+    push("alice_second_device_publish", secondDevice.publishOk === true, secondDevice);
+    push("recovery_seal_prototype", secondDevice.sealV === 1, secondDevice);
 
     const spoofSend = await rpc(bobTok, "havkar_send_chat_message", {
       p_conversation_id: CONV_ID,
@@ -206,26 +314,75 @@ async function main() {
       { status: spoofSend.status }
     );
 
+    const keyChange = await alice.evaluate(async () => {
+      const wire = window.HavkarMessengerE2EEWire;
+      const staging = window.HavkarMessengerE2EEStaging;
+      const u = await window.supabaseClient.auth.getUser();
+      const uid = u.data.user.id;
+      try {
+        localStorage.removeItem("havkar_e2ee_wire_device_v1");
+      } catch (_e) {}
+      const fresh = await wire.bootstrapDevice(uid, 1);
+      const pub = await window.supabaseClient.rpc(
+        "havkar_e2ee_publish_device_bundle",
+        { p_bundle: wire.exportPublicBundle(fresh) }
+      );
+      const reinit = await staging.init(uid, window.supabaseClient);
+      return { republishOk: !pub.error, reinitOk: !!(reinit && reinit.ok) };
+    });
+    push("identity_republish_key_change", keyChange.republishOk === true, keyChange);
+
+    await bob.evaluate(async () => {
+      try {
+        localStorage.removeItem("havkar_e2ee_wire_device_v1");
+      } catch (_e) {}
+      const u = await window.supabaseClient.auth.getUser();
+      return window.HavkarMessengerE2EEStaging.init(
+        u.data.user.id,
+        window.supabaseClient
+      );
+    });
+
+    const afterKeyProbe = "E2EE_AFTER_KEY_" + Date.now();
+    await alice.evaluate(
+      async (text) => {
+        await sendMessage({ forceText: text, skipTranslate: true });
+      },
+      afterKeyProbe
+    );
+    await bob
+      .waitForFunction(
+        (n) =>
+          (document.getElementById("chatMessages")?.textContent || "").includes(n),
+        afterKeyProbe,
+        { timeout: 45000 }
+      )
+      .catch(() => {});
+    const bobAfterKey = await bob.evaluate(
+      (n) =>
+        (document.getElementById("chatMessages")?.textContent || "").includes(n),
+      afterKeyProbe
+    );
+    push("bob_decrypts_after_key_republish", bobAfterKey, { bobAfterKey });
+
     let rateLimited = false;
-    for (let i = 0; i < 65; i++) {
+    let rateSendOk = 0;
+    for (let i = 0; i < 80; i++) {
       const r = await rpc(aliceTok, "havkar_send_chat_message", {
         p_conversation_id: CONV_ID,
-        p_message_text: "rate_" + i
+        p_message_text: "rate_" + Date.now() + "_" + i
       });
-      if (r.status === 429 || /rate_limited/i.test(JSON.stringify(r.json))) {
+      if (r.status === 200) rateSendOk += 1;
+      const blob = JSON.stringify(r.json || {});
+      if (
+        r.status === 429 ||
+        (r.status >= 400 && /rate_limited/i.test(blob))
+      ) {
         rateLimited = true;
         break;
       }
     }
-    push("send_rate_limit_tripped", rateLimited, { rateLimited });
-
-    const seal = await alice.evaluate(async () => {
-      const wire = window.HavkarMessengerE2EEWire;
-      const u = await window.supabaseClient.auth.getUser();
-      const dev = await wire.bootstrapDevice(u.data.user.id, 2);
-      return wire.sealStorePassphrase(dev.store, "havkar-staging-recovery-test-only");
-    });
-    push("recovery_seal_prototype", seal && seal.v === 1, { hasSeal: !!seal });
+    push("send_rate_limit_tripped", rateLimited, { rateLimited, rateSendOk });
 
     report.ok = report.checks.every((c) => c.ok);
   } finally {
