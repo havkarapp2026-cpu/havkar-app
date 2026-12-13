@@ -1378,6 +1378,11 @@
 
   var HM_I18N = {
     fa: {
+      messengerTitle: "پیام‌رسان هاوکار",
+      newConversation: "گفت‌وگوی جدید",
+      conversations: "مکالمات",
+      zeroChats: "۰ گفت‌وگو",
+      conversationCountSuffix: "گفت‌وگو",
       share: "اشتراک",
       group: "گروه",
       contacts: "مخاطبان",
@@ -1408,6 +1413,11 @@
       marketInbox: "صندوق بازار"
     },
     it: {
+      messengerTitle: "Messenger HAVKAR",
+      newConversation: "Nuova conversazione",
+      conversations: "Conversazioni",
+      zeroChats: "0 chat",
+      conversationCountSuffix: "chat",
       share: "Condividi",
       group: "Gruppo",
       contacts: "Contatti",
@@ -1438,6 +1448,11 @@
       marketInbox: "Posta mercato"
     },
     en: {
+      messengerTitle: "HAVKAR Messenger",
+      newConversation: "New conversation",
+      conversations: "Conversations",
+      zeroChats: "0 chats",
+      conversationCountSuffix: "chats",
       share: "Share",
       group: "Group",
       contacts: "Contacts",
@@ -1468,6 +1483,11 @@
       marketInbox: "Market inbox"
     },
     sv: {
+      messengerTitle: "HAVKAR Messenger",
+      newConversation: "Ny konversation",
+      conversations: "Konversationer",
+      zeroChats: "0 chattar",
+      conversationCountSuffix: "chattar",
       share: "Dela",
       group: "Grupp",
       contacts: "Kontakter",
@@ -1498,6 +1518,11 @@
       marketInbox: "Marknadsinkorg"
     },
     ckb: {
+      messengerTitle: "مەسنجەری هاوکار",
+      newConversation: "گفتوگۆی نوێ",
+      conversations: "گفتوگۆکان",
+      zeroChats: "٠ گفتوگۆ",
+      conversationCountSuffix: "گفتوگۆ",
       share: "هاوبەشکردن",
       group: "گرووپ",
       contacts: "پەیوەندییەکان",
@@ -1528,6 +1553,11 @@
       marketInbox: "سندووقی بازاڕ"
     },
     kmr: {
+      messengerTitle: "Messenger HAVKAR",
+      newConversation: "Axaftina nû",
+      conversations: "Axaftin",
+      zeroChats: "0 axaftin",
+      conversationCountSuffix: "axaftin",
       share: "Parve bike",
       group: "Kom",
       contacts: "Têkilî",
@@ -1559,6 +1589,25 @@
     }
   };
 
+  function resolveHmChromeKey(key, code) {
+    var pack = HM_I18N[code] || HM_I18N.en || HM_I18N.fa;
+    if (pack[key]) return pack[key];
+    if (
+      code !== "fa" &&
+      root.HAVKAR_I18N_KEY_MAP &&
+      typeof root.HAVKAR_I18N_KEY_MAP.resolveEnglish === "function"
+    ) {
+      return root.HAVKAR_I18N_KEY_MAP.resolveEnglish(key);
+    }
+    return null;
+  }
+
+  function conversationCountSuffix(lang) {
+    var code = lang || currentUiLang();
+    var pack = HM_I18N[code] || HM_I18N.en || HM_I18N.fa;
+    return pack.conversationCountSuffix || "chats";
+  }
+
   function applyHmI18n(lang) {
     var code = lang || currentUiLang();
     /* Never replace the signed-in user's language with Persian because dir is rtl. */
@@ -1566,6 +1615,18 @@
     document.querySelectorAll("[data-hm-i18n]").forEach(function (el) {
       var key = el.getAttribute("data-hm-i18n");
       if (key && pack[key]) el.textContent = pack[key];
+    });
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n");
+      if (!key) return;
+      var text = resolveHmChromeKey(key, code);
+      if (text) el.textContent = text;
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n-placeholder");
+      if (!key) return;
+      var ph = resolveHmChromeKey(key, code);
+      if (ph) el.setAttribute("placeholder", ph);
     });
     var filterMap = {
       all: pack.all,
@@ -7486,6 +7547,7 @@
     openVoiceRecorder: openVoiceRecorder,
     closeVoiceRecorder: closeVoiceRecorder,
     applyHmI18n: applyHmI18n,
+    conversationCountSuffix: conversationCountSuffix,
     currentUiLang: currentUiLang,
     syncLanguageButtons: syncLanguageButtons,
     getCallTrace: function () {

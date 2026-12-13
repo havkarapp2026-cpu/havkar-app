@@ -3,7 +3,7 @@
  *   PROD_URL=https://havkar.online \
  *   FEAT_IDS_FILE=/tmp/havkar-pro-features/feat_ids.json \
  *   E2E_PASS_FILE=/tmp/havkar-pro-features/feat.e2e.pass \
- *   HM_MARKER=hm-wa-20261213t \
+ *   HM_MARKER=hm-wa-20261213u \
  *   node scripts/messenger-final-lane-ui-suite.mjs
  */
 import fs from "node:fs";
@@ -20,7 +20,7 @@ const IDS = JSON.parse(
     "utf8"
   )
 );
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213t";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261213u";
 const AUTH_KEY = "sb-gispovnciifgikvgpzck-auth-token";
 const OUT =
   process.env.OUT_FILE ||
