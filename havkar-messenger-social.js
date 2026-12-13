@@ -920,6 +920,10 @@
       '<label data-aud="everyone_selected">' +
       escapeHtml(t("storyAudienceSelected")) +
       "</label></div>" +
+      '<div class="row"><button type="button" class="messenger-cta secondary" id="hmStoryManageClose">' +
+      escapeHtml(t("storyAudienceClose") || "Close friends") +
+      "</button></div>" +
+      '<div id="hmCloseFriendsList" hidden></div>' +
       '<div class="hm-story-kind-row">' +
       '<label class="on" data-kind="text">' +
       escapeHtml(t("storyText")) +
@@ -967,6 +971,67 @@
         });
       });
     });
+    async function paintCloseFriends() {
+      var host = sheet.querySelector("#hmCloseFriendsList");
+      if (!host) return;
+      host.hidden = false;
+      host.innerHTML = "<p class='hint'>…</p>";
+      try {
+        var client = await getClient();
+        var user = await currentUser();
+        if (!client || !user) {
+          host.innerHTML = "";
+          return;
+        }
+        var res = await client
+          .from("messenger_contacts")
+          .select("contact_user_id,display_name,is_close_friend")
+          .eq("owner_id", user.id)
+          .order("display_name", { ascending: true })
+          .limit(80);
+        var rows = res.data || [];
+        host.innerHTML = rows.length
+          ? rows
+              .map(function (r) {
+                var label = r.display_name || String(r.contact_user_id).slice(0, 8);
+                return (
+                  '<label class="hm-social-hit" style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+                  "<span>" +
+                  escapeHtml(label) +
+                  '</span><input type="checkbox" data-close-uid="' +
+                  escapeHtml(String(r.contact_user_id)) +
+                  '"' +
+                  (r.is_close_friend ? " checked" : "") +
+                  " /></label>"
+                );
+              })
+              .join("")
+          : "<p class='hint'>—</p>";
+        host.querySelectorAll("[data-close-uid]").forEach(function (inp) {
+          inp.addEventListener("change", async function () {
+            try {
+              await rpc("havkar_set_close_friend", {
+                p_contact_user_id: inp.getAttribute("data-close-uid"),
+                p_is_close: !!inp.checked
+              });
+              toast(t("done"), "success");
+            } catch (err) {
+              toast((err && err.message) || t("errorGeneric"), "error");
+              inp.checked = !inp.checked;
+            }
+          });
+        });
+      } catch (err) {
+        host.innerHTML =
+          "<p class='hint'>" + escapeHtml((err && err.message) || t("errorGeneric")) + "</p>";
+      }
+    }
+    var manageClose = sheet.querySelector("#hmStoryManageClose");
+    if (manageClose) {
+      manageClose.addEventListener("click", function () {
+        paintCloseFriends();
+      });
+    }
     sheet.querySelectorAll("[data-life]").forEach(function (b) {
       b.addEventListener("click", function () {
         life = Number(b.getAttribute("data-life")) || 48;

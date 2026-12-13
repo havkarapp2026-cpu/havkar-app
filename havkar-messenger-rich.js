@@ -845,6 +845,18 @@
         pdfLabel.style.marginBottom = "6px";
         pdfLabel.textContent = "📄 PDF";
         card.appendChild(pdfLabel);
+        var pdfFrame = document.createElement("iframe");
+        pdfFrame.title = media.name || "PDF";
+        pdfFrame.setAttribute("data-hm-pdf-preview", "1");
+        pdfFrame.style.width = "100%";
+        pdfFrame.style.minHeight = "220px";
+        pdfFrame.style.maxHeight = "420px";
+        pdfFrame.style.border = "1px solid rgba(26,127,75,.25)";
+        pdfFrame.style.borderRadius = "10px";
+        pdfFrame.style.background = "#fff";
+        pdfFrame.loading = "lazy";
+        bindRefreshableMedia(pdfFrame, media);
+        card.appendChild(pdfFrame);
       }
       if (!(kind === "audio" || /^audio\//.test(mime))) {
         var link = document.createElement("a");

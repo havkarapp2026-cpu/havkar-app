@@ -28,7 +28,9 @@
       confirmRemove: "Remove this member?",
       confirmDelete: 'Type "delete" to confirm community deletion',
       confirmTransfer: 'Type "transfer" and pick the new owner',
-      noAnnounce: "Announcements channel missing"
+      noAnnounce: "Announcements channel missing",
+      searchMembers: "Search members",
+      pickOwner: "Pick new owner from the list"
     },
     fa: {
       manage: "تنظیمات اجتماع",
@@ -53,7 +55,9 @@
       confirmRemove: "این عضو حذف شود؟",
       confirmDelete: 'برای حذف اجتماع «delete» را بنویسید',
       confirmTransfer: 'برای انتقال مالکیت «transfer» را بنویسید و عضو جدید را انتخاب کنید',
-      noAnnounce: "کانال اطلاعیه موجود نیست"
+      noAnnounce: "کانال اطلاعیه موجود نیست",
+      searchMembers: "جستجوی اعضا",
+      pickOwner: "مالک جدید را از لیست انتخاب کنید"
     },
     it: {
       manage: "Impostazioni community",
@@ -78,7 +82,9 @@
       confirmRemove: "Rimuovere questo membro?",
       confirmDelete: 'Digita "delete" per confermare',
       confirmTransfer: 'Digita "transfer" e scegli il nuovo proprietario',
-      noAnnounce: "Canale annunci mancante"
+      noAnnounce: "Canale annunci mancante",
+      searchMembers: "Cerca membri",
+      pickOwner: "Scegli il nuovo proprietario dall'elenco"
     },
     sv: {
       manage: "Community-inställningar",
@@ -103,7 +109,9 @@
       confirmRemove: "Ta bort medlemmen?",
       confirmDelete: 'Skriv "delete" för att bekräfta',
       confirmTransfer: 'Skriv "transfer" och välj ny ägare',
-      noAnnounce: "Meddelandekanal saknas"
+      noAnnounce: "Meddelandekanal saknas",
+      searchMembers: "Sök medlemmar",
+      pickOwner: "Välj ny ägare från listan"
     },
     ckb: {
       manage: "ڕێکخستنی کۆمەڵگە",
@@ -128,7 +136,9 @@
       confirmRemove: "ئەم ئەندامە بسڕدرێتەوە؟",
       confirmDelete: '«delete» بنووسە بۆ دڵنیابوونەوە',
       confirmTransfer: '«transfer» بنووسە و خاوەنی نوێ هەڵبژێرە',
-      noAnnounce: "کەناڵی ئاگاداری نییە"
+      noAnnounce: "کەناڵی ئاگاداری نییە",
+      searchMembers: "گەڕان بۆ ئەندامان",
+      pickOwner: "خاوەنی نوێ لە لیست هەڵبژێرە"
     },
     kmr: {
       manage: "Mîhengên civakê",
@@ -153,7 +163,9 @@
       confirmRemove: "Vê endamê rake?",
       confirmDelete: 'Ji bo jêbirinê «delete» binivîse',
       confirmTransfer: '«transfer» binivîse û xwediyê nû hilbijêre',
-      noAnnounce: "Kanala agahdariyê tune"
+      noAnnounce: "Kanala agahdariyê tune",
+      searchMembers: "Endaman bigere",
+      pickOwner: "Xwediyê nû ji lîsteyê hilbijêre"
     }
   };
 
@@ -229,7 +241,10 @@
       t("requests") +
       '</h3><div id="hmCaRequests"></div><h3>' +
       t("members") +
-      '</h3><div id="hmCaMembers"></div>' +
+      '</h3><input type="search" id="hmCaMemberSearch" class="hm-ga-search" placeholder="' +
+      t("searchMembers") +
+      '" autocomplete="off" style="width:100%;margin:0 0 8px;padding:8px 10px;border-radius:10px;border:1px solid rgba(26,127,75,.28);font:inherit" />' +
+      '<div id="hmCaMembers"></div>' +
       '<div class="hm-group-admin-actions">' +
       '<button type="button" class="hm-ga-btn" id="hmCaTransfer">' +
       t("transfer") +
@@ -250,25 +265,39 @@
     $("hmCaClose").onclick = closePanel;
 
     var myRole = "member";
+    var memberCache = [];
+    var nameById = {};
 
-    async function paintMembers() {
-      var host = $("hmCaMembers");
-      host.textContent = "…";
-      var res = await client
-        .from("messenger_community_members")
-        .select("user_id,role,joined_at")
-        .eq("community_id", communityId)
-        .order("joined_at", { ascending: true });
-      var rows = (res.data || []).filter(Boolean);
-      var me = meId();
-      var meRow = rows.find(function (r) {
-        return String(r.user_id) === String(me);
+    async function loadMemberNames(ids) {
+      nameById = {};
+      if (!ids.length) return;
+      try {
+        var q = await client.from("profiles").select("id,full_name").in("id", ids);
+        (q.data || []).forEach(function (p) {
+          if (p && p.id) {
+            nameById[String(p.id)] = String(p.full_name || "").trim() || String(p.id).slice(0, 8);
+          }
+        });
+      } catch (_e) {}
+      ids.forEach(function (id) {
+        if (!nameById[String(id)]) nameById[String(id)] = String(id).slice(0, 8);
       });
-      myRole = meRow ? meRow.role : "none";
+    }
+
+    function renderMemberRows(filterText) {
+      var host = $("hmCaMembers");
+      if (!host) return;
+      var q = String(filterText || "")
+        .trim()
+        .toLowerCase();
+      var me = meId();
       var canAdmin = myRole === "owner" || myRole === "admin";
       var html = "";
-      for (var i = 0; i < rows.length; i += 1) {
-        var r = rows[i];
+      for (var i = 0; i < memberCache.length; i += 1) {
+        var r = memberCache[i];
+        var label = nameById[String(r.user_id)] || String(r.user_id).slice(0, 8);
+        var hay = (label + " " + String(r.user_id) + " " + String(r.role || "")).toLowerCase();
+        if (q && hay.indexOf(q) === -1) continue;
         var acts = "";
         if (canAdmin && myRole === "owner" && r.role !== "owner") {
           if (r.role !== "admin") {
@@ -292,10 +321,18 @@
             '">' +
             t("remove") +
             "</button>";
+          acts +=
+            '<button type="button" data-ca-pick-owner="' +
+            r.user_id +
+            '" hidden class="hm-ca-pick-owner">' +
+            t("pickOwner") +
+            "</button>";
         }
         html +=
-          '<div class="hm-group-member"><div class="meta"><strong>' +
-          String(r.user_id).slice(0, 8) +
+          '<div class="hm-group-member" data-ca-member-row="' +
+          r.user_id +
+          '"><div class="meta"><strong>' +
+          String(label).replace(/</g, "&lt;") +
           "</strong><span>" +
           t(r.role === "owner" ? "owner" : r.role === "admin" ? "admin" : "member") +
           '</span></div><div class="acts">' +
@@ -337,6 +374,36 @@
       });
       $("hmCaDelete").hidden = myRole !== "owner";
       $("hmCaTransfer").hidden = myRole !== "owner";
+    }
+
+    async function paintMembers() {
+      var host = $("hmCaMembers");
+      host.textContent = "…";
+      var res = await client
+        .from("messenger_community_members")
+        .select("user_id,role,joined_at")
+        .eq("community_id", communityId)
+        .order("joined_at", { ascending: true });
+      memberCache = (res.data || []).filter(Boolean);
+      var me = meId();
+      var meRow = memberCache.find(function (r) {
+        return String(r.user_id) === String(me);
+      });
+      myRole = meRow ? meRow.role : "none";
+      await loadMemberNames(
+        memberCache.map(function (r) {
+          return r.user_id;
+        })
+      );
+      var search = $("hmCaMemberSearch");
+      renderMemberRows(search ? search.value : "");
+    }
+
+    var searchEl = $("hmCaMemberSearch");
+    if (searchEl) {
+      searchEl.addEventListener("input", function () {
+        renderMemberRows(searchEl.value);
+      });
     }
 
     async function paintRequests() {
@@ -492,20 +559,31 @@
     $("hmCaTransfer").onclick = async function () {
       var confirmText = window.prompt(t("confirmTransfer"), "");
       if (String(confirmText || "").toLowerCase() !== "transfer") return;
-      var newOwner = window.prompt("New owner user id", "");
-      if (!newOwner) return;
-      try {
-        var out = await client.rpc("havkar_transfer_community_ownership", {
-          p_community_id: communityId,
-          p_new_owner_id: String(newOwner).trim(),
-          p_confirm: "transfer"
-        });
-        if (out.error) throw out.error;
-        toast(t("saved"), "success");
-        paintMembers();
-      } catch (err) {
-        toast((err && err.message) || "error", "error");
+      var pickButtons = document.querySelectorAll("#hmCaMembers [data-ca-pick-owner]");
+      if (!pickButtons.length) {
+        toast(t("pickOwner"), "error");
+        return;
       }
+      toast(t("pickOwner"), "info");
+      pickButtons.forEach(function (btn) {
+        btn.hidden = false;
+        btn.onclick = async function () {
+          var newOwner = btn.getAttribute("data-ca-pick-owner");
+          if (!newOwner) return;
+          try {
+            var out = await client.rpc("havkar_transfer_community_ownership", {
+              p_community_id: communityId,
+              p_new_owner_id: String(newOwner).trim(),
+              p_confirm: "transfer"
+            });
+            if (out.error) throw out.error;
+            toast(t("saved"), "success");
+            paintMembers();
+          } catch (err) {
+            toast((err && err.message) || "error", "error");
+          }
+        };
+      });
     };
 
     await paintMembers();
