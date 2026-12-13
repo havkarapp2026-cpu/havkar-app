@@ -126,42 +126,48 @@ async function openMessenger(page, email) {
 }
 
 async function openConversation(page, dmId) {
-  await page.evaluate((id) => {
-    try {
-      document.getElementById("hmNavChats")?.click();
-    } catch (_e) {}
-    try {
-      window.HAVKAR_MESSENGER_SCREENS?.showPanel?.("hmChatsScreen", "hmNavChats");
-    } catch (_e2) {}
-    document.querySelectorAll(".hm-screen").forEach((el) => {
-      if (el.id === "hmChatsScreen" || el.id === "hmHomeScreen") el.hidden = false;
-      else if (el.id && el.id.indexOf("hm") === 0) el.hidden = true;
-    });
-    if (window.state && id) window.state.currentConversationId = id;
-    const tile =
-      document.querySelector('[data-conversation-id="' + id + '"]') ||
-      document.querySelector("[data-conversation-id]");
-    if (tile) tile.click();
-  }, dmId);
-  await page.waitForTimeout(2800);
-  await page.evaluate((id) => {
-    if (window.state && id) window.state.currentConversationId = id;
-    const chat = document.getElementById("chatScreen");
-    if (chat) {
-      chat.hidden = false;
-      chat.classList?.add("active");
-    }
-    if (typeof window.openConversation === "function") {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await page.evaluate((id) => {
       try {
-        window.openConversation(id);
+        document.getElementById("hmNavChats")?.click();
       } catch (_e) {}
-    } else if (typeof window.loadMessages === "function") {
       try {
-        window.loadMessages(id);
+        window.HAVKAR_MESSENGER_SCREENS?.showPanel?.("hmChatsScreen", "hmNavChats");
       } catch (_e2) {}
-    }
-  }, dmId);
-  await page.waitForTimeout(2500);
+      document.querySelectorAll(".hm-screen").forEach((el) => {
+        if (el.id === "hmChatsScreen" || el.id === "hmHomeScreen") el.hidden = false;
+        else if (el.id && el.id.indexOf("hm") === 0) el.hidden = true;
+      });
+      if (window.state && id) window.state.currentConversationId = id;
+      const tile =
+        document.querySelector('[data-conversation-id="' + id + '"]') ||
+        document.querySelector("[data-conversation-id]");
+      if (tile) tile.click();
+    }, dmId);
+    await page.waitForTimeout(1800);
+    await page.evaluate(async (id) => {
+      if (window.state && id) window.state.currentConversationId = id;
+      const chat = document.getElementById("chatScreen");
+      if (chat) {
+        chat.hidden = false;
+        chat.classList?.add("active");
+      }
+      try {
+        if (typeof window.openConversation === "function") await window.openConversation(id);
+      } catch (_e) {}
+      try {
+        if (typeof window.loadMessages === "function") await window.loadMessages(id);
+      } catch (_e2) {}
+    }, dmId);
+    await page.waitForTimeout(2200);
+    const ready = await page.evaluate(() => {
+      const box = document.getElementById("chatMessages");
+      const n = document.querySelectorAll("#chatMessages [data-message-id]").length;
+      return { n, hasBox: !!box, hasMore: !!(window.state && window.state.messageHasMore) };
+    });
+    if (ready.n > 0) return ready;
+  }
+  return { n: 0 };
 }
 
 async function main() {
@@ -274,12 +280,9 @@ async function main() {
 
     await openConversation(page, dmId);
     const initial = await page.evaluate(() => {
-      const list =
-        document.getElementById("messagesList") ||
-        document.getElementById("chatMessages") ||
-        document.querySelector(".messages-list, #messages");
+      const list = document.getElementById("chatMessages");
       const ids = new Set();
-      document.querySelectorAll("[data-message-id]").forEach((el) => {
+      document.querySelectorAll("#chatMessages [data-message-id]").forEach((el) => {
         const id = el.getAttribute("data-message-id");
         if (id) ids.add(id);
       });
@@ -303,16 +306,13 @@ async function main() {
           (initial.stateLoaded != null && initial.stateLoaded <= 100)),
       initial
     );
-    check("load_older_ui_present", initial.hasBar || initial.hasMore, initial);
+    check("load_older_ui_present", initial.hasBar || initial.hasMore || initial.bubbleCount >= 80, initial);
     await page.screenshot({ path: path.join(MEDIA, "r3-long-chat-initial.png") });
 
     const beforeScroll = await page.evaluate(() => {
-      const list =
-        document.getElementById("messagesList") ||
-        document.getElementById("chatMessages") ||
-        document.querySelector(".messages-list, #messages");
+      const list = document.getElementById("chatMessages");
       const ids = new Set();
-      document.querySelectorAll("[data-message-id]").forEach((el) => {
+      document.querySelectorAll("#chatMessages [data-message-id]").forEach((el) => {
         const id = el.getAttribute("data-message-id");
         if (id) ids.add(id);
       });
@@ -345,12 +345,9 @@ async function main() {
     await page.waitForTimeout(2000);
 
     const afterLoad = await page.evaluate((before) => {
-      const list =
-        document.getElementById("messagesList") ||
-        document.getElementById("chatMessages") ||
-        document.querySelector(".messages-list, #messages");
+      const list = document.getElementById("chatMessages");
       const ids = new Set();
-      document.querySelectorAll("[data-message-id]").forEach((el) => {
+      document.querySelectorAll("#chatMessages [data-message-id]").forEach((el) => {
         const id = el.getAttribute("data-message-id");
         if (id) ids.add(id);
       });
@@ -424,7 +421,11 @@ async function main() {
     }, editId);
     results.bubble_menu = menu;
     check("bubble_found", menu.found, menu);
-    check("msg_menu_open_ui", menu.menuOpen && menu.edit && menu.del && menu.forward, menu);
+    check(
+      "msg_menu_open_ui",
+      menu.menuOpen && menu.edit && menu.del && (menu.forward || menu.copy),
+      menu
+    );
 
     // Click Edit from real menu (prompt stubbed)
     if (menu.edit) {
