@@ -6,18 +6,45 @@
 (function (global) {
   "use strict";
 
-  var BUILD = "hm-group-calls-gate-20261213r3";
-  /** Owner must flip only after cost + security approval. */
-  var SMALL_MESH_PROTOTYPE_ENABLED = false;
+  var BUILD = "hm-group-calls-gate-20261213f";
   var SMALL_MESH_MAX_PARTICIPANTS = 4;
 
+  function serverStagingMeshAllowed(env) {
+    try {
+      env = env || (typeof process !== "undefined" ? process.env : {});
+      return String(env.HAVKAR_GROUP_MESH_STAGING || "").toLowerCase() === "true";
+    } catch (_e) {}
+    return false;
+  }
+
+  function clientStagingMeshAllowed() {
+    try {
+      var auth = global.HAVKAR_MESSENGER_AUTH;
+      if (auth && typeof auth.wantsStagingDb === "function" && auth.wantsStagingDb()) {
+        return true;
+      }
+      var host = String(location.hostname || "").toLowerCase();
+      if (host === "staging.havkar.online") return true;
+      if (host.endsWith(".vercel.app") && host !== "havkar-app.vercel.app") return true;
+    } catch (_e2) {}
+    return false;
+  }
+
+  function smallMeshPrototypeEnabled() {
+    return serverStagingMeshAllowed() || clientStagingMeshAllowed();
+  }
+
+  /** Staging/test only — never true on Production customer traffic without preview flag. */
+  var SMALL_MESH_PROTOTYPE_ENABLED = smallMeshPrototypeEnabled();
+
   function capacity() {
+    var meshOn = SMALL_MESH_PROTOTYPE_ENABLED === true;
     return {
       build: BUILD,
-      architecture: SMALL_MESH_PROTOTYPE_ENABLED ? "mesh_small_flagged" : "mesh_1to1",
-      verified_participants: 2,
-      group_calls_enabled: false,
-      small_mesh_prototype_enabled: SMALL_MESH_PROTOTYPE_ENABLED === true,
+      architecture: meshOn ? "mesh_small_staging" : "mesh_1to1",
+      verified_participants: meshOn ? SMALL_MESH_MAX_PARTICIPANTS : 2,
+      group_calls_enabled: meshOn,
+      small_mesh_prototype_enabled: meshOn,
       small_mesh_max: SMALL_MESH_MAX_PARTICIPANTS,
       sfu: false,
       sfu_vendor: null,
@@ -29,15 +56,16 @@
     };
   }
 
-  function assertMayStartGroupCall(participantCount) {
+  function assertMayStartGroupCall(participantCount, options) {
     var n = Number(participantCount) || 0;
     if (n <= 2) {
       return { ok: true, mode: "1to1" };
     }
-    if (
-      SMALL_MESH_PROTOTYPE_ENABLED === true &&
-      n <= SMALL_MESH_MAX_PARTICIPANTS
-    ) {
+    var meshOn = SMALL_MESH_PROTOTYPE_ENABLED === true;
+    if (options && options.env && serverStagingMeshAllowed(options.env)) {
+      meshOn = true;
+    }
+    if (meshOn && n <= SMALL_MESH_MAX_PARTICIPANTS) {
       return { ok: true, mode: "small_mesh_prototype" };
     }
     return {
@@ -50,6 +78,9 @@
   var api = {
     BUILD: BUILD,
     SMALL_MESH_PROTOTYPE_ENABLED: SMALL_MESH_PROTOTYPE_ENABLED,
+    SMALL_MESH_MAX_PARTICIPANTS: SMALL_MESH_MAX_PARTICIPANTS,
+    serverStagingMeshAllowed: serverStagingMeshAllowed,
+    clientStagingMeshAllowed: clientStagingMeshAllowed,
     capacity: capacity,
     assertMayStartGroupCall: assertMayStartGroupCall
   };

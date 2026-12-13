@@ -307,6 +307,8 @@
     defaultMessengerPath: defaultMessengerPath,
     pinnedMessengerUrl: pinnedMessengerUrl,
     previewLoginUrl: previewLoginUrl,
+    wantsStagingDb: wantsStagingDb,
+    isProductionHost: isProductionHost,
     PREVIEW_ALIAS: PREVIEW_ALIAS,
     PRODUCTION_ORIGIN: PRODUCTION_ORIGIN,
     BUILD_DELIVERY: BUILD_DELIVERY

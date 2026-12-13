@@ -121,7 +121,9 @@ class MainActivity : AppCompatActivity() {
         val launcherIntent =
             action == Intent.ACTION_MAIN ||
                 intent?.categories?.contains(Intent.CATEGORY_LAUNCHER) == true
-        return HavkarLinks.resolveLaunchUrl(intent?.dataString, launcherIntent)
+        val pushUrl = HavkarPushExtras.launchUrlFromIntent(intent)
+        val incoming = pushUrl ?: intent?.dataString
+        return HavkarLinks.resolveLaunchUrl(incoming, launcherIntent)
     }
 
     private fun maybeRequestNotifications() {

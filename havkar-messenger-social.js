@@ -1204,17 +1204,103 @@
           "</p>";
       } catch (_e) {}
     }
+    var ownerActions = "";
+    if (story && user && String(story.owner_id) === String(user.id)) {
+      ownerActions =
+        '<button type="button" class="messenger-cta danger" id="hmStoryDelete">' +
+        escapeHtml(t("deleteForever")) +
+        "</button>";
+    }
+    var reactRow =
+      '<div class="row hm-story-react-row">' +
+      ["👍", "❤️", "😂", "😮", "😢", "🙏"]
+        .map(function (em) {
+          return (
+            '<button type="button" class="messenger-cta secondary hm-story-react" data-story-react="' +
+            em +
+            '">' +
+            em +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>";
+  var replyBtn =
+      story && user && String(story.owner_id) !== String(user.id)
+        ? '<button type="button" class="messenger-cta" id="hmStoryReply">' +
+          escapeHtml(t("replyToStory") || "Reply") +
+          "</button>"
+        : "";
     var html =
       mediaHtml +
       "<p>" +
       escapeHtml(body) +
       "</p>" +
       viewersHtml +
-      '<div class="row"><button type="button" class="messenger-cta secondary" id="hmStoryViewClose">' +
+      reactRow +
+      '<div class="row">' +
+      replyBtn +
+      ownerActions +
+      '<button type="button" class="messenger-cta secondary" id="hmStoryViewClose">' +
       escapeHtml(t("done")) +
       "</button></div>";
     var sheet = openSheet(t("stories"), html);
     sheet.querySelector("#hmStoryViewClose").onclick = closeSheet;
+    sheet.querySelectorAll("[data-story-react]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        try {
+          await rpc("havkar_react_messenger_story", {
+            p_story_id: storyId,
+            p_reaction: btn.getAttribute("data-story-react")
+          });
+          toast(t("done"), "success");
+        } catch (err) {
+          toast((err && err.message) || t("errorGeneric"), "error");
+        }
+      });
+    });
+    var del = sheet.querySelector("#hmStoryDelete");
+    if (del) {
+      del.onclick = async function () {
+        if (!window.confirm(t("deleteForever") + "?")) return;
+        try {
+          await rpc("havkar_delete_messenger_story", { p_story_id: storyId });
+          toast(t("done"), "success");
+          closeSheet();
+          var homeRail = $("hmHomeStoryRail");
+          if (homeRail) refreshStoriesRail(homeRail);
+        } catch (err) {
+          toast((err && err.message) || t("errorGeneric"), "error");
+        }
+      };
+    }
+    var rep = sheet.querySelector("#hmStoryReply");
+    if (rep && story && story.owner_id) {
+      rep.onclick = async function () {
+        try {
+          var dm = await rpc("havkar_get_or_create_personal_dm", {
+            p_peer_id: story.owner_id
+          });
+          var conv =
+            (dm && (dm.id || dm.conversation_id)) ||
+            (Array.isArray(dm) ? dm[0] && (dm[0].id || dm[0].conversation_id) : null);
+          if (!conv) throw new Error("dm_unavailable");
+          closeSheet();
+          if (typeof global.openConversation === "function") {
+            await global.openConversation(conv);
+          }
+          var input = $("messageInput");
+          if (input) {
+            input.value =
+              (t("replyToStory") ? t("replyToStory") + ": " : "↩ ") +
+              String(body || "").slice(0, 200);
+            input.focus();
+          }
+        } catch (err) {
+          toast((err && err.message) || t("errorGeneric"), "error");
+        }
+      };
+    }
   }
 
   async function refreshStoryArchive(host) {
@@ -1309,7 +1395,7 @@
       extra.innerHTML = (res.data || [])
         .map(function (c) {
           return (
-            '<button type="button" class="hm-community-tile" data-hm-live-community="' +
+            '<div class="hm-community-tile-wrap"><button type="button" class="hm-community-tile" data-hm-live-community="' +
             escapeHtml(c.id) +
             '" data-announce="' +
             escapeHtml(c.announce_conversation_id || "") +
@@ -1317,7 +1403,11 @@
             escapeHtml(c.title) +
             "</strong><span>" +
             escapeHtml(c.description || "") +
-            "</span></button>"
+            '</span></button><button type="button" class="hm-community-admin-btn" data-hm-community-admin="' +
+            escapeHtml(c.id) +
+            '" title="' +
+            escapeHtml(t("communityTitle")) +
+            '">⚙</button></div>'
           );
         })
         .join("");
@@ -1328,6 +1418,19 @@
         b.addEventListener("click", function () {
           var aid = b.getAttribute("data-announce");
           if (aid && typeof global.openConversation === "function") global.openConversation(aid);
+        });
+      });
+      extra.querySelectorAll("[data-hm-community-admin]").forEach(function (b) {
+        b.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          var cid = b.getAttribute("data-hm-community-admin");
+          if (
+            cid &&
+            global.HAVKAR_MESSENGER_COMMUNITY_ADMIN &&
+            typeof global.HAVKAR_MESSENGER_COMMUNITY_ADMIN.openCommunityAdmin === "function"
+          ) {
+            global.HAVKAR_MESSENGER_COMMUNITY_ADMIN.openCommunityAdmin(cid);
+          }
         });
       });
     } catch (_e) {}

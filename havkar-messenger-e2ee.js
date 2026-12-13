@@ -17,7 +17,7 @@
 (function (global) {
   "use strict";
 
-  var BUILD = "hm-e2ee-20261213r3";
+  var BUILD = "hm-e2ee-20261213f";
 
   /** Must remain false for public until PROTOCOL_READY and Owner verification. */
   var PUBLIC_ENABLED = false;
@@ -89,7 +89,8 @@
   function status() {
     return {
       build: BUILD,
-      e2ee_status: "prototype_offline_only",
+      e2ee_status: "staging_wire_available_when_flagged",
+      staging_wire_module: "havkar-messenger-e2ee-staging.js",
       public_enabled: isPublicEnabled(),
       protocol_ready: isProtocolReady(),
       active: isActive(),

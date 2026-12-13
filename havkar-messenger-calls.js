@@ -1060,6 +1060,10 @@
   }
 
   function groupCallCapacity() {
+    var gate = root.HavkarMessengerGroupCallsGate;
+    if (gate && typeof gate.capacity === "function") {
+      return gate.capacity();
+    }
     return {
       architecture: "mesh_1to1",
       verified_participants: VERIFIED_MESH_CAPACITY,

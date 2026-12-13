@@ -1382,6 +1382,11 @@
 
   var HM_I18N = {
     fa: {
+      messengerTitle: "پیام‌رسان هاوکار",
+      newConversation: "گفت‌وگوی جدید",
+      conversations: "مکالمات",
+      zeroChats: "۰ گفت‌وگو",
+      conversationCountSuffix: "گفت‌وگو",
       share: "اشتراک",
       group: "گروه",
       contacts: "مخاطبان",
@@ -1412,6 +1417,11 @@
       marketInbox: "صندوق بازار"
     },
     it: {
+      messengerTitle: "Messenger HAVKAR",
+      newConversation: "Nuova conversazione",
+      conversations: "Conversazioni",
+      zeroChats: "0 chat",
+      conversationCountSuffix: "chat",
       share: "Condividi",
       group: "Gruppo",
       contacts: "Contatti",
@@ -1442,6 +1452,11 @@
       marketInbox: "Posta mercato"
     },
     en: {
+      messengerTitle: "HAVKAR Messenger",
+      newConversation: "New conversation",
+      conversations: "Conversations",
+      zeroChats: "0 chats",
+      conversationCountSuffix: "chats",
       share: "Share",
       group: "Group",
       contacts: "Contacts",
@@ -1472,6 +1487,11 @@
       marketInbox: "Market inbox"
     },
     sv: {
+      messengerTitle: "HAVKAR Messenger",
+      newConversation: "Ny konversation",
+      conversations: "Konversationer",
+      zeroChats: "0 chattar",
+      conversationCountSuffix: "chattar",
       share: "Dela",
       group: "Grupp",
       contacts: "Kontakter",
@@ -1502,6 +1522,11 @@
       marketInbox: "Marknadsinkorg"
     },
     ckb: {
+      messengerTitle: "مەسنجەری هاوکار",
+      newConversation: "گفتوگۆی نوێ",
+      conversations: "گفتوگۆکان",
+      zeroChats: "٠ گفتوگۆ",
+      conversationCountSuffix: "گفتوگۆ",
       share: "هاوبەشکردن",
       group: "گرووپ",
       contacts: "پەیوەندییەکان",
@@ -1532,6 +1557,11 @@
       marketInbox: "سندووقی بازاڕ"
     },
     kmr: {
+      messengerTitle: "Messenger HAVKAR",
+      newConversation: "Axaftina nû",
+      conversations: "Axaftin",
+      zeroChats: "0 axaftin",
+      conversationCountSuffix: "axaftin",
       share: "Parve bike",
       group: "Kom",
       contacts: "Têkilî",
@@ -1563,6 +1593,25 @@
     }
   };
 
+  function resolveHmChromeKey(key, code) {
+    var pack = HM_I18N[code] || HM_I18N.en || HM_I18N.fa;
+    if (pack[key]) return pack[key];
+    if (
+      code !== "fa" &&
+      global.HAVKAR_I18N_KEY_MAP &&
+      typeof global.HAVKAR_I18N_KEY_MAP.resolveEnglish === "function"
+    ) {
+      return global.HAVKAR_I18N_KEY_MAP.resolveEnglish(key);
+    }
+    return null;
+  }
+
+  function conversationCountSuffix(lang) {
+    var code = lang || currentUiLang();
+    var pack = HM_I18N[code] || HM_I18N.en || HM_I18N.fa;
+    return pack.conversationCountSuffix || "chats";
+  }
+
   function applyHmI18n(lang) {
     var code = lang || currentUiLang();
     /* Never replace the signed-in user's language with Persian because dir is rtl. */
@@ -1570,6 +1619,18 @@
     document.querySelectorAll("[data-hm-i18n]").forEach(function (el) {
       var key = el.getAttribute("data-hm-i18n");
       if (key && pack[key]) el.textContent = pack[key];
+    });
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n");
+      if (!key) return;
+      var text = resolveHmChromeKey(key, code);
+      if (text) el.textContent = text;
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n-placeholder");
+      if (!key) return;
+      var ph = resolveHmChromeKey(key, code);
+      if (ph) el.setAttribute("placeholder", ph);
     });
     var filterMap = {
       all: pack.all,
@@ -1971,13 +2032,17 @@
       }
       if (statusEl) {
         if (body && body.live_sessions_allowed) {
-          var iceNote =
+          var hubUser = await currentUser();
+          var iceNote = "";
+          if (
+            isPrimaryOwnerUser(hubUser) &&
             body.readiness &&
             body.readiness.ice &&
             body.readiness.ice.stun_only_allowed &&
             !body.readiness.ice.turn_configured
-              ? " · مسیر رایگان STUN"
-              : "";
+          ) {
+            iceNote = " · مسیر رایگان STUN";
+          }
           statusEl.innerHTML =
             '<i class="fas fa-phone"></i> تماس فعال · برای زنگ ورودی، پیام‌رسان را باز نگه دارید' +
             iceNote;
@@ -2018,7 +2083,10 @@
         '<div class="hm-empty-block"><i class="fas fa-phone-slash"></i><p>هنوز تاریخچه تماسی نیست. پس از اولین تماس، اینجا نمایش داده می‌شود.</p></div>';
       return;
     }
-    var lang = callUiLang();
+    var hubLang = callUiLang();
+    if (hubLang === "ckb" || hubLang === "kmr") hubLang = "fa";
+    else if (hubLang === "sv") hubLang = "en";
+    var lang = hubLang;
     var statusHub = {
       fa: {
         ended: "پاسخ‌داده‌شده",
@@ -2067,6 +2135,21 @@
     var pack = statusHub[lang] || statusHub.fa;
     var dirs = dirHub[lang] || dirHub.fa;
     var mods = modHub[lang] || modHub.fa;
+    var ownerCallDetail = isPrimaryOwnerUser(user);
+    try {
+      if (
+        !ownerCallDetail &&
+        typeof location !== "undefined" &&
+        location.search &&
+        (location.search.indexOf("hm_admin=1") >= 0 ||
+          location.search.indexOf("hm_debug=1") >= 0)
+      ) {
+        ownerCallDetail = true;
+      }
+      if (!ownerCallDetail && localStorage.getItem("havkar_hm_admin") === "1") {
+        ownerCallDetail = true;
+      }
+    } catch (_ownDet) {}
     hist.innerHTML = rows
       .map(function (r) {
         var isOut = r.caller_id === (user && user.id);
@@ -2128,9 +2211,9 @@
           '</span></div><span class="hm-call-row-meta">' +
           escapeHtml((durTxt ? durTxt + " · " : "") + (when || "")) +
           "</span>" +
-          (idFull
-            ? '<details class="hm-call-row-details"><summary>' +
-              escapeHtml(lang === "it" ? "Dettagli" : lang === "en" ? "Details" : "جزئیات") +
+          (ownerCallDetail && idFull
+            ? '<details class="hm-call-row-details hm-owner-call-history-detail"><summary>' +
+              escapeHtml(lang === "it" ? "ID (Owner)" : lang === "en" ? "ID (Owner)" : "شناسه (Owner)") +
               '</summary><code class="hm-call-row-id">' +
               escapeHtml(idFull) +
               "</code></details>"
@@ -4871,11 +4954,34 @@
     callTraceLog = [];
     hmCallTrace("click_open", { mode: mode });
     if (mode === "group") {
-      if (typeof showToast === "function") {
-        showToast(callT("failed", "Group calls are not available yet"), "info");
+      var gGate = global.HavkarMessengerGroupCallsGate;
+      var meshUiOk =
+        gGate &&
+        typeof gGate.clientStagingMeshAllowed === "function" &&
+        gGate.clientStagingMeshAllowed();
+      if (!meshUiOk) {
+        if (typeof showToast === "function") {
+          showToast(callT("failed", "Group calls are not available yet"), "info");
+        }
+        hmCallTrace("blocked_group", {});
+        return;
       }
-      hmCallTrace("blocked_group", {});
-      return;
+      if (!global.HAVKAR_MESSENGER_MESH_GROUP) {
+        if (typeof showToast === "function") {
+          showToast("Mesh group module missing", "error");
+        }
+        return;
+      }
+      if (typeof showToast === "function") {
+        showToast(
+          global.HAVKAR_MESSENGER_MESH_GROUP.capacityNote(),
+          "info"
+        );
+      }
+      hmCallTrace("group_mesh_staging_only", {
+        max: global.HAVKAR_MESSENGER_MESH_GROUP.MAX
+      });
+      mode = "voice";
     }
     var modality = mode === "video" ? "video" : "voice";
     if (!global.HAVKAR_MESSENGER_CALLS) {
@@ -7535,6 +7641,7 @@
     openVoiceRecorder: openVoiceRecorder,
     closeVoiceRecorder: closeVoiceRecorder,
     applyHmI18n: applyHmI18n,
+    conversationCountSuffix: conversationCountSuffix,
     currentUiLang: currentUiLang,
     syncLanguageButtons: syncLanguageButtons,
     getCallTrace: function () {
