@@ -6,9 +6,9 @@ import path from "node:path";
 const root = path.resolve(".");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
-test("tip marker is hm-wa-20261213x", () => {
-  assert.match(read("chat.html"), /hm-wa-20261213x/);
-  assert.match(read("havkar-messenger-screens.js"), /hm-wa-20261213x/);
+test("tip marker is hm-wa-20261213y", () => {
+  assert.match(read("chat.html"), /hm-wa-20261213y/);
+  assert.match(read("havkar-messenger-screens.js"), /hm-wa-20261213y/);
 });
 
 test("session create overlaps membership with ICE mint and does not await ringing touch", () => {

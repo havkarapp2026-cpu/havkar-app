@@ -84,7 +84,7 @@ test("client guards relay without TURN + tip g", () => {
   assert.match(calls, /sessionHasTurnUrls/);
   assert.match(calls, /relay_blocked_no_turn/);
   assert.match(screens, /preferRelay:\s*hasTurn/);
-  assert.match(screens, /hm-wa-20261213x/);
-  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261213x/);
-  assert.match(chat, /havkar-messenger-screens\.js\?v=hm-wa-20261213x/);
+  assert.match(screens, /hm-wa-20261213y/);
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261213y/);
+  assert.match(chat, /havkar-messenger-screens\.js\?v=hm-wa-20261213y/);
 });

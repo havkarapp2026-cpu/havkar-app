@@ -16,8 +16,8 @@ test("tip marker is hm-wa-20261213r", () => {
   const chat = read("chat.html");
   const screens = read("havkar-messenger-screens.js");
   const bridge = read("havkar-messenger-auth-bridge.js");
-  assert.match(chat, /hm-wa-20261213x/);
-  assert.match(screens, /BUILD_ID = "hm-wa-20261213x"/);
+  assert.match(chat, /hm-wa-20261213y/);
+  assert.match(screens, /BUILD_ID = "hm-wa-20261213y"/);
   assert.match(bridge, /hm-wa-20261213x/);
   assert.doesNotMatch(screens, /BUILD_ID = "hm-wa-20261213c"/);
 });

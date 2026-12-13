@@ -123,8 +123,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213x";
-  var BUILD_ID = "hm-wa-20261213x";
+  var CACHE_BUST = "hm-wa-20261213y";
+  var BUILD_ID = "hm-wa-20261213y";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -4159,7 +4159,6 @@
     var client = await getClient();
     if (!client) return false;
     // Fire-and-forget durable copy for critical kinds (Realtime + DB).
-    persistCallSignalDurable(payload).catch(function () {});
     if (target && target.kind === "user" && target.userId) {
       markDialPhase("outbound_ch_acquire_start", { user_id: String(target.userId) });
       var userCh = await acquireOutboundUserChannel(client, target.userId);
@@ -4170,8 +4169,10 @@
       if (!userCh) return false;
       await userCh.send({ type: "broadcast", event: "havkar_call", payload: payload });
       markDialPhase("outbound_broadcast_sent", { kind: payload && payload.kind });
+      persistCallSignalDurable(payload).catch(function () {});
       return true;
     }
+    persistCallSignalDurable(payload).catch(function () {});
     if (!callSessionChannel) return false;
     await callSessionChannel.send({
       type: "broadcast",
@@ -5449,15 +5450,14 @@
       });
       markDialPhase("ring_send_start", { call_id: clientCallId });
 
-      var joinPromise = joinCallSessionChannel(clientCallId, {
-        onSignal: handleSessionSignal
-      });
-
       var ringOk = await sendCallSignal(
         { kind: "user", userId: activePeerId },
         ringingPayload
       );
       markDialPhase("ring_send_done", { ok: !!ringOk });
+      var joinPromise = joinCallSessionChannel(clientCallId, {
+        onSignal: handleSessionSignal
+      });
       touchCallSessionServer("ringing", 0).catch(function () {});
       startRingTone("outgoing");
       callStartedAtIso = new Date().toISOString();
@@ -7969,6 +7969,11 @@
     ensureIncomingListener: ensureIncomingListener,
     incomingListenerReady: function () {
       return outboundUserChannelJoined(callUserChannel);
+    },
+    prewarmOutboundUserChannel: prewarmOutboundUserChannel,
+    outboundUserChannelReady: function (userId) {
+      var entry = outboundUserChannels[String(userId || "")];
+      return !!(entry && outboundUserChannelJoined(entry.ch));
     },
     incomingListenerState: function () {
       return callUserChannel && callUserChannel.state
