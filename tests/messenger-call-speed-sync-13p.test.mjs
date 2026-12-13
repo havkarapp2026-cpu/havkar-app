@@ -6,10 +6,10 @@ import path from "node:path";
 const root = path.resolve(".");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
-test("tip marker is hm-wa-20261213p", () => {
-  assert.match(read("chat.html"), /hm-wa-20261213p/);
-  assert.match(read("havkar-messenger-screens.js"), /hm-wa-20261213p/);
-  assert.match(read("havkar-messenger-auth-bridge.js"), /BUILD_DELIVERY = "hm-wa-20261213p"/);
+test("tip marker is hm-wa-20261213q", () => {
+  assert.match(read("chat.html"), /hm-wa-20261213q/);
+  assert.match(read("havkar-messenger-screens.js"), /hm-wa-20261213q/);
+  assert.match(read("havkar-messenger-auth-bridge.js"), /BUILD_DELIVERY = "hm-wa-20261213q"/);
 });
 
 test("session create overlaps membership with ICE mint and does not await ringing touch", () => {

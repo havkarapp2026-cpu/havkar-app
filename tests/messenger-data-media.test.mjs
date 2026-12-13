@@ -69,7 +69,7 @@ function loadApi(storage) {
 }
 
 test("chat.html loads data-media module", () => {
-  assert.match(chat, /havkar-messenger-data-media\.js\?v=hm-wa-20261213p/);
+  assert.match(chat, /havkar-messenger-data-media\.js\?v=hm-wa-20261213q/);
 });
 
 test("wifi vs cellular and low-data rules are real", () => {

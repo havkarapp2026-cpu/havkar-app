@@ -123,8 +123,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213p";
-  var BUILD_ID = "hm-wa-20261213p";
+  var CACHE_BUST = "hm-wa-20261213q";
+  var BUILD_ID = "hm-wa-20261213q";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -6421,14 +6421,40 @@
       list.innerHTML = rows
         .map(function (r) {
           return (
-            '<div class="hm-person-row" style="cursor:default"><span class="hm-avatar">B</span><span class="hm-person-meta"><strong>' +
+            '<div class="hm-person-row" style="cursor:default" data-blocked-id="' +
+            escapeHtml(String(r.blocked_id)) +
+            '"><span class="hm-avatar">B</span><span class="hm-person-meta"><strong>' +
             escapeHtml(String(r.blocked_id).slice(0, 8)) +
             "…</strong><span>مسدود · " +
             escapeHtml(r.created_at || "") +
-            "</span></span></div>"
+            '</span></span><button type="button" class="hm-unblock-btn" data-hm-unblock="' +
+            escapeHtml(String(r.blocked_id)) +
+            '">رفع انسداد</button></div>'
           );
         })
         .join("");
+      list.querySelectorAll("[data-hm-unblock]").forEach(function (btn) {
+        btn.addEventListener("click", async function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var blockedId = btn.getAttribute("data-hm-unblock");
+          if (!blockedId) return;
+          try {
+            var del = await client
+              .from("user_blocks")
+              .delete()
+              .eq("blocker_id", user.id)
+              .eq("blocked_id", blockedId);
+            if (del.error) throw del.error;
+            if (typeof showToast === "function") showToast("رفع انسداد شد", "success");
+            refreshPrivacy();
+          } catch (err) {
+            if (typeof showToast === "function") {
+              showToast((err && err.message) || "رفع انسداد نشد", "error");
+            }
+          }
+        });
+      });
     } catch (_e) {
       list.innerHTML = "";
       if (empty) empty.hidden = false;
