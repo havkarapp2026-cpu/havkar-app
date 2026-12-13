@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213z";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261214a";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-calls";
@@ -23,7 +23,10 @@ const B = {
   email: "dualinbox.prod.b.1796333999@havkar.test",
   id: "7d02ee86-91ca-4a7e-b58d-d7bb2b74803a"
 };
-const SAMPLES = Math.max(30, Number(process.env.SAMPLES || 30));
+const SAMPLES = Math.max(1, Number(process.env.SAMPLES || 30));
+const GOOD_N = process.env.SKIP_GOOD === "1" ? 0 : Math.max(30, SAMPLES);
+const WEAK_N = Math.max(1, Number(process.env.WEAK_N || Math.min(12, SAMPLES)));
+const TURN_N = Math.max(1, Number(process.env.TURN_N || SAMPLES));
 const SUPA = "https://gispovnciifgikvgpzck.supabase.co";
 const PUB = "sb_publishable_KD8yd063Xik2oMyjevwWYg_tJK2jEKq";
 const AUTH_STORAGE_KEY = "sb-gispovnciifgikvgpzck-auth-token";
@@ -142,8 +145,9 @@ async function waitOfferReady(alice, bob, ms = 22000) {
 
 async function waitMedia(alice, bob, ms = 16000) {
   const t0 = Date.now();
+  let last = null;
   while (Date.now() - t0 < ms) {
-    const last = await Promise.all([
+    last = await Promise.all([
       alice.evaluate(async () => window.HAVKAR_MESSENGER_CALLS.getMediaStatsSummary()),
       bob.evaluate(async () => window.HAVKAR_MESSENGER_CALLS.getMediaStatsSummary())
     ]);
@@ -152,7 +156,7 @@ async function waitMedia(alice, bob, ms = 16000) {
     if (ok) return { at: Date.now(), stats: last };
     await bob.waitForTimeout(200);
   }
-  return { at: null, stats: null };
+  return { at: null, stats: last };
 }
 
 async function hangupBoth(alice, bob) {
@@ -160,6 +164,20 @@ async function hangupBoth(alice, bob) {
   await bob.waitForTimeout(400);
   await bob.evaluate(() => document.getElementById("hmCallShellEnd")?.click());
   await bob.waitForTimeout(800);
+}
+
+async function fulfillLocalScreens(context) {
+  const file = process.env.HM_SCREENS_FILE;
+  if (!file) return;
+  const body = fs.readFileSync(file);
+  await context.route("**/havkar-messenger-screens.js*", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/javascript; charset=utf-8",
+      headers: { "cache-control": "no-store" },
+      body
+    })
+  );
 }
 
 async function runSuite(label, { ctxBExtra, forceRelay } = {}) {
@@ -176,29 +194,41 @@ async function runSuite(label, { ctxBExtra, forceRelay } = {}) {
   });
   await ctxA.grantPermissions(["microphone", "camera"]);
   await ctxB.grantPermissions(["microphone", "camera"]);
+  await fulfillLocalScreens(ctxA);
+  await fulfillLocalScreens(ctxB);
   const alice = await ctxA.newPage();
   const bob = await ctxB.newPage();
   const tips = { alice: await login(alice, A.email), bob: await login(bob, B.email) };
+  await alice.evaluate((peerId) => {
+    window.HAVKAR_MESSENGER_SCREENS?.prewarmOutboundUserChannel?.(peerId);
+  }, B.id);
+  await alice
+    .waitForFunction(
+      (peerId) => window.HAVKAR_MESSENGER_SCREENS?.outboundUserChannelReady?.(peerId),
+      B.id,
+      { timeout: 15000 }
+    )
+    .catch(() => null);
   if (forceRelay) {
     await Promise.all([
       alice.evaluate(() => {
-        try {
-          localStorage.setItem("hm_force_turn_relay", "1");
-        } catch (_e) {}
+        window.__HM_FORCE_RELAY = true;
+        if (window.HAVKAR_MESSENGER_CALLS?.setPreferRelay) {
+          window.HAVKAR_MESSENGER_CALLS.setPreferRelay(true);
+        }
       }),
       bob.evaluate(() => {
-        try {
-          localStorage.setItem("hm_force_turn_relay", "1");
-        } catch (_e) {}
+        window.__HM_FORCE_RELAY = true;
+        if (window.HAVKAR_MESSENGER_CALLS?.setPreferRelay) {
+          window.HAVKAR_MESSENGER_CALLS.setPreferRelay(true);
+        }
       })
     ]);
-    await alice.reload({ waitUntil: "domcontentloaded" });
-    await bob.reload({ waitUntil: "domcontentloaded" });
   }
   const dialRing = [];
   const acceptMedia = [];
   const traceDial = [];
-  for (let i = 0; i < SAMPLES; i++) {
+  for (let i = 0; i < (label === "turn_relay" ? TURN_N : GOOD_N); i++) {
     const t0 = Date.now();
     await alice.evaluate(
       ({ conv, peer }) => {
@@ -209,17 +239,39 @@ async function runSuite(label, { ctxBExtra, forceRelay } = {}) {
       },
       { conv: CONV, peer: B.id }
     );
-    const ringAt = await waitIncoming(bob);
+    const ringAt = await waitIncoming(bob, label === "turn_relay" ? 25000 : 18000);
+    if (!ringAt && label === "turn_relay") {
+      const ph = await alice.evaluate(() =>
+        (window.__HM_DIAL_PHASES || []).map((p) => p.step + ":" + p.rel_ms).join(" ")
+      );
+      console.error("turn_no_ring", ph);
+    }
     let offerReady = false;
     if (ringAt) {
       try {
-        await waitOfferReady(alice, bob);
+        await waitOfferReady(alice, bob, label === "turn_relay" ? 45000 : 22000);
         offerReady = true;
-      } catch (_e) {}
+      } catch (err) {
+        if (label === "turn_relay") {
+          const ph = await alice.evaluate(() =>
+            (window.__HM_DIAL_PHASES || []).map((p) => p.step + ":" + p.rel_ms).join(" ")
+          );
+          console.error("turn_no_offer", String((err && err.message) || err).slice(0, 140), ph);
+        }
+      }
     }
     const acceptAt = Date.now();
     if (offerReady) await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
-    const media = await waitMedia(alice, bob);
+    const media = await waitMedia(alice, bob, label === "turn_relay" ? 28000 : 16000);
+    console.error(
+      label,
+      JSON.stringify({
+        dial: ringAt ? ringAt - t0 : null,
+        offerReady,
+        accept: media.at ? media.at - acceptAt : null,
+        relay: (media.stats || []).map((s) => (s ? s.selectedPairRelay : null))
+      })
+    );
     const lat = await alice.evaluate(() =>
       window.HAVKAR_MESSENGER_SCREENS.getCallLatencySummary
         ? window.HAVKAR_MESSENGER_SCREENS.getCallLatencySummary()
@@ -288,6 +340,8 @@ report.suites.weak_network = await runSuite("weak_network", {
     await new Promise((r) => setTimeout(r, 120));
     await route.continue();
   });
+  await fulfillLocalScreens(ctxA);
+  await fulfillLocalScreens(ctxB);
   await ctxA.grantPermissions(["microphone", "camera"]);
   await ctxB.grantPermissions(["microphone", "camera"]);
   const alice = await ctxA.newPage();
@@ -296,7 +350,7 @@ report.suites.weak_network = await runSuite("weak_network", {
   await login(bob, B.email);
   const dialRing = [];
   const acceptMedia = [];
-  const n = Math.min(12, SAMPLES);
+  const n = WEAK_N;
   for (let i = 0; i < n; i++) {
     const t0 = Date.now();
     await alice.evaluate(

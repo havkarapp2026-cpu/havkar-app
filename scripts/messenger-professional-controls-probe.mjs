@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213z";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261214a";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-calls";
@@ -120,7 +120,11 @@ async function login(page, email, lang) {
     screens: !!(window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_SCREENS.openCallShell),
     ch: window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_SCREENS.incomingListenerState
       ? window.HAVKAR_MESSENGER_SCREENS.incomingListenerState()
-      : "missing"
+      : "missing",
+    trickle:
+      window.HAVKAR_MESSENGER_SCREENS &&
+      window.HAVKAR_MESSENGER_SCREENS.openCallShell &&
+      window.HAVKAR_MESSENGER_SCREENS.openCallShell.toString().includes("Callee buffers ICE")
   }));
   console.error("login_ready", email, JSON.stringify(ready));
   if (!ready.screens) {
@@ -177,7 +181,7 @@ async function waitMedia(alice, bob, { video = false } = {}, ms = 14000) {
     } else if (aA > 0 && bA > 0) {
       return { at: Date.now(), stats: last };
     }
-    await bob.waitForTimeout(250);
+    await bob.waitForTimeout(80);
   }
   return { at: null, stats: last };
 }
@@ -252,6 +256,20 @@ const browser = await chromium.launch({
   ]
 });
 
+async function fulfillLocalScreens(context) {
+  const file = process.env.HM_SCREENS_FILE;
+  if (!file) return;
+  const body = fs.readFileSync(file);
+  await context.route("**/havkar-messenger-screens.js*", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/javascript; charset=utf-8",
+      headers: { "cache-control": "no-store" },
+      body
+    })
+  );
+}
+
 async function dual(langA, langB, viewportA, viewportB) {
   const ctxA = await browser.newContext({
     ...devices["Pixel 7"],
@@ -265,6 +283,8 @@ async function dual(langA, langB, viewportA, viewportB) {
   });
   await ctxA.grantPermissions(["microphone", "camera"]);
   await ctxB.grantPermissions(["microphone", "camera"]);
+  await fulfillLocalScreens(ctxA);
+  await fulfillLocalScreens(ctxB);
   const alice = await ctxA.newPage();
   const bob = await ctxB.newPage();
   const tips = {
@@ -326,19 +346,38 @@ async function dual(langA, langB, viewportA, viewportB) {
       }))
     ]);
     let offerReady = false;
+    let offerErr = null;
     if (ringAt) {
       try {
         await waitOfferReady(alice, bob);
         offerReady = true;
-      } catch (_offerWait) {
+      } catch (offerWait) {
         offerReady = false;
+        offerErr = String(offerWait && offerWait.message ? offerWait.message : offerWait).slice(0, 180);
       }
     }
+    const phasesAfterOffer = await alice.evaluate(() =>
+      (window.__HM_DIAL_PHASES || []).map((p) => p.step + ":" + p.rel_ms)
+    );
     const acceptAt = Date.now();
     if (ringAt && offerReady) {
       await bob.evaluate(() => document.getElementById("hmIncomingAccept")?.click());
     }
     const media = await waitMedia(alice, bob);
+    const acceptTraces = await Promise.all([
+      alice.evaluate((tAccept) =>
+        (window.__HM_CALL_TRACE || [])
+          .filter((r) => r && r.t >= tAccept - 80)
+          .map((r) => ({ step: r.step, rel: r.t - tAccept })),
+        acceptAt
+      ),
+      bob.evaluate((tAccept) =>
+        (window.__HM_CALL_TRACE || [])
+          .filter((r) => r && r.t >= tAccept - 80)
+          .map((r) => ({ step: r.step, rel: r.t - tAccept })),
+        acceptAt
+      )
+    ]);
     const clocks = await Promise.all([
       alice.evaluate(() => ({
         timer: document.getElementById("hmCallShellTimer")?.textContent || "",
@@ -356,8 +395,12 @@ async function dual(langA, langB, viewportA, viewportB) {
       dial_to_ring_ms: ringAt ? ringAt - t0 : null,
       harness_t0: t0,
       alice_phases: phases[0],
+      phases_after_offer: phasesAfterOffer,
+      offer_ready: offerReady,
+      offer_err: offerErr,
       bob_phases: phases[1],
       accept_to_media_ms: media.at ? media.at - acceptAt : null,
+      accept_traces: { alice: acceptTraces[0], bob: acceptTraces[1] },
       clocks,
       rtt_ms: [stats?.[0]?.currentRoundTripTimeMs, stats?.[1]?.currentRoundTripTimeMs],
       jitter_ms: [stats?.[0]?.jitterMs, stats?.[1]?.jitterMs],
@@ -369,6 +412,26 @@ async function dual(langA, langB, viewportA, viewportB) {
   }
   await ctxA.close();
   await ctxB.close();
+  const acceptNums = report.latency_samples
+    .map((s) => s.accept_to_media_ms)
+    .filter((n) => typeof n === "number");
+  console.error(
+    "latency_only_summary",
+    JSON.stringify({
+      n: report.latency_samples.length,
+      dial: report.latency_samples.map((s) => s.dial_to_ring_ms),
+      accept: report.latency_samples.map((s) => s.accept_to_media_ms),
+      accept_n: acceptNums.length
+    })
+  );
+  if (process.env.LATENCY_ONLY === "1") {
+    const outEarly = path.isAbsolute(process.env.OUT_JSON || "")
+      ? process.env.OUT_JSON
+      : path.join(OUT, process.env.OUT_JSON || "professional-controls-latency-only.json");
+    fs.writeFileSync(outEarly, JSON.stringify(report, null, 2));
+    await browser.close();
+    process.exit(0);
+  }
 }
 
 // ---- button matrix on one connected video call ----
