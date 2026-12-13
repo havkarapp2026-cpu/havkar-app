@@ -118,4 +118,5 @@ test("i18n covers Owner languages including ckb/kmr/sv", () => {
   assert.match(src, /mediaManager/);
   assert.match(src, /openMediaManager/);
   assert.match(src, /shouldAutoDownload/);
+  assert.match(src, /chat-screen-header/);
 });

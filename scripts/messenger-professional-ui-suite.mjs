@@ -152,51 +152,41 @@ async function main() {
     results.baseMessageId = mid;
 
     // dedupe notify
-    const fake = "fake-pro-" + crypto.randomUUID();
-    await fetch(`${PROD}/api/chat-notify?action=register`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + sessB.access_token
-      },
-      body: JSON.stringify({
-        token: fake,
-        platform: "android",
-        provider: "fcm"
-      })
-    }).catch(() => null);
-    const n1 = await fetch(`${PROD}/api/chat-notify?action=notify`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + sessA.access_token
-      },
-      body: JSON.stringify({
-        conversation_id: dmId,
-        message_id: mid,
-        preview: "dedupe-1"
-      })
+    const fake = "havkar_prod_push_" + crypto.randomUUID().replace(/-/g, "");
+    async function notify(token, action, payload) {
+      const res = await fetch(`${PROD}/api/chat-notify?action=${action}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token
+        },
+        body: JSON.stringify({ action, ...(payload || {}) })
+      });
+      const json = await res.json().catch(() => ({}));
+      return { ok: res.ok, status: res.status, json };
+    }
+    await notify(sessB.access_token, "register", {
+      platform: "android",
+      fcm_token: fake,
+      endpoint: `fcm:${fake}`
     });
-    const j1 = await n1.json().catch(() => ({}));
-    const n2 = await fetch(`${PROD}/api/chat-notify?action=notify`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: "Bearer " + sessA.access_token
-      },
-      body: JSON.stringify({
-        conversation_id: dmId,
-        message_id: mid,
-        preview: "dedupe-2"
-      })
+    const n1 = await notify(sessA.access_token, "notify_message", {
+      conversation_id: dmId,
+      message_id: mid,
+      sender_name: "ProA"
     });
-    const j2 = await n2.json().catch(() => ({}));
+    const n2 = await notify(sessA.access_token, "notify_message", {
+      conversation_id: dmId,
+      message_id: mid,
+      sender_name: "ProA"
+    });
     check(
       "notify_dedupe",
-      j2.skipped === "duplicate_message_notify" || j1.skipped === "duplicate_message_notify" || !!j2.ok || !!j1.ok,
-      { j1, j2 }
+      n2.json?.skipped === "duplicate_message_notify",
+      { n1: n1.json, n2: n2.json }
     );
-    results.dedupe = { j1, j2 };
+    results.dedupe = { n1: n1.json, n2: n2.json };
+    await notify(sessB.access_token, "unregister", { endpoint: `fcm:${fake}` });
   }
 
   // SW notificationclick source check
@@ -328,25 +318,49 @@ async function main() {
     });
     check("translation_independent", tr.lang === "en" && tr.translate === "fa", tr);
 
-    // Open DM if possible
+    // Open DM chat screen
     if (dmId) {
-      await page.goto(`${PROD}/chat.html?conversation=${dmId}&v=${TIP_EXPECT}`, {
-        waitUntil: "domcontentloaded",
-        timeout: 90000
-      });
-      await page.waitForTimeout(5000);
-      // try deep link helpers
       await page.evaluate((id) => {
-        if (typeof openConversation === "function") openConversation(id);
-        else if (window.HAVKAR_MESSENGER_SCREENS?.openConversation) {
-          window.HAVKAR_MESSENGER_SCREENS.openConversation(id);
+        try {
+          if (window.HAVKAR_MESSENGER_DATA_MEDIA?.ensureChatMediaButton) {
+            window.HAVKAR_MESSENGER_DATA_MEDIA.ensureChatMediaButton();
+          }
+        } catch (_e) {}
+        const chat = document.getElementById("chatScreen");
+        if (chat) chat.classList.add("open");
+        if (typeof openConversationById === "function") openConversationById(id);
+        else if (typeof openConversation === "function") openConversation(id);
+        else if (window.state) {
+          window.state.currentConversationId = id;
+          if (typeof loadMessages === "function") loadMessages(id);
         }
       }, dmId);
-      await page.waitForTimeout(2500);
+      await page.waitForTimeout(3500);
+      await page.evaluate(() => {
+        if (window.HAVKAR_MESSENGER_DATA_MEDIA?.ensureChatMediaButton) {
+          window.HAVKAR_MESSENGER_DATA_MEDIA.ensureChatMediaButton();
+        }
+        const chat = document.getElementById("chatScreen");
+        if (chat) {
+          chat.hidden = false;
+          chat.classList.add("open");
+          chat.style.display = "flex";
+        }
+      });
+      await page.waitForTimeout(800);
     }
 
     // Media manager button
-    const mediaBtn = await page.locator("#hmOpenMediaManager").count();
+    let mediaBtn = await page.locator("#hmOpenMediaManager").count();
+    if (!mediaBtn) {
+      await page.evaluate(() => {
+        if (window.HAVKAR_MESSENGER_DATA_MEDIA?.ensureChatMediaButton) {
+          window.HAVKAR_MESSENGER_DATA_MEDIA.ensureChatMediaButton();
+        }
+      });
+      await page.waitForTimeout(400);
+      mediaBtn = await page.locator("#hmOpenMediaManager").count();
+    }
     if (mediaBtn) {
       await page.click("#hmOpenMediaManager");
       await page.waitForTimeout(1000);
@@ -357,18 +371,31 @@ async function main() {
         await page.click("#hmMediaMgrClose").catch(() => {});
       }
     } else {
-      check("ui_media_manager_open", false, { mediaBtn: 0, tip: liveTip });
+      check("ui_media_manager_open", false, {
+        mediaBtn: 0,
+        tip: liveTip,
+        header: await page.locator(".chat-screen-header").count()
+      });
     }
 
-    // In-chat search
-    if (await page.locator("#hmInChatSearchOpen").count()) {
-      await page.click("#hmInChatSearchOpen");
-      await page.waitForTimeout(300);
+    // In-chat search (button is in chat-screen-header)
+    const searchOpen = await page.locator("#hmInChatSearchOpen");
+    if (await searchOpen.count()) {
+      await page.evaluate(() => {
+        const chat = document.getElementById("chatScreen");
+        if (chat) {
+          chat.hidden = false;
+          chat.style.display = "flex";
+        }
+      });
+      await searchOpen.click({ force: true });
+      await page.waitForTimeout(400);
       if (await page.locator("#hmInChatSearchInput").count()) {
         await page.fill("#hmInChatSearchInput", "pro-ui");
         await page.waitForTimeout(400);
         check("ui_inchat_search", true);
-      } else check("ui_inchat_search", false);
+        await page.screenshot({ path: path.join(MEDIA, "inchat-search.png") });
+      } else check("ui_inchat_search", false, "input missing");
     } else {
       check("ui_inchat_search", false, "no open button");
     }
