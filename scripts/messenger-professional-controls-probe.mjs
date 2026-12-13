@@ -384,6 +384,26 @@ async function dual(langA, langB, viewportA, viewportB) {
   }
   await ctxA.close();
   await ctxB.close();
+  const acceptNums = report.latency_samples
+    .map((s) => s.accept_to_media_ms)
+    .filter((n) => typeof n === "number");
+  console.error(
+    "latency_only_summary",
+    JSON.stringify({
+      n: report.latency_samples.length,
+      dial: report.latency_samples.map((s) => s.dial_to_ring_ms),
+      accept: report.latency_samples.map((s) => s.accept_to_media_ms),
+      accept_n: acceptNums.length
+    })
+  );
+  if (process.env.LATENCY_ONLY === "1") {
+    const outEarly = path.isAbsolute(process.env.OUT_JSON || "")
+      ? process.env.OUT_JSON
+      : path.join(OUT, process.env.OUT_JSON || "professional-controls-latency-only.json");
+    fs.writeFileSync(outEarly, JSON.stringify(report, null, 2));
+    await browser.close();
+    process.exit(0);
+  }
 }
 
 // ---- button matrix on one connected video call ----
