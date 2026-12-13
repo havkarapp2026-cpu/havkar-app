@@ -317,6 +317,13 @@ body[data-hm-theme="light"] .header .icon-btn{
   border-top:1px solid var(--hm-border) !important;
   backdrop-filter:blur(12px);
 }
+html[data-hm-theme="light"] .bottom-nav,
+body[data-hm-theme="light"] .bottom-nav,
+body.messenger-theme[data-hm-theme="light"] .bottom-nav.hm-main-nav{
+  background:rgba(255,255,255,.94) !important;
+  border-top-color:var(--hm-border) !important;
+  box-shadow:0 -4px 18px rgba(8,40,20,.08);
+}
 
 .nav-item{
   color:var(--hm-muted) !important;
@@ -608,6 +615,12 @@ body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
   padding:12px 14px; border-radius:16px; border:1px solid var(--hm-border);
   background:var(--hm-bg-card); color:var(--hm-text); font-weight:700; cursor:pointer; text-align:right;
 }
+html[dir="ltr"] .hm-quick-actions button,
+body[dir="ltr"] .hm-quick-actions button,
+html[dir="ltr"] .hm-person-row,
+html[dir="ltr"] .hm-settings-row{
+  text-align:left;
+}
 .hm-quick-actions button i{
   width:36px; height:36px; border-radius:12px; display:grid; place-items:center;
   background:rgba(46,229,77,.14); color:var(--hm-accent);
@@ -749,6 +762,16 @@ body[data-hm-theme="light"] .hm-settings-toggle{
   -webkit-overflow-scrolling:touch;
 }
 #hmCallShell .hm-call-center-stage{ flex:1 1 auto; display:grid; place-items:center; min-height:0; }
+#hmCallHistoryList{
+  display:flex; flex-direction:column; gap:4px; max-width:min(720px,100%); margin:0 auto;
+}
+#hmCallHistoryList .hm-call-row{
+  margin-bottom:0;
+  padding:8px 10px;
+  border-radius:12px;
+  border:1px solid var(--hm-border);
+  border-bottom:1px solid var(--hm-border);
+}
 .hm-call-row{
   display:flex; gap:8px; align-items:flex-start; padding:6px 8px;
   border-bottom:1px solid var(--hm-border); color:var(--hm-text);
@@ -1263,6 +1286,14 @@ body[data-hm-theme="light"] .hm-call-row-meta{ color:#2e5a3a; }
   border-bottom:1px solid var(--hm-border) !important;
   color:#fff !important;
 }
+html[data-hm-theme="light"] .chat-screen-header,
+html[data-hm-theme="light"] .chat-screen .chat-screen-header,
+body[data-hm-theme="light"] .chat-screen-header,
+body[data-hm-theme="light"] .chat-screen .chat-screen-header{
+  background:linear-gradient(135deg,#cfe8d7,#b7d9c3) !important;
+  color:var(--hm-text) !important;
+  border-bottom-color:var(--hm-border) !important;
+}
 .chat-messages, #chatMessages{
   background:
     radial-gradient(circle at 20% 10%, rgba(46,229,77,.05), transparent 40%),
@@ -1431,6 +1462,12 @@ body.hm-chat-open .hm-fab,
   display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:center;
   margin:0 8px 8px; padding:10px 12px; border-radius:14px;
   background:#0d2818; border:1px solid rgba(46,229,77,.35); color:#e8f5e9;
+}
+html[data-hm-theme="light"] .hm-msg-select-bar,
+body[data-hm-theme="light"] .hm-msg-select-bar{
+  background:#e8f5ec !important;
+  color:var(--hm-text) !important;
+  border-color:var(--hm-border) !important;
 }
 .hm-msg-select-bar[hidden]{ display:none !important; }
 .hm-msg-select-bar button{

@@ -12,14 +12,13 @@ import com.google.firebase.messaging.RemoteMessage
 
 /**
  * Compiled only when android/app/google-services.json is present.
- * Shows a basic system notification for message / call / missed_call data payloads.
- * Full CallStyle / FGS UI remains experimental Phase2 (#379) — not auto-merged.
+ * Shows system notifications for message / call / missed_call data payloads.
+ * Full CallStyle / FGS / full-screen intent remains Phase2 — not native lock-screen Telecom.
  */
 class HavkarFirebaseMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
         Log.i(TAG, "onNewToken length=${token.length}")
         HavkarFcmRegistrar.cacheToken(token)
-        // Upload still goes through WebView /api/chat-notify?action=register once session exists.
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
@@ -46,35 +45,70 @@ class HavkarFirebaseMessagingService : FirebaseMessagingService() {
         val tag = data["tag"] ?: ("havkar-" + kind)
         val channel =
             if (kind == "call" || kind == "missed_call") CHANNEL_CALLS else CHANNEL_MESSAGES
-        val launch = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            data["url"]?.let { putExtra(EXTRA_PUSH_URL, it) }
-            data["call_id"]?.let { putExtra(EXTRA_CALL_ID, it) }
-            putExtra(EXTRA_PUSH_KIND, kind)
+        val baseUrl = data["url"]
+
+        if (kind == "missed_call") {
+            val callId = data["call_id"] ?: ""
+            val ringTag = if (callId.isNotEmpty()) "havkar-call-$callId" else tag
+            val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+            nm.cancel(ringTag, NOTIFY_ID_CALL)
         }
-        val pi = PendingIntent.getActivity(
-            this,
-            tag.hashCode(),
-            launch,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val builder = NotificationCompat.Builder(this, channel)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setAutoCancel(true)
-            .setContentIntent(pi)
-            .setPriority(
-                if (kind == "call") NotificationCompat.PRIORITY_MAX
-                else NotificationCompat.PRIORITY_DEFAULT
-            )
+
+        val contentIntent = pendingLaunch(data, baseUrl, null, tag.hashCode() + 1)
+        val builder =
+            NotificationCompat.Builder(this, channel)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setAutoCancel(true)
+                .setContentIntent(contentIntent)
+                .setPriority(
+                    if (kind == "call") NotificationCompat.PRIORITY_MAX
+                    else NotificationCompat.PRIORITY_DEFAULT
+                )
         if (kind == "call") {
             builder.setCategory(NotificationCompat.CATEGORY_CALL)
             builder.setOngoing(true)
+            builder.setVibrate(longArrayOf(0, 180, 80, 180, 80, 180))
+            builder.addAction(
+                0,
+                "قبول",
+                pendingLaunch(data, baseUrl, HavkarPushExtras.ACTION_ANSWER, tag.hashCode() + 2)
+            )
+            builder.addAction(
+                0,
+                "رد",
+                pendingLaunch(data, baseUrl, HavkarPushExtras.ACTION_DECLINE, tag.hashCode() + 3)
+            )
         }
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         val id = if (kind == "call" || kind == "missed_call") NOTIFY_ID_CALL else NOTIFY_ID_MSG
         nm.notify(tag, id, builder.build())
+    }
+
+    private fun pendingLaunch(
+        data: Map<String, String>,
+        relativeOrAbsoluteUrl: String?,
+        callAction: String?,
+        requestCode: Int
+    ): PendingIntent {
+        val kind = data["kind"] ?: "message"
+        val launch =
+            Intent(this, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(HavkarPushExtras.EXTRA_PUSH_KIND, kind)
+                data["call_id"]?.let { putExtra(HavkarPushExtras.EXTRA_CALL_ID, it) }
+                relativeOrAbsoluteUrl?.let { putExtra(HavkarPushExtras.EXTRA_PUSH_URL, it) }
+                if (!callAction.isNullOrBlank()) {
+                    putExtra(HavkarPushExtras.EXTRA_CALL_ACTION, callAction)
+                }
+            }
+        return PendingIntent.getActivity(
+            this,
+            requestCode,
+            launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     private fun ensureChannels() {
@@ -105,8 +139,5 @@ class HavkarFirebaseMessagingService : FirebaseMessagingService() {
         const val CHANNEL_CALLS = "havkar_calls"
         const val NOTIFY_ID_MSG = 41001
         const val NOTIFY_ID_CALL = 41002
-        const val EXTRA_PUSH_URL = "havkar_push_url"
-        const val EXTRA_PUSH_KIND = "havkar_push_kind"
-        const val EXTRA_CALL_ID = "havkar_call_id"
     }
 }
