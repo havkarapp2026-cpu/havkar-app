@@ -32,9 +32,9 @@ function loadChatHelpers(viewerLang) {
   return ctx;
 }
 
-test("tip marker is hm-wa-20261213h", () => {
-  assert.match(chat, /hm-wa-20261213h/);
-  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213h"/);
+test("tip marker is hm-wa-20261213i", () => {
+  assert.match(chat, /hm-wa-20261213i/);
+  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213i"/);
   assert.match(sw, /havkar-sw-20261212-push-firebase/);
   assert.doesNotMatch(chat, /hm-wa-20261211u/);
 });

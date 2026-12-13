@@ -88,7 +88,7 @@ test("chat.html loads social modules without rewriting tip marker wholesale", ()
   const chat = read("chat.html");
   assert.match(chat, /havkar-messenger-social-i18n\.js/);
   assert.match(chat, /havkar-messenger-social\.js/);
-  assert.match(chat, /hm-wa-20261213h/);
+  assert.match(chat, /hm-wa-20261213i/);
 });
 
 test("API route + vercel rewrite for messenger-social", () => {
@@ -108,4 +108,17 @@ test("client expire_stories sends Authorization bearer", () => {
   const js = read("havkar-messenger-social.js");
   assert.match(js, /messenger_social_expire_stories/);
   assert.match(js, /Authorization:\s*["']Bearer\s*["']\s*\+\s*tok/);
+});
+
+test("story publish sends the chosen audience and saves lifetime prefs", () => {
+  const js = read("havkar-messenger-social.js");
+  const i18n = read("havkar-messenger-social-i18n.js");
+  assert.match(js, /data-aud="close"/);
+  assert.match(js, /p_audience: audience/);
+  assert.match(js, /messenger_story_prefs/);
+  assert.doesNotMatch(js, /p_audience: "contacts"/);
+  assert.match(i18n, /storyAudienceContacts/);
+  assert.match(i18n, /storyAudienceClose/);
+  assert.match(i18n, /Bara kontakter/);
+  assert.match(i18n, /فقط مخاطبان/);
 });
