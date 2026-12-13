@@ -123,9 +123,16 @@
   var activeCallSignalCatchupTimers = [];
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
+  /** Prevent REST stampede (browser ~6 conn/host) delaying durable answer reads ~2s. */
+  var answerPollInFlight = false;
+  var activeSignalPollInFlight = false;
+  var lastLocalAnswerPayload = null;
+  /** Skip repeated realtime.setAuth — each call can stall the single shared socket. */
+  var realtimeAuthAtMs = 0;
+  var REALTIME_AUTH_TTL_MS = 60000;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261214b";
-  var BUILD_ID = "hm-wa-20261214b";
+  var CACHE_BUST = "hm-wa-20261214d";
+  var BUILD_ID = "hm-wa-20261214d";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -874,7 +881,7 @@
       detail: detail || null
     };
     callTraceLog.push(row);
-    if (callTraceLog.length > 80) callTraceLog.shift();
+    if (callTraceLog.length > 200) callTraceLog.shift();
     try {
       global.__HM_CALL_TRACE = callTraceLog.slice();
     } catch (_e) {}
@@ -3559,6 +3566,7 @@
     callLocalAnswerSent = false;
     callRemoteAnswerApplied = false;
     callPeerSessionReady = false;
+    lastLocalAnswerPayload = null;
     pendingOutboundIce = [];
     callSignalGeneration += 1;
     lastLocalOffer = null;
@@ -3594,6 +3602,100 @@
       try {
         clearTimeout(activeCallSignalCatchupTimers.pop());
       } catch (_c) {}
+    }
+    answerPollInFlight = false;
+    activeSignalPollInFlight = false;
+  }
+
+  async function ensureRealtimeAuth(client) {
+    if (!client) return false;
+    if (realtimeAuthAtMs && Date.now() - realtimeAuthAtMs < REALTIME_AUTH_TTL_MS) {
+      return true;
+    }
+    try {
+      if (typeof global.prepareChatRealtimeAuth === "function") {
+        var ok = await global.prepareChatRealtimeAuth();
+        if (ok !== false) {
+          realtimeAuthAtMs = Date.now();
+          return true;
+        }
+        return false;
+      }
+      var sess = await client.auth.getSession();
+      var token =
+        sess && sess.data && sess.data.session && sess.data.session.access_token;
+      if (token && client.realtime && client.realtime.setAuth) {
+        await client.realtime.setAuth(token);
+        realtimeAuthAtMs = Date.now();
+        return true;
+      }
+    } catch (_auth) {}
+    return false;
+  }
+
+  function getSupabaseRestConfig(client) {
+    if (!client) return null;
+    var url = client.supabaseUrl || null;
+    var key = client.supabaseKey || null;
+    try {
+      if (!url && client.rest && client.rest.url) {
+        url = String(client.rest.url).replace(/\/rest\/v1\/?$/, "");
+      }
+      if (
+        !key &&
+        client.rest &&
+        client.rest.headers &&
+        (client.rest.headers.apikey || client.rest.headers.Authorization)
+      ) {
+        key = client.rest.headers.apikey || null;
+      }
+    } catch (_cfg) {}
+    if (!url || !key) return null;
+    return { url: url, key: key };
+  }
+
+  async function fetchLatestAnswerRowsRest(callId) {
+    // Raw PostgREST — bypasses supabase-js request queue that shared the
+    // congested Realtime-adjacent path and delayed durable answer reads ~2s.
+    var client = await getClient();
+    if (!client || !callId) return null;
+    var cfg = getSupabaseRestConfig(client);
+    var sess = await client.auth.getSession();
+    var token =
+      sess && sess.data && sess.data.session && sess.data.session.access_token;
+    if (!cfg || !token) return null;
+    var ctrl =
+      typeof AbortController === "function" ? new AbortController() : null;
+    var timer = null;
+    if (ctrl) {
+      timer = setTimeout(function () {
+        try {
+          ctrl.abort();
+        } catch (_ab) {}
+      }, 900);
+    }
+    try {
+      var res = await fetch(
+        cfg.url +
+          "/rest/v1/messenger_call_signals?call_id=eq." +
+          encodeURIComponent(String(callId)) +
+          "&kind=in.(answer,accepted)&select=id,kind,payload,from_user_id,to_user_id,created_at&order=id.desc&limit=6",
+        {
+          headers: {
+            apikey: cfg.key,
+            Authorization: "Bearer " + token,
+            Accept: "application/json"
+          },
+          signal: ctrl ? ctrl.signal : undefined
+        }
+      );
+      if (!res.ok) return null;
+      var data = await res.json();
+      return Array.isArray(data) ? data : null;
+    } catch (_fetch) {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 
@@ -3642,20 +3744,27 @@
       if (afterId > 0) q = q.gt("id", afterId);
       var res = await q;
       if (res.error || !Array.isArray(res.data) || !res.data.length) {
-        // Also check session status in case signal was missed.
+        // Only clear on explicit terminal + ended_at. "failed"/"missed" alone
+        // raced Accept in 14a sample 18 (banner cleared ~2ms before click).
         var sess = await client
           .from("messenger_call_sessions")
-          .select("status")
+          .select("status,ended_at")
           .eq("id", callId)
           .maybeSingle();
         var st = sess && sess.data && sess.data.status;
+        var endedAt = sess && sess.data && sess.data.ended_at;
         if (
+          endedAt &&
           st &&
-          /^(ended|rejected|failed|cancelled|missed)$/i.test(String(st))
+          /^(ended|rejected|cancelled)$/i.test(String(st))
         ) {
           hideIncomingBanner();
           stopPendingIncomingHangupPolling();
-          hmCallTrace("incoming_cleared_by_session", { call_id: callId, status: st });
+          hmCallTrace("incoming_cleared_by_session", {
+            call_id: callId,
+            status: st,
+            ended_at: endedAt
+          });
         }
         return afterId;
       }
@@ -3687,6 +3796,92 @@
     }
   }
 
+  async function pollLatestAnswerOrAccepted(callId) {
+    // Cursor-free lookup — prefer raw REST so a late Realtime answer is applied
+    // without waiting on the supabase-js queue / socket congestion.
+    if (!callId || !callActive) return;
+    if (String(callActive.sessionId) !== String(callId)) return;
+    if (callRemoteAnswerApplied && callMediaBytesLive) return;
+    if (answerPollInFlight) return;
+    answerPollInFlight = true;
+    try {
+      var rows = await fetchLatestAnswerRowsRest(callId);
+      if (!rows) {
+        var client = await getClient();
+        if (!client) return;
+        var res = await client
+          .from("messenger_call_signals")
+          .select("id,kind,payload,from_user_id,to_user_id,created_at")
+          .eq("call_id", callId)
+          .in("kind", ["answer", "accepted"])
+          .order("id", { ascending: false })
+          .limit(6);
+        if (res.error || !Array.isArray(res.data) || !res.data.length) return;
+        rows = res.data;
+      }
+      if (!rows.length) return;
+      var me = lastKnownUserId;
+      for (var i = 0; i < rows.length; i += 1) {
+        var row = rows[i];
+        if (!row) continue;
+        if (me && row.from_user_id && String(row.from_user_id) === String(me)) {
+          continue;
+        }
+        var p = row.payload && typeof row.payload === "object" ? row.payload : {};
+        var merged = Object.assign({}, p, {
+          kind: row.kind || p.kind,
+          call_id: callId,
+          from_user_id: row.from_user_id || p.from_user_id,
+          to_user_id: row.to_user_id || p.to_user_id,
+          _durable_poll: true,
+          _latest_lookup: true,
+          _rest_first: true
+        });
+        if (row.id != null) {
+          lastPolledSignalIdByCall[String(callId)] = Math.max(
+            Number(lastPolledSignalIdByCall[String(callId)] || 0),
+            Number(row.id)
+          );
+        }
+        hmCallTrace("signal_latest_apply", { kind: row.kind, id: row.id });
+        await handleSessionSignal(merged);
+        if (callRemoteAnswerApplied) return;
+      }
+    } catch (err) {
+      hmCallTrace("signal_latest_fail", {
+        error: (err && err.message) || "latest"
+      });
+    } finally {
+      answerPollInFlight = false;
+    }
+  }
+
+  function kickAnswerCatchupPolls(callId, delays) {
+    if (!callId) return;
+    var key = String(callId);
+    var list = Array.isArray(delays) && delays.length
+      ? delays
+      : [0, 80, 200, 450, 900];
+    list.forEach(function (delay) {
+      activeCallSignalCatchupTimers.push(
+        setTimeout(function () {
+          if (!callActive || String(callActive.sessionId) !== key) return;
+          if (callMediaBytesLive && callRemoteAnswerApplied) return;
+          // Single-flight latest lookup only — avoid doubling REST vs pollTick.
+          pollLatestAnswerOrAccepted(callId).catch(function () {});
+        }, delay)
+      );
+    });
+  }
+
+  function accelerateAnswerPolling(callId) {
+    // Re-arm dense catch-ups when Accept is observed (RT or durable).
+    if (!callId || !callActive) return;
+    if (String(callActive.sessionId) !== String(callId)) return;
+    if (callRemoteAnswerApplied && callMediaBytesLive) return;
+    kickAnswerCatchupPolls(callId, [0, 60, 150, 300, 600]);
+  }
+
   function startActiveCallSignalPolling(callId) {
     if (!callId) return;
     stopActiveCallSignalPolling();
@@ -3694,18 +3889,12 @@
     if (lastPolledSignalIdByCall[key] == null) {
       lastPolledSignalIdByCall[key] = 0;
     }
-    // Immediate catch-up, two early retries for a missed answer, then the slow interval.
-    pollActiveCallSignalsOnce(callId).catch(function () {});
-    [300, 800].forEach(function (delay) {
-      activeCallSignalCatchupTimers.push(
-        setTimeout(function () {
-          if (!callActive || String(callActive.sessionId) !== key) return;
-          if (callMediaBytesLive && callRemoteAnswerApplied) return;
-          pollActiveCallSignalsOnce(callId).catch(function () {});
-        }, delay)
-      );
-    });
-    activeCallSignalPollTimer = setInterval(function () {
+    // Single-flight cursor-free polls after offer. No postgres_changes watch —
+    // it shared the congested Realtime socket and worsened accept p95.
+    kickAnswerCatchupPolls(callId, [0, 80, 200, 450, 900]);
+    var FAST_ANSWER_POLL_MS = 180;
+    var FAST_ANSWER_POLL_WINDOW_MS = 6000;
+    function pollTick() {
       if (!callActive || String(callActive.sessionId) !== key) {
         stopActiveCallSignalPolling();
         return;
@@ -3714,8 +3903,29 @@
         stopActiveCallSignalPolling();
         return;
       }
-      pollActiveCallSignalsOnce(callId).catch(function () {});
-    }, ACTIVE_SIGNAL_POLL_MS);
+      if (!callRemoteAnswerApplied) {
+        pollLatestAnswerOrAccepted(callId).catch(function () {});
+      } else if (!activeSignalPollInFlight) {
+        activeSignalPollInFlight = true;
+        pollActiveCallSignalsOnce(callId)
+          .catch(function () {})
+          .finally(function () {
+            activeSignalPollInFlight = false;
+          });
+      }
+    }
+    activeCallSignalPollTimer = setInterval(pollTick, FAST_ANSWER_POLL_MS);
+    activeCallSignalCatchupTimers.push(
+      setTimeout(function () {
+        if (!activeCallSignalPollTimer) return;
+        if (!callActive || String(callActive.sessionId) !== key) return;
+        if (callMediaBytesLive && callRemoteAnswerApplied) return;
+        try {
+          clearInterval(activeCallSignalPollTimer);
+        } catch (_sw) {}
+        activeCallSignalPollTimer = setInterval(pollTick, ACTIVE_SIGNAL_POLL_MS);
+      }, FAST_ANSWER_POLL_WINDOW_MS)
+    );
   }
 
   function stashDurableOfferFromRow(callId, payload) {
@@ -3891,12 +4101,24 @@
       to_user_id: callActive.peerId,
       candidate: candidateJson
     };
-    // Dual-channel in parallel: session (primary) + user (covers early ICE).
-    var iceSends = [sendCallSignal("session", payload)];
+    // User channel first (always warm). Session only if already joined —
+    // never await a missing session send (returns false) ahead of user.
+    var iceSends = [];
     if (callActive.peerId) {
-      iceSends.push(sendCallSignal({ kind: "user", userId: callActive.peerId }, payload));
+      iceSends.push(
+        sendCallSignal(
+          { kind: "user", userId: callActive.peerId },
+          payload,
+          { skipDurable: true }
+        )
+      );
     }
-    await Promise.all(iceSends);
+    if (callSessionChannel) {
+      iceSends.push(
+        sendCallSignal("session", payload, { skipDurable: true })
+      );
+    }
+    if (iceSends.length) await Promise.all(iceSends);
   }
 
   async function stopCallLocalMedia(opts) {
@@ -3988,19 +4210,22 @@
   async function joinCallSessionChannel(callId, handlers) {
     var client = await getClient();
     if (!client || !callId) return null;
-    await leaveCallChannels();
-    try {
-      if (typeof global.prepareChatRealtimeAuth === "function") {
-        await global.prepareChatRealtimeAuth();
-      } else {
-        var sess = await client.auth.getSession();
-        var token =
-          sess && sess.data && sess.data.session && sess.data.session.access_token;
-        if (token && client.realtime && client.realtime.setAuth) {
-          await client.realtime.setAuth(token);
-        }
+    // Reuse already-joined session channel for this call — re-subscribe fights
+    // the single Realtime socket and delayed answer/ring broadcasts ~2s.
+    if (
+      callSessionChannel &&
+      callActive &&
+      String(callActive.sessionId) === String(callId)
+    ) {
+      var existing =
+        callSessionChannel.state && String(callSessionChannel.state);
+      if (existing === "joined" || existing === "SUBSCRIBED") {
+        hmCallTrace("session_ch_reuse", { call_id: callId });
+        return callSessionChannel;
       }
-    } catch (_auth) {}
+    }
+    await leaveCallChannels();
+    await ensureRealtimeAuth(client);
     var ch = client.channel("havkar-call-sess-" + String(callId), {
       config: { broadcast: { self: false } }
     });
@@ -4015,7 +4240,7 @@
           settled = true;
           resolve("TIMED_OUT");
         }
-      }, 8000);
+      }, 4000);
       ch.subscribe(function (status) {
         if (
           !settled &&
@@ -4221,21 +4446,20 @@
       .catch(function () {});
   }
 
-  async function persistAnswerForCatchup(payload) {
-    var kind = payload && payload.kind;
-    // Answer/accepted must be in the durable log before the callee returns,
-    // so the caller's early catch-up poll can see them when Realtime drops.
-    if (kind === "answer" || kind === "accepted") {
-      await persistCallSignalDurable(payload);
-      return;
-    }
+  function scheduleDurableSignalPersist(payload) {
+    // Never block Realtime send on durable RPC. Awaiting persist before the
+    // session-channel broadcast caused 1.5–2s answer apply when RT dropped
+    // (14a samples 1/2/14). Callers still poll durable as a safety net.
     persistCallSignalDurable(payload).catch(function () {});
   }
 
-  async function sendCallSignal(target, payload) {
+  async function sendCallSignal(target, payload, opts) {
     var client = await getClient();
     if (!client) return false;
-    // Fire-and-forget durable copy for critical kinds (Realtime + DB).
+    opts = opts || {};
+    var skipDurable = opts.skipDurable === true;
+    // Realtime first on every path; durable is scheduled unless the caller
+    // already wrote a single shared row (answer/accepted dedupe).
     if (target && target.kind === "user" && target.userId) {
       markDialPhase("outbound_ch_acquire_start", { user_id: String(target.userId) });
       var userCh = await acquireOutboundUserChannel(client, target.userId);
@@ -4246,16 +4470,19 @@
       if (!userCh) return false;
       await userCh.send({ type: "broadcast", event: "havkar_call", payload: payload });
       markDialPhase("outbound_broadcast_sent", { kind: payload && payload.kind });
-      await persistAnswerForCatchup(payload);
+      if (!skipDurable) scheduleDurableSignalPersist(payload);
       return true;
     }
-    await persistAnswerForCatchup(payload);
-    if (!callSessionChannel) return false;
+    if (!callSessionChannel) {
+      if (!skipDurable) scheduleDurableSignalPersist(payload);
+      return false;
+    }
     await callSessionChannel.send({
       type: "broadcast",
       event: "havkar_call",
       payload: payload
     });
+    if (!skipDurable) scheduleDurableSignalPersist(payload);
     return true;
   }
 
@@ -4353,12 +4580,10 @@
       onIceCandidate: function (candidate) {
         if (!candidate || !callActive) return;
         var json = candidate.toJSON ? candidate.toJSON() : candidate;
-        // Caller: buffer until callee accepted / joined session (avoids early ICE loss).
-        if (callActive.role === "caller" && !callPeerSessionReady) {
-          pendingOutboundIce.push(json);
-          hmCallTrace("ice_buffered", { pending: pendingOutboundIce.length });
-          return;
-        }
+        // Callee buffers ICE before Accept (ice_buffered_pre_accept). Always
+        // trickle on the warm user channel. Gating on callPeerSessionReady
+        // after deferred session-join left ICE stuck and media never connected
+        // even when REST applied the answer (14d socket-fix regression).
         emitIceCandidate(json, user);
       }
     };
@@ -4368,24 +4593,14 @@
     var user = await currentUser();
     var client = await getClient();
     if (!user || !client) return false;
-    try {
-      if (typeof global.prepareChatRealtimeAuth === "function") {
-        await global.prepareChatRealtimeAuth();
-      } else {
-        var sess = await client.auth.getSession();
-        var token =
-          sess && sess.data && sess.data.session && sess.data.session.access_token;
-        if (token && client.realtime && client.realtime.setAuth) {
-          await client.realtime.setAuth(token);
-        }
-      }
-    } catch (_auth) {}
+    await ensureRealtimeAuth(client);
 
     var existingState =
       callUserChannel &&
       callUserChannel.state &&
       String(callUserChannel.state);
     if (
+      !force &&
       callUserChannel &&
       (existingState === "joined" || existingState === "SUBSCRIBED")
     ) {
@@ -4412,7 +4627,7 @@
           settled = true;
           resolve("TIMED_OUT");
         }
-      }, 8000);
+      }, 4000);
       ch.subscribe(function (status) {
         if (
           !settled &&
@@ -4807,20 +5022,65 @@
         (callActive && callActive.modality) ||
         "video";
     }
-    var answerSends = [sendCallSignal("session", payload)];
+    // USER channel first (already joined / prewarmed). Session channel is
+    // optional and must not share the critical path with a fresh subscribe —
+    // joining session while sending answer congested the single Realtime
+    // socket and delayed answer delivery ~2s (14d slow-accept cluster).
+    lastLocalAnswerPayload = payload;
+    var durableStarted = persistCallSignalDurable(payload).then(
+      function () {
+        return "ok";
+      },
+      function () {
+        return "err";
+      }
+    );
+    var userOk = false;
     if (callActive.peerId) {
-      answerSends.push(sendCallSignal({ kind: "user", userId: callActive.peerId }, payload));
+      userOk = !!(await sendCallSignal(
+        { kind: "user", userId: callActive.peerId },
+        payload,
+        { skipDurable: true }
+      ));
     }
-    await Promise.all(answerSends);
+    var sessionOk = false;
+    if (callSessionChannel) {
+      sessionOk = !!(await sendCallSignal("session", payload, {
+        skipDurable: true
+      }));
+    }
     callLocalAnswerSent = true;
-    // One realtime retry. A dropped answer otherwise waits for the durable poll (~2s).
+    hmCallTrace("answer_realtime_sent", {
+      call_id: payload.call_id,
+      session_ok: sessionOk,
+      user_ok: userOk,
+      has_session_ch: !!callSessionChannel
+    });
+    var durableState = await Promise.race([
+      durableStarted,
+      new Promise(function (resolve) {
+        setTimeout(function () {
+          resolve("timeout");
+        }, 180);
+      })
+    ]);
+    hmCallTrace("answer_durable_state", { state: durableState });
     var answerCallId = payload.call_id;
     var answerTo = payload.to_user_id;
-    setTimeout(function () {
-      if (!callActive || String(callActive.sessionId) !== String(answerCallId)) return;
-      if (callMediaBytesLive) return;
-      sendCallSignal({ kind: "user", userId: answerTo }, payload).catch(function () {});
-    }, 200);
+    [40, 100, 200, 400, 700, 1100].forEach(function (delay) {
+      setTimeout(function () {
+        if (!callActive || String(callActive.sessionId) !== String(answerCallId)) return;
+        if (callMediaBytesLive || callRemoteAnswerApplied) return;
+        sendCallSignal(
+          { kind: "user", userId: answerTo },
+          payload,
+          { skipDurable: true }
+        ).catch(function () {});
+        if (callSessionChannel) {
+          sendCallSignal("session", payload, { skipDurable: true }).catch(function () {});
+        }
+      }, delay);
+    });
     return true;
   }
 
@@ -4849,6 +5109,10 @@
       if (payload.kind === "accepted" && callActive && callActive.role === "caller") {
         callPeerSessionReady = true;
         setCallRingPhase("connecting");
+        // Accept is the moment answer is imminent — dense catch-ups now.
+        if (!callRemoteAnswerApplied && callActive.sessionId) {
+          accelerateAnswerPolling(callActive.sessionId);
+        }
         // Re-send offer only if answer has not arrived yet (callee may have missed first).
         if (
           !callRemoteAnswerApplied &&
@@ -4857,12 +5121,14 @@
           Date.now() - lastOfferResendAt > 2500
         ) {
           lastOfferResendAt = Date.now();
-          await sendCallSignal("session", lastLocalOffer);
+          // Fire-and-forget — awaiting session send previously blocked durable
+          // poll chains when Realtime lagged ~2s.
+          sendCallSignal("session", lastLocalOffer).catch(function () {});
           if (callActive.peerId) {
-            await sendCallSignal(
+            sendCallSignal(
               { kind: "user", userId: callActive.peerId },
               lastLocalOffer
-            );
+            ).catch(function () {});
           }
           setCallNote(
             payload.need_offer
@@ -5542,10 +5808,47 @@
         ringingPayload
       );
       markDialPhase("ring_send_done", { ok: !!ringOk });
+      // Early ring retries — covers Realtime user-channel lag without awaiting
+      // session_create (keeps dial-to-ring on the fast path).
+      [120, 350, 800].forEach(function (delay) {
+        setTimeout(function () {
+          if (!callActive || String(callActive.sessionId) !== String(clientCallId)) {
+            return;
+          }
+          if (callRemoteAnswered || callRemoteAnswerApplied) return;
+          sendCallSignal(
+            { kind: "user", userId: activePeerId },
+            ringingPayload,
+            { skipDurable: true }
+          ).catch(function () {});
+        }, delay);
+      });
+      // Join with clientCallId in parallel with session_create (proven 0-fail
+      // order). Ring already went out on the warm user channel first.
       var joinPromise = joinCallSessionChannel(clientCallId, {
         onSignal: handleSessionSignal
+      }).catch(function (joinErr) {
+        hmCallTrace("caller_join_fail", {
+          message: (joinErr && joinErr.message) || "join"
+        });
+        return null;
       });
-      touchCallSessionServer("ringing", 0).catch(function () {});
+      // Await a brief durable ringing insert so callee catch-up can show the
+      // banner when Realtime user-channel delivery lags (~1.5–2s observed).
+      await Promise.race([
+        touchCallSessionServer("ringing", 0).then(function (r) {
+          hmCallTrace("ring_touch_early", {
+            ok: !!(r && r.ok !== false),
+            call_id: clientCallId
+          });
+          return r;
+        }),
+        new Promise(function (resolve) {
+          setTimeout(function () {
+            resolve({ ok: false, reason: "touch_timeout" });
+          }, 400);
+        })
+      ]);
       startRingTone("outgoing");
       callStartedAtIso = new Date().toISOString();
       setCallPeerUi(peerName, modality, "ringing");
@@ -5636,8 +5939,6 @@
       await sendCallSignal({ kind: "user", userId: activePeerId }, ringingPayload);
 
       await joinPromise;
-      // Callee buffers ICE before Accept (ice_buffered_pre_accept). Trickle now
-      // so host candidates are already queued when Accept starts the peer.
       callPeerSessionReady = true;
       if (!callActive || String(callActive.sessionId) !== String(session.id)) {
         callActive = {
@@ -5650,7 +5951,7 @@
         };
         hmCallTrace("call_active_restored_after_join", { call_id: session.id });
       }
-      await sendCallSignal("session", ringingPayload).catch(function () {});
+      sendCallSignal("session", ringingPayload).catch(function () {});
 
       // Use media started in parallel with session mint (or acquire now if early failed).
       var localStream;
@@ -5725,8 +6026,13 @@
         sdp: { type: offer.type, sdp: offer.sdp }
       };
       lastLocalOffer = offerPayload;
+      // User channel first (warm). Session mirror only if already joined —
+      // awaiting a mid-subscribe session send previously hung offer.
       await sendCallSignal({ kind: "user", userId: activePeerId }, offerPayload);
-      await sendCallSignal("session", offerPayload);
+      if (callSessionChannel) {
+        sendCallSignal("session", offerPayload).catch(function () {});
+      }
+      callPeerSessionReady = true;
       hmCallTrace("ring_offer_sent", { peerId: activePeerId });
       markDialPhase("ring_offer_sent", { peerId: activePeerId });
       // Caller must poll durable accepted/answer — Realtime alone left Owner
@@ -5936,16 +6242,28 @@
     startOwnerCallDiagnostics();
 
     try {
-      // Parallelize: join+durable offer stash with getUserMedia + accepted signal.
-      // Sequential durable load before GUM caused accept→gum ≈ 2s on cold paths.
+      // Parallelize: session join + getUserMedia + accepted signal.
+      // Durable offer replay only when SDP is missing — full replay before answer
+      // previously cost ~1.5s and blocked Realtime session send.
       hmCallTrace("accept_getUserMedia", { modality: modality });
-      var joinAndStashPromise = (async function () {
-        await joinCallSessionChannel(session.id, { onSignal: handleSessionSignal });
-        callPeerSessionReady = true;
-        if (!payload.sdp) {
-          var durableOffer = await loadDurableOfferForCall(session.id);
-          if (durableOffer) payload.sdp = durableOffer;
-        }
+      // Start session join in parallel with GUM, but never block answer on it.
+      // Answer goes user-channel-first; session is mirrored when join completes.
+      var joinSessionPromise = joinCallSessionChannel(session.id, {
+        onSignal: handleSessionSignal
+      })
+        .then(function () {
+          callPeerSessionReady = true;
+          hmCallTrace("accept_session_joined", { call_id: session.id });
+        })
+        .catch(function (joinErr) {
+          hmCallTrace("accept_join_fail", {
+            message: (joinErr && joinErr.message) || "join"
+          });
+        });
+      var stashOfferPromise = (async function () {
+        if (payload.sdp) return;
+        var durableOffer = await loadDurableOfferForCall(session.id);
+        if (durableOffer) payload.sdp = durableOffer;
         if (!payload.sdp && pendingOfferByCallId[String(session.id)]) {
           payload.sdp = pendingOfferByCallId[String(session.id)];
         }
@@ -5953,12 +6271,11 @@
         if (!payload.sdp && pendingOfferByCallId[String(session.id)]) {
           payload.sdp = pendingOfferByCallId[String(session.id)];
         }
-        hmCallTrace("offer_stashed_pre_pc", { call_id: session.id, has_sdp: !!payload.sdp });
-      })().catch(function (joinErr) {
-        hmCallTrace("accept_join_fail", {
-          message: (joinErr && joinErr.message) || "join"
+        hmCallTrace("offer_stashed_pre_pc", {
+          call_id: session.id,
+          has_sdp: !!payload.sdp
         });
-      });
+      })().catch(function () {});
 
       var acceptedPayload = {
         kind: "accepted",
@@ -5967,13 +6284,13 @@
         from_user_id: user && user.id,
         to_user_id: payload.from_user_id
       };
-      var acceptedSignalPromise = Promise.all([
-        sendCallSignal("session", acceptedPayload),
-        sendCallSignal(
-          { kind: "user", userId: payload.from_user_id },
-          acceptedPayload
-        )
-      ]).catch(function (sigErr) {
+      // Durable + warm user-channel only (no session join yet).
+      scheduleDurableSignalPersist(acceptedPayload);
+      var acceptedSignalPromise = sendCallSignal(
+        { kind: "user", userId: payload.from_user_id },
+        acceptedPayload,
+        { skipDurable: true }
+      ).catch(function (sigErr) {
         hmCallTrace("accept_signal_fail", {
           message: (sigErr && sigErr.message) || "signal"
         });
@@ -6019,9 +6336,7 @@
         payload.sdp = pendingOfferByCallId[String(session.id)];
       }
       if (!payload.sdp) {
-        await joinAndStashPromise;
-      } else {
-        joinAndStashPromise.catch(function () {});
+        await stashOfferPromise;
       }
       acceptedSignalPromise.catch(function () {});
 
@@ -6090,7 +6405,7 @@
           }
         }
         if (callAwaitingOffer) {
-          // Nudge caller to re-send offer (session + user channel + durable).
+          // Nudge caller on warm user channel (session join still deferred).
           var needOfferPayload = {
             kind: "accepted",
             call_id: session.id,
@@ -6099,7 +6414,6 @@
             to_user_id: payload.from_user_id,
             need_offer: true
           };
-          await sendCallSignal("session", needOfferPayload);
           if (payload.from_user_id) {
             await sendCallSignal(
               { kind: "user", userId: payload.from_user_id },
@@ -6109,6 +6423,19 @@
           hmCallTrace("accept_need_offer_nudge", { call_id: session.id });
         }
       }
+      // Mirror accepted/answer onto session once join finishes (non-blocking).
+      joinSessionPromise.then(function () {
+        if (acceptedPayload) {
+          sendCallSignal("session", acceptedPayload, {
+            skipDurable: true
+          }).catch(function () {});
+        }
+        if (lastLocalAnswerPayload) {
+          sendCallSignal("session", lastLocalAnswerPayload, {
+            skipDurable: true
+          }).catch(function () {});
+        }
+      });
       // Duration timer starts only after ICE/media live (markCallMediaLive).
     } catch (err) {
       setCallNote(sanitizeUserFacingCallError((err && err.message) || "error"));
@@ -6536,7 +6863,10 @@
       var token =
         sess && sess.data && sess.data.session && sess.data.session.access_token;
       if (!token) return { ok: false, error: "no_access_token" };
-      var res = await fetch("/api/messenger-calls", {
+      // Bound mint wait — 14a samples 6/8 sat past 22–30s with no offer.
+      var createAbort = null;
+      var createTimer = null;
+      var fetchOpts = {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -6549,7 +6879,26 @@
           modality: modality || "voice",
           client_call_id: clientCallId || null
         })
-      });
+      };
+      if (typeof AbortController !== "undefined") {
+        createAbort = new AbortController();
+        fetchOpts.signal = createAbort.signal;
+        createTimer = setTimeout(function () {
+          try {
+            createAbort.abort();
+          } catch (_ab) {}
+        }, 12000);
+      }
+      var res;
+      try {
+        res = await fetch("/api/messenger-calls", fetchOpts);
+      } finally {
+        if (createTimer) {
+          try {
+            clearTimeout(createTimer);
+          } catch (_ct) {}
+        }
+      }
       var body = await res.json();
       if (body && body.ok && body.session) return { ok: true, body: body };
       var errCode = (body && body.error) || "session_create_failed";
@@ -8189,6 +8538,7 @@
 
   // Expose channel marker for list filters
   global.HAVKAR_MESSENGER_SCREENS = {
+    BUILD_ID: BUILD_ID,
     goChats: goChats,
     goMarket: goMarket,
     showPanel: showPanel,
@@ -8695,11 +9045,14 @@
     probeCallGate().catch(function () {});
     try {
       if (ringCatchupTimer) clearInterval(ringCatchupTimer);
+      // 400ms when visible — Realtime ring lag was ~1.5–2s in final2 benches;
+      // durable catch-up recovers dial. Interval is page-global (not per-call).
       ringCatchupTimer = setInterval(function () {
         if (document.hidden) return;
+        if (callActive && callRemoteAnswered) return;
         catchUpOpenRingingCalls().catch(function () {});
         ensureIncomingListener(false).catch(function () {});
-      }, 2500);
+      }, 400);
     } catch (_rcatch) {}
     try {
       if (global.HAVKAR_MESSENGER_NINE && HAVKAR_MESSENGER_NINE.initCallLease) {

@@ -6,9 +6,9 @@ import path from "node:path";
 const root = path.resolve(".");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 
-test("tip marker is hm-wa-20261214a", () => {
-  assert.match(read("chat.html"), /hm-wa-20261214a/);
-  assert.match(read("havkar-messenger-screens.js"), /hm-wa-20261214a/);
+test("tip marker is hm-wa-20261214d", () => {
+  assert.match(read("chat.html"), /hm-wa-20261214d/);
+  assert.match(read("havkar-messenger-screens.js"), /hm-wa-20261214d/);
 });
 
 test("session create overlaps membership with ICE mint and does not await ringing touch", () => {
@@ -33,7 +33,7 @@ test("client warms TURN, parallel GUM, modality voice↔video with consent", () 
   const screens = read("havkar-messenger-screens.js");
   assert.match(screens, /function warmTurnCredentialOnce/);
   assert.match(screens, /earlyLocalStreamPromise/);
-  assert.match(screens, /joinAndStashPromise/);
+  assert.match(screens, /joinSessionPromise/);
   assert.match(screens, /data-modality-target/);
   assert.match(screens, /downgradeToAudio/);
   assert.match(screens, /audioConsentPrompt/);

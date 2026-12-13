@@ -13,10 +13,10 @@ const callsApi = fs.readFileSync("lib/havkar-messenger-calls-api.cjs", "utf8");
 const sw = fs.readFileSync("sw.js", "utf8");
 const client = fs.readFileSync("havkar-messenger-calls.js", "utf8");
 
-test("tip marker is hm-wa-20261213r", () => {
-  assert.match(chat, /hm-wa-20261213r/);
+test("tip marker is hm-wa-20261214d", () => {
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261214d/);
   assert.match(sw, /havkar-sw-20261214c-push-audit/);
-  assert.match(screens, /hm-wa-20261214a/);
+  assert.match(screens, /BUILD_ID = "hm-wa-20261214d"/);
   assert.doesNotMatch(chat, /hm-wa-20261211x/);
 });
 

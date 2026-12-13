@@ -9,11 +9,11 @@ import vm from "node:vm";
 const screens = fs.readFileSync("havkar-messenger-screens.js", "utf8");
 const clientSrc = fs.readFileSync("havkar-messenger-calls.js", "utf8");
 
-test("tip is hm-wa-20261213r and SW cache bumped", () => {
+test("tip is hm-wa-20261214d and SW cache bumped", () => {
   const chat = fs.readFileSync("chat.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
-  assert.match(chat, /hm-wa-20261213r/);
-  assert.match(screens, /hm-wa-20261214a/);
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261214d/);
+  assert.match(screens, /BUILD_ID = "hm-wa-20261214d"/);
   assert.match(sw, /havkar-sw-20261214c-push-audit/);
 });
 
