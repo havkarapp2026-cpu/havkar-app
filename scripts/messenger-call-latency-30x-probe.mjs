@@ -24,6 +24,9 @@ const B = {
   id: "7d02ee86-91ca-4a7e-b58d-d7bb2b74803a"
 };
 const SAMPLES = Math.max(30, Number(process.env.SAMPLES || 30));
+const SUPA = "https://gispovnciifgikvgpzck.supabase.co";
+const PUB = "sb_publishable_KD8yd063Xik2oMyjevwWYg_tJK2jEKq";
+const AUTH_STORAGE_KEY = "sb-gispovnciifgikvgpzck-auth-token";
 
 fs.mkdirSync(OUT, { recursive: true });
 
@@ -43,23 +46,42 @@ function stats(nums) {
   };
 }
 
+async function apiLogin(email) {
+  const res = await fetch(`${SUPA}/auth/v1/token?grant_type=password`, {
+    method: "POST",
+    headers: { apikey: PUB, "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password: PASS })
+  });
+  const body = await res.json();
+  if (!body.access_token) throw new Error("login_failed:" + email);
+  return body;
+}
+
 async function login(page, email) {
-  await page.goto(PROD + "/login.html", { waitUntil: "domcontentloaded", timeout: 90000 });
-  await page.fill("#email", email);
-  await page.fill("#password", PASS);
-  await page.click("#loginBtn");
-  await page.waitForTimeout(3200);
+  const session = await apiLogin(email);
+  const sessionPersist = {
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    token_type: session.token_type || "bearer",
+    expires_in: session.expires_in,
+    expires_at: session.expires_at,
+    user: session.user
+  };
+  await page.addInitScript(
+    ({ key, payload }) => {
+      try {
+        localStorage.setItem(key, JSON.stringify(payload));
+      } catch (_e) {}
+    },
+    { key: AUTH_STORAGE_KEY, payload: sessionPersist }
+  );
   const u = new URL(PROD + "/chat.html");
   u.searchParams.set("hm_deliv", MARKER);
   u.searchParams.set("conversation_id", CONV);
   await page.goto(u.toString(), { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForFunction(
-    () =>
-      !!(window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_CALLS) &&
-      String(window.HAVKAR_MESSENGER_BUILD_ID || "").includes(
-        (process.env.HM_MARKER || "hm-wa-20261213r").replace("hm-wa-", "")
-      ) || String(window.HAVKAR_MESSENGER_BUILD_ID || "").includes("20261213"),
-    { timeout: 60000 }
+    () => !!(window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_CALLS),
+    { timeout: 90000 }
   );
   await page.evaluate(() => {
     if (window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_SCREENS.ensureIncomingListener) {

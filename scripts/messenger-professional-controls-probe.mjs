@@ -27,16 +27,50 @@ const B = {
   id: "7d02ee86-91ca-4a7e-b58d-d7bb2b74803a"
 };
 const SAMPLES = Number(process.env.SAMPLES || 3);
+const SUPA = "https://gispovnciifgikvgpzck.supabase.co";
+const PUB = "sb_publishable_KD8yd063Xik2oMyjevwWYg_tJK2jEKq";
+const AUTH_STORAGE_KEY = "sb-gispovnciifgikvgpzck-auth-token";
 
 fs.mkdirSync(OUT, { recursive: true });
 
+async function apiLogin(email) {
+  let lastBody = null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (attempt > 0) {
+      await new Promise((r) => setTimeout(r, 1500 * attempt));
+    }
+    const res = await fetch(`${SUPA}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: PUB, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: PASS })
+    });
+    const body = await res.json();
+    if (body.access_token) return body;
+    lastBody = body;
+  }
+  throw new Error(
+    "login_failed:" + email + ":" + JSON.stringify(lastBody).slice(0, 120)
+  );
+}
+
 async function login(page, email, lang) {
-  await page.goto(PROD + "/login.html", { waitUntil: "domcontentloaded", timeout: 90000 });
-  await page.waitForTimeout(400);
-  await page.fill("#email", email);
-  await page.fill("#password", PASS);
-  await page.click("#loginBtn");
-  await page.waitForTimeout(3200);
+  const session = await apiLogin(email);
+  const sessionPersist = {
+    access_token: session.access_token,
+    refresh_token: session.refresh_token,
+    token_type: session.token_type || "bearer",
+    expires_in: session.expires_in,
+    expires_at: session.expires_at,
+    user: session.user
+  };
+  await page.addInitScript(
+    ({ key, payload }) => {
+      try {
+        localStorage.setItem(key, JSON.stringify(payload));
+      } catch (_e) {}
+    },
+    { key: AUTH_STORAGE_KEY, payload: sessionPersist }
+  );
   const u = new URL(PROD + "/chat.html");
   u.searchParams.set("hm_deliv", MARKER);
   u.searchParams.set("conversation_id", CONV);
@@ -550,6 +584,9 @@ async function dual(langA, langB, viewportA, viewportB) {
 }
 
 // ---- languages on call chrome ----
+if (process.env.SKIP_LANG_CHROME === "1") {
+  report.languages = { skipped: true };
+} else
 for (const lang of ["fa", "it", "sv", "ckb", "kmr", "en"]) {
   const { alice, ctxA, ctxB } = await dual(lang, lang);
   await alice.evaluate(
@@ -736,7 +773,8 @@ for (const lang of ["fa", "it", "sv", "ckb", "kmr", "en"]) {
   await ctxB.close();
 }
 
-fs.writeFileSync(path.join(OUT, "professional-controls-13j.json"), JSON.stringify(report, null, 2));
+const OUT_JSON = process.env.OUT_JSON || "professional-controls-13j.json";
+fs.writeFileSync(path.join(OUT, OUT_JSON), JSON.stringify(report, null, 2));
 const dials = report.latency_samples.map((s) => s.dial_to_ring_ms).filter((n) => n != null);
 const accs = report.latency_samples.map((s) => s.accept_to_media_ms).filter((n) => n != null);
 const avg = (a) => (a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : null);
