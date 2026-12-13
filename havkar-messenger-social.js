@@ -1282,9 +1282,8 @@
             p_peer_id: story.owner_id
           });
           var conv =
-            (dm && dm.conversation_id) ||
-            (dm && dm.id) ||
-            (Array.isArray(dm) ? dm[0] && dm[0].id : null);
+            (dm && (dm.id || dm.conversation_id)) ||
+            (Array.isArray(dm) ? dm[0] && (dm[0].id || dm[0].conversation_id) : null);
           if (!conv) throw new Error("dm_unavailable");
           closeSheet();
           if (typeof global.openConversation === "function") {
