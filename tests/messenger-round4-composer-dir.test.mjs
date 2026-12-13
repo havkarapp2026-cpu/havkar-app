@@ -11,8 +11,8 @@ const theme = fs.readFileSync("havkar-messenger-theme.css", "utf8");
 const smart = fs.readFileSync("havkar-smart-translate.js", "utf8");
 const sw = fs.readFileSync("sw.js", "utf8");
 
-test("tip marker is hm-wa-20261213g", () => {
-  assert.match(chat, /hm-wa-20261213g/);
+test("tip marker is hm-wa-20261213h", () => {
+  assert.match(chat, /hm-wa-20261213h/);
   assert.match(sw, /havkar-sw-20261212-push-firebase/);
   assert.doesNotMatch(chat, /hm-wa-20261211w/);
 });
