@@ -73,12 +73,23 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   <p><a href="health.html">Directory</a> · <a href="reviews.html?mine=1">My Reviews</a> · <a href="health-rankings.html">Rankings</a></p>
 </main>
 <script src="/havkar-supabase-config.js"></script>
-<script src="/havkar-market-contact.js?v=market-contact-20261213a"></script>
+<script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
   var id = new URLSearchParams(location.search).get("id") || "";
   var token = "";
+  var sbClient = null;
+
+  function getSupabaseClient() {
+    if (sbClient) return sbClient;
+    var cfg = window.HAVKAR_SUPABASE_CONFIG || {};
+    var key = cfg.publishableKey || cfg.anonKey;
+    if (!(window.supabase && cfg.url && key)) return null;
+    sbClient = window.supabase.createClient(cfg.url, key);
+    window.supabaseClient = sbClient;
+    return sbClient;
+  }
 
   async function api(action, body) {
     var res = await fetch("/api/health", {
@@ -94,11 +105,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
 
   async function ensureAuth() {
     if (token) return true;
-    var cfg = window.HAVKAR_SUPABASE_CONFIG || {};
-    var key = cfg.publishableKey || cfg.anonKey;
-    var client = window.supabase && cfg.url && key
-      ? window.supabase.createClient(cfg.url, key)
-      : null;
+    var client = getSupabaseClient();
     if (!client) return false;
     var session = (await client.auth.getSession()).data.session;
     if (!session) {
@@ -239,6 +246,11 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       (document.querySelector("#profile strong") &&
         document.querySelector("#profile strong").textContent) ||
       "Health provider";
+    var client = getSupabaseClient();
+    if (!client) {
+      status.textContent = "supabase_unavailable";
+      return;
+    }
     var result = await window.HAVKAR_MARKET_CONTACT.open({
       category: "health",
       contextRef: id,
@@ -246,7 +258,8 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
         title: title,
         href: "/health-provider.html?id=" + encodeURIComponent(id),
         category: "health"
-      }
+      },
+      client: client
     });
     if (!result || !result.ok) {
       status.textContent = (result && result.error) || "Could not open Market conversation.";

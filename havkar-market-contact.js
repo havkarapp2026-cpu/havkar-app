@@ -26,8 +26,28 @@
   }
 
   function supabaseClient() {
-    if (global.supabaseClient) return global.supabaseClient;
-    if (global.HAVKAR && global.HAVKAR.supabase) return global.HAVKAR.supabase;
+    if (global.supabaseClient && global.supabaseClient.rpc) {
+      return global.supabaseClient;
+    }
+    if (global.HAVKAR && global.HAVKAR.supabase && global.HAVKAR.supabase.rpc) {
+      return global.HAVKAR.supabase;
+    }
+    // Common page aliases used across HAVKAR HTML surfaces
+    if (global.havkarSupabase && global.havkarSupabase.rpc) {
+      return global.havkarSupabase;
+    }
+    if (global.db && global.db.rpc) return global.db;
+    if (global.supabaseClientLocal && global.supabaseClientLocal.rpc) {
+      return global.supabaseClientLocal;
+    }
+    // Some pages assign module client to window.supabase (rare; avoid CDN namespace)
+    if (
+      global.supabase &&
+      typeof global.supabase.rpc === "function" &&
+      typeof global.supabase.createClient !== "function"
+    ) {
+      return global.supabase;
+    }
     return null;
   }
 

@@ -102,9 +102,10 @@
   <a href="accommodation-status.html"><strong>Status</strong></a>
 </nav>
 <script src="/havkar-supabase-config.js"></script>
-<script src="/havkar-market-contact.js?v=market-contact-20261213a"></script>
+<script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <script src="/havkar-presentment-currencies.js"></script>
 <script src="/havkar-currency-select.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
 (function () {
@@ -113,6 +114,19 @@
   var message = document.getElementById("message");
   var displayCurrency = "EUR";
   var listingCache = null;
+  var sbClient = null;
+
+  function getSupabaseClient() {
+    if (sbClient) return sbClient;
+    var cfg = window.HAVKAR_SUPABASE_CONFIG || {};
+    var key = cfg.publishableKey || cfg.anonKey;
+    if (!(window.supabase && cfg.url && key)) return null;
+    sbClient = window.supabase.createClient(cfg.url, key, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+    window.supabaseClient = sbClient;
+    return sbClient;
+  }
 
   function favIds() {
     try {
@@ -329,6 +343,16 @@
         (listingCache.listing.title || listingCache.listing.name)) ||
       (listingCache && (listingCache.title || listingCache.name)) ||
       "Accommodation";
+    var client = getSupabaseClient();
+    if (!client) {
+      message.textContent = "supabase_unavailable";
+      return;
+    }
+    var session = (await client.auth.getSession()).data.session;
+    if (!session) {
+      location.href = "login.html?next=" + encodeURIComponent(location.pathname + location.search);
+      return;
+    }
     message.textContent = "Opening Messenger Market…";
     var result = await window.HAVKAR_MARKET_CONTACT.open({
       category: "accommodation",
@@ -338,7 +362,8 @@
         title: title,
         href: "/accommodation-stay.html?id=" + encodeURIComponent(String(listingId)),
         category: "accommodation"
-      }
+      },
+      client: client
     });
     if (!result || !result.ok) {
       message.textContent =
