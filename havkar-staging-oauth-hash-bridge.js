@@ -29,14 +29,14 @@
     /* After Messenger Production publish: bounce staging Site URL → havkar.online */
     var TARGET = "https://havkar.online";
     var params = new URLSearchParams(location.search || "");
-    var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261213o";
+    var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261213p";
     if (dest.charAt(0) !== "/") {
-      dest = "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261213o";
+      dest = "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261213p";
     }
 
     var target =
       TARGET +
-      "/login.html?havkar_db=staging&hm_deliv=hm-wa-20261213o&next=" +
+      "/login.html?havkar_db=staging&hm_deliv=hm-wa-20261213p&next=" +
       encodeURIComponent(dest) +
       hash;
 

@@ -31,10 +31,10 @@ function loadHelpers(viewer) {
   return ctx;
 }
 
-test("tip marker is hm-wa-20261213o", () => {
-  assert.match(chat, /hm-wa-20261213o/);
+test("tip marker is hm-wa-20261213p", () => {
+  assert.match(chat, /hm-wa-20261213p/);
   assert.match(sw, /havkar-sw-20261212-push-firebase/);
-  assert.match(chat, /havkar-smart-translate\.js\?v=hm-wa-20261213o/);
+  assert.match(chat, /havkar-smart-translate\.js\?v=hm-wa-20261213p/);
   assert.doesNotMatch(chat, /hm-wa-20261211w/);
 });
 

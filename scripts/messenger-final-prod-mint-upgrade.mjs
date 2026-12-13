@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = "https://havkar.online";
-const MARKER = "hm-wa-20261213o";
+const MARKER = "hm-wa-20261213p";
 const OUT =
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-final-calls";
 const PASS = fs.readFileSync("/tmp/havkar-final-calls/e2e.pass", "utf8").trim();
