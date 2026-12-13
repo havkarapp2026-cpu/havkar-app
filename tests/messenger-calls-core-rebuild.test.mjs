@@ -1,5 +1,5 @@
 /**
- * Core rebuild guards — tip hm-wa-20261213e
+ * Core rebuild guards — tip hm-wa-20261213f
  * Owner physical fail 9b85c544 (accepted, media_live null) root causes.
  */
 import assert from "node:assert/strict";
@@ -8,12 +8,12 @@ import test from "node:test";
 
 const read = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
-test("tip marker is hm-wa-20261213e and SW bumped", () => {
+test("tip marker is hm-wa-20261213f and SW bumped", () => {
   const screens = read("havkar-messenger-screens.js");
   const chat = read("chat.html");
   const sw = read("sw.js");
-  assert.match(screens, /hm-wa-20261213e/);
-  assert.match(chat, /hm-wa-20261213e/);
+  assert.match(screens, /hm-wa-20261213f/);
+  assert.match(chat, /hm-wa-20261213f/);
   assert.match(sw, /havkar-sw-20261212-push-firebase/);
 });
 
