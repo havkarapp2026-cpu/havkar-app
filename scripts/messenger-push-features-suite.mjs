@@ -202,6 +202,64 @@ async function main() {
   };
   must(reg.json && reg.json.ok, "register_failed");
 
+  /* Call notify BEFORE message notify — invalid FCM tokens get pruned as gone.
+     Re-register before each modality so voice prune does not starve video. */
+  const callId = crypto.randomUUID();
+  for (const modality of ["voice", "video"]) {
+    const tokenForMod =
+      "havkar_push_call_" + modality + "_" + crypto.randomUUID().replace(/-/g, "");
+    const regMod = await notify("register", bob.access_token, {
+      platform: "android",
+      fcm_token: tokenForMod,
+      endpoint: "fcm:" + tokenForMod
+    });
+    must(regMod.json && regMod.json.ok, "register_before_" + modality + "_call");
+    for (const event of modality === "voice"
+      ? ["incoming", "clear", "missed"]
+      : ["incoming", "clear"]) {
+      const c = await notify("notify_call", alice.access_token, {
+        conversation_id: CONV_ID,
+        call_id: callId + "-" + event + "-" + modality,
+        modality,
+        event,
+        caller_name: "Alice"
+      });
+      results.checks["call_" + modality + "_" + event] = {
+        ok: Boolean(c.json && c.json.ok),
+        skipped: c.json && c.json.skipped,
+        token_count: c.json && c.json.token_count,
+        summary: c.json && c.json.summary,
+        results: c.json && c.json.results
+      };
+      must(c.json && c.json.ok, "notify_call_failed_" + modality + "_" + event);
+      if (event === "incoming") {
+        must((c.json.token_count || 0) >= 1, "call_incoming_expected_token_" + modality);
+        const callFcm = (c.json.results || []).some(function (r) {
+          return (
+            r &&
+            (r.transport === "fcm_http_v1" ||
+              /fcm_v1_http_/i.test(String(r.error || "")) ||
+              r.gone === true)
+          );
+        });
+        results.checks["call_" + modality + "_fcm_path"] = callFcm;
+        must(callFcm, "call_fcm_path_not_attempted_" + modality);
+      }
+    }
+  }
+
+  /* Re-register after call prune so message notify still has a token. */
+  const fakeFcmCall = "havkar_push_features_call_" + crypto.randomUUID().replace(/-/g, "");
+  const regCall = await notify("register", bob.access_token, {
+    platform: "android",
+    fcm_token: fakeFcmCall,
+    endpoint: "fcm:" + fakeFcmCall
+  });
+  results.checks.register_after_call = {
+    ok: Boolean(regCall.json && regCall.json.ok)
+  };
+  must(regCall.json && regCall.json.ok, "register_after_call_failed");
+
   const msg = await insertMessage(
     alice.access_token,
     anon,
@@ -248,29 +306,6 @@ async function main() {
     nDup.json && nDup.json.skipped === "duplicate_message_notify",
     "dedupe_failed"
   );
-
-  const callId = crypto.randomUUID();
-  for (const [event, modality] of [
-    ["incoming", "voice"],
-    ["clear", "voice"],
-    ["missed", "voice"],
-    ["incoming", "video"],
-    ["clear", "video"]
-  ]) {
-    const c = await notify("notify_call", alice.access_token, {
-      conversation_id: CONV_ID,
-      call_id: callId + "-" + event + "-" + modality,
-      modality,
-      event,
-      caller_name: "Alice"
-    });
-    results.checks["call_" + modality + "_" + event] = {
-      ok: Boolean(c.json && c.json.ok),
-      skipped: c.json && c.json.skipped,
-      summary: c.json && c.json.summary
-    };
-    must(c.json && c.json.ok, "notify_call_failed_" + modality + "_" + event);
-  }
 
   /* Re-register after prune so block/mute peer filters can be observed. */
   const fakeFcm2 = "havkar_push_features_fake2_" + crypto.randomUUID().replace(/-/g, "");
@@ -408,8 +443,14 @@ async function main() {
   const unreg2 = await notify("unregister", bob.access_token, {
     endpoint: "fcm:" + fakeFcm2
   });
+  const unregCall = await notify("unregister", bob.access_token, {
+    endpoint: "fcm:" + fakeFcmCall
+  });
   results.checks.unregister = {
-    ok: Boolean(unreg.json && unreg.json.ok) || Boolean(unreg2.json && unreg2.json.ok)
+    ok:
+      Boolean(unreg.json && unreg.json.ok) ||
+      Boolean(unreg2.json && unreg2.json.ok) ||
+      Boolean(unregCall.json && unregCall.json.ok)
   };
 
   results.finished_at = new Date().toISOString();
