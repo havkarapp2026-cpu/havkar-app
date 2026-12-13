@@ -76,8 +76,14 @@ async function login(page, email) {
     { key: AUTH_STORAGE_KEY, payload: sessionPersist }
   );
   const u = new URL(PROD + "/chat.html");
+  if (process.env.VERCEL_SHARE) {
+    u.searchParams.set("_vercel_share", process.env.VERCEL_SHARE);
+  }
   u.searchParams.set("hm_deliv", MARKER);
   u.searchParams.set("conversation_id", CONV);
+  if (/\.vercel\.app$/i.test(u.hostname)) {
+    u.searchParams.set("havkar_db", "production");
+  }
   await page.goto(u.toString(), { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForFunction(
     () => !!(window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_CALLS),

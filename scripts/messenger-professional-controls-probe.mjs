@@ -84,6 +84,12 @@ async function login(page, email, lang) {
   u.searchParams.set("hm_deliv", MARKER);
   u.searchParams.set("conversation_id", CONV);
   if (lang) u.searchParams.set("lang", lang);
+  if (/\.vercel\.app$/i.test(u.hostname)) {
+    u.searchParams.set("havkar_db", "production");
+  }
+  if (process.env.VERCEL_SHARE) {
+    u.searchParams.set("_vercel_share", process.env.VERCEL_SHARE);
+  }
   await page.goto(u.toString(), { waitUntil: "domcontentloaded", timeout: 90000 });
   if (lang) {
     await page.evaluate((code) => {
@@ -94,7 +100,6 @@ async function login(page, email, lang) {
         document.documentElement.setAttribute("lang", code);
       } catch (_e) {}
     }, lang);
-    await page.reload({ waitUntil: "domcontentloaded" });
   }
   await page.waitForFunction(
     () => !!(window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_CALLS),
@@ -109,7 +114,19 @@ async function login(page, email, lang) {
       ),
     { timeout: 20000 }
   ).catch(() => null);
-  return page.evaluate(() => window.HAVKAR_MESSENGER_BUILD_ID);
+  const ready = await page.evaluate(() => ({
+    href: location.href,
+    tip: window.HAVKAR_MESSENGER_BUILD_ID || null,
+    screens: !!(window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_SCREENS.openCallShell),
+    ch: window.HAVKAR_MESSENGER_SCREENS && window.HAVKAR_MESSENGER_SCREENS.incomingListenerState
+      ? window.HAVKAR_MESSENGER_SCREENS.incomingListenerState()
+      : "missing"
+  }));
+  console.error("login_ready", email, JSON.stringify(ready));
+  if (!ready.screens) {
+    throw new Error("screens_missing_after_login:" + email + ":" + ready.href);
+  }
+  return ready.tip;
 }
 
 async function waitIncoming(bob, ms = 18000) {
