@@ -43,6 +43,7 @@ test("exported helpers classify groupish and prefer native over web", () => {
   const api = require("../lib/havkar-chat-notify-api.cjs");
   assert.equal(api._test.conversationIsGroupish({ is_group: true }), true);
   assert.equal(api._test.conversationIsGroupish({ kind: "channel" }), true);
+  assert.equal(api._test.conversationIsGroupish({ kind: "community_announce" }), true);
   assert.equal(api._test.conversationIsGroupish({ kind: "dm" }), false);
   assert.deepEqual(api._test.uniqueUuidList(["a", "a", "", "b"]), ["a", "b"]);
   const preferred = api._test.preferNativeOverWeb([
