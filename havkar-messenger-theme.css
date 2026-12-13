@@ -1651,3 +1651,49 @@ html[data-hm-chat-bg="soft"] #chatMessages{
   flex:1; min-width:140px; border-radius:12px; border:1px solid var(--hm-border);
   background:var(--hm-bg); color:var(--hm-text); padding:10px 12px; font:inherit;
 }
+
+/* ===== Round 3 design polish: menus, privacy unblock, light/dark ===== */
+#hmMsgMenu{
+  background:var(--hm-bg-elev, #0e1f15) !important;
+  border:1px solid var(--hm-border, #2e7d32) !important;
+  color:var(--hm-text, #e8f5e9);
+  box-shadow:0 16px 40px rgba(0,40,20,.28);
+}
+#hmMsgMenu .hm-msg-menu-react{ border-bottom-color:var(--hm-border, #234830) !important; }
+#hmMsgMenu button.hm-msg-menu-item{
+  color:var(--hm-text, #e8f5e9) !important;
+  text-align:start !important;
+}
+html[dir="rtl"] #hmMsgMenu button.hm-msg-menu-item{ text-align:right !important; }
+#hmMsgMenu button.hm-msg-menu-item:hover,
+#hmMsgMenu button.hm-msg-menu-item:active{
+  background:rgba(46,229,77,.12) !important;
+}
+#hmMsgMenu button.hm-msg-menu-item.danger{ color:var(--hm-danger, #ffab91) !important; }
+.hm-person-row .hm-unblock-btn,
+button.hm-unblock-btn{
+  margin-inline-start:auto;
+  border:1px solid var(--hm-border);
+  background:var(--hm-bg);
+  color:var(--hm-accent);
+  border-radius:10px;
+  padding:6px 10px;
+  font:inherit;
+  cursor:pointer;
+  white-space:nowrap;
+}
+.hm-person-row .hm-unblock-btn:hover{
+  box-shadow:0 0 10px var(--hm-accent-glow);
+}
+#hmSettingsScreen .hm-settings-card,
+#hmPrivacyScreen .hm-settings-card,
+#hmSettingsScreen .hm-card{
+  border-color:var(--hm-border);
+}
+@media (min-width:768px){
+  .hm-group-admin-backdrop{ align-items:center; }
+  .hm-group-admin-sheet{ border-radius:18px; max-height:80vh; }
+}
+@media (min-width:1024px){
+  #hmMsgMenu{ min-width:220px; }
+}

@@ -2,7 +2,7 @@
  * Production professional-call controls probe (simulated Android dual context).
  * Measures multi-sample latency, exercises buttons, permissions, relay, receipts.
  *
- *   HM_MARKER=hm-wa-20261213p OUT_DIR=.../media/messenger-professional-calls \
+ *   HM_MARKER=hm-wa-20261213q OUT_DIR=.../media/messenger-professional-calls \
  *   node scripts/messenger-professional-controls-probe.mjs
  */
 import { chromium, devices } from "playwright";
@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213p";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261213q";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-calls";
