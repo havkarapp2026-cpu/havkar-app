@@ -83,25 +83,38 @@
 
   function encodeMedia(item) {
     var url = trim(item && item.url);
+    var path = trim(item && item.path);
     var kind = trim(item && item.kind) || "file";
-    if (!url) throw new Error("Missing media url");
-    // Only allow HAVKAR storage or data:image small previews already hosted.
-    var ok =
-      /^https:\/\/[a-z0-9.-]+\.supabase\.co\/storage\//i.test(url) ||
-      /^https:\/\/havkar\.online\//i.test(url) ||
-      /^https:\/\/[a-z0-9-]+\.vercel\.app\//i.test(url);
-    if (!ok) throw new Error("Media URL not allowed");
-    return (
-      MEDIA_PREFIX +
-      JSON.stringify({
-        v: 1,
-        kind: kind.slice(0, 24),
-        // Signed Supabase URLs often exceed 800 chars; keep enough for token.
-        url: url.slice(0, 2400),
-        name: trim(item.name).slice(0, 160),
-        mime: trim(item.mime).slice(0, 80)
-      })
-    );
+    var bucket = trim(item && item.bucket) || "marketplace-media";
+    if (!url && !path) throw new Error("Missing media url or path");
+    if (url) {
+      // Only allow HAVKAR storage or data:image small previews already hosted.
+      var ok =
+        /^https:\/\/[a-z0-9.-]+\.supabase\.co\/storage\//i.test(url) ||
+        /^https:\/\/havkar\.online\//i.test(url) ||
+        /^https:\/\/[a-z0-9-]+\.vercel\.app\//i.test(url);
+      if (!ok) throw new Error("Media URL not allowed");
+    }
+    if (path) {
+      if (path.indexOf("..") >= 0 || path.charAt(0) === "/") {
+        throw new Error("Media path not allowed");
+      }
+    }
+    var payload = {
+      v: path ? 2 : 1,
+      kind: kind.slice(0, 24),
+      name: trim(item.name).slice(0, 160),
+      mime: trim(item.mime).slice(0, 80)
+    };
+    if (path) {
+      payload.path = path.slice(0, 400);
+      payload.bucket = bucket.slice(0, 64);
+    }
+    if (url) {
+      // Short-lived bootstrap URL optional; path is source of truth for refresh.
+      payload.url = url.slice(0, 2400);
+    }
+    return MEDIA_PREFIX + JSON.stringify(payload);
   }
 
   function parseMedia(text) {
@@ -109,11 +122,41 @@
     if (raw.indexOf(MEDIA_PREFIX) !== 0) return null;
     try {
       var obj = JSON.parse(raw.slice(MEDIA_PREFIX.length));
-      if (!obj || !obj.url) return null;
+      if (!obj) return null;
+      if (!obj.url && !obj.path) return null;
       return obj;
     } catch (_e) {
       return null;
     }
+  }
+
+  /** Optional async resolver(path, bucket) → signedUrl for members. */
+  var signedUrlResolver = null;
+  function setSignedUrlResolver(fn) {
+    signedUrlResolver = typeof fn === "function" ? fn : null;
+  }
+
+  function applyMediaSrc(el, url) {
+    if (!el || !url) return;
+    if ("src" in el) el.src = url;
+    if (el.tagName === "A") el.href = url;
+  }
+
+  function bindRefreshableMedia(el, media) {
+    if (!el || !media) return;
+    var initial = media.url || "";
+    if (initial) applyMediaSrc(el, initial);
+    if (!media.path || !signedUrlResolver) return;
+    Promise.resolve()
+      .then(function () {
+        return signedUrlResolver(media.path, media.bucket || "marketplace-media");
+      })
+      .then(function (fresh) {
+        if (fresh) applyMediaSrc(el, fresh);
+      })
+      .catch(function () {
+        /* keep bootstrap URL if refresh fails */
+      });
   }
 
   function isDeleted(text) {
@@ -700,17 +743,16 @@
         (/^video\//.test(mime) || /\.(mp4|webm)(?:$|\?)/i.test(String(media.name || "")));
       if (isLoopVideo) {
         var loopVid = document.createElement("video");
-        loopVid.src = media.url;
         loopVid.autoplay = true;
         loopVid.loop = true;
         loopVid.muted = true;
         loopVid.playsInline = true;
         loopVid.controls = true;
         loopVid.setAttribute("data-hm-gif-loop", "1");
+        bindRefreshableMedia(loopVid, media);
         card.appendChild(loopVid);
       } else if (kind === "image" || isGifLoop || /^image\//.test(mime)) {
         var img = document.createElement("img");
-        img.src = media.url;
         img.alt = media.name || (isGifLoop ? "GIF" : "عکس");
         img.loading = "lazy";
         img.decoding = "async";
@@ -725,12 +767,13 @@
           fail.textContent = "باز کردن عکس ممکن نشد (لینک منقضی یا ACL).";
           img.replaceWith(fail);
         });
+        bindRefreshableMedia(img, media);
         card.appendChild(img);
       } else if (kind === "video" || /^video\//.test(mime)) {
         var vid = document.createElement("video");
-        vid.src = media.url;
         vid.controls = true;
         vid.playsInline = true;
+        bindRefreshableMedia(vid, media);
         card.appendChild(vid);
       } else if (kind === "audio" || /^audio\//.test(mime)) {
         // Compact voice-note bubble — never show technical filenames.
@@ -739,9 +782,9 @@
         vLabel.className = "havkar-voice-note-label";
         vLabel.textContent = "پیام صوتی";
         var aud = document.createElement("audio");
-        aud.src = media.url;
         aud.controls = true;
         aud.preload = "metadata";
+        bindRefreshableMedia(aud, media);
         card.appendChild(vLabel);
         card.appendChild(aud);
       } else if (isPdf) {
@@ -754,9 +797,9 @@
       }
       if (!(kind === "audio" || /^audio\//.test(mime))) {
         var link = document.createElement("a");
-        link.href = media.url;
         link.target = "_blank";
         link.rel = "noopener noreferrer";
+        bindRefreshableMedia(link, media);
         link.textContent =
           isPdf
             ? "باز کردن PDF"
@@ -786,6 +829,8 @@
     parseLocation: parseLocation,
     encodeMedia: encodeMedia,
     parseMedia: parseMedia,
+    setSignedUrlResolver: setSignedUrlResolver,
+    bindRefreshableMedia: bindRefreshableMedia,
     encodeCall: encodeCall,
     parseCall: parseCall,
     formatCallPreview: formatCallPreview,
