@@ -27526,10 +27526,22 @@ var HavkarMessengerE2EEWire = (() => {
       var PREVIEW_TOKEN = "[havkar-e2ee:v1]";
       var PRODUCTION_PUBLIC_E2EE = false;
       function b64(buf) {
-        return Buffer.from(buf).toString("base64");
+        if (typeof Buffer !== "undefined") {
+          return Buffer.from(buf).toString("base64");
+        }
+        const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf instanceof ArrayBuffer ? buf : buf.buffer || buf);
+        let bin = "";
+        for (let i2 = 0; i2 < u8.length; i2 += 1) bin += String.fromCharCode(u8[i2]);
+        return globalThis.btoa(bin);
       }
       function fromB64(s) {
-        return Buffer.from(String(s || ""), "base64");
+        if (typeof Buffer !== "undefined") {
+          return Buffer.from(String(s || ""), "base64");
+        }
+        const bin = globalThis.atob(String(s || ""));
+        const out = new Uint8Array(bin.length);
+        for (let i2 = 0; i2 < bin.length; i2 += 1) out[i2] = bin.charCodeAt(i2);
+        return out;
       }
       function encodeCipherBody(body) {
         if (typeof body === "string") {
