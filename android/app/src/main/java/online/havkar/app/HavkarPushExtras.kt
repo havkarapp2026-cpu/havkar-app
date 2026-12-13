@@ -14,9 +14,9 @@ object HavkarPushExtras {
     const val ACTION_DECLINE = "decline"
 
     fun appendCallAction(url: String?, callAction: String?): String? {
-        val base = String(url ?: "").trim()
+        val base = url.orEmpty().trim()
         if (base.isEmpty()) return null
-        val action = String(callAction ?: "").trim()
+        val action = callAction.orEmpty().trim()
         if (action != ACTION_ANSWER && action != ACTION_DECLINE) return base
         val sep = if (base.contains("?")) "&" else "?"
         return base + sep + "hm_call_action=" + URLEncoder.encode(action, Charsets.UTF_8.name())
@@ -26,7 +26,7 @@ object HavkarPushExtras {
      * Turn FCM data url (often relative /chat.html?...) into an allowed https launch URL.
      */
     fun absolutizePushUrl(url: String?): String? {
-        val raw = String(url ?: "").trim()
+        val raw = url.orEmpty().trim()
         if (raw.isEmpty()) return null
         if (raw.startsWith("https://", ignoreCase = true)) return raw
         if (raw.startsWith("http://", ignoreCase = true)) return null
