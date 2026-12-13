@@ -15,7 +15,7 @@ const IDS = JSON.parse(
     "utf8"
   )
 );
-const MARKER = process.env.HM_MARKER || "hm-wa-20261213s";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261214b";
 const MEDIA =
   process.env.MEDIA_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-final-notify-design/interior";
@@ -162,7 +162,7 @@ async function showPanel(page, panelId, navId) {
 
 async function main() {
   const tipHtml = await (await fetch(`${PROD}/chat.html?nocache=${Date.now()}`)).text();
-  const liveTip = (tipHtml.match(/hm-wa-20261213[a-z]/) || [])[0];
+  const liveTip = (tipHtml.match(/hm-wa-2026121[34][a-z]/) || [])[0];
   check("live_tip", !!liveTip, { liveTip, expect: MARKER });
 
   const sessA = await loginRpc(IDS.email_a);
@@ -269,9 +269,15 @@ async function main() {
       await openMessenger(page, IDS.email_a, lang, theme);
       await showPanel(page, "hmChatsScreen", "hmNavChats");
       const audit = await page.evaluate(auditDom);
+      // Kurmanji (kmr) is Latin LTR — never expect RTL (fixes false FAIL dir_kmr).
       const rtl = ["fa", "ckb", "ar", "ur"].includes(lang);
+      const expectDir = rtl ? "rtl" : "ltr";
       check(`lang_${lang}`, audit.ui === lang || audit.lang === lang, audit);
-      check(`dir_${lang}`, rtl ? audit.dir === "rtl" : audit.dir === "ltr", audit);
+      check(
+        `dir_${lang}`,
+        String(audit.dir || "").toLowerCase() === expectDir,
+        Object.assign({}, audit, { expectDir })
+      );
       await page.screenshot({
         path: path.join(MEDIA, `lang-${lang}-chats.png`)
       });

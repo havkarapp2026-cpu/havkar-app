@@ -124,8 +124,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261214a";
-  var BUILD_ID = "hm-wa-20261214a";
+  var CACHE_BUST = "hm-wa-20261214b";
+  var BUILD_ID = "hm-wa-20261214b";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -1467,7 +1467,14 @@
       typing: "در حال نوشتن…",
       online: "آنلاین",
       personalInbox: "صندوق شخصی",
-      marketInbox: "صندوق بازار"
+      marketInbox: "صندوق بازار",
+      sessionsTitle: "دستگاه‌های متصل",
+      sessionsHint: "جلسه‌های فعال حساب شما. می‌توانید دستگاه‌های دیگر را قطع کنید.",
+      sessionsRevokeOthers: "قطع بقیه دستگاه‌ها",
+      sessionsCurrent: "همین دستگاه",
+      sessionsRevoke: "قطع",
+      sessionsEmpty: "جلسه‌ای ثبت نشده",
+      sessionsRevoked: "جلسه قطع شد"
     },
     it: {
       messengerTitle: "Messenger HAVKAR",
@@ -1502,7 +1509,14 @@
       typing: "Sta scrivendo…",
       online: "Online",
       personalInbox: "Posta personale",
-      marketInbox: "Posta mercato"
+      marketInbox: "Posta mercato",
+      sessionsTitle: "Dispositivi collegati",
+      sessionsHint: "Sessioni attive del tuo account. Puoi disconnettere gli altri dispositivi.",
+      sessionsRevokeOthers: "Disconnetti gli altri",
+      sessionsCurrent: "Questo dispositivo",
+      sessionsRevoke: "Disconnetti",
+      sessionsEmpty: "Nessuna sessione",
+      sessionsRevoked: "Sessione revocata"
     },
     en: {
       messengerTitle: "HAVKAR Messenger",
@@ -1537,7 +1551,14 @@
       typing: "Typing…",
       online: "Online",
       personalInbox: "Personal inbox",
-      marketInbox: "Market inbox"
+      marketInbox: "Market inbox",
+      sessionsTitle: "Connected devices",
+      sessionsHint: "Active sessions for your account. You can revoke other devices.",
+      sessionsRevokeOthers: "Sign out other devices",
+      sessionsCurrent: "This device",
+      sessionsRevoke: "Revoke",
+      sessionsEmpty: "No sessions listed",
+      sessionsRevoked: "Session revoked"
     },
     sv: {
       messengerTitle: "HAVKAR Messenger",
@@ -1572,7 +1593,14 @@
       typing: "Skriver…",
       online: "Online",
       personalInbox: "Personlig inkorg",
-      marketInbox: "Marknadsinkorg"
+      marketInbox: "Marknadsinkorg",
+      sessionsTitle: "Anslutna enheter",
+      sessionsHint: "Aktiva sessioner för ditt konto. Du kan koppla från andra enheter.",
+      sessionsRevokeOthers: "Logga ut andra enheter",
+      sessionsCurrent: "Denna enhet",
+      sessionsRevoke: "Koppla från",
+      sessionsEmpty: "Inga sessioner",
+      sessionsRevoked: "Session avslutad"
     },
     ckb: {
       messengerTitle: "مەسنجەری هاوکار",
@@ -1607,7 +1635,14 @@
       typing: "دەنووسێت…",
       online: "سەرهێڵ",
       personalInbox: "سندووقی کەسی",
-      marketInbox: "سندووقی بازاڕ"
+      marketInbox: "سندووقی بازاڕ",
+      sessionsTitle: "ئامێرە پەیوەندیدارەکان",
+      sessionsHint: "دانیشتنە چالاکەکانی هەژمارەکەت. دەتوانیت ئامێرەکانی تر ببڕیت.",
+      sessionsRevokeOthers: "بڕینی ئامێرەکانی تر",
+      sessionsCurrent: "ئەم ئامێرە",
+      sessionsRevoke: "بڕین",
+      sessionsEmpty: "هیچ دانیشتنێک نییە",
+      sessionsRevoked: "دانیشتن بڕا"
     },
     kmr: {
       messengerTitle: "Messenger HAVKAR",
@@ -1642,7 +1677,14 @@
       typing: "Dinivîse…",
       online: "Serhêl",
       personalInbox: "Qutiya kesane",
-      marketInbox: "Qutiya bazarê"
+      marketInbox: "Qutiya bazarê",
+      sessionsTitle: "Amûrên girêdayî",
+      sessionsHint: "Danişînên çalak ên hesabê te. Tu dikarî amûrên din jê bikî.",
+      sessionsRevokeOthers: "Amûrên din jê bike",
+      sessionsCurrent: "Ev amûr",
+      sessionsRevoke: "Jê bike",
+      sessionsEmpty: "Danişîn tune",
+      sessionsRevoked: "Danişîn hate jêbirin"
     }
   };
 
@@ -1706,6 +1748,12 @@
     if (sendBtn && pack.send) sendBtn.setAttribute("aria-label", pack.send);
     document.documentElement.setAttribute("lang", code);
     document.documentElement.setAttribute("dir", hmDirForLang(code));
+    try {
+      if (document.body) {
+        document.body.setAttribute("dir", hmDirForLang(code));
+        document.body.setAttribute("lang", code);
+      }
+    } catch (_bodyDir) {}
     var personalTab = $("inboxTabPersonal");
     var marketTab = $("inboxTabMarket");
     if (personalTab) {
@@ -6947,6 +6995,133 @@
     }
   }
 
+  function sessionLabelPack() {
+    var pack = HM_I18N[currentUiLang()] || HM_I18N.en || HM_I18N.fa;
+    return pack;
+  }
+
+  function summarizeUserAgent(ua) {
+    var s = String(ua || "").trim();
+    if (!s) return "—";
+    if (/Edg\//i.test(s)) return "Edge";
+    if (/Chrome\//i.test(s) && !/Edg\//i.test(s)) return "Chrome";
+    if (/Firefox\//i.test(s)) return "Firefox";
+    if (/Safari\//i.test(s) && !/Chrome\//i.test(s)) return "Safari";
+    if (/Android/i.test(s)) return "Android";
+    if (/iPhone|iPad/i.test(s)) return "iOS";
+    return s.slice(0, 48);
+  }
+
+  async function refreshSessionsDevices() {
+    var host = $("hmSessionsList");
+    var revokeBtn = $("hmRevokeOtherSessions");
+    var pack = sessionLabelPack();
+    if (!host) return;
+    host.innerHTML =
+      '<div class="hm-loading" style="padding:8px">' +
+      escapeHtml(pack.sessionsHint || "…") +
+      "</div>";
+    try {
+      var client = await getClient();
+      if (!client) {
+        host.innerHTML =
+          "<p class='hint' style='margin:0'>" +
+          escapeHtml(pack.sessionsEmpty || "—") +
+          "</p>";
+        return;
+      }
+      var out = await client.rpc("havkar_list_my_auth_sessions");
+      if (out.error) throw out.error;
+      var rows = Array.isArray(out.data) ? out.data : [];
+      if (!rows.length) {
+        host.innerHTML =
+          "<p class='hint' style='margin:0'>" +
+          escapeHtml(pack.sessionsEmpty || "—") +
+          "</p>";
+        return;
+      }
+      host.innerHTML = rows
+        .map(function (r) {
+          var when = r.refreshed_at || r.updated_at || r.created_at || "";
+          var title = summarizeUserAgent(r.user_agent);
+          var meta =
+            (r.is_current ? pack.sessionsCurrent || "Current" : "") +
+            (r.ip ? (r.is_current ? " · " : "") + String(r.ip) : "") +
+            (when ? " · " + String(when).slice(0, 19).replace("T", " ") : "");
+          var revoke =
+            r.is_current
+              ? ""
+              : '<button type="button" class="hm-lang-btn" data-hm-revoke-session="' +
+                escapeHtml(String(r.id)) +
+                '">' +
+                escapeHtml(pack.sessionsRevoke || "Revoke") +
+                "</button>";
+          return (
+            '<div class="hm-person-row" style="cursor:default;align-items:flex-start" data-session-id="' +
+            escapeHtml(String(r.id)) +
+            '"><span class="hm-avatar"><i class="fas fa-mobile-screen"></i></span><span class="hm-person-meta"><strong>' +
+            escapeHtml(title) +
+            "</strong><span>" +
+            escapeHtml(meta) +
+            "</span></span>" +
+            revoke +
+            "</div>"
+          );
+        })
+        .join("");
+      host.querySelectorAll("[data-hm-revoke-session]").forEach(function (btn) {
+        btn.addEventListener("click", async function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          var sid = btn.getAttribute("data-hm-revoke-session");
+          if (!sid) return;
+          try {
+            var rev = await client.rpc("havkar_revoke_my_auth_session", {
+              p_session_id: sid
+            });
+            if (rev.error) throw rev.error;
+            if (rev.data && rev.data.ok === false) {
+              throw new Error(rev.data.error || "revoke_failed");
+            }
+            if (typeof showToast === "function") {
+              showToast(pack.sessionsRevoked || "Revoked", "success");
+            }
+            refreshSessionsDevices();
+          } catch (err) {
+            if (typeof showToast === "function") {
+              showToast((err && err.message) || "error", "error");
+            }
+          }
+        });
+      });
+    } catch (_e) {
+      host.innerHTML =
+        "<p class='hint' style='margin:0'>" +
+        escapeHtml((_e && _e.message) || pack.sessionsEmpty || "—") +
+        "</p>";
+    }
+    if (revokeBtn && !revokeBtn.dataset.hmBound) {
+      revokeBtn.dataset.hmBound = "1";
+      revokeBtn.addEventListener("click", async function () {
+        var p = sessionLabelPack();
+        if (!window.confirm(p.sessionsRevokeOthers || "Sign out others?")) return;
+        try {
+          var client2 = await getClient();
+          var revAll = await client2.rpc("havkar_revoke_my_other_auth_sessions");
+          if (revAll.error) throw revAll.error;
+          if (typeof showToast === "function") {
+            showToast(p.sessionsRevoked || "Revoked", "success");
+          }
+          refreshSessionsDevices();
+        } catch (err) {
+          if (typeof showToast === "function") {
+            showToast((err && err.message) || "error", "error");
+          }
+        }
+      });
+    }
+  }
+
   async function refreshPrivacy() {
     var s = await loadPrivacyPrefsFromServer();
     var map = {
@@ -6959,6 +7134,7 @@
       var el = $(id);
       if (el) el.checked = map[id];
     });
+    refreshSessionsDevices();
     var list = $("hmBlockedList");
     var empty = $("hmBlockedEmpty");
     if (!list) return;
