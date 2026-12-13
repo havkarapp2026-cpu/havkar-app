@@ -317,6 +317,13 @@ body[data-hm-theme="light"] .header .icon-btn{
   border-top:1px solid var(--hm-border) !important;
   backdrop-filter:blur(12px);
 }
+html[data-hm-theme="light"] .bottom-nav,
+body[data-hm-theme="light"] .bottom-nav,
+body.messenger-theme[data-hm-theme="light"] .bottom-nav.hm-main-nav{
+  background:rgba(255,255,255,.94) !important;
+  border-top-color:var(--hm-border) !important;
+  box-shadow:0 -4px 18px rgba(8,40,20,.08);
+}
 
 .nav-item{
   color:var(--hm-muted) !important;
@@ -1262,6 +1269,14 @@ body[data-hm-theme="light"] .hm-call-row-meta{ color:#2e5a3a; }
   background:linear-gradient(135deg,#0d2818,#123524) !important;
   border-bottom:1px solid var(--hm-border) !important;
   color:#fff !important;
+}
+html[data-hm-theme="light"] .chat-screen-header,
+html[data-hm-theme="light"] .chat-screen .chat-screen-header,
+body[data-hm-theme="light"] .chat-screen-header,
+body[data-hm-theme="light"] .chat-screen .chat-screen-header{
+  background:linear-gradient(135deg,#cfe8d7,#b7d9c3) !important;
+  color:var(--hm-text) !important;
+  border-bottom-color:var(--hm-border) !important;
 }
 .chat-messages, #chatMessages{
   background:
