@@ -1289,6 +1289,7 @@
         inboundVideoDelta: 0,
         packetsLost: 0,
         packetsReceived: 0,
+        jitterMs: null,
         currentRoundTripTimeMs: null,
         mediaStalled: false,
         selectedLocalCandidateType: null,
@@ -1323,6 +1324,7 @@
       inboundVideoDelta: 0,
       packetsLost: 0,
       packetsReceived: 0,
+      jitterMs: null,
       currentRoundTripTimeMs: null,
       mediaStalled: false,
       selectedLocalCandidateType: null,
@@ -1351,11 +1353,17 @@
             summary.inboundAudioBytes += Number(report.bytesReceived || 0);
             summary.packetsLost += Number(report.packetsLost || 0);
             summary.packetsReceived += Number(report.packetsReceived || 0);
+            if (report.jitter != null) {
+              summary.jitterMs = Math.round(Number(report.jitter) * 1000);
+            }
           }
           if (report.kind === "video" || report.mediaType === "video") {
             summary.inboundVideoBytes += Number(report.bytesReceived || 0);
             summary.packetsLost += Number(report.packetsLost || 0);
             summary.packetsReceived += Number(report.packetsReceived || 0);
+            if (report.jitter != null && summary.jitterMs == null) {
+              summary.jitterMs = Math.round(Number(report.jitter) * 1000);
+            }
           }
         }
         if (report.type === "outbound-rtp" && !report.isRemote) {
@@ -1481,9 +1489,26 @@
     return res.json();
   }
 
+  function setPreferRelay(on) {
+    var want = !!on;
+    try {
+      if (typeof window !== "undefined") window.__HM_FORCE_RELAY = want;
+      root.__HM_FORCE_RELAY = want;
+    } catch (_e) {}
+    if (want && state.session && !sessionHasTurnUrls(state.session)) {
+      try {
+        state.lastFailReason = "relay_blocked_no_turn";
+      } catch (_r) {}
+      return { ok: false, reason: "relay_blocked_no_turn" };
+    }
+    state.iceTransportPolicy = want ? "relay" : "all";
+    return { ok: true, iceTransportPolicy: state.iceTransportPolicy };
+  }
+
   root.HAVKAR_MESSENGER_CALLS = {
     startPeer: startPeer,
     acquireLocalMedia: acquireLocalMedia,
+    setPreferRelay: setPreferRelay,
     createOffer: createOffer,
     createAnswer: createAnswer,
     acceptRemoteDescription: acceptRemoteDescription,

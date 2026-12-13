@@ -139,6 +139,9 @@
   /** Shared talk-clock: server media_live_at, not each device's local increment. */
   var callMediaLiveServerMs = 0;
   var lastOfferResendAt = 0;
+  var acceptInFlight = false;
+  var lastEndTapAt = 0;
+  var lastAcceptTapAt = 0;
   var HM_CALL_I18N = {
     fa: {
       peerFallback: "مخاطب",
@@ -2382,7 +2385,21 @@
       if (btnCam) btnCam.hidden = false;
       if (btnSpeaker) btnSpeaker.hidden = true;
       if (btnUpgrade) btnUpgrade.hidden = true;
-      if (btnShare) btnShare.hidden = false;
+      if (btnShare) {
+        var canShare =
+          !!(
+            typeof navigator !== "undefined" &&
+            navigator.mediaDevices &&
+            typeof navigator.mediaDevices.getDisplayMedia === "function"
+          );
+        btnShare.hidden = !canShare;
+        if (!canShare) {
+          btnShare.setAttribute("aria-disabled", "true");
+          btnShare.setAttribute("title", callT("screenShareUnsupported", "Screen share not supported here"));
+        } else {
+          btnShare.removeAttribute("aria-disabled");
+        }
+      }
       if (stage === "connected" && callMediaBytesLive) {
         if (center) center.hidden = true;
         if (avatar) avatar.hidden = true;
@@ -2753,6 +2770,87 @@
         setTimeout(r, 400);
       });
     }
+  }
+
+  function wirePipInteractions() {
+    var pip = $("hmCallShellPip");
+    if (!pip || pip.dataset.hmPipWired === "1") return;
+    pip.dataset.hmPipWired = "1";
+    pip.style.touchAction = "none";
+    var dragging = false;
+    var moved = false;
+    var startX = 0;
+    var startY = 0;
+    var origLeft = 0;
+    var origTop = 0;
+    function point(ev) {
+      if (ev.touches && ev.touches[0]) return { x: ev.touches[0].clientX, y: ev.touches[0].clientY };
+      return { x: ev.clientX, y: ev.clientY };
+    }
+    function onDown(ev) {
+      if (!callActive) return;
+      dragging = true;
+      moved = false;
+      var p = point(ev);
+      startX = p.x;
+      startY = p.y;
+      var rect = pip.getBoundingClientRect();
+      origLeft = rect.left;
+      origTop = rect.top;
+      pip.style.right = "auto";
+      pip.style.bottom = "auto";
+      pip.style.left = origLeft + "px";
+      pip.style.top = origTop + "px";
+      try {
+        ev.preventDefault();
+      } catch (_p) {}
+    }
+    function onMove(ev) {
+      if (!dragging) return;
+      var p = point(ev);
+      var dx = p.x - startX;
+      var dy = p.y - startY;
+      if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+      var shell = $("hmCallShell");
+      var controls = shell && shell.querySelector(".hm-call-controls");
+      var maxBottom = window.innerHeight - (controls ? controls.getBoundingClientRect().height + 16 : 96);
+      var nextLeft = Math.max(8, Math.min(window.innerWidth - pip.offsetWidth - 8, origLeft + dx));
+      var nextTop = Math.max(8, Math.min(maxBottom - pip.offsetHeight, origTop + dy));
+      pip.style.left = nextLeft + "px";
+      pip.style.top = nextTop + "px";
+      try {
+        ev.preventDefault();
+      } catch (_m) {}
+    }
+    function onUp() {
+      if (!dragging) return;
+      dragging = false;
+      if (!moved && callActive && callActive.modality === "video") {
+        swapCallVideos();
+      }
+    }
+    pip.addEventListener("mousedown", onDown);
+    pip.addEventListener("touchstart", onDown, { passive: false });
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("touchmove", onMove, { passive: false });
+    window.addEventListener("mouseup", onUp);
+    window.addEventListener("touchend", onUp);
+  }
+
+  function swapCallVideos() {
+    var remote = $("hmCallRemoteVideo");
+    var local = $("hmCallLocalVideo") || ($("hmCallShellPip") && $("hmCallShellPip").querySelector("video"));
+    if (!remote || !local) return;
+    var a = remote.srcObject;
+    var b = local.srcObject;
+    remote.srcObject = b;
+    local.srcObject = a;
+    remote.muted = true;
+    try {
+      remote.play();
+      local.play();
+    } catch (_sw) {}
+    hmCallTrace("video_swap", {});
   }
 
   function setVideoHold(message) {
@@ -4477,6 +4575,7 @@
         // Without media, peer hangup is cancel — never claim answered "ended".
         await closeCallShell({
           skipOutboundHangup: true,
+          fromPeer: true,
           callStatus:
             payload.kind === "reject"
               ? "rejected"
@@ -4907,6 +5006,24 @@
   }
 
   async function acceptIncomingCall() {
+    if (acceptInFlight) {
+      hmCallTrace("accept_ignored_inflight", {});
+      return;
+    }
+    if (Date.now() - lastAcceptTapAt < 800) {
+      hmCallTrace("accept_ignored_double_tap", {});
+      return;
+    }
+    lastAcceptTapAt = Date.now();
+    acceptInFlight = true;
+    try {
+      await acceptIncomingCallBody();
+    } finally {
+      acceptInFlight = false;
+    }
+  }
+
+  async function acceptIncomingCallBody() {
     var payload = pendingIncoming;
     if (!payload || !global.HAVKAR_MESSENGER_CALLS) return;
     hmCallTrace("accept_click", {
@@ -5665,6 +5782,11 @@
 
   async function closeCallShell(options) {
     options = options || {};
+    if (!options.force && !options.fromPeer && Date.now() - lastEndTapAt < 700) {
+      hmCallTrace("end_ignored_double_tap", {});
+      return;
+    }
+    if (!options.fromPeer) lastEndTapAt = Date.now();
     // Serialize closes for the same session; never block UI on card/push.
     var closingSessionId =
       (callActive && callActive.sessionId) || options.forceSessionId || null;
@@ -7296,6 +7418,7 @@
         hmCallTrace("call_minimized", { call_id: callActive.sessionId });
       }
     });
+    wirePipInteractions();
     if (!document.documentElement.dataset.hmCallBackWired) {
       document.documentElement.dataset.hmCallBackWired = "1";
       document.addEventListener("havkar-call-back", function (ev) {
