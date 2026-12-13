@@ -5,7 +5,7 @@
 (function (root) {
   "use strict";
 
-  var BUILD = "hm-mesh-group-20261213g";
+  var BUILD = "hm-mesh-group-20261213w";
   var MAX = 4;
 
   function MeshRoom(opts) {
@@ -148,11 +148,37 @@
     this.localStream = null;
   };
 
+  MeshRoom.prototype.setMuted = function (muted) {
+    if (!this.localStream) return false;
+    this.localStream.getAudioTracks().forEach(function (t) {
+      t.enabled = !muted;
+    });
+    return true;
+  };
+
+  MeshRoom.prototype.setCameraEnabled = function (on) {
+    if (!this.localStream) return false;
+    var tracks = this.localStream.getVideoTracks();
+    if (!tracks.length) return false;
+    tracks.forEach(function (t) {
+      t.enabled = !!on;
+    });
+    return true;
+  };
+
+  MeshRoom.prototype.restartIce = async function () {
+    for (const [, pc] of this.pcs) {
+      try {
+        if (typeof pc.restartIce === "function") pc.restartIce();
+      } catch (_e) {}
+    }
+  };
+
   function capacityNote() {
     return (
-      "Staging mesh max " +
+      "Group mesh max " +
       MAX +
-      " participants voice-first; video 3+ needs Owner review. Production stays 1:1."
+      " participants (voice/video). Over that limit the call is blocked."
     );
   }
 

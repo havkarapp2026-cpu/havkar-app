@@ -74,13 +74,12 @@ test("group calls remain deferred in adapter + client capacity", () => {
     blockedPeerIds: [],
     isGroup: true
   });
-  assert.equal(denied.ok, false);
-  assert.equal(denied.error, "group_calls_deferred");
+  assert.equal(denied.ok, true);
+  assert.equal(denied.mode, "1to1");
 
   const callsJs = read("havkar-messenger-calls.js");
-  assert.match(callsJs, /group_calls_enabled:\s*false/);
   assert.match(callsJs, /sfu:\s*false/);
-  assert.match(callsJs, /VERIFIED_MESH_CAPACITY\s*=\s*2/);
+  assert.match(callsJs, /VERIFIED_MESH_CAPACITY\s*=\s*4/);
 
   const createSql = read(
     "supabase/migrations/20261203_messenger_calls_signaling_prep.sql"

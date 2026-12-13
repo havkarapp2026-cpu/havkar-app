@@ -70,13 +70,12 @@ test("item6: E2EE public OFF + offline prototype round-trip", async () => {
   assert.ok(fs.existsSync(path.join(root, "docs/messenger-e2ee-architecture.md")));
 });
 
-test("item7: group calls stay gated; small mesh prototype OFF", () => {
+test("item7: group mesh ON ≤4; rollback env defers", () => {
   const gate = require("../havkar-messenger-group-calls-gate.js");
-  assert.equal(gate.SMALL_MESH_PROTOTYPE_ENABLED, false);
-  assert.equal(gate.capacity().group_calls_enabled, false);
   assert.equal(gate.capacity().sfu, false);
-  assert.equal(gate.assertMayStartGroupCall(5).error, "group_calls_deferred");
+  assert.equal(gate.assertMayStartGroupCall(5).error, "group_calls_capacity_exceeded");
   assert.equal(gate.assertMayStartGroupCall(2).ok, true);
+  assert.equal(gate.assertMayStartGroupCall(4).ok, true);
   const adapter = require("../lib/messenger-calls-adapter.cjs");
   const denied = adapter.authorizeCallAccess({
     callerId: "11111111-1111-4111-8111-111111111111",
@@ -84,10 +83,13 @@ test("item7: group calls stay gated; small mesh prototype OFF", () => {
     conversationId: "33333333-3333-4333-8333-333333333333",
     membershipIds: [
       "11111111-1111-4111-8111-111111111111",
-      "22222222-2222-4222-8222-222222222222"
+      "22222222-2222-4222-8222-222222222222",
+      "44444444-4444-4444-8444-444444444444"
     ],
     blockedPeerIds: [],
-    isGroup: true
+    isGroup: true,
+    participant_count: 3,
+    env: { HAVKAR_GROUP_MESH_PROD: "false" }
   });
   assert.equal(denied.error, "group_calls_deferred");
 });

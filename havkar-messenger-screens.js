@@ -3932,7 +3932,11 @@
       kind !== "modality_accept" &&
       kind !== "modality_reject" &&
       kind !== "screen_share_request" &&
-      kind !== "screen_share_stop"
+      kind !== "screen_share_stop" &&
+      kind !== "mesh_offer" &&
+      kind !== "mesh_answer" &&
+      kind !== "mesh_ice" &&
+      kind !== "mesh_leave"
     ) {
       return;
     }
@@ -4905,41 +4909,274 @@
     return { ok: true, audio: audio.length, video: video.length };
   }
 
-  async function openCallShell(mode, opts) {
-    var shell = $("hmCallShell");
-    if (!shell) return;
+  async function loadGroupMemberIds(convId, userId) {
+    var ids = [];
+    try {
+      var client = await getClient();
+      if (client) {
+        var res = await client
+          .from("conversation_participants")
+          .select("user_id")
+          .eq("conversation_id", convId);
+        if (!res.error && Array.isArray(res.data)) {
+          ids = res.data.map(function (r) {
+            return String(r.user_id);
+          });
+        }
+      }
+    } catch (_e) {}
+    if (!ids.length && global.state && global.state.currentConversation) {
+      var c = global.state.currentConversation;
+      ["buyer_id", "seller_id"].forEach(function (k) {
+        if (c[k]) ids.push(String(c[k]));
+      });
+    }
+    if (userId && ids.indexOf(String(userId)) === -1) ids.push(String(userId));
+    return ids.filter(Boolean);
+  }
+
+  async function groupMeshFlagOn() {
+    try {
+      var client = await getClient();
+      if (!client) return true;
+      var res = await client
+        .from("messenger_feature_flags")
+        .select("enabled")
+        .eq("flag_key", "group_mesh_enabled")
+        .maybeSingle();
+      if (res && res.data && res.data.enabled === false) return false;
+    } catch (_e) {}
+    return true;
+  }
+
+  async function openGroupMeshCall(modality, opts) {
     opts = opts || {};
-    callTraceLog = [];
-    hmCallTrace("click_open", { mode: mode });
-    if (mode === "group") {
-      var gGate = global.HavkarMessengerGroupCallsGate;
-      var meshUiOk =
-        gGate &&
-        typeof gGate.clientStagingMeshAllowed === "function" &&
-        gGate.clientStagingMeshAllowed();
-      if (!meshUiOk) {
-        if (typeof showToast === "function") {
-          showToast(callT("failed", "Group calls are not available yet"), "info");
-        }
-        hmCallTrace("blocked_group", {});
-        return;
+    var gGate = global.HavkarMessengerGroupCallsGate;
+    if (
+      !gGate ||
+      (typeof gGate.clientStagingMeshAllowed === "function" &&
+        !gGate.clientStagingMeshAllowed())
+    ) {
+      if (typeof showToast === "function") {
+        showToast(
+          callT(
+            "groupMeshRollback",
+            "Group calls are temporarily off (rollback flag)."
+          ),
+          "info"
+        );
       }
-      if (!global.HAVKAR_MESSENGER_MESH_GROUP) {
-        if (typeof showToast === "function") {
-          showToast("Mesh group module missing", "error");
-        }
-        return;
+      return;
+    }
+    if (!(await groupMeshFlagOn())) {
+      if (typeof showToast === "function") {
+        showToast(
+          callT(
+            "groupMeshRollback",
+            "Group calls are temporarily off (rollback flag)."
+          ),
+          "info"
+        );
       }
+      return;
+    }
+    if (!global.HAVKAR_MESSENGER_MESH_GROUP) {
+      if (typeof showToast === "function") {
+        showToast("Mesh group module missing", "error");
+      }
+      return;
+    }
+    var user = await currentUser();
+    var conv =
+      (opts && opts.conversation) ||
+      (global.state && global.state.currentConversation);
+    var convId =
+      (conv && conv.id) ||
+      (global.state && global.state.currentConversationId);
+    if (!user || !convId) {
+      if (typeof showToast === "function") {
+        showToast(
+          callT("openGroupFirst", "Open a group chat, then start the call."),
+          "error"
+        );
+      }
+      return;
+    }
+    var memberIds = await loadGroupMemberIds(convId, user.id);
+    var check = gGate.assertMayStartGroupCall(memberIds.length, {});
+    if (!check.ok) {
+      var over = check.error === "group_calls_capacity_exceeded";
+      if (typeof showToast === "function") {
+        showToast(
+          over
+            ? callT(
+                "groupMeshCap",
+                "Group calls are limited to 4 people. Remove members or split the chat."
+              )
+            : callT(
+                "groupMeshRollback",
+                "Group calls are temporarily off (rollback flag)."
+              ),
+          "error"
+        );
+      }
+      hmCallTrace("group_mesh_blocked", {
+        error: check.error,
+        n: memberIds.length
+      });
+      return;
+    }
+    var others = memberIds.filter(function (id) {
+      return id !== String(user.id);
+    });
+    if (!others.length) {
+      if (typeof showToast === "function") {
+        showToast(callT("failed", "Need at least one other member."), "error");
+      }
+      return;
+    }
+    var wantVideo = modality === "video";
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: true,
+        video: wantVideo
+      });
+    } catch (_media) {
+      if (typeof showToast === "function") {
+        showToast(
+          callT("mediaDenied", "Microphone/camera permission is required."),
+          "error"
+        );
+      }
+      return;
+    }
+    var iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
+    try {
+      var tokenPack = await (async function () {
+        var client = await getClient();
+        var sess = client && (await client.auth.getSession());
+        return sess && sess.data && sess.data.session && sess.data.session.access_token;
+      })();
+      if (tokenPack) {
+        var iceRes = await fetch("/api/messenger-calls", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + tokenPack
+          },
+          body: JSON.stringify({
+            action: "messenger_calls_ephemeral_ice",
+            conversation_id: convId,
+            callee_id: others[0]
+          })
+        });
+        var iceBody = await iceRes.json().catch(function () {
+          return null;
+        });
+        if (iceBody && Array.isArray(iceBody.iceServers) && iceBody.iceServers.length) {
+          iceServers = iceBody.iceServers;
+        }
+      }
+    } catch (_ice) {}
+
+    var room = new global.HAVKAR_MESSENGER_MESH_GROUP.MeshRoom({
+      localUserId: String(user.id),
+      memberIds: memberIds,
+      iceServers: iceServers,
+      sessionId: "mesh-" + Date.now(),
+      signalFn: async function (payload) {
+        try {
+          var client = await getClient();
+          if (!client || !window.__hmMeshCallId) return;
+          await client.rpc("havkar_post_messenger_call_signal", {
+            p_call_id: window.__hmMeshCallId,
+            p_to_user_id: payload.to_user_id,
+            p_kind: payload.kind,
+            p_payload: {
+              sdp: payload.sdp || null,
+              candidate: payload.candidate || null
+            }
+          });
+        } catch (_sig) {}
+      }
+    });
+    window.__hmMeshRoom = room;
+    await room.attachLocal(stream);
+    try {
+      var client2 = await getClient();
+      var created = await client2.rpc("havkar_create_messenger_call_session", {
+        p_conversation_id: convId,
+        p_callee_id: others[0],
+        p_modality: wantVideo ? "video" : "voice"
+      });
+      if (created.error) throw created.error;
+      var row = created.data || {};
+      window.__hmMeshCallId = row.id;
+      await joinCallSessionChannel(row.id, {
+        onSignal: async function (payload) {
+          if (!window.__hmMeshRoom || !payload) return;
+          if (payload.kind === "mesh_offer" && payload.sdp) {
+            await window.__hmMeshRoom.handleRemoteOffer(
+              payload.from_user_id,
+              payload.sdp
+            );
+          } else if (payload.kind === "mesh_answer" && payload.sdp) {
+            await window.__hmMeshRoom.handleRemoteAnswer(
+              payload.from_user_id,
+              payload.sdp
+            );
+          } else if (payload.kind === "mesh_ice" && payload.candidate) {
+            await window.__hmMeshRoom.handleIce(
+              payload.from_user_id,
+              payload.candidate
+            );
+          } else if (payload.kind === "mesh_leave" || payload.kind === "hangup") {
+            try {
+              window.__hmMeshRoom.close();
+            } catch (_c) {}
+          }
+        }
+      });
+      await room.createOffersToAll();
       if (typeof showToast === "function") {
         showToast(
           global.HAVKAR_MESSENGER_MESH_GROUP.capacityNote(),
           "info"
         );
       }
-      hmCallTrace("group_mesh_staging_only", {
-        max: global.HAVKAR_MESSENGER_MESH_GROUP.MAX
+      hmCallTrace("group_mesh_started", {
+        n: memberIds.length,
+        call_id: row.id
       });
-      mode = "voice";
+    } catch (err) {
+      try {
+        room.close();
+      } catch (_c2) {}
+      var msg = (err && err.message) || "group_call_failed";
+      if (/capacity/i.test(msg)) {
+        msg = callT(
+          "groupMeshCap",
+          "Group calls are limited to 4 people. Remove members or split the chat."
+        );
+      }
+      if (typeof showToast === "function") showToast(msg, "error");
+      hmCallTrace("group_mesh_fail", { error: msg });
+    }
+  }
+
+  async function openCallShell(mode, opts) {
+    var shell = $("hmCallShell");
+    if (!shell) return;
+    opts = opts || {};
+    callTraceLog = [];
+    hmCallTrace("click_open", { mode: mode });
+    var convForMesh =
+      (opts && opts.conversation) ||
+      (global.state && global.state.currentConversation) ||
+      null;
+    if (mode === "group" || (convForMesh && convForMesh.is_group === true)) {
+      return openGroupMeshCall(mode === "video" ? "video" : "voice", opts);
     }
     var modality = mode === "video" ? "video" : "voice";
     var gate = await probeCallGate();
@@ -7043,7 +7280,10 @@
           conversationId: callBtn.dataset && callBtn.dataset.conversationId,
           peerId: callBtn.dataset && callBtn.dataset.peerId
         });
-        if (!resolved.convId || !resolved.peerId) {
+        if (
+          !resolved.convId ||
+          (!resolved.peerId && !(resolved.conv && resolved.conv.is_group))
+        ) {
           if (typeof showToast === "function") {
             showToast(
               "هدف تماس پیدا نشد — گفت‌وگوی شخصی را باز کنید.",
