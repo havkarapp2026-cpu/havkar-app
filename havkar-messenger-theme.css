@@ -1605,3 +1605,49 @@ html[data-hm-chat-bg="soft"] #chatMessages{
 }
 #hmSettingsScreen .hm-lang-switch{ gap:6px; }
 #hmSettingsScreen .hm-lang-btn{ font-size:.78rem; padding:6px 10px; }
+
+/* ===== Progressive older messages + group admin (round 3) ===== */
+.hm-load-older-bar{
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  padding:8px 12px; background:transparent;
+}
+.hm-load-older-bar .retry-button{
+  background:var(--hm-bg-elev); color:var(--hm-accent); border:1px solid var(--hm-border);
+  border-radius:999px; padding:8px 14px; font:inherit; cursor:pointer;
+}
+.hm-load-older-bar .retry-button:hover{
+  box-shadow:0 0 12px var(--hm-accent-glow);
+}
+.hm-load-older-status{
+  color:var(--hm-muted); font-size:.8rem;
+}
+.hm-group-admin-backdrop{
+  position:fixed; inset:0; z-index:13500; background:rgba(4,30,18,.5);
+  display:flex; align-items:flex-end; justify-content:center; padding:12px;
+}
+.hm-group-admin-sheet{
+  width:min(560px,100%); max-height:88vh; overflow:auto;
+  background:var(--hm-bg-elev); color:var(--hm-text);
+  border:1px solid var(--hm-border); border-radius:18px 18px 12px 12px;
+  padding:16px; box-shadow:0 -10px 40px rgba(0,40,20,.25);
+}
+.hm-group-admin-sheet h3{ margin:0 0 8px; color:var(--hm-accent); }
+.hm-group-admin-sheet .hint{ color:var(--hm-muted); font-size:.85rem; margin:0 0 12px; }
+.hm-group-member{
+  display:flex; align-items:center; gap:10px; padding:10px 12px; margin:0 0 8px;
+  border-radius:14px; border:1px solid var(--hm-border); background:var(--hm-bg-card);
+}
+.hm-group-member .meta{ flex:1; min-width:0; }
+.hm-group-member .meta strong{ display:block; }
+.hm-group-member .meta span{ color:var(--hm-muted); font-size:.78rem; }
+.hm-group-member .acts{ display:flex; flex-wrap:wrap; gap:6px; }
+.hm-group-member button, .hm-group-admin-sheet .hm-ga-btn{
+  border:1px solid var(--hm-border); background:var(--hm-bg); color:var(--hm-accent);
+  border-radius:10px; padding:6px 10px; font:inherit; cursor:pointer;
+}
+.hm-group-member button.danger{ color:var(--hm-danger); border-color:rgba(255,138,128,.45); }
+.hm-group-admin-actions{ display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.hm-group-admin-actions input{
+  flex:1; min-width:140px; border-radius:12px; border:1px solid var(--hm-border);
+  background:var(--hm-bg); color:var(--hm-text); padding:10px 12px; font:inherit;
+}
