@@ -75,10 +75,10 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261213c">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213c"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261213d">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213d"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-wa-20261213c"></script>
+<script src="/havkar-smart-translate.js?v=hm-wa-20261213d"></script>
 <script>
 (function () {
   try {
@@ -1449,7 +1449,13 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     justify-content:flex-end;
 }
 /* Call-history rows keep under-bubble receipts (✓ / ✓✓ / green ◯) like normal messages.
-   Call chrome/status stays in the rich call card — not in the receipt slot. */
+   Call chrome/status stays in the rich call card — not in the receipt slot.
+   Hide bubble .message-time so datetime is not duplicated with the call-card meta. */
+.message-row[data-call-history="1"] .message-time,
+.message[data-call-history="1"] .message-time,
+.hm-msg-wrap[data-call-history="1"] .message-time{
+    display:none !important;
+}
 
 .message-checks{
     display:inline-flex;
@@ -2400,8 +2406,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261213c" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-wa-20261213c</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261213d" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-wa-20261213d</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2634,7 +2640,7 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261213c</code>
+      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261213d</code>
       <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -3107,7 +3113,10 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
     <p id="hmCallShellTimer" class="hm-call-shell-timer" hidden aria-live="polite"></p>
     <p id="hmCallShellNote" data-i18n-call="waitingSession">Waiting for session…</p>
     <p id="hmCallTraceStrip" class="hm-call-trace-strip" hidden aria-live="polite"></p>
-    <pre id="hmOwnerCallDiag" class="hm-owner-call-diag" hidden aria-live="polite"></pre>
+    <details id="hmOwnerCallDiagWrap" class="hm-owner-call-diag-wrap" hidden>
+      <summary class="hm-owner-call-diag-summary">Diagnostics</summary>
+      <pre id="hmOwnerCallDiag" class="hm-owner-call-diag" aria-live="polite"></pre>
+    </details>
   </div>
   <div class="hm-call-center-stage" aria-hidden="true">
     <div id="hmCallShellAvatar" class="hm-call-avatar-disc">H</div>
@@ -3192,8 +3201,8 @@ html[dir="ltr"] .message-row.sent .hm-receipt-slot,
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <!-- Rich/share must load before chat boot so media bubbles never flash raw JSON. -->
-<script src="/havkar-messenger-share.js?v=hm-wa-20261213c"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261213c"></script>
+<script src="/havkar-messenger-share.js?v=hm-wa-20261213d"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261213d"></script>
 <script src="/havkar-qr.js?v=hm-social-20261212h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261212h"></script>
 <script>
@@ -3221,7 +3230,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261213c";
+    "hm-wa-20261213d";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "privsrv";
 const HAVKAR_MESSENGER_PR =
@@ -8884,6 +8893,7 @@ function appendMessage(
         isCallHistoryPayload(message);
 
     if(callHistory){
+        row.dataset.callHistory = "1";
         wrap.dataset.callHistory = "1";
         bubble.dataset.callHistory = "1";
     }
@@ -14974,11 +14984,11 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261213c"></script>
-<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213c"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261213d"></script>
+<script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213d"></script>
 <script src="/havkar-messenger-messaging.js?v=hm-social-20261212h"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-e2ee-20261212a"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261213c"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261213d"></script>
 <script src="/havkar-messenger-social.js?v=hm-social-20261212h"></script>
 <script src="/havkar-theme.js"></script>
 </body>
