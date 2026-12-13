@@ -123,8 +123,8 @@
   var lastPolledSignalIdByCall = Object.create(null);
   var ACTIVE_SIGNAL_POLL_MS = 1200;
   var callTraceLog = [];
-  var CACHE_BUST = "hm-wa-20261213h";
-  var BUILD_ID = "hm-wa-20261213h";
+  var CACHE_BUST = "hm-wa-20261213i";
+  var BUILD_ID = "hm-wa-20261213i";
   var PRIMARY_OWNER_USER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
   var callAcceptAtMs = 0;
   var callConnectMs = null;
@@ -5833,11 +5833,17 @@
       .then(function () {
         if (!bgSnapshot) return null;
         // MUST pass snapshot: stopCallLocalMedia already nulls callActive.
-        return touchCallSessionServer(
-          bgSnapshot.status || "ended",
-          bgSnapshot.durationSec || 0,
-          bgSnapshot
-        )
+        // Write media_live_at before the terminal row so duration_sec is not stuck at 0.
+        var prelude = bgSnapshot.mediaLive
+          ? touchCallSessionServer("media_live", 0, bgSnapshot)
+          : Promise.resolve(null);
+        return Promise.resolve(prelude).then(function () {
+          return touchCallSessionServer(
+            bgSnapshot.status || "ended",
+            bgSnapshot.durationSec || 0,
+            bgSnapshot
+          );
+        })
           .catch(function () {
             return null;
           })
