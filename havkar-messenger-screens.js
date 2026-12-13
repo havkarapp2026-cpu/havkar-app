@@ -4912,11 +4912,34 @@
     callTraceLog = [];
     hmCallTrace("click_open", { mode: mode });
     if (mode === "group") {
-      if (typeof showToast === "function") {
-        showToast(callT("failed", "Group calls are not available yet"), "info");
+      var gGate = global.HavkarMessengerGroupCallsGate;
+      var meshUiOk =
+        gGate &&
+        typeof gGate.clientStagingMeshAllowed === "function" &&
+        gGate.clientStagingMeshAllowed();
+      if (!meshUiOk) {
+        if (typeof showToast === "function") {
+          showToast(callT("failed", "Group calls are not available yet"), "info");
+        }
+        hmCallTrace("blocked_group", {});
+        return;
       }
-      hmCallTrace("blocked_group", {});
-      return;
+      if (!global.HAVKAR_MESSENGER_MESH_GROUP) {
+        if (typeof showToast === "function") {
+          showToast("Mesh group module missing", "error");
+        }
+        return;
+      }
+      if (typeof showToast === "function") {
+        showToast(
+          global.HAVKAR_MESSENGER_MESH_GROUP.capacityNote(),
+          "info"
+        );
+      }
+      hmCallTrace("group_mesh_staging_only", {
+        max: global.HAVKAR_MESSENGER_MESH_GROUP.MAX
+      });
+      mode = "voice";
     }
     var modality = mode === "video" ? "video" : "voice";
     var gate = await probeCallGate();
