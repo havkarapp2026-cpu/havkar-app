@@ -1546,6 +1546,12 @@
     endCall: endCall,
     fetchStatus: fetchStatus,
     assertAuthorizedSession: assertAuthorizedSession,
+    getRemoteStream: function () {
+      return state.remoteStream || null;
+    },
+    getLocalStream: function () {
+      return state.localStream || null;
+    },
     getState: function () {
       var audioTrack =
         state.localStream &&

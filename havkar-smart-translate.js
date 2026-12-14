@@ -24,7 +24,8 @@
   /* Newest-first translate scheduler: new arrivals never wait behind older backlog. */
   var translateQueue = [];
   var translateActive = 0;
-  var TRANSLATE_CONCURRENCY = 3;
+  var TRANSLATE_CONCURRENCY = 4;
+  var AUTH_RETRY_MS = 600;
 
   function enqueueTranslateJob(job) {
     if (!job) return;
@@ -224,12 +225,25 @@
     if (raw.indexOf("it") === 0) return "it";
     if (raw.indexOf("en") === 0) return "en";
     if (raw.indexOf("ar") === 0) return "ar";
+    if (raw.indexOf("ckb") === 0 || raw === "ku-arab" || raw === "sdh") return "ckb";
+    if (raw.indexOf("kmr") === 0 || raw === "ku" || raw === "ku-latn") return "kmr";
+    if (raw.indexOf("sv") === 0) return "sv";
+    if (raw.indexOf("de") === 0) return "de";
+    if (raw.indexOf("fr") === 0) return "fr";
+    if (raw.indexOf("es") === 0) return "es";
+    if (raw.indexOf("tr") === 0) return "tr";
+    if (raw.indexOf("ru") === 0) return "ru";
     return raw.slice(0, 2);
   }
 
+  /* Script hint only — never claim "fa" for all Arabic-script (ar/ckb differ). */
   function guessScriptLang(sample) {
     var s = String(sample || "");
-    if (/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s)) return "fa";
+    if (!/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s)) return "";
+    /* Persian-specific letters */
+    if (/[\u067E\u0686\u0698\u06AF]/.test(s)) return "fa";
+    /* Arabic-specific */
+    if (/[\u0629\u0649]/.test(s) && !/[\u067E\u0686\u0698\u06AF]/.test(s)) return "ar";
     return "";
   }
 
@@ -883,6 +897,7 @@
       ) &&
       (!storedTarget || storedTarget === viewerLang);
 
+    /* Only skip when we confidently detect same language — empty guess uses API. */
     if (guessed && guessed === viewerLang) {
       return { mode: "same-language-skip" };
     }
@@ -927,41 +942,62 @@
 
     /* Auto path for recent / priority messages (caller sets autoTranslate). */
     if (autoTranslate) {
-      if (messageEl.getAttribute("data-hk-auto-translate") === "1") {
+      var startedAt = Number(messageEl.getAttribute("data-hk-auto-started") || "0");
+      var nowTs = Date.now();
+      if (
+        messageEl.getAttribute("data-hk-auto-translate") === "1" &&
+        startedAt &&
+        nowTs - startedAt < 20000
+      ) {
         return { mode: "auto-inflight" };
       }
       messageEl.setAttribute("data-hk-auto-translate", "1");
-      /* source=auto: avoid forcing fa for Arabic/Kurdish script (quality). */
-      translateText(original, {
-        sourceLanguage: "auto",
-        targetLanguage: viewerLang,
-        getAccessToken: opts.getAccessToken,
-        priority: opts.priority !== false
-      }).then(function (res) {
-        if (!res || !res.ok) {
-          messageEl.removeAttribute("data-hk-auto-translate");
-          mountControls(textEl, {
-            originalText: original,
-            kind: "chat",
-            sourceLanguage: "auto",
-            targetLanguage: viewerLang,
-            compact: true,
-            getAccessToken: opts.getAccessToken
-          });
-          return;
-        }
-        if (res.skipped || res.sameLanguage || textsNearEqual(res.translatedText, original)) {
-          return;
-        }
-        messageEl.setAttribute("data-hk-view-original", "1");
-        paintCompactChatTranslation(
-          textEl,
-          original,
-          res.translatedText,
-          viewerLang
-        );
-      }).catch(function () {
+      messageEl.setAttribute("data-hk-auto-started", String(nowTs));
+      function runAuto(attempt) {
+        return translateText(original, {
+          sourceLanguage: "auto",
+          targetLanguage: viewerLang,
+          getAccessToken: opts.getAccessToken,
+          priority: opts.priority !== false || attempt === 0
+        }).then(function (res) {
+          if ((!res || !res.ok) && res && res.error === "auth_required" && attempt < 2) {
+            return new Promise(function (resolve) {
+              setTimeout(function () {
+                resolve(runAuto(attempt + 1));
+              }, AUTH_RETRY_MS * (attempt + 1));
+            });
+          }
+          if (!res || !res.ok) {
+            messageEl.removeAttribute("data-hk-auto-translate");
+            messageEl.removeAttribute("data-hk-auto-started");
+            mountControls(textEl, {
+              originalText: original,
+              kind: "chat",
+              sourceLanguage: "auto",
+              targetLanguage: viewerLang,
+              compact: true,
+              getAccessToken: opts.getAccessToken
+            });
+            return res;
+          }
+          if (res.skipped || res.sameLanguage || textsNearEqual(res.translatedText, original)) {
+            messageEl.removeAttribute("data-hk-auto-started");
+            return res;
+          }
+          messageEl.setAttribute("data-hk-view-original", "1");
+          messageEl.removeAttribute("data-hk-auto-started");
+          paintCompactChatTranslation(
+            textEl,
+            original,
+            res.translatedText,
+            viewerLang
+          );
+          return res;
+        });
+      }
+      runAuto(0).catch(function () {
         messageEl.removeAttribute("data-hk-auto-translate");
+        messageEl.removeAttribute("data-hk-auto-started");
       });
       return { mode: "auto-pending" };
     }

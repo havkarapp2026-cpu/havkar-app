@@ -294,6 +294,11 @@
       try {
         input.dispatchEvent(new Event("input", { bubbles: true }));
       } catch (_e) {}
+      try {
+        if (typeof global.autoSizeMessageInput === "function") {
+          global.autoSizeMessageInput();
+        }
+      } catch (_sz) {}
     }
   }
 
