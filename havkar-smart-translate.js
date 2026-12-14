@@ -15,10 +15,12 @@
   "use strict";
 
   var API_URL = "/api/translate";
-  var CACHE_KEY = "havkar_smart_translate_cache_v1";
+  var CACHE_KEY = "havkar_smart_translate_cache_v2";
   var LISTINGS_ASK_KEY = "havkar_ask_before_listing_translate";
-  var MAX_CACHE = 200;
+  var MAX_CACHE = 800;
+  var AUTO_RECENT_LIMIT = 20;
   var memoryCache = new Map();
+  var inFlight = new Map();
 
   function loadPersistentCache() {
     try {
@@ -153,6 +155,59 @@
     return "";
   }
 
+  function shouldSkipClientText(text) {
+    var raw = String(text || "").trim();
+    if (!raw) return { skip: true, reason: "empty" };
+    if (
+      raw.indexOf("[havkar-call]") === 0 ||
+      raw.indexOf("[havkar-media]") === 0 ||
+      raw.indexOf("[havkar-loc]") === 0 ||
+      raw.indexOf("[havkar-deleted]") === 0 ||
+      raw.indexOf("[havkar-system]") === 0
+    ) {
+      return { skip: true, reason: "structured_payload" };
+    }
+    if (/^\s*[\{\[]/.test(raw) && /("call_id"|"lat"\s*:|"lng"\s*:|"kind"\s*:)/.test(raw)) {
+      return { skip: true, reason: "json_payload" };
+    }
+    var noUrl = raw.replace(/https?:\/\/\S+/gi, "").trim();
+    if (!noUrl && /https?:\/\//i.test(raw)) {
+      return { skip: true, reason: "url_only" };
+    }
+    /* Any lettered word is translatable — including short "ok"/"سلام"/"بله"/"نه"/"erê". */
+    if (!/[A-Za-z\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(raw)) {
+      return { skip: true, reason: "emoji_or_symbol_only" };
+    }
+    return { skip: false, reason: "" };
+  }
+
+  async function resolveAccessToken(opts) {
+    try {
+      if (opts && typeof opts.getAccessToken === "function") {
+        var t1 = await opts.getAccessToken();
+        if (t1) return String(t1);
+      }
+    } catch (_e) {}
+    try {
+      if (typeof root.HAVKAR_GET_TRANSLATE_TOKEN === "function") {
+        var t2 = await root.HAVKAR_GET_TRANSLATE_TOKEN();
+        if (t2) return String(t2);
+      }
+    } catch (_e2) {}
+    try {
+      if (root.supabaseClient && root.supabaseClient.auth) {
+        var sess = await root.supabaseClient.auth.getSession();
+        var tok =
+          sess &&
+          sess.data &&
+          sess.data.session &&
+          sess.data.session.access_token;
+        if (tok) return String(tok);
+      }
+    } catch (_e3) {}
+    return "";
+  }
+
   async function translateText(text, options) {
     var opts = options || {};
     var source = opts.sourceLanguage || "auto";
@@ -161,6 +216,18 @@
     if (!trimmed) {
       return { ok: false, error: "empty", translatedText: "" };
     }
+
+    var skipInfo = shouldSkipClientText(trimmed);
+    if (skipInfo.skip) {
+      return {
+        ok: true,
+        translatedText: trimmed,
+        cached: true,
+        skipped: true,
+        skipReason: skipInfo.reason
+      };
+    }
+
     var sourceNorm = normalizeLang(source) || guessScriptLang(trimmed);
     /* Never translate into the same language (fixes fa→fa / it→it noise). */
     if (!target || (sourceNorm && sourceNorm === target)) {
@@ -183,23 +250,214 @@
       };
     }
 
+    if (inFlight.has(key)) {
+      return inFlight.get(key);
+    }
+
+    var pending = (async function () {
+      var token = await resolveAccessToken(opts);
+      if (!token) {
+        return {
+          ok: false,
+          error: "auth_required",
+          message: "Authentication required."
+        };
+      }
+
+      var response;
+      try {
+        response = await fetch(API_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token
+          },
+          body: JSON.stringify({
+            text: trimmed,
+            sourceLanguage: source,
+            targetLanguage: target
+          })
+        });
+      } catch (networkError) {
+        return {
+          ok: false,
+          error: "network",
+          message: String(networkError && networkError.message || networkError)
+        };
+      }
+
+      var data = {};
+      try {
+        data = await response.json();
+      } catch (_e) {
+        data = {};
+      }
+
+      if (response.status === 401 || response.status === 403) {
+        return {
+          ok: false,
+          error: "auth_required",
+          message: data.error || "Authentication required."
+        };
+      }
+
+      if (response.status === 429 || data.code === "rate_limited") {
+        return {
+          ok: false,
+          error: "rate_limited",
+          message: data.error || "Translation rate limit reached. Try again later."
+        };
+      }
+
+      if (!response.ok || !data.ok) {
+        return {
+          ok: false,
+          error: data.error || "translate_failed",
+          message: data.error || "Translation failed."
+        };
+      }
+
+      var translated =
+        (data.translatedText && String(data.translatedText)) ||
+        (Array.isArray(data.translations) &&
+          data.translations[0] &&
+          data.translations[0].translatedText) ||
+        "";
+
+      translated = String(translated || "").trim();
+      if (!translated) {
+        return { ok: false, error: "empty_result", translatedText: "" };
+      }
+
+      if (data.skipped || data.sameLanguage) {
+        return {
+          ok: true,
+          translatedText: trimmed,
+          detectedLanguage: null,
+          cached: Boolean(data.cached),
+          skipped: true,
+          sameLanguage: true
+        };
+      }
+
+      var detected =
+        normalizeLang(
+          data.detectedSourceLanguage ||
+            data.detectedLanguageCode ||
+            data.sourceLanguage ||
+            null
+        ) || null;
+
+      if (
+        (detected && detected === target) ||
+        String(translated).replace(/\s+/g, " ").trim().toLowerCase() ===
+          trimmed.replace(/\s+/g, " ").trim().toLowerCase()
+      ) {
+        return {
+          ok: true,
+          translatedText: trimmed,
+          detectedLanguage: detected,
+          cached: false,
+          skipped: true,
+          sameLanguage: true
+        };
+      }
+
+      memoryCache.set(key, translated);
+      savePersistentCache();
+
+      return {
+        ok: true,
+        translatedText: translated,
+        detectedLanguage: detected,
+        cached: Boolean(data.cached),
+        mocked: Boolean(data.mocked)
+      };
+    })().finally(function () {
+      inFlight.delete(key);
+    });
+
+    inFlight.set(key, pending);
+    return pending;
+  }
+
+  /**
+   * Batch translate multiple texts in one POST when safe.
+   */
+  async function translateTextsBatch(texts, options) {
+    var opts = options || {};
+    var source = opts.sourceLanguage || "auto";
+    var target = normalizeLang(opts.targetLanguage || getLanguage()) || "en";
+    var list = Array.isArray(texts) ? texts.map(function (t) { return String(t || "").trim(); }).filter(Boolean) : [];
+    if (!list.length) return [];
+
+    var out = new Array(list.length);
+    var missing = [];
+    var missingIdx = [];
+
+    list.forEach(function (trimmed, index) {
+      var skipInfo = shouldSkipClientText(trimmed);
+      if (skipInfo.skip) {
+        out[index] = {
+          ok: true,
+          translatedText: trimmed,
+          skipped: true,
+          skipReason: skipInfo.reason
+        };
+        return;
+      }
+      var sourceNorm = normalizeLang(source) || guessScriptLang(trimmed);
+      if (sourceNorm && sourceNorm === target) {
+        out[index] = {
+          ok: true,
+          translatedText: trimmed,
+          skipped: true,
+          sameLanguage: true
+        };
+        return;
+      }
+      var key = cacheKey(trimmed, source, target);
+      if (memoryCache.has(key)) {
+        out[index] = {
+          ok: true,
+          translatedText: memoryCache.get(key),
+          cached: true
+        };
+        return;
+      }
+      missing.push(trimmed);
+      missingIdx.push(index);
+    });
+
+    if (!missing.length) return out;
+
+    var token = await resolveAccessToken(opts);
+    if (!token) {
+      missingIdx.forEach(function (index) {
+        out[index] = { ok: false, error: "auth_required", translatedText: "" };
+      });
+      return out;
+    }
+
     var response;
     try {
       response = await fetch(API_URL, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token
+        },
         body: JSON.stringify({
-          text: trimmed,
+          texts: missing,
           sourceLanguage: source,
           targetLanguage: target
         })
       });
-    } catch (networkError) {
-      return {
-        ok: false,
-        error: "network",
-        message: String(networkError && networkError.message || networkError)
-      };
+    } catch (_net) {
+      missingIdx.forEach(function (index) {
+        out[index] = { ok: false, error: "network", translatedText: "" };
+      });
+      return out;
     }
 
     var data = {};
@@ -209,66 +467,43 @@
       data = {};
     }
 
-    if (response.status === 429 || data.code === "rate_limited") {
-      return {
-        ok: false,
-        error: "rate_limited",
-        message: data.error || "Translation rate limit reached. Try again later."
-      };
+    if (!response.ok || !data.ok || !Array.isArray(data.translations)) {
+      // Fallback: sequential single calls (still deduped via inFlight).
+      for (var i = 0; i < missing.length; i += 1) {
+        out[missingIdx[i]] = await translateText(missing[i], opts);
+      }
+      return out;
     }
 
-    if (!response.ok || !data.ok) {
-      return {
-        ok: false,
-        error: data.error || "translate_failed",
-        message: data.error || "Translation failed."
-      };
-    }
-
-    var translated =
-      (data.translatedText && String(data.translatedText)) ||
-      (Array.isArray(data.translations) &&
-        data.translations[0] &&
-        data.translations[0].translatedText) ||
-      "";
-
-    translated = String(translated || "").trim();
-    if (!translated) {
-      return { ok: false, error: "empty_result", translatedText: "" };
-    }
-
-    var detected =
-      normalizeLang(
-        data.detectedSourceLanguage ||
-          data.detectedLanguageCode ||
-          data.sourceLanguage ||
-          null
-      ) || null;
-
-    if (
-      (detected && detected === target) ||
-      String(translated).replace(/\s+/g, " ").trim().toLowerCase() ===
-        trimmed.replace(/\s+/g, " ").trim().toLowerCase()
-    ) {
-      return {
+    data.translations.forEach(function (row, position) {
+      var index = missingIdx[position];
+      var original = missing[position];
+      var translated = String(
+        (row && (row.translatedText || row.text)) || ""
+      ).trim();
+      if (row && (row.skipped || row.sameLanguage)) {
+        out[index] = {
+          ok: true,
+          translatedText: original,
+          skipped: true,
+          sameLanguage: Boolean(row.sameLanguage)
+        };
+        return;
+      }
+      if (!translated) {
+        out[index] = { ok: false, error: "empty_result", translatedText: "" };
+        return;
+      }
+      memoryCache.set(cacheKey(original, source, target), translated);
+      out[index] = {
         ok: true,
-        translatedText: trimmed,
-        detectedLanguage: detected,
-        cached: false,
-        skipped: true,
-        sameLanguage: true
+        translatedText: translated,
+        cached: Boolean(row && row.cached),
+        mocked: Boolean(row && row.mocked)
       };
-    }
-
-    memoryCache.set(key, translated);
+    });
     savePersistentCache();
-
-    return {
-      ok: true,
-      translatedText: translated,
-      detectedLanguage: detected,
-      cached: false
-    };
+    return out;
   }
 
   function ensureStyles() {
@@ -422,7 +657,8 @@
       status.textContent = t("Translating…");
       var res = await translateText(originalText, {
         sourceLanguage: opts.sourceLanguage || "auto",
-        targetLanguage: opts.targetLanguage || getLanguage()
+        targetLanguage: opts.targetLanguage || getLanguage(),
+        getAccessToken: opts.getAccessToken
       });
       btn.disabled = false;
 
@@ -504,6 +740,10 @@
       null;
     if (!textEl) return null;
 
+    if (shouldSkipClientText(original).skip) {
+      return { mode: "structured-skip" };
+    }
+
     var guessed = guessScriptLang(original);
     var storedTarget = normalizeLang(message.translation_target_lang);
     var storedSource =
@@ -525,6 +765,7 @@
       return !!norm(a) && norm(a) === norm(b);
     }
 
+    /* Prefer useful stored/device-matched translation — never clear on remount. */
     var storedUseful =
       !!translated &&
       !textsNearEqual(translated, original) &&
@@ -538,13 +779,15 @@
       (!storedTarget || storedTarget === viewerLang);
 
     if (guessed && guessed === viewerLang) {
-      /* Same language as viewer — no translation UI. */
       return { mode: "same-language-skip" };
     }
 
     if (storedUseful) {
-      if (messageEl.getAttribute("data-hk-view-original") === "1") return null;
+      if (messageEl.getAttribute("data-hk-view-original") === "1") {
+        return { mode: "toggle-existing-already" };
+      }
       messageEl.setAttribute("data-hk-view-original", "1");
+      messageEl.setAttribute("data-hk-auto-translate", "1");
       if (compact) {
         paintCompactChatTranslation(textEl, original, translated, viewerLang);
         return { mode: "toggle-existing-compact" };
@@ -573,7 +816,26 @@
       return { mode: "toggle-existing" };
     }
 
-    /* Auto path: translate via API into viewer language without bulky listing UI. */
+    /* Local client cache hit for this viewer language. */
+    var localKey = cacheKey(original, guessed || "auto", viewerLang);
+    if (memoryCache.has(localKey)) {
+      var localTranslated = memoryCache.get(localKey);
+      if (localTranslated && !textsNearEqual(localTranslated, original)) {
+        if (messageEl.getAttribute("data-hk-view-original") !== "1") {
+          messageEl.setAttribute("data-hk-view-original", "1");
+          messageEl.setAttribute("data-hk-auto-translate", "1");
+          paintCompactChatTranslation(
+            textEl,
+            original,
+            localTranslated,
+            viewerLang
+          );
+        }
+        return { mode: "local-cache" };
+      }
+    }
+
+    /* Auto path for recent messages only (caller sets autoTranslate). */
     if (autoTranslate) {
       if (messageEl.getAttribute("data-hk-auto-translate") === "1") {
         return { mode: "auto-inflight" };
@@ -581,7 +843,8 @@
       messageEl.setAttribute("data-hk-auto-translate", "1");
       translateText(original, {
         sourceLanguage: guessed || "auto",
-        targetLanguage: viewerLang
+        targetLanguage: viewerLang,
+        getAccessToken: opts.getAccessToken
       }).then(function (res) {
         if (!res || !res.ok) {
           messageEl.removeAttribute("data-hk-auto-translate");
@@ -590,7 +853,8 @@
             kind: "chat",
             sourceLanguage: guessed || "auto",
             targetLanguage: viewerLang,
-            compact: true
+            compact: true,
+            getAccessToken: opts.getAccessToken
           });
           return;
         }
@@ -613,7 +877,8 @@
       originalText: original,
       kind: "chat",
       sourceLanguage: guessed || "auto",
-      targetLanguage: viewerLang
+      targetLanguage: viewerLang,
+      getAccessToken: opts.getAccessToken
     });
     if (controls && compact) {
       try {
@@ -716,6 +981,8 @@
 
   root.HAVKAR_SMART_TRANSLATE = {
     translateText: translateText,
+    translateTextsBatch: translateTextsBatch,
+    shouldSkipClientText: shouldSkipClientText,
     mountControls: mountControls,
     mountOnChatMessage: mountOnChatMessage,
     paintCompactChatTranslation: paintCompactChatTranslation,
@@ -725,6 +992,7 @@
     askBeforeListings: askBeforeListings,
     setAskBeforeListings: setAskBeforeListings,
     LISTINGS_ASK_KEY: LISTINGS_ASK_KEY,
+    AUTO_RECENT_LIMIT: AUTO_RECENT_LIMIT,
     t: t
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

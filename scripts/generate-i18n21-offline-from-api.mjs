@@ -101,11 +101,18 @@ function saveCache(cache) {
 }
 
 async function translateBatch(texts, targetLanguage) {
+  const bearer = String(process.env.HAVKAR_TRANSLATE_BEARER || "").trim();
+  if (!bearer) {
+    throw new Error(
+      "HAVKAR_TRANSLATE_BEARER (Supabase user access token) is required; unauthenticated translate is blocked."
+    );
+  }
   const res = await fetch(API, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Origin: "https://havkar.online"
+      Origin: "https://havkar.online",
+      Authorization: `Bearer ${bearer}`
     },
     body: JSON.stringify({
       texts,

@@ -78,7 +78,7 @@
 <link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261213v">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213v"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-wa-20261213v"></script>
+<script src="/havkar-smart-translate.js?v=hm-wa-20261214-translate-cost"></script>
 <script>
 (function () {
   try {
@@ -3361,6 +3361,21 @@ function initializeSupabase(){
                 }
             );
         window.supabaseClient = supabaseClient;
+        window.HAVKAR_GET_TRANSLATE_TOKEN = async function () {
+            try {
+                if (!supabaseClient || !supabaseClient.auth) return "";
+                const session = await supabaseClient.auth.getSession();
+                return (
+                    (session &&
+                        session.data &&
+                        session.data.session &&
+                        session.data.session.access_token) ||
+                    ""
+                );
+            } catch (_e) {
+                return "";
+            }
+        };
 
         return true;
 
@@ -4030,8 +4045,10 @@ function hmStripBadTranslationDom(root){
 }
 
 /**
- * Ensure every visible received bubble is auto-translated into UI language.
+ * Ensure recent received bubbles are auto-translated into UI language.
+ * Only the newest AUTO_RECENT_LIMIT (20) get autoTranslate; older = tap Translate.
  * Retries until HAVKAR_SMART_TRANSLATE is available (script-order race).
+ * Preserves useful stored / previously painted translations (no clear-on-mount).
  */
 function hmEnsureIncomingTranslations(options){
     const opts = options || {};
@@ -4041,6 +4058,26 @@ function hmEnsureIncomingTranslations(options){
     const viewerLang = hmUiLang();
     hmSyncTranslationTargetToUiLang(false);
     const autoOn = state.autoTranslate !== false;
+    const recentLimit =
+        (window.HAVKAR_SMART_TRANSLATE &&
+            Number(window.HAVKAR_SMART_TRANSLATE.AUTO_RECENT_LIMIT)) ||
+        20;
+
+    async function hmTranslateAccessToken(){
+        try{
+            if(!supabaseClient || !supabaseClient.auth) return "";
+            const session = await supabaseClient.auth.getSession();
+            return (
+                (session &&
+                    session.data &&
+                    session.data.session &&
+                    session.data.session.access_token) ||
+                ""
+            );
+        }catch(_e){
+            return "";
+        }
+    }
 
     function run(){
         if(
@@ -4050,33 +4087,62 @@ function hmEnsureIncomingTranslations(options){
             return false;
         }
         const me = state.currentUser && state.currentUser.id;
-        box.querySelectorAll(".message-row.received .message").forEach(function(bubble){
-            if(!bubble || bubble.getAttribute("data-hk-auto-translate") === "1") return;
+        const bubbles = Array.prototype.slice.call(
+            box.querySelectorAll(".message-row.received .message")
+        );
+        /* DOM order is chronological; auto only the last N received. */
+        const autoStartIndex = Math.max(0, bubbles.length - recentLimit);
+
+        bubbles.forEach(function(bubble, index){
+            if(!bubble) return;
             if(bubble.querySelector(".hk-chat-auto-translation, .message-translation")) return;
             const textEl = bubble.querySelector(".message-text");
             if(!textEl) return;
+            const messageId = bubble.dataset.messageId || "";
+            const storedMsg =
+                (messageId &&
+                    state.messagesById &&
+                    state.messagesById[messageId]) ||
+                null;
             const original = String(
-                textEl.childNodes[0] && textEl.childNodes[0].nodeType === 3
+                (storedMsg && storedMsg.message_text) ||
+                textEl.getAttribute("data-original-text") ||
+                (textEl.childNodes[0] && textEl.childNodes[0].nodeType === 3
                     ? textEl.childNodes[0].textContent
-                    : (textEl.getAttribute("data-original-text") || textEl.textContent || "")
+                    : textEl.textContent) ||
+                ""
             ).trim();
             if(!original) return;
+            if(
+                window.HAVKAR_SMART_TRANSLATE.shouldSkipClientText &&
+                window.HAVKAR_SMART_TRANSLATE.shouldSkipClientText(original).skip
+            ){
+                return;
+            }
             const guessed = hmGuessMessageLang(original);
             if(guessed && guessed === viewerLang) return;
             if(me && bubble.closest(".message-row.sent")) return;
+            const allowAuto = autoOn && index >= autoStartIndex;
             try{
                 window.HAVKAR_SMART_TRANSLATE.mountOnChatMessage(
                     bubble,
                     {
                         message_text: original,
-                        translated_text: "",
-                        translation_target_lang: null,
-                        translation_source_lang: guessed || null
+                        translated_text:
+                            (storedMsg && storedMsg.translated_text) || "",
+                        translation_target_lang:
+                            (storedMsg && storedMsg.translation_target_lang) ||
+                            null,
+                        translation_source_lang:
+                            (storedMsg && storedMsg.translation_source_lang) ||
+                            guessed ||
+                            null
                     },
                     {
                         targetLanguage: viewerLang,
-                        autoTranslate: autoOn,
-                        compact: true
+                        autoTranslate: allowAuto,
+                        compact: true,
+                        getAccessToken: hmTranslateAccessToken
                     }
                 );
             }catch(_mount){}
@@ -9250,46 +9316,16 @@ function appendMessage(
 
     /*
      * Recipient-side translation: target = THIS device UI language only.
-     * Always schedule ensure (handles SMART_TRANSLATE race + load/realtime).
+     * Preserve useful stored translations; do not clear on mount.
+     * Auto-translate budget is applied in hmEnsureIncomingTranslations (recent N).
      */
     try {
-        if (!sent && !shareRendered && !usefulStored) {
+        if (!sent && !shareRendered) {
             text.setAttribute("data-original-text", rawMessageText);
-            const mountIncoming = function () {
-                if (
-                    !window.HAVKAR_SMART_TRANSLATE ||
-                    typeof window.HAVKAR_SMART_TRANSLATE.mountOnChatMessage !==
-                        "function"
-                ) {
-                    return false;
-                }
-                window.HAVKAR_SMART_TRANSLATE.mountOnChatMessage(
-                    bubble,
-                    Object.assign(
-                        {},
-                        message,
-                        {
-                            translated_text: "",
-                            translation_target_lang: null
-                        }
-                    ),
-                    {
-                        targetLanguage: hmUiLang(),
-                        autoTranslate: state.autoTranslate !== false,
-                        compact: true
-                    }
-                );
-                return true;
-            };
-            if (!mountIncoming()) {
-                let tries = 0;
-                const timer = window.setInterval(function () {
-                    tries += 1;
-                    if (mountIncoming() || tries > 40) {
-                        window.clearInterval(timer);
-                    }
-                }, 100);
-            }
+            /* Defer to ensure so recent-N + stored fields stay consistent. */
+            hmEnsureIncomingTranslations({
+                root: $("chatMessages")
+            });
         }
     } catch (_smartTranslateError) {}
 
