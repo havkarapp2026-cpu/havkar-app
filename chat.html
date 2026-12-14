@@ -75,12 +75,12 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261214-msg-simple">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261214-msg-simple-c">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213v"></script>
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
-<script src="/havkar-messages-simple.js?v=hm-wa-20261214-msg-simple"></script>
+<script src="/havkar-messages-simple.js?v=hm-wa-20261214-msg-simple-c"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-wa-20261214-msg-simple"></script>
+<script src="/havkar-smart-translate.js?v=hm-wa-20261214-msg-simple-c"></script>
 <script>
 (function () {
   try {
@@ -1489,6 +1489,9 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
 /* Messages-simple: hide call / story / community / extra-attach chrome. */
 html[data-hm-messages-simple="1"] #chatVoiceCallButton,
 html[data-hm-messages-simple="1"] #chatVideoCallButton,
+html[data-hm-messages-simple="1"] #actionVoice,
+html[data-hm-messages-simple="1"] #actionVideo,
+html[data-hm-messages-simple="1"] #actionGroup,
 html[data-hm-messages-simple="1"] #hmNavCalls,
 html[data-hm-messages-simple="1"] #hmNavChannels,
 html[data-hm-messages-simple="1"] #hmNavCommunities,
@@ -1497,6 +1500,7 @@ html[data-hm-messages-simple="1"] #hmCallShell,
 html[data-hm-messages-simple="1"] #hmCallsScreen,
 html[data-hm-messages-simple="1"] #hmVoiceRecorder,
 html[data-hm-messages-simple="1"] #attachAudioBtn,
+html[data-hm-messages-simple="1"] #attachTray,
 html[data-hm-messages-simple="1"] #hmSheetVideo,
 html[data-hm-messages-simple="1"] #hmSheetAudio,
 html[data-hm-messages-simple="1"] #hmSheetVoiceRec,
@@ -1505,6 +1509,16 @@ html[data-hm-messages-simple="1"] #hmSheetLive,
 html[data-hm-messages-simple="1"] #hmSheetContact,
 html[data-hm-messages-simple="1"] #hmSheetCall,
 html[data-hm-messages-simple="1"] #hmSheetCamera,
+html[data-hm-messages-simple="1"] #hmNewGroupBtn,
+html[data-hm-messages-simple="1"] #hmHomeStoryRail,
+html[data-hm-messages-simple="1"] #hmChannelsScreen,
+html[data-hm-messages-simple="1"] #hmCommunitiesScreen,
+html[data-hm-messages-simple="1"] #hmCallsScreen,
+html[data-hm-messages-simple="1"] #hmSetCallNotif,
+html[data-hm-messages-simple="1"] label:has(#hmSetCallNotif),
+html[data-hm-messages-simple="1"] [data-open-call-shell],
+html[data-hm-messages-simple="1"] #hmFilterTabs [data-hm-filter="groups"],
+html[data-hm-messages-simple="1"] #hmFilterTabs [data-hm-filter="channels"],
 html[data-hm-messages-simple="1"] .message-row[data-call-history="1"]{
     display:none !important;
 }
@@ -2461,8 +2475,8 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261214-msg-simple" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-wa-20261214-msg-simple</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261214-msg-simple-c" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-wa-20261214-msg-simple-c</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2527,8 +2541,8 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     <div class="hm-filter-tabs" id="hmFilterTabs" role="tablist" aria-label="Conversation filters">
         <button type="button" class="on" data-hm-filter="all" role="tab" aria-selected="true">همه</button>
         <button type="button" data-hm-filter="unread" role="tab" aria-selected="false">خوانده‌نشده</button>
-        <button type="button" data-hm-filter="groups" role="tab" aria-selected="false">گروه‌ها</button>
-        <button type="button" data-hm-filter="channels" role="tab" aria-selected="false">کانال‌ها</button>
+        <button type="button" data-hm-filter="groups" role="tab" aria-selected="false" hidden aria-hidden="true" style="display:none">گروه‌ها</button>
+        <button type="button" data-hm-filter="channels" role="tab" aria-selected="false" hidden aria-hidden="true" style="display:none">کانال‌ها</button>
     </div>
 
     <div class="messenger-action-strip" role="toolbar" aria-label="Messenger actions">
@@ -2536,7 +2550,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
             <i class="fas fa-share-nodes" aria-hidden="true"></i>
             <span data-hm-i18n="share">اشتراک</span>
         </button>
-        <button type="button" id="actionGroup" class="messenger-action-btn">
+        <button type="button" id="actionGroup" class="messenger-action-btn" hidden aria-hidden="true" style="display:none">
             <i class="fas fa-user-group" aria-hidden="true"></i>
             <span data-hm-i18n="group">گروه</span>
         </button>
@@ -2544,11 +2558,11 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
             <i class="fas fa-address-book" aria-hidden="true"></i>
             <span data-hm-i18n="contacts">مخاطبان</span>
         </button>
-        <button type="button" id="actionVoice" class="messenger-action-btn" data-call-requires-chat="1">
+        <button type="button" id="actionVoice" class="messenger-action-btn" data-call-requires-chat="1" hidden aria-hidden="true" style="display:none">
             <i class="fas fa-phone" aria-hidden="true"></i>
             <span data-i18n="voiceCall" data-hm-i18n="voiceCall">تماس صوتی</span>
         </button>
-        <button type="button" id="actionVideo" class="messenger-action-btn" data-call-requires-chat="1">
+        <button type="button" id="actionVideo" class="messenger-action-btn" data-call-requires-chat="1" hidden aria-hidden="true" style="display:none">
             <i class="fas fa-video" aria-hidden="true"></i>
             <span data-i18n="videoCall" data-hm-i18n="videoCall">تماس تصویری</span>
         </button>
@@ -2621,7 +2635,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
   </div>
   <div class="hm-quick-actions">
     <button type="button" id="hmInviteFriendsBtn"><i class="fas fa-user-plus"></i><span>دعوت دوستان</span></button>
-    <button type="button" id="hmNewGroupBtn"><i class="fas fa-users"></i><span>گروه جدید</span></button>
+    <button type="button" id="hmNewGroupBtn" hidden aria-hidden="true" style="display:none"><i class="fas fa-users"></i><span>گروه جدید</span></button>
   </div>
   <div id="hmContactsList"></div>
   <div id="hmContactsEmpty" class="hm-empty-block" hidden>
@@ -2698,7 +2712,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261214-msg-simple</code>
+      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261214-msg-simple-c</code>
       <span id="hmSettingsBuildHint" class="hm-admin-only" hidden style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -3274,7 +3288,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261214-msg-simple"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261214-msg-simple-c"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3302,7 +3316,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261214-msg-simple";
+    "hm-wa-20261214-msg-simple-c";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "msg-simple";
 const HAVKAR_MESSENGER_PR =
@@ -15812,9 +15826,9 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261214-msg-simple"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261214-msg-simple-c"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
-<script src="/havkar-messenger-messaging.js?v=hm-wa-20261214-msg-simple"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-wa-20261214-msg-simple-c"></script>
 <script src="/havkar-messenger-data-media.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
@@ -15822,8 +15836,8 @@ window.addEventListener(
 <script src="/havkar-messenger-mesh-group.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-e2ee-wire.bundle.js?v=hm-final-20261213g"></script>
 <script src="/havkar-messenger-e2ee-staging.js?v=hm-final-20261213g"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261214-msg-simple"></script>
-<script src="/havkar-messenger-social.js?v=hm-wa-20261214-msg-simple"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261214-msg-simple-c"></script>
+<script src="/havkar-messenger-social.js?v=hm-wa-20261214-msg-simple-c"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

@@ -21,10 +21,12 @@ assert.match(api, /messenger_calls_warm_turn/);
 const simple = read("havkar-messages-simple.js");
 assert.match(simple, /HAVKAR_MESSAGES_SIMPLE/);
 assert.match(simple, /havkar_open_incoming_call/);
+assert.match(simple, /actionVoice/);
+assert.match(simple, /actionVideo/);
 
 const chat = read("chat.html");
 assert.match(chat, /havkar-messages-simple\.js/);
-assert.match(chat, /hm-wa-20261214-msg-simple/);
+assert.match(chat, /hm-wa-20261214-msg-simple-c/);
 assert.match(chat, /data-hm-messages-simple/);
 assert.match(chat, /Persian-specific letters/);
 

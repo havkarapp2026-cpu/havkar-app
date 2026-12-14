@@ -162,16 +162,27 @@
     var hideIds = [
       "chatVoiceCallButton",
       "chatVideoCallButton",
+      "actionVoice",
+      "actionVideo",
+      "actionGroup",
       "hmCallsScreen",
       "hmCallShell",
       "hmIncomingCall",
       "hmNavCalls",
+      "hmNavChannels",
+      "hmNavCommunities",
       "hmCreateChannelBtn",
       "hmCreateGroupBtn",
+      "hmNewGroupBtn",
       "hmNewContactBtn",
+      "hmHomeStoryRail",
+      "hmChannelsScreen",
+      "hmCommunitiesScreen",
+      "hmSetCallNotif",
       "attachAudioBtn",
       "attachLocationBtn",
       "attachLiveLocationBtn",
+      "attachTray",
       "hmSheetAudio",
       "hmSheetVoiceRec",
       "hmSheetVideo",
@@ -197,6 +208,21 @@
         el.style.display = "none";
       }
     });
+    /* Filter tabs: groups / channels (keep all + unread). */
+    try {
+      var tabs = document.querySelectorAll(
+        '#hmFilterTabs [data-hm-filter="groups"], #hmFilterTabs [data-hm-filter="channels"]'
+      );
+      tabs.forEach(function (el) {
+        el.hidden = true;
+        el.setAttribute("aria-hidden", "true");
+        try {
+          el.style.setProperty("display", "none", "important");
+        } catch (_t) {
+          el.style.display = "none";
+        }
+      });
+    } catch (_tabs) {}
     document.documentElement.setAttribute("data-hm-messages-simple", "1");
     if (document.body) {
       document.body.setAttribute("data-hm-messages-simple", "1");

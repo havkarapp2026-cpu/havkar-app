@@ -17,6 +17,7 @@ test("tip marker is hm-wa-20261214-msg-simple", () => {
   assert.match(chat, /hm-wa-20261214-msg-simple/);
   assert.match(sw, /havkar-sw-20261214-messages-simple/);
   assert.match(chat, /HAVKAR_MESSAGES_SIMPLE|havkar-messages-simple\.js/);
+  assert.match(chat, /#actionVoice/);
   assert.doesNotMatch(chat, /hm-wa-20261211x/);
 });
 
