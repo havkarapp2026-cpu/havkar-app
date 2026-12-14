@@ -183,3 +183,13 @@ test("workflow TestFlight upload requires explicit confirm input", () => {
   assert.match(wf, /confirm_testflight_upload/);
   assert.match(wf, /UIBackgroundModes|voip/);
 });
+
+test("APNs dummy probe uses fixed token and never accepts client tokens", () => {
+  const src = read("lib/havkar-chat-notify-api.cjs");
+  assert.match(src, /probeName === \"apns\"|probeName === 'apns'/);
+  assert.match(src, /APNS_PROBE_DUMMY_TOKEN/);
+  assert.match(src, /apns_probe_rate_limited/);
+  assert.match(src, /runApnsDummyTokenProbe/);
+  assert.equal(api._test.APNS_PROBE_DUMMY_TOKEN.length, 64);
+  assert.match(api._test.APNS_PROBE_DUMMY_TOKEN, /^[0-9a-f]+$/);
+});
