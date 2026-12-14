@@ -16,17 +16,17 @@ test("auth bridge pins tip-o Preview alias 5d57ea", () => {
   assert.doesNotMatch(bridge, /PREVIEW_ALIAS =\s*\n\s*"https:\/\/havkar-app-git-cursor-messe-fec6f7/);
 });
 
-test("tip marker is hm-wa-20261213r", () => {
+test("tip marker is hm-wa-20261214d", () => {
   const chat = read("chat.html");
   const entry = read("messenger-owner-entry.html");
   const bridge = read("havkar-messenger-auth-bridge.js");
   const screens = read("havkar-messenger-screens.js");
   const sw = read("sw.js");
   const swReg = read("havkar-sw-register.js");
-  assert.match(chat, /hm-wa-20261213r/);
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261214d/);
   assert.match(entry, /hm-wa-20261213x/);
   assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
-  assert.match(screens, /hm-wa-20261214a/);
+  assert.match(screens, /BUILD_ID = "hm-wa-20261214d"/);
   assert.match(sw, /havkar-sw-20261214c-push-audit/);
   assert.match(swReg, /hm-wa-20261214c-push-audit/);
   assert.doesNotMatch(chat, /hm-wa-20261207n/);

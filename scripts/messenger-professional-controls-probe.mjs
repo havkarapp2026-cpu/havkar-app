@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261214a";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261214d";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-calls";
@@ -34,11 +34,43 @@ const AUTH_STORAGE_KEY = "sb-gispovnciifgikvgpzck-auth-token";
 fs.mkdirSync(OUT, { recursive: true });
 
 const sessionCache = new Map();
+const SESSION_CACHE_DIR =
+  process.env.SESSION_CACHE_DIR || "/tmp/havkar-physical-failure";
+
+function readCachedSessionFile(email) {
+  const who = email.includes(".a.") ? "session-a.json" : "session-b.json";
+  const p = path.join(SESSION_CACHE_DIR, who);
+  if (!fs.existsSync(p)) return null;
+  try {
+    const body = JSON.parse(fs.readFileSync(p, "utf8"));
+    if (
+      body.access_token &&
+      body.expires_at &&
+      body.expires_at * 1000 > Date.now() + 120000
+    ) {
+      return body;
+    }
+  } catch (_e) {}
+  return null;
+}
+
+function writeCachedSessionFile(email, body) {
+  const who = email.includes(".a.") ? "session-a.json" : "session-b.json";
+  try {
+    fs.mkdirSync(SESSION_CACHE_DIR, { recursive: true });
+    fs.writeFileSync(path.join(SESSION_CACHE_DIR, who), JSON.stringify(body));
+  } catch (_e) {}
+}
 
 async function apiLogin(email) {
   const cached = sessionCache.get(email);
   if (cached && cached.expires_at && cached.expires_at * 1000 > Date.now() + 120000) {
     return cached;
+  }
+  const fromFile = readCachedSessionFile(email);
+  if (fromFile) {
+    sessionCache.set(email, fromFile);
+    return fromFile;
   }
   let lastBody = null;
   for (let attempt = 0; attempt < 6; attempt++) {
@@ -53,6 +85,7 @@ async function apiLogin(email) {
     const body = await res.json();
     if (body.access_token) {
       sessionCache.set(email, body);
+      writeCachedSessionFile(email, body);
       return body;
     }
     lastBody = body;

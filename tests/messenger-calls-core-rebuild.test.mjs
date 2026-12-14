@@ -8,12 +8,12 @@ import test from "node:test";
 
 const read = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8");
 
-test("tip marker is hm-wa-20261213r and SW bumped", () => {
+test("tip marker is hm-wa-20261214d and SW bumped", () => {
   const screens = read("havkar-messenger-screens.js");
   const chat = read("chat.html");
   const sw = read("sw.js");
-  assert.match(screens, /hm-wa-20261214a/);
-  assert.match(chat, /hm-wa-20261213r/);
+  assert.match(screens, /BUILD_ID = "hm-wa-20261214d"/);
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261214d/);
   assert.match(sw, /havkar-sw-20261214c-push-audit/);
 });
 
