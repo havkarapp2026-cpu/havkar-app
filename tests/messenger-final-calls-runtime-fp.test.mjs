@@ -27,8 +27,8 @@ const {
 test("tip marker is hm-wa-20261213r and retry media is not a second mic", () => {
   const chat = fs.readFileSync(path.join(root, "chat.html"), "utf8");
   const screens = fs.readFileSync(path.join(root, "havkar-messenger-screens.js"), "utf8");
-  assert.match(chat, /hm-wa-20261213r/);
-  assert.match(screens, /hm-wa-20261214a/);
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261214e/);
+  assert.match(screens, /hm-wa-20261214e/);
   assert.match(chat, /id="hmCallRetryMedia"[^>]*>\s*<i class="fas fa-arrow-rotate-right"/);
   assert.doesNotMatch(chat, /hmCallRetryMedia[^>]*>\s*<i class="fas fa-microphone-lines"/);
   assert.match(screens, /Keep a single mic control/);

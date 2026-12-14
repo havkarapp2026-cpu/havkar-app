@@ -66,11 +66,11 @@ test("PDF preview iframe and GIF pack path are wired", () => {
   assert.match(pack, /pulse-leaf/);
 });
 
-test("tip marker is hm-wa-20261214b on screens + chat build id", () => {
+test("tip marker is hm-wa-20261214e on screens + chat build id", () => {
   const screens = read("havkar-messenger-screens.js");
   const chat = read("chat.html");
-  assert.match(screens, /CACHE_BUST = "hm-wa-20261214b"/);
-  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID =\s*"hm-wa-20261214b"/);
+  assert.match(screens, /CACHE_BUST = "hm-wa-20261214e"/);
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261214e/);
 });
 
 test("story panel wires havkar_set_close_friend toggles", () => {

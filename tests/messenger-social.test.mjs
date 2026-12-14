@@ -88,7 +88,7 @@ test("chat.html loads social modules without rewriting tip marker wholesale", ()
   const chat = read("chat.html");
   assert.match(chat, /havkar-messenger-social-i18n\.js/);
   assert.match(chat, /havkar-messenger-social\.js/);
-  assert.match(chat, /hm-wa-20261213r/);
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261214e/);
 });
 
 test("API route + vercel rewrite for messenger-social", () => {
