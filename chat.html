@@ -75,10 +75,10 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261213v">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261214-msgfix">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213v"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-wa-20261214-translate-cost"></script>
+<script src="/havkar-smart-translate.js?v=hm-wa-20261214-msgfix"></script>
 <script>
 (function () {
   try {
@@ -2433,8 +2433,8 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261214b" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-wa-20261214b</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261214-msgfix" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-wa-20261214-msgfix</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2670,7 +2670,7 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261214b</code>
+      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261214-msgfix</code>
       <span id="hmSettingsBuildHint" class="hm-admin-only" hidden style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -3268,7 +3268,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261214b";
+    "hm-wa-20261214-msgfix";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "privsrv";
 const HAVKAR_MESSENGER_PR =
@@ -3576,6 +3576,8 @@ const HM_CHAT_UI_I18N = {
         receiptRead: "خوانده‌شده (read_at واقعی گیرنده)",
         receiptDelivered: "تحویل به دستگاه گیرنده (delivered_at)",
         receiptSending: "در حال ارسال",
+        viewOriginal: "متن اصلی",
+        showTranslation: "نمایش ترجمه",
         online: "آنلاین",
         personalInbox: "صندوق شخصی",
         marketInbox: "صندوق بازار",
@@ -3636,6 +3638,8 @@ const HM_CHAT_UI_I18N = {
         receiptRead: "Letto (read_at del destinatario)",
         receiptDelivered: "Consegnato sul dispositivo del destinatario",
         receiptSending: "Invio in corso",
+        viewOriginal: "Vedi originale",
+        showTranslation: "Mostra traduzione",
         online: "Online",
         personalInbox: "Posta personale",
         marketInbox: "Posta mercato",
@@ -3696,6 +3700,8 @@ const HM_CHAT_UI_I18N = {
         receiptRead: "Read (recipient read_at)",
         receiptDelivered: "Delivered to recipient device",
         receiptSending: "Sending",
+        viewOriginal: "View original",
+        showTranslation: "Show translation",
         online: "Online",
         personalInbox: "Personal inbox",
         marketInbox: "Market inbox",
@@ -4092,12 +4098,21 @@ function hmEnsureIncomingTranslations(options){
         );
         /* DOM order is chronological; auto only the last N received. */
         const autoStartIndex = Math.max(0, bubbles.length - recentLimit);
+        /* Newest first so fresh arrivals never wait behind older backlog. */
+        const ordered = bubbles
+            .map(function(bubble, index){
+                return { bubble: bubble, index: index };
+            })
+            .reverse();
 
-        bubbles.forEach(function(bubble, index){
+        ordered.forEach(function(entry){
+            const bubble = entry.bubble;
+            const index = entry.index;
             if(!bubble) return;
             if(bubble.querySelector(".hk-chat-auto-translation, .message-translation")) return;
             const textEl = bubble.querySelector(".message-text");
             if(!textEl) return;
+            if(textEl.getAttribute("data-hk-showing") === "translated") return;
             const messageId = bubble.dataset.messageId || "";
             const storedMsg =
                 (messageId &&
@@ -4123,6 +4138,7 @@ function hmEnsureIncomingTranslations(options){
             if(guessed && guessed === viewerLang) return;
             if(me && bubble.closest(".message-row.sent")) return;
             const allowAuto = autoOn && index >= autoStartIndex;
+            const isNewest = index === bubbles.length - 1;
             try{
                 window.HAVKAR_SMART_TRANSLATE.mountOnChatMessage(
                     bubble,
@@ -4142,6 +4158,7 @@ function hmEnsureIncomingTranslations(options){
                         targetLanguage: viewerLang,
                         autoTranslate: allowAuto,
                         compact: true,
+                        priority: isNewest || opts.priority === true,
                         getAccessToken: hmTranslateAccessToken
                     }
                 );
@@ -9097,11 +9114,18 @@ function appendMessage(
 
     const existing =
         box.querySelector(
-            '[data-message-id="' +
+            '.message[data-message-id="' +
             cssEscape(
                 messageId
             ) +
             '"]'
+        ) ||
+        box.querySelector(
+            '[data-message-id="' +
+            cssEscape(
+                messageId
+            ) +
+            '"].message'
         );
 
     if(existing){
@@ -9235,83 +9259,34 @@ function appendMessage(
             ? usefulStored.text
             : "";
 
-    /* Same-language or wrong-target stored translations must not render. */
+    /* Bubble-swap: show ONLY translated text; original via "View original". */
     if(translated && !shareRendered){
-
-        const translationBlock =
-            document.createElement(
-                "div"
-            );
-
-        translationBlock.className =
-            "message-translation";
-
-        translationBlock.setAttribute(
-            "dir",
-            hmTextDir(
-                usefulStored.target ||
-                    message.translation_target_lang,
-                translated
-            )
-        );
-
-        translationBlock.style.cssText =
-            "margin-top:6px;padding-top:6px;border-top:1px solid rgba(0,0,0,.08);font-size:.92em;opacity:.92";
-
-        const label =
-            document.createElement(
-                "div"
-            );
-
-        label.style.cssText =
-            "font-size:.75em;font-weight:700;opacity:.7;margin-bottom:4px";
-
-        label.textContent =
-            hmUiText(
-                "translationLabel",
-                "Translation"
-            ) +
-            (
-                usefulStored.target
-                    ? " · " +
-                      String(
-                          usefulStored.target
-                      )
-                    : ""
-            );
-
-        const translatedEl =
-            document.createElement(
-                "div"
-            );
-
-        translatedEl.className =
-            "message-text-translated";
-
-        translatedEl.setAttribute(
-            "dir",
-            hmTextDir(
-                usefulStored.target ||
-                    message.translation_target_lang,
-                translated
-            )
-        );
-
-        translatedEl.textContent =
-            translated;
-
-        translationBlock.appendChild(
-            label
-        );
-
-        translationBlock.appendChild(
-            translatedEl
-        );
-
-        text.appendChild(
-            translationBlock
-        );
-
+        try{
+            if(
+                window.HAVKAR_SMART_TRANSLATE &&
+                typeof window.HAVKAR_SMART_TRANSLATE.paintCompactChatTranslation === "function"
+            ){
+                window.HAVKAR_SMART_TRANSLATE.paintCompactChatTranslation(
+                    text,
+                    rawMessageText,
+                    translated,
+                    usefulStored.target || viewerLang
+                );
+            }else{
+                text.setAttribute("data-original-text", rawMessageText);
+                text.setAttribute("data-translated-text", translated);
+                text.setAttribute("data-hk-showing", "translated");
+                text.textContent = translated;
+                text.setAttribute(
+                    "dir",
+                    hmTextDir(
+                        usefulStored.target ||
+                            message.translation_target_lang,
+                        translated
+                    )
+                );
+            }
+        }catch(_paintStored){}
     }
 
     /*
@@ -12150,13 +12125,28 @@ function updateRenderedMessage(
         return;
     }
 
+    const messageId =
+        String(message.id);
+
+    let prevStored = {};
+    try{
+        if(!state.messagesById){
+            state.messagesById = {};
+        }
+        prevStored =
+            state.messagesById[messageId] || {};
+        /* Persist receipt fields so reopen + remount keep ✓✓ / green ring. */
+        state.messagesById[messageId] =
+            Object.assign({}, prevStored, message);
+    }catch(_store){}
+
+    /* Prefer the bubble node — never the sibling .message-checks (same data-message-id). */
     const bubble =
         document.querySelector(
-            `[data-message-id="${cssEscape(
-                String(
-                    message.id
-                )
-            )}"]`
+            `.message[data-message-id="${cssEscape(messageId)}"]`
+        ) ||
+        document.querySelector(
+            `[data-message-id="${cssEscape(messageId)}"].message`
         );
 
     if(!bubble){
@@ -12188,9 +12178,30 @@ function updateRenderedMessage(
         return;
     }
 
+    const textChanged =
+        (message.message_text != null &&
+            String(message.message_text) !==
+                String(
+                    prevStored._painted_text ||
+                    prevStored.message_text ||
+                    ""
+                )) ||
+        (message.edited_at &&
+            String(message.edited_at) !==
+                String(
+                    prevStored._painted_edited ||
+                    prevStored.edited_at ||
+                    ""
+                ));
+    const receiptOnlyUpdate =
+        !textChanged &&
+        (message.delivered_at != null || message.read_at != null) &&
+        message.deleted_at == null;
+
     if(
-        message.message_text != null ||
-        message.translated_text != null
+        !receiptOnlyUpdate &&
+        (message.message_text != null ||
+            message.translated_text != null)
     ){
         const textEl =
             bubble.querySelector(
@@ -12198,10 +12209,12 @@ function updateRenderedMessage(
             );
         if(textEl){
             /* Prefer original payload so [havkar-media] / share cards stay rich.
-               Never wipe a media card back to raw JSON via textContent. */
+               Never wipe a media card back to raw JSON via textContent.
+               Do NOT prefer empty translated_text over message_text. */
             const preferred =
                 hmViewerCallPayload(message) ||
                 String(
+                    message.message_text ||
                     message.translated_text ||
                     ""
                 );
@@ -12214,13 +12227,23 @@ function updateRenderedMessage(
                     "data-original-text",
                     String(message.message_text || preferred || "")
                 );
-                bubble.removeAttribute("data-hk-auto-translate");
-                hmStripBadTranslationDom(bubble);
+                if(state.messagesById && state.messagesById[messageId]){
+                    state.messagesById[messageId]._painted_text =
+                        String(message.message_text || "");
+                    state.messagesById[messageId]._painted_edited =
+                        message.edited_at || null;
+                }
+                /* Keep existing bubble-swap translation; only remount if missing. */
                 const sentRow =
                     bubble.closest(".message-row.sent");
-                if(!sentRow){
+                if(
+                    !sentRow &&
+                    !textEl.querySelector(".hk-chat-auto-translation") &&
+                    textEl.getAttribute("data-hk-showing") !== "translated"
+                ){
                     hmEnsureIncomingTranslations({
-                        root: bubble.closest("#chatMessages") || $("chatMessages")
+                        root: bubble.closest("#chatMessages") || $("chatMessages"),
+                        priority: true
                     });
                 }
             }catch(_tr){}
@@ -12243,9 +12266,18 @@ function updateRenderedMessage(
         }
     }
 
+    /* Receipt ticks live in .hm-receipt-slot under .message-wrap — sibling of bubble. */
+    const wrap =
+        bubble.closest(".message-wrap") ||
+        bubble.parentElement;
     const element =
-        bubble.querySelector(
-            ".message-checks"
+        (wrap &&
+            wrap.querySelector(
+                `.message-checks[data-message-id="${cssEscape(messageId)}"]`
+            )) ||
+        (wrap && wrap.querySelector(".message-checks")) ||
+        document.querySelector(
+            `.message-checks[data-message-id="${cssEscape(messageId)}"]`
         );
 
     if(
