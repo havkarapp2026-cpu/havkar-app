@@ -5908,6 +5908,26 @@
         pendingOfferByCallId[String(payload.call_id)]) {
       /* keep going — ice may arrive with buffered offer / session */
     }
+    // Catch-up banner can appear before the caller's offer/ICE lands. Wait briefly
+    // for realtime merge instead of failing the first Accept tap.
+    if (!payload.iceServers || !payload.iceServers.length) {
+      var waitIceUntil = Date.now() + 3500;
+      while (
+        Date.now() < waitIceUntil &&
+        (!pendingIncoming ||
+          !pendingIncoming.iceServers ||
+          !pendingIncoming.iceServers.length)
+      ) {
+        await new Promise(function (r) {
+          setTimeout(r, 200);
+        });
+      }
+      payload = pendingIncoming || payload;
+      hmCallTrace("accept_ice_wait", {
+        call_id: payload && payload.call_id,
+        has_ice: !!(payload && payload.iceServers && payload.iceServers.length)
+      });
+    }
     if (!payload.iceServers || !payload.iceServers.length) {
       if (typeof showToast === "function") {
         showToast(callT("failed", "ICE missing from caller"), "error");

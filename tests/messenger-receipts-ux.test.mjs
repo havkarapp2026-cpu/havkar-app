@@ -16,7 +16,7 @@ test("marker tip m + auth bridge aligned", () => {
   const bridge = read("havkar-messenger-auth-bridge.js");
   const entry = read("messenger-owner-entry.html");
   const sw = read("sw.js");
-  assert.match(chat, /hm-wa-20261214-msgfix2c/);
+  assert.match(chat, /hm-wa-20261214-msgfix2d/);
   assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
   assert.match(entry, /hm-wa-20261213x/);
   assert.match(sw, /havkar-sw-20261214c-push-audit/);
