@@ -191,10 +191,16 @@
       if (!el) return;
       el.hidden = true;
       el.setAttribute("aria-hidden", "true");
-      el.style.display = "none";
+      try {
+        el.style.setProperty("display", "none", "important");
+      } catch (_st) {
+        el.style.display = "none";
+      }
     });
     document.documentElement.setAttribute("data-hm-messages-simple", "1");
-    document.body && document.body.setAttribute("data-hm-messages-simple", "1");
+    if (document.body) {
+      document.body.setAttribute("data-hm-messages-simple", "1");
+    }
   }
 
   if (document.readyState === "loading") {

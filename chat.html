@@ -10874,25 +10874,33 @@ async function sendMessage(
         }
 
         // Clear composer + persisted draft for this conversation (same message only).
-        input.value = "";
-        state.pendingDraft = "";
-        try{
-            if(
-                window.HAVKAR_MESSENGER_MESSAGING &&
-                typeof HAVKAR_MESSENGER_MESSAGING.saveDraft === "function" &&
-                state.currentConversationId
-            ){
-                HAVKAR_MESSENGER_MESSAGING.saveDraft(
-                    state.currentConversationId,
-                    ""
-                );
-            }
-        }catch(_draftClear){}
-        try{
-            if(typeof autoSizeMessageInput === "function"){
-                autoSizeMessageInput();
-            }
-        }catch(_sz){}
+        // Owner Messages-simple: typed text/draft must never return after a successful send.
+        function hmClearComposerAfterSend(){
+            try{
+                input.value = "";
+            }catch(_v){}
+            state.pendingDraft = "";
+            try{
+                if(
+                    window.HAVKAR_MESSENGER_MESSAGING &&
+                    typeof HAVKAR_MESSENGER_MESSAGING.saveDraft === "function" &&
+                    state.currentConversationId
+                ){
+                    HAVKAR_MESSENGER_MESSAGING.saveDraft(
+                        state.currentConversationId,
+                        ""
+                    );
+                }
+            }catch(_draftClear){}
+            try{
+                if(typeof autoSizeMessageInput === "function"){
+                    autoSizeMessageInput();
+                }
+            }catch(_sz){}
+        }
+        hmClearComposerAfterSend();
+        setTimeout(hmClearComposerAfterSend, 50);
+        setTimeout(hmClearComposerAfterSend, 400);
         state.pendingClientMessageId =
             null;
         hideSendRetry();
