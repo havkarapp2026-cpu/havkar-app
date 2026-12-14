@@ -224,6 +224,7 @@ textarea{min-height:90px;resize:vertical}
 </nav>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <script src="/havkar-marketplace.js"></script>
 <script src="/havkar-ads.js"></script>
 <script src="/havkar-ads-i18n.js"></script>
@@ -357,6 +358,14 @@ textarea{min-height:90px;resize:vertical}
       clickBtn.textContent = "Visit / interest";
       clickBtn.addEventListener("click", recordClick);
       publicActions.appendChild(clickBtn);
+      if (ad.user_id) {
+        const msgBtn = document.createElement("button");
+        msgBtn.className = "btn";
+        msgBtn.type = "button";
+        msgBtn.textContent = "Message advertiser";
+        msgBtn.addEventListener("click", openAdMarketContact);
+        publicActions.appendChild(msgBtn);
+      }
     }
 
     document.getElementById("ownerPanel").hidden = !owns;
@@ -405,6 +414,37 @@ textarea{min-height:90px;resize:vertical}
     try { await supabase.rpc("record_ad_metric_event", { p_ad_id: Number(ad.id), p_event_type: "click" }); }
     catch (e) {}
     setStatus("Interest recorded. Contact stays inside HAVKAR unless the advertiser shares details.", false);
+  }
+
+  async function openAdMarketContact() {
+    if (!currentUser) {
+      location.href = "login.html";
+      return;
+    }
+    if (!ad || !ad.user_id) {
+      setStatus("Advertiser messaging unavailable for this ad.", true);
+      return;
+    }
+    if (!window.HAVKAR_MARKET_CONTACT || !window.HAVKAR_MARKET_CONTACT.open) {
+      setStatus("Messenger Market contact unavailable.", true);
+      return;
+    }
+    setStatus("Opening Messenger Market…", false);
+    const result = await window.HAVKAR_MARKET_CONTACT.open({
+      category: "advertising",
+      contextRef: String(ad.id),
+      listingId: Number(ad.id),
+      providerId: ad.user_id,
+      context: {
+        title: ad.title || "Advertisement",
+        href: "/ad-view.html?id=" + encodeURIComponent(String(ad.id)),
+        category: "advertising"
+      },
+      client: supabase
+    });
+    if (!result || !result.ok) {
+      setStatus((result && result.error) || "Could not open advertiser conversation.", true);
+    }
   }
 
   async function saveAd() {

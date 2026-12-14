@@ -12,9 +12,11 @@
 #   APPLE_PROVISIONING_PROFILE_BASE64
 #   HAVKAR_KEYCHAIN_PATH   (default: $RUNNER_TEMP/havkar-signing.keychain-db)
 #   HAVKAR_KEYCHAIN_PASSWORD (default: random)
+#   HAVKAR_EXPECTED_BUNDLE_ID (default: online.havkar.app)
 #
 # Usage:
 #   scripts/ios-import-signing-materials.sh import
+#   scripts/ios-import-signing-materials.sh validate
 #   scripts/ios-import-signing-materials.sh cleanup
 set -euo pipefail
 
@@ -25,6 +27,8 @@ KEYCHAIN_PASSWORD="${HAVKAR_KEYCHAIN_PASSWORD:-}"
 CERT_PATH="${RUNNER_TEMP:-/tmp}/havkar-distribution.p12"
 PROFILE_DIR="${HOME}/Library/MobileDevice/Provisioning Profiles"
 STATE_FILE="${RUNNER_TEMP:-/tmp}/havkar-signing-state.env"
+EXPECTED_BUNDLE_ID="${HAVKAR_EXPECTED_BUNDLE_ID:-online.havkar.app}"
+INSTALLED_PROFILE_PATH=""
 
 log() { echo "$*"; }
 
@@ -37,10 +41,14 @@ require_mac() {
 
 write_state() {
   umask 077
+  # Quote values: profile paths contain "Provisioning Profiles" (space).
   {
-    echo "HAVKAR_KEYCHAIN_PATH=${KEYCHAIN_PATH}"
-    echo "HAVKAR_KEYCHAIN_PASSWORD=${KEYCHAIN_PASSWORD}"
-    echo "HAVKAR_CERT_PATH=${CERT_PATH}"
+    printf 'HAVKAR_KEYCHAIN_PATH=%q\n' "${KEYCHAIN_PATH}"
+    printf 'HAVKAR_KEYCHAIN_PASSWORD=%q\n' "${KEYCHAIN_PASSWORD}"
+    printf 'HAVKAR_CERT_PATH=%q\n' "${CERT_PATH}"
+    if [[ -n "${INSTALLED_PROFILE_PATH}" ]]; then
+      printf 'HAVKAR_INSTALLED_PROFILE_PATH=%q\n' "${INSTALLED_PROFILE_PATH}"
+    fi
   } > "$STATE_FILE"
   chmod 600 "$STATE_FILE"
 }
@@ -52,6 +60,7 @@ load_state() {
     KEYCHAIN_PATH="${HAVKAR_KEYCHAIN_PATH}"
     KEYCHAIN_PASSWORD="${HAVKAR_KEYCHAIN_PASSWORD}"
     CERT_PATH="${HAVKAR_CERT_PATH:-$CERT_PATH}"
+    INSTALLED_PROFILE_PATH="${HAVKAR_INSTALLED_PROFILE_PATH:-}"
   fi
 }
 
@@ -162,7 +171,125 @@ install_profile() {
   fi
   mv -f "$tmp_profile" "$dest"
   chmod 600 "$dest"
+  INSTALLED_PROFILE_PATH="$dest"
+  write_state
   log "Installed provisioning profile bytes=$profile_bytes name=$(basename "$dest")"
+}
+
+# Validate installed profile against expected App ID + imported Distribution cert.
+# Prints only boolean/presence fields — never dumps profile/cert PEM or secrets.
+validate_installed_profile() {
+  require_mac
+  load_state
+
+  if [[ -z "${APPLE_PROVISIONING_PROFILE_BASE64:-}" ]]; then
+    log "profile_validation=skipped (APPLE_PROVISIONING_PROFILE_BASE64 absent)"
+    return 0
+  fi
+
+  local profile_path=""
+  if [[ -n "${INSTALLED_PROFILE_PATH:-}" && -f "${INSTALLED_PROFILE_PATH}" ]]; then
+    profile_path="${INSTALLED_PROFILE_PATH}"
+  else
+    # Fall back to newest profile in the standard directory.
+    profile_path="$(ls -t "$PROFILE_DIR"/*.mobileprovision 2>/dev/null | head -n 1 || true)"
+  fi
+  if [[ -z "$profile_path" || ! -f "$profile_path" ]]; then
+    echo "Profile validation failed: no installed .mobileprovision found" >&2
+    exit 1
+  fi
+
+  if [[ ! -f "$KEYCHAIN_PATH" ]]; then
+    echo "Profile validation failed: temporary signing keychain missing" >&2
+    exit 1
+  fi
+
+  # Decode CMS → plist once into a temp file (outside repo); never cat secrets.
+  local decoded="${RUNNER_TEMP:-/tmp}/havkar-profile-decoded.plist"
+  security cms -D -i "$profile_path" > "$decoded" 2>/dev/null
+  chmod 600 "$decoded"
+
+  HAVKAR_EXPECTED_BUNDLE_ID="$EXPECTED_BUNDLE_ID" \
+  HAVKAR_KEYCHAIN_PATH="$KEYCHAIN_PATH" \
+  HAVKAR_PROFILE_PLIST="$decoded" \
+  python3 - <<'PY'
+import hashlib, os, plistlib, subprocess, sys
+from datetime import datetime, timezone
+
+expected_bundle = os.environ["HAVKAR_EXPECTED_BUNDLE_ID"]
+keychain = os.environ["HAVKAR_KEYCHAIN_PATH"]
+plist_path = os.environ["HAVKAR_PROFILE_PLIST"]
+
+with open(plist_path, "rb") as f:
+    pl = plistlib.load(f)
+
+uuid = str(pl.get("UUID") or "").strip()
+ent = pl.get("Entitlements") or {}
+app_id = str(ent.get("application-identifier") or "").strip()
+aps = str(ent.get("aps-environment") or "").strip()
+exp = pl.get("ExpirationDate")
+certs = pl.get("DeveloperCertificates") or []
+
+ok_uuid = bool(uuid)
+ok_app = app_id.endswith("." + expected_bundle) or app_id == expected_bundle
+ok_aps = aps in ("production", "development")
+ok_exp = False
+if isinstance(exp, datetime):
+    now = datetime.now(timezone.utc)
+    if exp.tzinfo is None:
+        exp = exp.replace(tzinfo=timezone.utc)
+    ok_exp = exp > now
+
+# SHA-1 of first DeveloperCertificates DER in the profile (Apple profile binding).
+profile_shas = []
+for der in certs:
+    if isinstance(der, bytes) and der:
+        profile_shas.append(hashlib.sha1(der).hexdigest().upper())
+
+# SHA-1 of Apple Distribution cert(s) currently in the temp keychain.
+pem = subprocess.check_output(
+    ["security", "find-certificate", "-a", "-p", "-c", "Apple Distribution", keychain],
+    stderr=subprocess.DEVNULL,
+)
+keychain_shas = []
+blocks = []
+cur = []
+for line in pem.decode("utf-8", errors="replace").splitlines():
+    if "BEGIN CERTIFICATE" in line:
+        cur = [line]
+    elif cur:
+        cur.append(line)
+        if "END CERTIFICATE" in line:
+            blocks.append("\n".join(cur) + "\n")
+            cur = []
+for block in blocks:
+    der = subprocess.check_output(
+        ["openssl", "x509", "-inform", "PEM", "-outform", "DER"],
+        input=block.encode(),
+        stderr=subprocess.DEVNULL,
+    )
+    keychain_shas.append(hashlib.sha1(der).hexdigest().upper())
+
+ok_cert = bool(profile_shas) and bool(keychain_shas) and bool(
+    set(profile_shas) & set(keychain_shas)
+)
+
+print(f"profile_uuid_present={str(ok_uuid).lower()}")
+print(f"profile_app_id_ok={str(ok_app).lower()}")
+print(f"profile_aps_environment={aps or 'missing'}")
+print(f"profile_aps_ok={str(ok_aps).lower()}")
+print(f"profile_expiry_ok={str(ok_exp).lower()}")
+print(f"profile_cert_sha_match={str(ok_cert).lower()}")
+print(
+    f"profile_validation_ok={str(ok_uuid and ok_app and ok_aps and ok_exp and ok_cert).lower()}"
+)
+
+if not (ok_uuid and ok_app and ok_aps and ok_exp and ok_cert):
+    sys.exit(1)
+PY
+
+  rm -f "$decoded"
+  log "Provisioning profile validated against Distribution certificate (details above; no secrets printed)"
 }
 
 cleanup() {
@@ -172,10 +299,14 @@ cleanup() {
     security delete-keychain "$KEYCHAIN_PATH" >/dev/null 2>&1 || true
     log "Deleted temporary signing keychain"
   fi
-  rm -f "${CERT_PATH:-}" "$STATE_FILE" "${RUNNER_TEMP:-/tmp}/havkar.mobileprovision"
+  rm -f "${CERT_PATH:-}" "$STATE_FILE" "${RUNNER_TEMP:-/tmp}/havkar.mobileprovision" \
+    "${RUNNER_TEMP:-/tmp}/havkar-profile-decoded.plist"
   # Do not delete installed .mobileprovision files from PROFILE_DIR globally;
   # runners are ephemeral. Best-effort remove our named copies if present.
   rm -f "$PROFILE_DIR/havkar.mobileprovision"
+  if [[ -n "${INSTALLED_PROFILE_PATH:-}" ]]; then
+    rm -f "${INSTALLED_PROFILE_PATH}"
+  fi
 }
 
 case "$cmd" in
@@ -183,11 +314,14 @@ case "$cmd" in
     import_certificate
     install_profile
     ;;
+  validate)
+    validate_installed_profile
+    ;;
   cleanup)
     cleanup
     ;;
   *)
-    echo "Usage: $0 import|cleanup" >&2
+    echo "Usage: $0 import|validate|cleanup" >&2
     exit 1
     ;;
 esac

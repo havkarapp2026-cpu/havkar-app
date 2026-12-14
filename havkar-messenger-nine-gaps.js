@@ -5,7 +5,7 @@
 (function (global) {
   "use strict";
 
-  var BUILD = "hm-wa-20261212g";
+  var BUILD = "hm-wa-20261213r";
   var selectedIds = Object.create(null);
   var selectMode = false;
   var callLeaseChannel = null;
@@ -143,6 +143,29 @@
   function bulkForward() {
     var ids = Object.keys(selectedIds);
     if (!ids.length) return;
+    var messaging = global.HAVKAR_MESSENGER_MESSAGING;
+    if (messaging && typeof messaging.openForwardPicker === "function" && ids.length === 1) {
+      messaging.openForwardPicker(ids[0]);
+      clearSelection();
+      return;
+    }
+    /* Multi-select: queue texts then open picker for the first id if available. */
+    if (messaging && typeof messaging.openForwardPicker === "function") {
+      var joined = ids
+        .map(function (id) {
+          var row = document.querySelector('[data-message-id="' + id + '"]');
+          var t = row && row.querySelector(".message-text");
+          return t && t.textContent ? String(t.textContent).trim() : "";
+        })
+        .filter(Boolean)
+        .join("\n");
+      try {
+        global.__hmBulkForwardText = joined;
+      } catch (_e) {}
+      messaging.openForwardPicker(ids[0]);
+      clearSelection();
+      return;
+    }
     var texts = [];
     ids.forEach(function (id) {
       var row = document.querySelector('[data-message-id="' + id + '"]');

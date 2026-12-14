@@ -142,17 +142,28 @@ test("ACL rejects non-members, self-calls, blocks, and group calls", () => {
     }).error,
     "blocked_by_user"
   );
-  assert.equal(
-    authorizeCallAccess({
-      callerId: CALLER,
-      calleeId: CALLEE,
-      conversationId: CONV,
-      membershipIds: [CALLER, CALLEE],
-      blockedPeerIds: [],
-      isGroup: true
-    }).error,
-    "group_calls_deferred"
-  );
+  // Small mesh groups may pass the capacity gate; oversized still defer.
+  const smallGroup = authorizeCallAccess({
+    callerId: CALLER,
+    calleeId: CALLEE,
+    conversationId: CONV,
+    membershipIds: [CALLER, CALLEE],
+    blockedPeerIds: [],
+    isGroup: true,
+    participant_count: 2
+  });
+  assert.equal(smallGroup.ok, true);
+  const hugeGroup = authorizeCallAccess({
+    callerId: CALLER,
+    calleeId: CALLEE,
+    conversationId: CONV,
+    membershipIds: [CALLER, CALLEE],
+    blockedPeerIds: [],
+    isGroup: true,
+    participant_count: 99
+  });
+  assert.equal(hugeGroup.ok, false);
+  assert.match(String(hugeGroup.error || ""), /group_calls_deferred|mesh|capacity/i);
   assert.equal(
     authorizeCallAccess({
       callerId: CALLER,
@@ -400,7 +411,7 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   assert.match(screens, /touchCallSessionServer\(\s*[\s\S]*bgSnapshot/);
   assert.match(screens, /havkar_open_incoming_call/);
   assert.match(screens, /duration_sec,caller_id/);
-  assert.match(chat, /hm-wa-20261212g/);
+  assert.match(chat, /hm-wa-20261214-msgfix2d/);
   assert.match(chat, /hm-read-ring/);
   const touchSql = read(
     "supabase/migrations/20261207_messenger_call_touch_role_end_fix.sql"
@@ -568,6 +579,20 @@ test("Metered mint uses official JSON body and never echoes secretKey or static 
     assert.ok(!JSON.stringify(publicIceMintResult(minted)).includes("cred-scoped-api-key"));
     assert.equal(calls.length >= 2, true);
 
+    // Equality + Metered auth rejected → still hard-fail (true positive).
+    const confusedFetch = globalThis.fetch;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url);
+      if (u.includes("/api/v1/turn/current_usage")) {
+        return {
+          ok: false,
+          status: 401,
+          text: async () => "{}",
+          json: async () => ({ message: "Unauthorized" })
+        };
+      }
+      return confusedFetch(url, init);
+    };
     const confused = await mintMeteredCredentials(
       {
         ...env,
@@ -577,6 +602,30 @@ test("Metered mint uses official JSON body and never echoes secretKey or static 
     );
     assert.equal(confused.ok, false);
     assert.equal(confused.error, "metered_secret_looks_like_turn_password");
+
+    // Equality + Metered auth OK → false positive suppressed; mint continues.
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url);
+      if (u.includes("/api/v1/turn/current_usage")) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ usageInGB: 0.01, quotaInGB: 0.5, overageInGB: 0 })
+        };
+      }
+      return confusedFetch(url, init);
+    };
+    const equalButValid = await mintMeteredCredentials(
+      {
+        ...env,
+        HAVKAR_TURN_API_SECRET: "static-turn-password",
+        HAVKAR_TURN_CREDENTIAL: "static-turn-password"
+      },
+      3600,
+      { label: "unit-equal-valid" }
+    );
+    assert.equal(equalButValid.ok, true);
+    assert.equal(equalButValid.mode, "metered_api");
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -701,6 +750,20 @@ test("Preview TEST_MODE without allowlist keeps calls BLOCKED", () => {
   assert.equal(ready.authorized_test_sessions_allowed, false);
   assert.equal(ready.voice, "BLOCKED");
   assert.match(String(ready.blocker), /TEST_ALLOWLIST/);
+});
+
+test("Preview TEST_MODE + STUN-only + allowlist arms authorized_test (EUR 0)", () => {
+  const env = {
+    HAVKAR_MESSENGER_CALLS_ENABLED: "true",
+    HAVKAR_MESSENGER_CALLS_TEST_MODE: "true",
+    HAVKAR_MESSENGER_CALLS_ALLOW_STUN_ONLY: "true",
+    HAVKAR_MESSENGER_CALLS_TEST_ALLOWLIST: `${CALLER},${CALLEE}`
+  };
+  const ready = messengerCallsReadiness(env);
+  assert.equal(ready.production_calls, "OFF");
+  assert.equal(ready.authorized_test_sessions_allowed, true);
+  assert.equal(ready.voice, "READY");
+  assert.equal(ready.ice.stun_only_allowed, true);
 });
 
 test("Preview TEST_MODE with two allowlisted accounts arms authorized_test only", async () => {

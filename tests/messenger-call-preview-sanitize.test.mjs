@@ -1,5 +1,5 @@
 /**
- * Call list/search/notification preview sanitize — tip hm-wa-20261212g
+ * Call list/search/notification preview sanitize — tip hm-wa-20261213r
  * Ensures raw [havkar-call] JSON never appears in human previews.
  */
 import test from "node:test";
@@ -100,13 +100,13 @@ function renderListPreview(api, document, messageText, prefix) {
   return { item, name, time, preview };
 }
 
-test("tip marker is hm-wa-20261212g", () => {
+test("tip marker is hm-wa-20261213r", () => {
   const chat = read("chat.html");
   const entry = read("messenger-owner-entry.html");
   const bridge = read("havkar-messenger-auth-bridge.js");
-  assert.match(chat, /hm-wa-20261212g/);
-  assert.match(entry, /hm-wa-20261212g/);
-  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261212g"/);
+  assert.match(chat, /hm-wa-20261213r/);
+  assert.match(entry, /hm-wa-20261213x/);
+  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
   assert.match(chat, /formatCallPreview/);
   assert.doesNotMatch(chat, /hm-wa-20261207m/);
 });
@@ -298,10 +298,23 @@ test("real list-row render: all statuses stay human; name/time intact; no raw JS
     assert.doesNotMatch(row.preview.textContent, /havkar-call|call_id|\{|aaaaaaaa/);
 
     const card = api.buildCallCard(api.parseCall(payload));
-    const title = card.children[1] && card.children[1].children[0];
-    assert.equal(title.textContent, expect);
-    // Details hold technical id — not the list preview.
-    const details = card.children[1] && card.children[1].children[2];
+    const body = card.children[1];
+    const title = body && body.children[0];
+    const statusBadge = body && body.children[2];
+    // Card title = modality+direction; status lives in badge (no duplicate).
+    const modDir =
+      modality === "video"
+        ? direction === "in"
+          ? "تماس تصویری ورودی"
+          : "تماس تصویری خروجی"
+        : direction === "in"
+          ? "تماس صوتی ورودی"
+          : "تماس صوتی خروجی";
+    assert.equal(title.textContent, modDir);
+    assert.ok(statusBadge);
+    assert.match(String(statusBadge.textContent), /./);
+    // Details hold technical id — not the list preview. Callback button sits before details.
+    const details = body && body.children[4];
     assert.ok(details);
     const idLine = details.children[1];
     assert.match(String(idLine && idLine.children[0] && idLine.children[0].textContent), /aaaaaaaa/);

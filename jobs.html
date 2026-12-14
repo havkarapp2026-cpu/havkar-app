@@ -2089,6 +2089,7 @@ html[data-theme="dark"] .muted{
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <script src="/havkar-global-filters.js"></script>
 <script src="/havkar-jobs.js"></script>
 <script src="/havkar-job-applications.js"></script>
@@ -2121,6 +2122,7 @@ const supabaseClient =
       }
     }
   );
+window.supabaseClient = supabaseClient;
 
 let jobs = [];
 let currentUser = null;
@@ -3090,6 +3092,19 @@ function renderApplicationAction(job){
     ${detail}
   `;
 
+  const marketMsg =
+    job.owner === true
+      ? ""
+      : `
+    <button
+      class="secondary"
+      type="button"
+      style="margin-top:10px;width:100%"
+      onclick="openJobMarketContactById('${escapeJS(job.id)}')">
+      ${escapeHTML(jobsT("messageEmployer", "Message employer (Messenger Market)"))}
+    </button>
+  `;
+
   const inAppApply = `
     <div class="field" style="margin-top:14px">
       <label for="inAppCoverLetter" data-jobs-i18n="applyOnHavkar">Apply on HAVKAR</label>
@@ -3117,7 +3132,39 @@ function renderApplicationAction(job){
   `
       : "";
 
-  return external + inAppApply + ownerApps;
+  return external + marketMsg + inAppApply + ownerApps;
+}
+
+async function openJobMarketContactById(jobId){
+  const id = String(jobId || "");
+  const job =
+    (Array.isArray(jobs)
+      ? jobs.find(function(row){ return String(row.id) === id; })
+      : null) ||
+    null;
+  if(!job || !job.id || !job.user_id){
+    alert(jobsT("messageEmployerUnavailable", "Employer messaging is unavailable for this job."));
+    return;
+  }
+  if(!window.HAVKAR_MARKET_CONTACT || !window.HAVKAR_MARKET_CONTACT.open){
+    alert(jobsT("marketContactMissing", "Messenger Market contact is unavailable."));
+    return;
+  }
+  const result = await window.HAVKAR_MARKET_CONTACT.open({
+    category: "jobs",
+    contextRef: String(job.id),
+    listingId: Number(job.id),
+    providerId: job.user_id,
+    context: {
+      title: job.title || "Job",
+      href: "/jobs.html",
+      category: "jobs"
+    },
+    client: supabaseClient
+  });
+  if(!result || !result.ok){
+    alert((result && result.error) || jobsT("messageEmployerFailed", "Could not open employer conversation."));
+  }
 }
 
 /* =========================================================

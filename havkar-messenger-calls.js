@@ -50,8 +50,8 @@
     remoteAudioEl: null
   };
 
-  /** Max verified mesh participants (1:1). Group mesh unproven — hidden until measured. */
-  var VERIFIED_MESH_CAPACITY = 2;
+  /** Max verified mesh participants (full-mesh group voice/video). */
+  var VERIFIED_MESH_CAPACITY = 4;
 
   function signalingState() {
     return state.pc ? state.pc.signalingState : "closed";
@@ -564,11 +564,14 @@
     var fp = sdpFingerprint(desc);
 
     // Idempotent guards — duplicate offer/answer must not call setLocal/Remote again.
+    // Renegotiation (voice→video): allow a new answer while have-local-offer even if
+    // remoteAnswerApplied is still true from the initial handshake.
     if (type === "answer") {
-      if (state.remoteAnswerApplied || sig === "stable") {
+      if (sig === "have-local-offer") {
+        // proceed — modality upgrade / ICE restart answer
+      } else if (state.remoteAnswerApplied || sig === "stable") {
         return { ok: true, ignored: true, reason: "answer_already_applied", signalingState: sig };
-      }
-      if (sig !== "have-local-offer") {
+      } else {
         throw new Error("wrong_state_for_remote_answer:" + sig);
       }
     }
@@ -901,7 +904,16 @@
       state.cameraOff = true;
     }
     state.modalityPending = null;
-    // Renegotiate so peer receives new tracks.
+    // Acceptor may prepare local camera tracks without creating an offer
+    // (prevents voice→video glare: both peers stuck in have-local-offer).
+    if (options.renegotiate === false) {
+      return {
+        ok: true,
+        modality: state.session.modality,
+        renegotiate: false
+      };
+    }
+    // Requester renegotiates so peer receives new tracks.
     var offer = await state.pc.createOffer();
     await state.pc.setLocalDescription(offer);
     state.localOfferApplied = true;
@@ -1048,13 +1060,17 @@
   }
 
   function groupCallCapacity() {
+    var gate = root.HavkarMessengerGroupCallsGate;
+    if (gate && typeof gate.capacity === "function") {
+      return gate.capacity();
+    }
     return {
       architecture: "mesh_1to1",
       verified_participants: VERIFIED_MESH_CAPACITY,
       group_calls_enabled: false,
       sfu: false,
       note:
-        "Only 1:1 mesh is verified. Multi-party mesh/SFU not enabled — no paid SFU without Owner approval."
+        "Group mesh cap 4 when HavkarMessengerGroupCallsGate is loaded. No paid SFU."
     };
   }
 
@@ -1277,6 +1293,7 @@
         inboundVideoDelta: 0,
         packetsLost: 0,
         packetsReceived: 0,
+        jitterMs: null,
         currentRoundTripTimeMs: null,
         mediaStalled: false,
         selectedLocalCandidateType: null,
@@ -1305,12 +1322,14 @@
       pendingIceCount: state.pendingIce.length,
       inboundAudioBytes: 0,
       inboundVideoBytes: 0,
+      inboundVideoFramesDecoded: 0,
       outboundAudioBytes: 0,
       outboundVideoBytes: 0,
       inboundAudioDelta: 0,
       inboundVideoDelta: 0,
       packetsLost: 0,
       packetsReceived: 0,
+      jitterMs: null,
       currentRoundTripTimeMs: null,
       mediaStalled: false,
       selectedLocalCandidateType: null,
@@ -1339,11 +1358,20 @@
             summary.inboundAudioBytes += Number(report.bytesReceived || 0);
             summary.packetsLost += Number(report.packetsLost || 0);
             summary.packetsReceived += Number(report.packetsReceived || 0);
+            if (report.jitter != null) {
+              summary.jitterMs = Math.round(Number(report.jitter) * 1000);
+            }
           }
           if (report.kind === "video" || report.mediaType === "video") {
             summary.inboundVideoBytes += Number(report.bytesReceived || 0);
+            summary.inboundVideoFramesDecoded += Number(
+              report.framesDecoded || 0
+            );
             summary.packetsLost += Number(report.packetsLost || 0);
             summary.packetsReceived += Number(report.packetsReceived || 0);
+            if (report.jitter != null && summary.jitterMs == null) {
+              summary.jitterMs = Math.round(Number(report.jitter) * 1000);
+            }
           }
         }
         if (report.type === "outbound-rtp" && !report.isRemote) {
@@ -1469,9 +1497,26 @@
     return res.json();
   }
 
+  function setPreferRelay(on) {
+    var want = !!on;
+    try {
+      if (typeof window !== "undefined") window.__HM_FORCE_RELAY = want;
+      root.__HM_FORCE_RELAY = want;
+    } catch (_e) {}
+    if (want && state.session && !sessionHasTurnUrls(state.session)) {
+      try {
+        state.lastFailReason = "relay_blocked_no_turn";
+      } catch (_r) {}
+      return { ok: false, reason: "relay_blocked_no_turn" };
+    }
+    state.iceTransportPolicy = want ? "relay" : "all";
+    return { ok: true, iceTransportPolicy: state.iceTransportPolicy };
+  }
+
   root.HAVKAR_MESSENGER_CALLS = {
     startPeer: startPeer,
     acquireLocalMedia: acquireLocalMedia,
+    setPreferRelay: setPreferRelay,
     createOffer: createOffer,
     createAnswer: createAnswer,
     acceptRemoteDescription: acceptRemoteDescription,
@@ -1505,6 +1550,16 @@
     endCall: endCall,
     fetchStatus: fetchStatus,
     assertAuthorizedSession: assertAuthorizedSession,
+    getRemoteStream: function () {
+      return state.remoteStream || null;
+    },
+    getLocalStream: function () {
+      return state.localStream || null;
+    },
+    /** Diagnostics / Preview dual-browser proofs — not used by public UI. */
+    getPeerConnection: function () {
+      return state.pc || null;
+    },
     getState: function () {
       var audioTrack =
         state.localStream &&

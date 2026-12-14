@@ -1,0 +1,282 @@
+{
+  "build": "hm-mesh-bench-20261213f",
+  "mesh_max": 4,
+  "scenarios": [
+    {
+      "compared_at": "2026-12-13T17:28:52.869Z",
+      "participants": 2,
+      "modality": "voice",
+      "mesh": {
+        "architecture": "full_mesh_p2p",
+        "cost_usd_month": 0,
+        "max_participants_verified_target": 4,
+        "bandwidth": {
+          "participants": 2,
+          "modality": "voice",
+          "per_pc_kbps": 40,
+          "uplink_kbps_approx": 40,
+          "downlink_kbps_approx": 40,
+          "total_mesh_links": 1
+        },
+        "cpu_score": 8,
+        "security_note": "DTLS-SRTP per hop; no SFU; signaling must be authenticated + rate-limited.",
+        "risks": [
+          "NAT complexity at 3–4 without TURN",
+          "CPU/battery on mobile for video mesh",
+          "N·(N-1) signaling volume"
+        ]
+      },
+      "livekit": {
+        "architecture": "sfu",
+        "cost_usd_month": 0,
+        "hard_cap_participant_minutes": 5000,
+        "bandwidth": {
+          "participants": 2,
+          "modality": "voice",
+          "uplink_kbps_approx": 50,
+          "downlink_kbps_approx": 70,
+          "note": "SFU fan-in/out — better for video groups but needs account + secrets."
+        },
+        "secrets_required": [
+          "LIVEKIT_URL",
+          "LIVEKIT_API_KEY",
+          "LIVEKIT_API_SECRET"
+        ],
+        "enabled": false
+      },
+      "recommendation": "mesh_small_staging",
+      "reason": "EUR/USD 0 without new account; fits ≤4 voice-first if measured stable on staging.",
+      "capacity_limit_statement": "Production: 1:1 only. Staging small mesh: max 4 participants voice-first after security+stability probes. No LiveKit until Owner supplies LIVEKIT_* secrets."
+    },
+    {
+      "compared_at": "2026-12-13T17:28:52.869Z",
+      "participants": 2,
+      "modality": "video",
+      "mesh": {
+        "architecture": "full_mesh_p2p",
+        "cost_usd_month": 0,
+        "max_participants_verified_target": 4,
+        "bandwidth": {
+          "participants": 2,
+          "modality": "video",
+          "per_pc_kbps": 600,
+          "uplink_kbps_approx": 600,
+          "downlink_kbps_approx": 600,
+          "total_mesh_links": 1
+        },
+        "cpu_score": 18,
+        "security_note": "DTLS-SRTP per hop; no SFU; signaling must be authenticated + rate-limited.",
+        "risks": [
+          "NAT complexity at 3–4 without TURN",
+          "CPU/battery on mobile for video mesh",
+          "N·(N-1) signaling volume"
+        ]
+      },
+      "livekit": {
+        "architecture": "sfu",
+        "cost_usd_month": 0,
+        "hard_cap_participant_minutes": 5000,
+        "bandwidth": {
+          "participants": 2,
+          "modality": "video",
+          "uplink_kbps_approx": 800,
+          "downlink_kbps_approx": 800,
+          "note": "SFU fan-in/out — better for video groups but needs account + secrets."
+        },
+        "secrets_required": [
+          "LIVEKIT_URL",
+          "LIVEKIT_API_KEY",
+          "LIVEKIT_API_SECRET"
+        ],
+        "enabled": false
+      },
+      "recommendation": "mesh_small_staging",
+      "reason": "EUR/USD 0 without new account; fits ≤4 voice-first if measured stable on staging.",
+      "capacity_limit_statement": "Production: 1:1 only. Staging small mesh: max 4 participants voice-first after security+stability probes. No LiveKit until Owner supplies LIVEKIT_* secrets."
+    },
+    {
+      "compared_at": "2026-12-13T17:28:52.869Z",
+      "participants": 3,
+      "modality": "voice",
+      "mesh": {
+        "architecture": "full_mesh_p2p",
+        "cost_usd_month": 0,
+        "max_participants_verified_target": 4,
+        "bandwidth": {
+          "participants": 3,
+          "modality": "voice",
+          "per_pc_kbps": 40,
+          "uplink_kbps_approx": 80,
+          "downlink_kbps_approx": 80,
+          "total_mesh_links": 3
+        },
+        "cpu_score": 16,
+        "security_note": "DTLS-SRTP per hop; no SFU; signaling must be authenticated + rate-limited.",
+        "risks": [
+          "NAT complexity at 3–4 without TURN",
+          "CPU/battery on mobile for video mesh",
+          "N·(N-1) signaling volume"
+        ]
+      },
+      "livekit": {
+        "architecture": "sfu",
+        "cost_usd_month": 0,
+        "hard_cap_participant_minutes": 5000,
+        "bandwidth": {
+          "participants": 3,
+          "modality": "voice",
+          "uplink_kbps_approx": 50,
+          "downlink_kbps_approx": 105,
+          "note": "SFU fan-in/out — better for video groups but needs account + secrets."
+        },
+        "secrets_required": [
+          "LIVEKIT_URL",
+          "LIVEKIT_API_KEY",
+          "LIVEKIT_API_SECRET"
+        ],
+        "enabled": false
+      },
+      "recommendation": "mesh_small_staging",
+      "reason": "EUR/USD 0 without new account; fits ≤4 voice-first if measured stable on staging.",
+      "capacity_limit_statement": "Production: 1:1 only. Staging small mesh: max 4 participants voice-first after security+stability probes. No LiveKit until Owner supplies LIVEKIT_* secrets."
+    },
+    {
+      "compared_at": "2026-12-13T17:28:52.869Z",
+      "participants": 3,
+      "modality": "video",
+      "mesh": {
+        "architecture": "full_mesh_p2p",
+        "cost_usd_month": 0,
+        "max_participants_verified_target": 4,
+        "bandwidth": {
+          "participants": 3,
+          "modality": "video",
+          "per_pc_kbps": 600,
+          "uplink_kbps_approx": 1200,
+          "downlink_kbps_approx": 1200,
+          "total_mesh_links": 3
+        },
+        "cpu_score": 36,
+        "security_note": "DTLS-SRTP per hop; no SFU; signaling must be authenticated + rate-limited.",
+        "risks": [
+          "NAT complexity at 3–4 without TURN",
+          "CPU/battery on mobile for video mesh",
+          "N·(N-1) signaling volume"
+        ]
+      },
+      "livekit": {
+        "architecture": "sfu",
+        "cost_usd_month": 0,
+        "hard_cap_participant_minutes": 5000,
+        "bandwidth": {
+          "participants": 3,
+          "modality": "video",
+          "uplink_kbps_approx": 800,
+          "downlink_kbps_approx": 1200,
+          "note": "SFU fan-in/out — better for video groups but needs account + secrets."
+        },
+        "secrets_required": [
+          "LIVEKIT_URL",
+          "LIVEKIT_API_KEY",
+          "LIVEKIT_API_SECRET"
+        ],
+        "enabled": false
+      },
+      "recommendation": "defer_video_mesh_owner_review",
+      "reason": "3–4 party video mesh often exceeds phone CPU; LiveKit free tier needs Owner account.",
+      "capacity_limit_statement": "Production: 1:1 only. Staging small mesh: max 4 participants voice-first after security+stability probes. No LiveKit until Owner supplies LIVEKIT_* secrets."
+    },
+    {
+      "compared_at": "2026-12-13T17:28:52.869Z",
+      "participants": 4,
+      "modality": "voice",
+      "mesh": {
+        "architecture": "full_mesh_p2p",
+        "cost_usd_month": 0,
+        "max_participants_verified_target": 4,
+        "bandwidth": {
+          "participants": 4,
+          "modality": "voice",
+          "per_pc_kbps": 40,
+          "uplink_kbps_approx": 120,
+          "downlink_kbps_approx": 120,
+          "total_mesh_links": 6
+        },
+        "cpu_score": 24,
+        "security_note": "DTLS-SRTP per hop; no SFU; signaling must be authenticated + rate-limited.",
+        "risks": [
+          "NAT complexity at 3–4 without TURN",
+          "CPU/battery on mobile for video mesh",
+          "N·(N-1) signaling volume"
+        ]
+      },
+      "livekit": {
+        "architecture": "sfu",
+        "cost_usd_month": 0,
+        "hard_cap_participant_minutes": 5000,
+        "bandwidth": {
+          "participants": 4,
+          "modality": "voice",
+          "uplink_kbps_approx": 50,
+          "downlink_kbps_approx": 140,
+          "note": "SFU fan-in/out — better for video groups but needs account + secrets."
+        },
+        "secrets_required": [
+          "LIVEKIT_URL",
+          "LIVEKIT_API_KEY",
+          "LIVEKIT_API_SECRET"
+        ],
+        "enabled": false
+      },
+      "recommendation": "mesh_small_staging",
+      "reason": "EUR/USD 0 without new account; fits ≤4 voice-first if measured stable on staging.",
+      "capacity_limit_statement": "Production: 1:1 only. Staging small mesh: max 4 participants voice-first after security+stability probes. No LiveKit until Owner supplies LIVEKIT_* secrets."
+    },
+    {
+      "compared_at": "2026-12-13T17:28:52.869Z",
+      "participants": 4,
+      "modality": "video",
+      "mesh": {
+        "architecture": "full_mesh_p2p",
+        "cost_usd_month": 0,
+        "max_participants_verified_target": 4,
+        "bandwidth": {
+          "participants": 4,
+          "modality": "video",
+          "per_pc_kbps": 600,
+          "uplink_kbps_approx": 1800,
+          "downlink_kbps_approx": 1800,
+          "total_mesh_links": 6
+        },
+        "cpu_score": 54,
+        "security_note": "DTLS-SRTP per hop; no SFU; signaling must be authenticated + rate-limited.",
+        "risks": [
+          "NAT complexity at 3–4 without TURN",
+          "CPU/battery on mobile for video mesh",
+          "N·(N-1) signaling volume"
+        ]
+      },
+      "livekit": {
+        "architecture": "sfu",
+        "cost_usd_month": 0,
+        "hard_cap_participant_minutes": 5000,
+        "bandwidth": {
+          "participants": 4,
+          "modality": "video",
+          "uplink_kbps_approx": 800,
+          "downlink_kbps_approx": 1600,
+          "note": "SFU fan-in/out — better for video groups but needs account + secrets."
+        },
+        "secrets_required": [
+          "LIVEKIT_URL",
+          "LIVEKIT_API_KEY",
+          "LIVEKIT_API_SECRET"
+        ],
+        "enabled": false
+      },
+      "recommendation": "defer_video_mesh_owner_review",
+      "reason": "3–4 party video mesh often exceeds phone CPU; LiveKit free tier needs Owner account.",
+      "capacity_limit_statement": "Production: 1:1 only. Staging small mesh: max 4 participants voice-first after security+stability probes. No LiveKit until Owner supplies LIVEKIT_* secrets."
+    }
+  ]
+}

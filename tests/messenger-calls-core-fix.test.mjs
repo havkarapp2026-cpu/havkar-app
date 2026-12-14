@@ -13,10 +13,11 @@ const callsApi = fs.readFileSync("lib/havkar-messenger-calls-api.cjs", "utf8");
 const sw = fs.readFileSync("sw.js", "utf8");
 const client = fs.readFileSync("havkar-messenger-calls.js", "utf8");
 
-test("tip marker is hm-wa-20261212g", () => {
-  assert.match(chat, /hm-wa-20261212g/);
-  assert.match(sw, /havkar-sw-20261212-push-firebase/);
-  assert.match(screens, /hm-wa-20261212g/);
+test("tip marker is hm-wa-20261214-msg-simple", () => {
+  assert.match(chat, /hm-wa-20261214-msg-simple/);
+  assert.match(sw, /havkar-sw-20261214-messages-simple/);
+  assert.match(chat, /HAVKAR_MESSAGES_SIMPLE|havkar-messages-simple\.js/);
+  assert.match(chat, /#actionVoice/);
   assert.doesNotMatch(chat, /hm-wa-20261211x/);
 });
 
@@ -38,10 +39,10 @@ test("call shell has no decorative green-ring asset", () => {
   assert.match(theme, /display:none !important/);
 });
 
-test("call history posts only from caller + display dedupe", () => {
-  assert.match(screens, /callee_no_duplicate_card/);
-  assert.match(chat, /seenCallIds/);
-  assert.match(rich, /toLocaleString/);
+test("call history helpers remain present (UI hidden in messages-simple)", () => {
+  assert.match(chat, /isCallHistoryPayload|data-call-history/);
+  assert.match(rich, /formatCallPreview|havkar-call/);
+  assert.match(screens, /HAVKAR_MESSAGES_SIMPLE/);
 });
 
 test("call UI i18n packs for fa/it/en", () => {

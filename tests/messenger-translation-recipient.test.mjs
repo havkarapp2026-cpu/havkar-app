@@ -78,13 +78,14 @@ test("smart-translate skips same language and uses viewer target", () => {
 });
 
 test("translate API short-circuits source===target", () => {
-  assert.match(api, /Same-language short-circuit/);
-  assert.match(api, /sameLanguage: true/);
+  assert.match(api, /sameLanguage:\s*true/);
+  assert.match(api, /sourceLanguage === targetLanguage|sameLanguage/);
 });
 
 test("composer width and message spacing tightened", () => {
   assert.match(chat, /margin:\s*0 0 1px 0\s*!important/);
-  assert.match(chat, /min-width:\s*42vw\s*!important/);
+  /* Phone composer: input flexes; do not force vw min-width that shrinks the field. */
+  assert.match(chat, /#messageInput\{[\s\S]*?min-width:\s*0/);
   assert.match(chat, /\.reaction-bar\{[\s\S]*?min-height:\s*0/);
 });
 

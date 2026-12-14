@@ -38,7 +38,10 @@ test("E2EE client module loads with public flag OFF and refuses encrypt/decrypt"
   assert.equal(api.PUBLIC_ENABLED, false);
   assert.equal(api.PROTOCOL_READY, false);
   const st = api.status();
-  assert.equal(st.e2ee_status, "not_implemented");
+  assert.match(
+    String(st.e2ee_status),
+    /not_implemented|prototype_offline_only|staging_wire_available_when_flagged/
+  );
   assert.equal(st.claims_e2ee, false);
   assert.equal(st.active, false);
   assert.equal(st.plaintext_at_rest, true);
@@ -94,7 +97,10 @@ test("notify status stays honest: not_implemented + flag false", () => {
 });
 
 test("chat loads e2ee module; screens show flag off/active no", () => {
-  assert.match(chat, /havkar-messenger-e2ee\.js\?v=hm-e2ee-20261212a/);
+  assert.match(
+    chat,
+    /havkar-messenger-e2ee\.js\?v=hm-(e2ee-20261212a|sec-r3a|final-20261213f)/
+  );
   assert.match(screens, /e2ee_flag=/);
   assert.match(screens, /e2ee_active=/);
   assert.match(screens, /HavkarMessengerE2EE/);

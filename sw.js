@@ -1,5 +1,7 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261212-push-firebase";
+var HAVKAR_SW_VERSION = "havkar-sw-20261214-messages-simple";
+/* Owner 2026-12-14: Messages-simple — never show/open call ring notifications. */
+var HAVKAR_MESSAGES_SIMPLE_SW = true;
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();
@@ -51,15 +53,17 @@ function appendCallAction(url, action) {
     return u.pathname + u.search + u.hash;
   } catch (_e) {
     var sep = String(url || "").indexOf("?") >= 0 ? "&" : "?";
-    return String(url || "/chat.html?havkar_db=staging") + sep + "hm_call_action=" + encodeURIComponent(action || "");
+    return String(url || "/chat.html") + sep + "hm_call_action=" + encodeURIComponent(action || "");
   }
 }
 
 self.addEventListener("push", function (event) {
+  /* Do not hardcode havkar_db=staging — host resolver picks Production on
+     havkar.online and Staging on Preview/staging hosts. */
   var data = {
     title: "HAVKAR",
     body: "پیام جدید",
-    url: "/chat.html?havkar_db=staging",
+    url: "/chat.html",
     kind: "message",
     tag: "havkar-chat"
   };
@@ -84,7 +88,7 @@ self.addEventListener("push", function (event) {
         data.url = parsed.url;
       } else if (parsed.conversation_id) {
         data.url =
-          "/chat.html?havkar_db=staging&conversation_id=" +
+          "/chat.html?conversation_id=" +
           encodeURIComponent(parsed.conversation_id) +
           (data.kind === "call"
             ? "&hm_incoming_call=1&call_id=" +
@@ -100,6 +104,15 @@ self.addEventListener("push", function (event) {
 
   // Closed-browser clear: drop ringing tray without inventing a new call UI.
   if (data.kind === "call_clear" || data.action === "clear") {
+    event.waitUntil(closeCallNotifyByTag(data.tag, data.call_id));
+    return;
+  }
+
+  /* Messages-simple: suppress call / missed-call pushes so reopen cannot resurface rings. */
+  if (
+    HAVKAR_MESSAGES_SIMPLE_SW &&
+    (data.kind === "call" || data.kind === "missed_call")
+  ) {
     event.waitUntil(closeCallNotifyByTag(data.tag, data.call_id));
     return;
   }
@@ -146,8 +159,14 @@ self.addEventListener("notificationclick", function (event) {
   var action = event.action || "";
   var target =
     nData.url ||
-    "/chat.html?havkar_db=staging";
+    "/chat.html";
   var isCall = nData.kind === "call" || Boolean(nData.call_id);
+  /* Messages-simple: never post call open/answer to clients; open chat as messages only. */
+  if (HAVKAR_MESSAGES_SIMPLE_SW && isCall) {
+    target = "/chat.html";
+    isCall = false;
+    action = "";
+  }
   if (isCall && (action === "answer" || action === "decline")) {
     target = appendCallAction(target, action);
   }

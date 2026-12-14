@@ -2,13 +2,14 @@
   "name": "havkar-app",
   "private": true,
   "scripts": {
-    "build": "npm run build:stellar",
-    "vercel-build": "npm run build:stellar",
+    "build": "node scripts/build-stellar-wallet.js",
+    "vercel-build": "node scripts/build-stellar-wallet.js",
     "build:stellar": "node scripts/build-stellar-wallet.js"
   },
   "dependencies": {
     "@creit.tech/stellar-wallets-kit": "2.6.0",
     "@hot-wallet/sdk": "file:vendor/hot-wallet-sdk",
+    "@privacyresearch/libsignal-protocol-typescript": "^0.0.16",
     "@stellar/stellar-sdk": "17.4.0",
     "@supabase/supabase-js": "2.117.2",
     "pi-backend": "0.1.3",

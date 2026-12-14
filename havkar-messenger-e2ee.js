@@ -17,7 +17,7 @@
 (function (global) {
   "use strict";
 
-  var BUILD = "hm-e2ee-20261212a";
+  var BUILD = "hm-e2ee-20261213f";
 
   /** Must remain false for public until PROTOCOL_READY and Owner verification. */
   var PUBLIC_ENABLED = false;
@@ -35,23 +35,30 @@
     libraries_candidates: [
       {
         name: "@signalapp/libsignal-client",
-        role: "Signal Protocol (audited; WASM/native)",
-        status: "candidate_not_wired"
+        role: "Official Signal Protocol (audited Rust) — Production native target",
+        status: "selected_production_target"
       },
       {
-        name: "libsodium-wrappers / WebCrypto",
-        role: "primitives only — not a messaging protocol",
-        status: "candidate_primitives"
+        name: "@privacyresearch/libsignal-protocol-typescript",
+        role: "Pure-JS prototype (feature-flagged OFF; mitigate trust issue #92)",
+        status: "prototype_wired_offline"
+      },
+      {
+        name: "@open-e2ee/signal-protocol-sdk",
+        role: "Maintained TS Signal-profile — deferred (hosted relay / review)",
+        status: "candidate_deferred"
       },
       {
         name: "OpenMLS (WASM)",
-        role: "MLS groups",
+        role: "MLS groups later",
         status: "candidate_not_wired"
       }
     ],
     key_storage: "nonextractable_IndexedDB_CryptoKey_plus_device_identity",
     recovery: "passphrase_sealed_backup_or_accept_device_loss",
-    calls: "insertable_streams_sframe_for_sfu_else_p2p_dtls_srtp_only"
+    calls: "insertable_streams_sframe_for_sfu_else_p2p_dtls_srtp_only",
+    architecture_doc: "docs/messenger-e2ee-architecture.md",
+    prototype_module: "lib/havkar-messenger-e2ee-prototype.cjs"
   };
 
   function webCryptoAvailable() {
@@ -82,7 +89,8 @@
   function status() {
     return {
       build: BUILD,
-      e2ee_status: "not_implemented",
+      e2ee_status: "staging_wire_available_when_flagged",
+      staging_wire_module: "havkar-messenger-e2ee-staging.js",
       public_enabled: isPublicEnabled(),
       protocol_ready: isProtocolReady(),
       active: isActive(),
@@ -92,9 +100,9 @@
       claims_e2ee: false,
       planned: PLANNED,
       note_fa:
-        "رمزنگاری سرتاسری فعال نیست. پیام‌ها فعلاً با TLS و RLS محافظت می‌شوند و در دیتابیس متن‌خام هستند.",
+        "رمزنگاری سرتاسری برای عموم فعال نیست. پروتوتایپ ۱:۱ فقط پشت پرچم و آفلاین؛ پیام‌های Production هنوز TLS+RLS و متن‌خام هستند.",
       note_en:
-        "E2EE is not active. Messages use TLS + RLS only and remain plaintext at rest."
+        "Public E2EE is OFF. A flagged offline 1:1 prototype exists; Production messages remain TLS+RLS plaintext at rest."
     };
   }
 

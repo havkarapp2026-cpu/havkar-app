@@ -910,6 +910,20 @@
       '<button type="button" class="messenger-cta" data-life="72">' +
       escapeHtml(t("storyLifetime72")) +
       "</button></div>" +
+      '<div class="hm-story-kind-row" id="hmStoryAudience">' +
+      '<label class="on" data-aud="contacts">' +
+      escapeHtml(t("storyAudienceContacts")) +
+      "</label>" +
+      '<label data-aud="close">' +
+      escapeHtml(t("storyAudienceClose")) +
+      "</label>" +
+      '<label data-aud="everyone_selected">' +
+      escapeHtml(t("storyAudienceSelected")) +
+      "</label></div>" +
+      '<div class="row"><button type="button" class="messenger-cta secondary" id="hmStoryManageClose">' +
+      escapeHtml(t("storyAudienceClose") || "Close friends") +
+      "</button></div>" +
+      '<div id="hmCloseFriendsList" hidden></div>' +
       '<div class="hm-story-kind-row">' +
       '<label class="on" data-kind="text">' +
       escapeHtml(t("storyText")) +
@@ -944,7 +958,80 @@
     var sheet = openSheet(t("stories"), html);
     var life = 48;
     var kind = "text";
+    var audience = "contacts";
     var pickedFile = null;
+    sheet.querySelectorAll("[data-aud]").forEach(function (lab) {
+      lab.addEventListener("click", function () {
+        audience = lab.getAttribute("data-aud") || "contacts";
+        if (audience !== "contacts" && audience !== "close" && audience !== "everyone_selected") {
+          audience = "contacts";
+        }
+        sheet.querySelectorAll("[data-aud]").forEach(function (x) {
+          x.classList.toggle("on", x === lab);
+        });
+      });
+    });
+    async function paintCloseFriends() {
+      var host = sheet.querySelector("#hmCloseFriendsList");
+      if (!host) return;
+      host.hidden = false;
+      host.innerHTML = "<p class='hint'>…</p>";
+      try {
+        var client = await getClient();
+        var user = await currentUser();
+        if (!client || !user) {
+          host.innerHTML = "";
+          return;
+        }
+        var res = await client
+          .from("messenger_contacts")
+          .select("contact_user_id,display_name,is_close_friend")
+          .eq("owner_id", user.id)
+          .order("display_name", { ascending: true })
+          .limit(80);
+        var rows = res.data || [];
+        host.innerHTML = rows.length
+          ? rows
+              .map(function (r) {
+                var label = r.display_name || String(r.contact_user_id).slice(0, 8);
+                return (
+                  '<label class="hm-social-hit" style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+                  "<span>" +
+                  escapeHtml(label) +
+                  '</span><input type="checkbox" data-close-uid="' +
+                  escapeHtml(String(r.contact_user_id)) +
+                  '"' +
+                  (r.is_close_friend ? " checked" : "") +
+                  " /></label>"
+                );
+              })
+              .join("")
+          : "<p class='hint'>—</p>";
+        host.querySelectorAll("[data-close-uid]").forEach(function (inp) {
+          inp.addEventListener("change", async function () {
+            try {
+              await rpc("havkar_set_close_friend", {
+                p_contact_user_id: inp.getAttribute("data-close-uid"),
+                p_is_close: !!inp.checked
+              });
+              toast(t("done"), "success");
+            } catch (err) {
+              toast((err && err.message) || t("errorGeneric"), "error");
+              inp.checked = !inp.checked;
+            }
+          });
+        });
+      } catch (err) {
+        host.innerHTML =
+          "<p class='hint'>" + escapeHtml((err && err.message) || t("errorGeneric")) + "</p>";
+      }
+    }
+    var manageClose = sheet.querySelector("#hmStoryManageClose");
+    if (manageClose) {
+      manageClose.addEventListener("click", function () {
+        paintCloseFriends();
+      });
+    }
     sheet.querySelectorAll("[data-life]").forEach(function (b) {
       b.addEventListener("click", function () {
         life = Number(b.getAttribute("data-life")) || 48;
@@ -955,6 +1042,27 @@
       });
     });
     sheet.querySelector('[data-life="48"]').style.outline = "2px solid var(--hm-accent,#1a7f4b)";
+    (async function loadStoryPrefs() {
+      try {
+        var client = await getClient();
+        var user = await currentUser();
+        if (!client || !user) return;
+        var res = await client
+          .from("messenger_story_prefs")
+          .select("default_lifetime_hours")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        var hours = res && res.data && Number(res.data.default_lifetime_hours);
+        if (hours !== 48 && hours !== 72) return;
+        life = hours;
+        sheet.querySelectorAll("[data-life]").forEach(function (x) {
+          x.style.outline =
+            String(x.getAttribute("data-life")) === String(hours)
+              ? "2px solid var(--hm-accent,#1a7f4b)"
+              : "";
+        });
+      } catch (_loadPrefs) {}
+    })();
     sheet.querySelectorAll(".hm-story-kind-row label").forEach(function (lab) {
       lab.addEventListener("click", function () {
         kind = lab.getAttribute("data-kind") || "text";
@@ -1009,10 +1117,25 @@
           p_kind: pubKind,
           p_body: body,
           p_media_path: mediaPath,
-          p_audience: "contacts",
+          p_audience: audience,
           p_hide_user_ids: [],
           p_lifetime_hours: life
         });
+        try {
+          var client = await getClient();
+          var user = await currentUser();
+          if (client && user) {
+            await client.from("messenger_story_prefs").upsert(
+              {
+                user_id: user.id,
+                default_lifetime_hours: life,
+                archive_enabled: true,
+                updated_at: new Date().toISOString()
+              },
+              { onConflict: "user_id" }
+            );
+          }
+        } catch (_prefs) {}
         toast(t("done"), "success");
         pickedFile = null;
         sheet.querySelector("#hmStoryMedia").value = "";
@@ -1146,17 +1269,103 @@
           "</p>";
       } catch (_e) {}
     }
+    var ownerActions = "";
+    if (story && user && String(story.owner_id) === String(user.id)) {
+      ownerActions =
+        '<button type="button" class="messenger-cta danger" id="hmStoryDelete">' +
+        escapeHtml(t("deleteForever")) +
+        "</button>";
+    }
+    var reactRow =
+      '<div class="row hm-story-react-row">' +
+      ["👍", "❤️", "😂", "😮", "😢", "🙏"]
+        .map(function (em) {
+          return (
+            '<button type="button" class="messenger-cta secondary hm-story-react" data-story-react="' +
+            em +
+            '">' +
+            em +
+            "</button>"
+          );
+        })
+        .join("") +
+      "</div>";
+  var replyBtn =
+      story && user && String(story.owner_id) !== String(user.id)
+        ? '<button type="button" class="messenger-cta" id="hmStoryReply">' +
+          escapeHtml(t("replyToStory") || "Reply") +
+          "</button>"
+        : "";
     var html =
       mediaHtml +
       "<p>" +
       escapeHtml(body) +
       "</p>" +
       viewersHtml +
-      '<div class="row"><button type="button" class="messenger-cta secondary" id="hmStoryViewClose">' +
+      reactRow +
+      '<div class="row">' +
+      replyBtn +
+      ownerActions +
+      '<button type="button" class="messenger-cta secondary" id="hmStoryViewClose">' +
       escapeHtml(t("done")) +
       "</button></div>";
     var sheet = openSheet(t("stories"), html);
     sheet.querySelector("#hmStoryViewClose").onclick = closeSheet;
+    sheet.querySelectorAll("[data-story-react]").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        try {
+          await rpc("havkar_react_messenger_story", {
+            p_story_id: storyId,
+            p_reaction: btn.getAttribute("data-story-react")
+          });
+          toast(t("done"), "success");
+        } catch (err) {
+          toast((err && err.message) || t("errorGeneric"), "error");
+        }
+      });
+    });
+    var del = sheet.querySelector("#hmStoryDelete");
+    if (del) {
+      del.onclick = async function () {
+        if (!window.confirm(t("deleteForever") + "?")) return;
+        try {
+          await rpc("havkar_delete_messenger_story", { p_story_id: storyId });
+          toast(t("done"), "success");
+          closeSheet();
+          var homeRail = $("hmHomeStoryRail");
+          if (homeRail) refreshStoriesRail(homeRail);
+        } catch (err) {
+          toast((err && err.message) || t("errorGeneric"), "error");
+        }
+      };
+    }
+    var rep = sheet.querySelector("#hmStoryReply");
+    if (rep && story && story.owner_id) {
+      rep.onclick = async function () {
+        try {
+          var dm = await rpc("havkar_get_or_create_personal_dm", {
+            p_peer_id: story.owner_id
+          });
+          var conv =
+            (dm && (dm.id || dm.conversation_id)) ||
+            (Array.isArray(dm) ? dm[0] && (dm[0].id || dm[0].conversation_id) : null);
+          if (!conv) throw new Error("dm_unavailable");
+          closeSheet();
+          if (typeof global.openConversation === "function") {
+            await global.openConversation(conv);
+          }
+          var input = $("messageInput");
+          if (input) {
+            input.value =
+              (t("replyToStory") ? t("replyToStory") + ": " : "↩ ") +
+              String(body || "").slice(0, 200);
+            input.focus();
+          }
+        } catch (err) {
+          toast((err && err.message) || t("errorGeneric"), "error");
+        }
+      };
+    }
   }
 
   async function refreshStoryArchive(host) {
@@ -1251,7 +1460,7 @@
       extra.innerHTML = (res.data || [])
         .map(function (c) {
           return (
-            '<button type="button" class="hm-community-tile" data-hm-live-community="' +
+            '<div class="hm-community-tile-wrap"><button type="button" class="hm-community-tile" data-hm-live-community="' +
             escapeHtml(c.id) +
             '" data-announce="' +
             escapeHtml(c.announce_conversation_id || "") +
@@ -1259,7 +1468,11 @@
             escapeHtml(c.title) +
             "</strong><span>" +
             escapeHtml(c.description || "") +
-            "</span></button>"
+            '</span></button><button type="button" class="hm-community-admin-btn" data-hm-community-admin="' +
+            escapeHtml(c.id) +
+            '" title="' +
+            escapeHtml(t("communityTitle")) +
+            '">⚙</button></div>'
           );
         })
         .join("");
@@ -1270,6 +1483,19 @@
         b.addEventListener("click", function () {
           var aid = b.getAttribute("data-announce");
           if (aid && typeof global.openConversation === "function") global.openConversation(aid);
+        });
+      });
+      extra.querySelectorAll("[data-hm-community-admin]").forEach(function (b) {
+        b.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          var cid = b.getAttribute("data-hm-community-admin");
+          if (
+            cid &&
+            global.HAVKAR_MESSENGER_COMMUNITY_ADMIN &&
+            typeof global.HAVKAR_MESSENGER_COMMUNITY_ADMIN.openCommunityAdmin === "function"
+          ) {
+            global.HAVKAR_MESSENGER_COMMUNITY_ADMIN.openCommunityAdmin(cid);
+          }
         });
       });
     } catch (_e) {}
