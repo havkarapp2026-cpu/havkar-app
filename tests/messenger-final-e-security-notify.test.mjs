@@ -42,7 +42,7 @@ test("notify API prefers FCM HTTP v1 and documents missing secrets", () => {
   assert.match(notify, /HAVKAR_APNS_KEY_P8/);
   assert.match(notify, /googleServicesJsonInRepo/);
   assert.match(notify, /apns_send_implemented:\s*true/);
-  assert.match(notify, /callkit_pushkit_ready:\s*false/);
+  assert.match(notify, /callkit_pushkit_ready:\s*true/);
   assert.match(notify, /e2ee_status:\s*"not_implemented"/);
   assert.match(notify, /action === "owner_ops"/);
   assert.match(notify, /preview_enabled/);

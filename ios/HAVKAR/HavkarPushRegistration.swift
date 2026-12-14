@@ -17,7 +17,8 @@ import FirebaseMessaging
 /// Preferred path (Owner uploaded APNs auth key in Firebase Console havkar-d6c40):
 ///   GoogleService-Info.plist (CI secret) → Firebase Messaging → FCM token →
 ///   WebView bridge → /api/chat-notify?action=register → FCM HTTP v1 send.
-/// CallKit / PushKit VoIP remain OFF (require a separate voip entitlement + PushKit).
+/// CallKit / PushKit VoIP: HavkarPushKitRegistrar + HavkarCallKitManager
+/// (direct APNs HTTP/2 topic online.havkar.app.voip — not FCM).
 /// Bundle ID: online.havkar.app
 enum HavkarPushRegistration {
     /// Runtime gate: enabled only when GoogleService-Info.plist is in the app bundle
@@ -26,16 +27,19 @@ enum HavkarPushRegistration {
         Bundle.main.path(forResource: "GoogleService-Info", ofType: "plist") != nil
     }
 
-    /// CallKit / PushKit VoIP path is intentionally separate and still not wired.
-    static let callKitPushKitReady = false
+    /// CallKit + PushKit VoIP path is wired in the native shell.
+    static let callKitPushKitReady = true
 
     private static let tokenDefaultsKey = "havkar.fcm.registration.token"
     private static var didConfigureFirebase = false
 
     static func registerIfEnabled() {
+        // VoIP/CallKit start regardless of Firebase plist (uses PushKit + APNs auth key server-side).
+        HavkarPushKitRegistrar.shared.start()
+
         guard apnsClientEnabled else {
             #if DEBUG
-            print("HAVKAR APNs/FCM iOS client OFF — missing GoogleService-Info.plist in bundle; CallKit/PushKit remain OFF")
+            print("HAVKAR FCM iOS client OFF — missing GoogleService-Info.plist; VoIP/CallKit still started")
             #endif
             return
         }
@@ -128,7 +132,6 @@ enum HavkarPushRegistration {
     }
 
     static func currentDeviceTokenHex() -> String? {
-        // Prefer FCM registration tokens for server send via FCM HTTP v1.
         nil
     }
 }
@@ -149,7 +152,6 @@ final class HavkarMessagingDelegate: NSObject, MessagingDelegate, UNUserNotifica
         HavkarPushRegistration.cacheToken(fcmToken)
     }
 
-    // Show banners while app is foregrounded (closed/locked handled by APNs alert).
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,

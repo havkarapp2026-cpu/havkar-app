@@ -58,5 +58,5 @@ test("E2EE and group calls stay gated off (no public enable)", () => {
   assert.match(e2ee, /PUBLIC_ENABLED\s*=\s*false/);
   assert.match(callsAdapter, /group_calls_deferred/);
   assert.match(notify, /e2ee_public_enabled:\s*false/);
-  assert.match(notify, /callkit_pushkit_ready:\s*false/);
+  assert.match(notify, /callkit_pushkit_ready:\s*true/);
 });

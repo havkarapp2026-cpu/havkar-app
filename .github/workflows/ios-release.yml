@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "preflight = checks only; signed_ipa = archive+export artifact; testflight = IPA + TestFlight upload"
+        description: "preflight = checks only; signed_ipa = archive+export artifact; testflight = IPA + (gated) TestFlight upload"
         required: true
         type: choice
         options:
@@ -18,6 +18,11 @@ on:
           - signed_ipa
           - testflight
         default: preflight
+      confirm_testflight_upload:
+        description: "PRIVATE internal TestFlight upload — must be true AND mode=testflight. Default false (build artifact only)."
+        required: false
+        type: boolean
+        default: false
   # Agent tokens cannot always workflow_dispatch (HTTP 403). Tag push runs signed_ipa.
   push:
     tags:
@@ -47,6 +52,7 @@ jobs:
     outputs:
       secrets_ready: ${{ steps.secret_presence.outputs.secrets_ready }}
       mode: ${{ steps.mode.outputs.mode }}
+      confirm_testflight_upload: ${{ steps.mode.outputs.confirm_testflight_upload }}
     steps:
       - name: Check out HAVKAR
         uses: actions/checkout@v4
@@ -56,11 +62,14 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+            echo "confirm_testflight_upload=${{ inputs.confirm_testflight_upload }}" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event_name }}" = "push" ]; then
             echo "mode=signed_ipa" >> "$GITHUB_OUTPUT"
+            echo "confirm_testflight_upload=false" >> "$GITHUB_OUTPUT"
           else
             # pull_request: never sign or upload
             echo "mode=preflight" >> "$GITHUB_OUTPUT"
+            echo "confirm_testflight_upload=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Run repo preflight script
@@ -161,9 +170,8 @@ jobs:
           PY
 
       # Optional Firebase iOS plist. When present, CI copies it into the IPA and
-      # HavkarPushRegistration enables FCM registration at runtime. CallKit/PushKit stay OFF.
-      # Secret: HAVKAR_GOOGLE_SERVICE_INFO_PLIST_BASE64 = base64 of GoogleService-Info.plist
-      # for bundle online.havkar.app (Firebase project havkar-d6c40).
+      # HavkarPushRegistration enables FCM alert registration. CallKit/PushKit VoIP
+      # is separate (direct APNs .voip topic). Secret: HAVKAR_GOOGLE_SERVICE_INFO_PLIST_BASE64.
       - name: Materialize + validate GoogleService-Info.plist when secret present
         id: gplist
         env:
@@ -487,6 +495,15 @@ jobs:
           echo "codesign_aps_environment=${CODESIGN_APS:-missing}"
           test -n "$CODESIGN_APS"
           codesign --verify --verbose=2 "$APP"
+          # UIBackgroundModes from bundled Info.plist
+          INFO_PLIST="$APP/Info.plist"
+          test -f "$INFO_PLIST"
+          plutil -convert xml1 -o "$VERIFY_DIR/Info.xml" "$INFO_PLIST"
+          BG="$(plutil -extract UIBackgroundModes xml1 -o - "$VERIFY_DIR/Info.xml" 2>/dev/null || true)"
+          echo "$BG" | grep -q "<string>location</string>"
+          echo "$BG" | grep -q "<string>remote-notification</string>"
+          echo "$BG" | grep -q "<string>voip</string>"
+          echo "UIBackgroundModes contains location + remote-notification + voip"
           echo "IPA signature + aps-environment verification OK"
           rm -rf "$VERIFY_DIR"
 
@@ -511,7 +528,8 @@ jobs:
   testflight:
     name: Upload TestFlight
     needs: [preflight, signed-ipa]
-    if: needs.preflight.outputs.mode == 'testflight'
+    # Private internal only — requires mode=testflight AND explicit confirm input.
+    if: needs.preflight.outputs.mode == 'testflight' && needs.preflight.outputs.confirm_testflight_upload == 'true'
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -530,7 +548,7 @@ jobs:
           echo "path=$IPA" >> "$GITHUB_OUTPUT"
           ls -lh "$IPA"
 
-      - name: Upload to TestFlight (no App Store submission)
+      - name: Upload to TestFlight (PRIVATE internal — no App Store submission)
         uses: apple-actions/upload-testflight-build@v1
         with:
           app-path: ${{ steps.ipa.outputs.path }}

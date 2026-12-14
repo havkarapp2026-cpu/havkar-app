@@ -18,6 +18,12 @@
 		B1000000000000000000000B /* HavkarPushRegistration.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000B /* HavkarPushRegistration.swift */; };
 		B1000000000000000000000C /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = PKGPROD0000000000000001 /* FirebaseCore */; };
 		B1000000000000000000000D /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = PKGPROD0000000000000002 /* FirebaseMessaging */; };
+
+		B1000000000000000000000E /* HavkarVoipPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000D /* HavkarVoipPayload.swift */; };
+		B1000000000000000000000F /* HavkarCallKitManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000E /* HavkarCallKitManager.swift */; };
+		B10000000000000000000010 /* HavkarPushKitRegistrar.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000F /* HavkarPushKitRegistrar.swift */; };
+		B10000000000000000000011 /* HavkarVoipPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000D /* HavkarVoipPayload.swift */; };
+		B10000000000000000000012 /* HavkarVoipPayloadTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000010 /* HavkarVoipPayloadTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -27,6 +33,10 @@
 		F1000000000000000000000A /* TravelLocationBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelLocationBridge.swift; sourceTree = "<group>"; };
 		F1000000000000000000000B /* HavkarPushRegistration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HavkarPushRegistration.swift; sourceTree = "<group>"; };
 		F1000000000000000000000C /* HAVKAR.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HAVKAR.entitlements; sourceTree = "<group>"; };
+		F1000000000000000000000D /* HavkarVoipPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HavkarVoipPayload.swift; sourceTree = "<group>"; };
+		F1000000000000000000000E /* HavkarCallKitManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HavkarCallKitManager.swift; sourceTree = "<group>"; };
+		F1000000000000000000000F /* HavkarPushKitRegistrar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HavkarPushKitRegistrar.swift; sourceTree = "<group>"; };
+		F10000000000000000000010 /* HavkarVoipPayloadTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HavkarVoipPayloadTests.swift; sourceTree = "<group>"; };
 		F10000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F10000000000000000000005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F10000000000000000000006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -72,6 +82,9 @@
 				F10000000000000000000003 /* HavkarWebView.swift */,
 				F1000000000000000000000A /* TravelLocationBridge.swift */,
 				F1000000000000000000000B /* HavkarPushRegistration.swift */,
+				F1000000000000000000000D /* HavkarVoipPayload.swift */,
+				F1000000000000000000000E /* HavkarCallKitManager.swift */,
+				F1000000000000000000000F /* HavkarPushKitRegistrar.swift */,
 				F1000000000000000000000C /* HAVKAR.entitlements */,
 				F10000000000000000000004 /* Info.plist */,
 				F10000000000000000000005 /* PrivacyInfo.xcprivacy */,
@@ -84,6 +97,7 @@
 			isa = PBXGroup;
 			children = (
 				F10000000000000000000007 /* HavkarLinksTests.swift */,
+				F10000000000000000000010 /* HavkarVoipPayloadTests.swift */,
 			);
 			path = HAVKARTests;
 			sourceTree = "<group>";
@@ -220,6 +234,9 @@
 				B10000000000000000000003 /* HavkarWebView.swift in Sources */,
 				B1000000000000000000000A /* TravelLocationBridge.swift in Sources */,
 				B1000000000000000000000B /* HavkarPushRegistration.swift in Sources */,
+				B1000000000000000000000E /* HavkarVoipPayload.swift in Sources */,
+				B1000000000000000000000F /* HavkarCallKitManager.swift in Sources */,
+				B10000000000000000000010 /* HavkarPushKitRegistrar.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -229,6 +246,8 @@
 			files = (
 				B10000000000000000000006 /* HavkarLinks.swift in Sources */,
 				B10000000000000000000007 /* HavkarLinksTests.swift in Sources */,
+				B10000000000000000000011 /* HavkarVoipPayload.swift in Sources */,
+				B10000000000000000000012 /* HavkarVoipPayloadTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -279,7 +298,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_ENTITLEMENTS = HAVKAR/HAVKAR.entitlements;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HAVKAR/Info.plist;
@@ -289,7 +308,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = online.havkar.app;
 				PRODUCT_NAME = HAVKAR;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -308,7 +327,7 @@
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_ENTITLEMENTS = HAVKAR/HAVKAR.entitlements;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = HAVKAR/Info.plist;
@@ -318,7 +337,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = online.havkar.app;
 				PRODUCT_NAME = HAVKAR;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -335,10 +354,10 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = online.havkar.app.tests;
 				PRODUCT_NAME = HAVKARTests;
 				SDKROOT = iphoneos;
@@ -354,10 +373,10 @@
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
 				CODE_SIGN_IDENTITY = "";
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				PRODUCT_BUNDLE_IDENTIFIER = online.havkar.app.tests;
 				PRODUCT_NAME = HAVKARTests;
 				SDKROOT = iphoneos;

@@ -11770,21 +11770,80 @@ async function registerNativeFcmTokenIfPresent(accessToken){
     return { ok:true, registered:true, platform:platform };
 }
 
+/** iOS PushKit VoIP token → existing havkar_push_device_tokens (endpoint voip:…). */
+async function registerNativeVoipTokenIfPresent(accessToken){
+    const token = String(window.__HAVKAR_VOIP_TOKEN__ || "").trim();
+    if(!token || !accessToken){
+        return { ok:false, reason:"no_voip_token" };
+    }
+    const regRes = await fetch("/api/chat-notify?action=register", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + accessToken
+        },
+        body: JSON.stringify({
+            platform: "ios",
+            voip_token: token,
+            token_kind: "voip"
+        })
+    });
+    const regBody = await regRes.json().catch(function () {
+        return {};
+    });
+    if(!regRes.ok || regBody.error){
+        return { ok:false, reason:"voip_register_failed", body:regBody };
+    }
+    return { ok:true, registered:true, platform:"ios", token_kind:"voip" };
+}
+
+async function nativePushSessionToken(){
+    if(!supabaseClient || !supabaseClient.auth) return "";
+    const session = await supabaseClient.auth.getSession();
+    return (
+        (session &&
+            session.data &&
+            session.data.session &&
+            session.data.session.access_token) ||
+        ""
+    );
+}
+
 try{
     window.addEventListener("havkar_fcm_token", function () {
         (async function () {
             try{
-                if(!supabaseClient || !supabaseClient.auth) return;
-                const session = await supabaseClient.auth.getSession();
-                const accessToken =
-                    session &&
-                    session.data &&
-                    session.data.session &&
-                    session.data.session.access_token;
+                const accessToken = await nativePushSessionToken();
                 if(!accessToken) return;
                 await registerNativeFcmTokenIfPresent(accessToken);
             }catch(_e){}
         })();
+    });
+    window.addEventListener("havkar_voip_token", function () {
+        (async function () {
+            try{
+                const accessToken = await nativePushSessionToken();
+                if(!accessToken) return;
+                await registerNativeVoipTokenIfPresent(accessToken);
+            }catch(_e){}
+        })();
+    });
+    /* CallKit answer/decline → existing messenger call UI hooks when present. */
+    window.addEventListener("havkar_native_call_answered", function (ev) {
+        try{
+            const d = (ev && ev.detail) || {};
+            if(typeof window.havkarNativeCallAnswered === "function"){
+                window.havkarNativeCallAnswered(d);
+            }
+        }catch(_a){}
+    });
+    window.addEventListener("havkar_native_call_ended", function (ev) {
+        try{
+            const d = (ev && ev.detail) || {};
+            if(typeof window.havkarNativeCallEnded === "function"){
+                window.havkarNativeCallEnded(d);
+            }
+        }catch(_e2){}
     });
 }catch(_fcmEv){}
 

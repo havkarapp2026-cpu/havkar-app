@@ -102,6 +102,16 @@ if [[ -f "$WF" ]]; then
   else
     fail "Info.plist missing remote-notification"
   fi
+  if grep -q '<string>voip</string>' ios/HAVKAR/Info.plist; then
+    ok "Info.plist includes voip background mode (PushKit/CallKit)"
+  else
+    fail "Info.plist missing voip"
+  fi
+  if grep -q 'confirm_testflight_upload' "$WF"; then
+    ok "TestFlight upload gated by confirm_testflight_upload input"
+  else
+    fail "missing confirm_testflight_upload gate"
+  fi
   # Catch the run #6 failure mode: Automatic style + forced Distribution identity
   # in the SAME xcodebuild EXTRA branch. Manual branch may set Apple Distribution.
   if awk '
