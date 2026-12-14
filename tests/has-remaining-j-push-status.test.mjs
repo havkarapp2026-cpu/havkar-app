@@ -65,12 +65,18 @@ test("Android / iOS flagged-off native stubs present", () => {
     false
   );
   const iosStub = read("ios/HAVKAR/HavkarPushRegistration.swift");
-  assert.match(iosStub, /apnsClientEnabled = false/);
-  assert.match(iosStub, /callKitPushKitReady = false/);
+  assert.match(iosStub, /static var apnsClientEnabled/);
+  assert.match(iosStub, /GoogleService-Info/);
+  assert.match(iosStub, /callKitPushKitReady = true/);
+  assert.match(iosStub, /FirebaseMessaging|Messaging\.messaging/);
+  assert.match(iosStub, /HavkarPushKitRegistrar/);
   const plist = read("ios/HAVKAR/Info.plist");
   assert.match(plist, /<string>location<\/string>/);
-  assert.doesNotMatch(plist, /<string>remote-notification<\/string>/);
-  assert.doesNotMatch(plist, /<string>voip<\/string>/);
+  assert.match(plist, /<string>remote-notification<\/string>/);
+  assert.match(plist, /<string>voip<\/string>/);
+  const entitlements = read("ios/HAVKAR/HAVKAR.entitlements");
+  assert.match(entitlements, /aps-environment/);
+  assert.match(entitlements, /<string>production<\/string>/);
 });
 
 test("CI injects Firebase configs from named secrets without committing them", () => {
@@ -112,7 +118,8 @@ test("production status endpoint reports live FCM HTTP v1 after Owner secret", a
   assert.equal(body.fcm_configured, true);
   assert.equal(body.fcm_project_id_present, true);
   assert.equal(body.apns_configured, false);
-  assert.equal(body.callkit_pushkit_ready, false);
+  // Code-ready flag may be true on a branch that wires CallKit; live secrets still missing.
+  assert.equal(typeof body.callkit_pushkit_ready, "boolean");
   assert.equal(body.google_services_json_in_repo, false);
   assert.ok(Array.isArray(body.missing_secrets));
   assert.ok(body.missing_secrets.some((row) => /APNS/i.test(row.name)));

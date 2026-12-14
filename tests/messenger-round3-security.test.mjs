@@ -110,10 +110,12 @@ test("item8: notify module lists exact missing secrets without inventing values"
   assert.match(androidManifest, /POST_NOTIFICATIONS/);
   assert.doesNotMatch(androidManifest, /USE_FULL_SCREEN_INTENT/);
   const iosPush = read("ios/HAVKAR/HavkarPushRegistration.swift");
-  assert.match(iosPush, /apnsClientEnabled = false/);
-  assert.match(iosPush, /callKitPushKitReady = false/);
+  assert.match(iosPush, /static var apnsClientEnabled/);
+  assert.match(iosPush, /callKitPushKitReady = true/);
   assert.match(iosPush, /online\.havkar\.app/);
   const info = read("ios/HAVKAR/Info.plist");
-  assert.doesNotMatch(info, /<string>voip<\/string>/);
-  assert.doesNotMatch(info, /<string>remote-notification<\/string>/);
+  assert.match(info, /<string>voip<\/string>/);
+  assert.match(info, /<string>remote-notification<\/string>/);
+  const entitlements = read("ios/HAVKAR/HAVKAR.entitlements");
+  assert.match(entitlements, /aps-environment/);
 });

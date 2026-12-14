@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- App Store Distribution profile uses production APNs.
+	     Xcode / codesign may rewrite for development builds when using a
+	     development profile; CI signed_ipa uses the Distribution profile. -->
+	<key>aps-environment</key>
+	<string>production</string>
+</dict>
+</plist>

@@ -30,14 +30,13 @@
 	<string>HAVKAR may keep recording a personal trip you started, with your explicit consent, including briefly when the screen is off. You can stop recording anytime. Background location is never used for silent tracking.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
 	<string>HAVKAR may keep recording a personal trip you started, with your explicit consent, including briefly when the screen is off. You can stop recording anytime. Background location is never used for silent tracking.</string>
-	<!-- Push: keep only location until Owner arms APNs. Add remote-notification / voip
-	     after Apple Push capability + Vercel HAVKAR_APNS_* secrets.
-	     Official docs: https://developer.apple.com/documentation/usernotifications
-	     Auth keys: https://developer.apple.com/account/resources/authkeys/list
-	     Stub: HavkarPushRegistration.swift (apnsClientEnabled=false). -->
+	<!-- Push: remote-notification for FCM/APNs alert; voip for PushKit+CallKit.
+	     Keep location. Register: HavkarPushRegistration + HavkarPushKitRegistrar. -->
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
+		<string>remote-notification</string>
+		<string>voip</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>HAVKAR accesses your photo library only when you choose to upload images for listings, ads, profile, chat, travel memories, or support.</string>

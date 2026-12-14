@@ -48,6 +48,12 @@ jobs:
               print("::warning::plist still references com.mycompany.havkar — fix Firebase iOS app and re-upload secret.")
           PY
 
+      - name: Resolve Swift package dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project ios/HAVKAR.xcodeproj \
+            -scheme HAVKAR
+
       - name: Build unsigned iOS Simulator app
         run: >
           xcodebuild
