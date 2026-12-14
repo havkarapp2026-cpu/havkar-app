@@ -4648,7 +4648,7 @@
     try {
       var client = await getClient();
       if (!client || !client.rpc) return;
-      var user = await getUser();
+      var user = await currentUser();
       var me = user && user.id;
       if (!me) return;
       var res = await client.rpc("havkar_list_open_ringing_calls", {
