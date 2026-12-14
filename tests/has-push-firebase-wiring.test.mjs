@@ -25,9 +25,10 @@ test("notify_call supports missed + unregister_all + fcm_dry_run", () => {
 
 test("SW handles missed_call and call_clear", () => {
   const sw = read("sw.js");
-  assert.match(sw, /havkar-sw-20261212-push-firebase/);
+  assert.match(sw, /havkar-sw-20261214c-push-audit/);
   assert.match(sw, /missed_call/);
   assert.match(sw, /call_clear/);
+  assert.doesNotMatch(sw, /"\/chat\.html\?havkar_db=staging"/);
 });
 
 test("logout revokes all push tokens", () => {

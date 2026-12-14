@@ -33,7 +33,7 @@ function loadHelpers(viewer) {
 
 test("tip marker is hm-wa-20261213r", () => {
   assert.match(chat, /hm-wa-20261213r/);
-  assert.match(sw, /havkar-sw-20261212-push-firebase/);
+  assert.match(sw, /havkar-sw-20261214c-push-audit/);
   assert.match(chat, /havkar-smart-translate\.js\?v=hm-wa-20261213r/);
   assert.doesNotMatch(chat, /hm-wa-20261211w/);
 });

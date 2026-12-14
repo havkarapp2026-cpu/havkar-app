@@ -1,5 +1,5 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261212-push-firebase";
+var HAVKAR_SW_VERSION = "havkar-sw-20261214c-push-audit";
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();
@@ -51,15 +51,17 @@ function appendCallAction(url, action) {
     return u.pathname + u.search + u.hash;
   } catch (_e) {
     var sep = String(url || "").indexOf("?") >= 0 ? "&" : "?";
-    return String(url || "/chat.html?havkar_db=staging") + sep + "hm_call_action=" + encodeURIComponent(action || "");
+    return String(url || "/chat.html") + sep + "hm_call_action=" + encodeURIComponent(action || "");
   }
 }
 
 self.addEventListener("push", function (event) {
+  /* Do not hardcode havkar_db=staging — host resolver picks Production on
+     havkar.online and Staging on Preview/staging hosts. */
   var data = {
     title: "HAVKAR",
     body: "پیام جدید",
-    url: "/chat.html?havkar_db=staging",
+    url: "/chat.html",
     kind: "message",
     tag: "havkar-chat"
   };
@@ -84,7 +86,7 @@ self.addEventListener("push", function (event) {
         data.url = parsed.url;
       } else if (parsed.conversation_id) {
         data.url =
-          "/chat.html?havkar_db=staging&conversation_id=" +
+          "/chat.html?conversation_id=" +
           encodeURIComponent(parsed.conversation_id) +
           (data.kind === "call"
             ? "&hm_incoming_call=1&call_id=" +
@@ -146,7 +148,7 @@ self.addEventListener("notificationclick", function (event) {
   var action = event.action || "";
   var target =
     nData.url ||
-    "/chat.html?havkar_db=staging";
+    "/chat.html";
   var isCall = nData.kind === "call" || Boolean(nData.call_id);
   if (isCall && (action === "answer" || action === "decline")) {
     target = appendCallAction(target, action);

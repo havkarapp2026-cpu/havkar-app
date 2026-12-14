@@ -82,3 +82,38 @@ test("Android deep link extras documented in main + fcm enabled", () => {
     /addAction/
   );
 });
+
+test("chatUrl follows notify auth project (no Production→Staging force)", () => {
+  const prev = process.env.VERCEL_ENV;
+  delete process.env.VERCEL_ENV;
+  assert.match(
+    api._test.chatUrl("conv-prod"),
+    /havkar_db=production&conversation_id=conv-prod/
+  );
+  process.env.VERCEL_ENV = "preview";
+  assert.match(
+    api._test.chatUrl("conv-stg", "hm_incoming_call=1"),
+    /havkar_db=staging&conversation_id=conv-stg&hm_incoming_call=1/
+  );
+  if (prev === undefined) delete process.env.VERCEL_ENV;
+  else process.env.VERCEL_ENV = prev;
+});
+
+test("call/missed FCM is Android data-only; clear is fully data-only", () => {
+  assert.equal(api._test.fcmDataOnlyKind("call_clear"), true);
+  assert.equal(api._test.fcmDataOnlyKind("call"), false);
+  assert.equal(api._test.fcmAndroidDataOnlyKind("call"), true);
+  assert.equal(api._test.fcmAndroidDataOnlyKind("missed_call"), true);
+  assert.equal(api._test.fcmAndroidDataOnlyKind("message"), false);
+  const src = read("lib/havkar-chat-notify-api.cjs");
+  assert.match(src, /androidDataOnly/);
+  assert.match(src, /fcmAndroidDataOnlyKind/);
+});
+
+test("SW defaults omit hardcoded staging db", () => {
+  assert.match(sw, /havkar-sw-20261214c-push-audit/);
+  assert.doesNotMatch(sw, /url:\s*"\/chat\.html\?havkar_db=staging"/);
+  assert.doesNotMatch(sw, /"\/chat\.html\?havkar_db=staging"/);
+  assert.match(sw, /url:\s*"\/chat\.html"/);
+  assert.match(chat, /hm-wa-20261214c-push-audit/);
+});

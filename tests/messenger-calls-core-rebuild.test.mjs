@@ -14,7 +14,7 @@ test("tip marker is hm-wa-20261213r and SW bumped", () => {
   const sw = read("sw.js");
   assert.match(screens, /hm-wa-20261214a/);
   assert.match(chat, /hm-wa-20261213r/);
-  assert.match(sw, /havkar-sw-20261212-push-firebase/);
+  assert.match(sw, /havkar-sw-20261214c-push-audit/);
 });
 
 test("renegotiation offers are not blocked by already_answered_stable", () => {
