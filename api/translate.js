@@ -344,20 +344,24 @@ function getSupabaseAdmin() {
 }
 
 /**
- * Staging admin client for Preview JWT validation only.
- * Production VERCEL_ENV must never fall back here (see requireHavkarUser).
+ * Staging Auth client for Preview JWT validation only.
+ * Prefers service role when present; otherwise publishable/anon is enough for
+ * auth.getUser(accessToken). Production VERCEL_ENV must never fall back here.
  */
 function getStagingSupabaseAdmin() {
   const url =
     process.env.HAVKAR_STAGING_SUPABASE_URL ||
     process.env.STAGING_SUPABASE_URL ||
     "";
-  const serviceRoleKey =
+  const key =
     process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY ||
     process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.HAVKAR_STAGING_PUBLISHABLE_KEY ||
+    process.env.HAVKAR_STAGING_ANON_KEY ||
+    process.env.STAGING_SUPABASE_ANON_KEY ||
     "";
-  if (!url || !serviceRoleKey) return null;
-  return createClient(url, serviceRoleKey, {
+  if (!url || !key) return null;
+  return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false }
   });
 }
