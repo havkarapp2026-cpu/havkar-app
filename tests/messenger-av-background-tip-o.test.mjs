@@ -23,10 +23,10 @@ test("tip marker is hm-wa-20261213r", () => {
   const screens = read("havkar-messenger-screens.js");
   const sw = read("sw.js");
   const swReg = read("havkar-sw-register.js");
-  assert.match(chat, /hm-wa-20261213r/);
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261214e/);
   assert.match(entry, /hm-wa-20261213x/);
   assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
-  assert.match(screens, /hm-wa-20261214a/);
+  assert.match(screens, /hm-wa-20261214e/);
   assert.match(sw, /havkar-sw-20261214c-push-audit/);
   assert.match(swReg, /hm-wa-20261214c-push-audit/);
   assert.doesNotMatch(chat, /hm-wa-20261207n/);

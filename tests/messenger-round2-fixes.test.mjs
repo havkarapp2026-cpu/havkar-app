@@ -33,7 +33,7 @@ function loadChatHelpers(viewerLang) {
 }
 
 test("tip marker is hm-wa-20261213r", () => {
-  assert.match(chat, /hm-wa-20261213r/);
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261214e/);
   assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
   assert.match(sw, /havkar-sw-20261214c-push-audit/);
   assert.doesNotMatch(chat, /hm-wa-20261211u/);

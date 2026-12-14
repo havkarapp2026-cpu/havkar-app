@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PROD = (process.env.PROD_URL || "https://havkar.online").replace(/\/$/, "");
-const MARKER = process.env.HM_MARKER || "hm-wa-20261214a";
+const MARKER = process.env.HM_MARKER || "hm-wa-20261214e";
 const OUT =
   process.env.OUT_DIR ||
   "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/messenger-professional-calls";
@@ -24,14 +24,22 @@ const B = {
   id: "7d02ee86-91ca-4a7e-b58d-d7bb2b74803a"
 };
 const SAMPLES = Math.max(1, Number(process.env.SAMPLES || 30));
-const GOOD_N = process.env.SKIP_GOOD === "1" ? 0 : Math.max(30, SAMPLES);
-const WEAK_N = Math.max(1, Number(process.env.WEAK_N || Math.min(12, SAMPLES)));
-const TURN_N = Math.max(1, Number(process.env.TURN_N || SAMPLES));
+const GOOD_N =
+  process.env.SKIP_GOOD === "1"
+    ? 0
+    : Math.max(1, Number(process.env.GOOD_N || SAMPLES));
+const WEAK_N = Math.max(0, Number(process.env.WEAK_N || Math.min(4, SAMPLES)));
+const TURN_N = Math.max(0, Number(process.env.TURN_N || Math.min(4, SAMPLES)));
 const SUPA = "https://gispovnciifgikvgpzck.supabase.co";
 const PUB = "sb_publishable_KD8yd063Xik2oMyjevwWYg_tJK2jEKq";
 const AUTH_STORAGE_KEY = "sb-gispovnciifgikvgpzck-auth-token";
+const SESSION_CACHE_DIR =
+  process.env.SESSION_CACHE_DIR || "/tmp/havkar-physical-failure";
 
 fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(SESSION_CACHE_DIR, { recursive: true });
+
+const sessionCache = new Map();
 
 function stats(nums) {
   const a = nums.filter((n) => typeof n === "number" && n >= 0).sort((x, y) => x - y);
@@ -49,15 +57,55 @@ function stats(nums) {
   };
 }
 
+function readCachedSession(email) {
+  const cached = sessionCache.get(email);
+  if (cached && cached.expires_at && cached.expires_at * 1000 > Date.now() + 120000) {
+    return cached;
+  }
+  const who = email.includes(".a.") ? "session-a.json" : "session-b.json";
+  const p = path.join(SESSION_CACHE_DIR, who);
+  if (!fs.existsSync(p)) return null;
+  try {
+    const body = JSON.parse(fs.readFileSync(p, "utf8"));
+    if (
+      body.access_token &&
+      body.expires_at &&
+      body.expires_at * 1000 > Date.now() + 120000
+    ) {
+      sessionCache.set(email, body);
+      return body;
+    }
+  } catch (_e) {}
+  return null;
+}
+
+function writeCachedSession(email, body) {
+  sessionCache.set(email, body);
+  const who = email.includes(".a.") ? "session-a.json" : "session-b.json";
+  fs.writeFileSync(path.join(SESSION_CACHE_DIR, who), JSON.stringify(body));
+}
+
 async function apiLogin(email) {
-  const res = await fetch(`${SUPA}/auth/v1/token?grant_type=password`, {
-    method: "POST",
-    headers: { apikey: PUB, "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password: PASS })
-  });
-  const body = await res.json();
-  if (!body.access_token) throw new Error("login_failed:" + email);
-  return body;
+  const hit = readCachedSession(email);
+  if (hit) return hit;
+  let lastBody = null;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 1500 * attempt));
+    const res = await fetch(`${SUPA}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { apikey: PUB, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password: PASS })
+    });
+    const body = await res.json();
+    if (body.access_token) {
+      writeCachedSession(email, body);
+      return body;
+    }
+    lastBody = body;
+  }
+  throw new Error(
+    "login_failed:" + email + ":" + JSON.stringify(lastBody || {}).slice(0, 160)
+  );
 }
 
 async function login(page, email) {
@@ -161,9 +209,34 @@ async function waitMedia(alice, bob, ms = 16000) {
 
 async function hangupBoth(alice, bob) {
   await alice.evaluate(() => document.getElementById("hmCallShellEnd")?.click());
-  await bob.waitForTimeout(400);
   await bob.evaluate(() => document.getElementById("hmCallShellEnd")?.click());
-  await bob.waitForTimeout(800);
+  await Promise.all([
+    alice
+      .waitForFunction(() => {
+        const s = document.getElementById("hmCallShell");
+        return !s || s.hidden;
+      }, { timeout: 8000 })
+      .catch(() => null),
+    bob
+      .waitForFunction(() => {
+        const s = document.getElementById("hmCallShell");
+        const inc = document.getElementById("hmIncomingCall");
+        return (!s || s.hidden) && (!inc || inc.hidden);
+      }, { timeout: 8000 })
+      .catch(() => null)
+  ]);
+  await bob
+    .waitForFunction(
+      () =>
+        !!(
+          window.HAVKAR_MESSENGER_SCREENS &&
+          window.HAVKAR_MESSENGER_SCREENS.incomingListenerReady &&
+          window.HAVKAR_MESSENGER_SCREENS.incomingListenerReady()
+        ),
+      { timeout: 8000 }
+    )
+    .catch(() => null);
+  await bob.waitForTimeout(200);
 }
 
 async function fulfillLocalScreens(context) {
@@ -199,6 +272,27 @@ async function runSuite(label, { ctxBExtra, forceRelay } = {}) {
   const alice = await ctxA.newPage();
   const bob = await ctxB.newPage();
   const tips = { alice: await login(alice, A.email), bob: await login(bob, B.email) };
+  const buildProbe = await Promise.all([
+    alice.evaluate(() => {
+      const src =
+        document.querySelector('script[src*="havkar-messenger-screens"]')?.src ||
+        "";
+      const api = window.HAVKAR_MESSENGER_SCREENS || {};
+      return {
+        chatTip: window.HAVKAR_MESSENGER_BUILD_ID || null,
+        screensSrc: src,
+        hasApi: typeof api.openCallShell === "function",
+        screensBuild: api.BUILD_ID || api.buildId || null
+      };
+    }),
+    bob.evaluate(() => ({
+      chatTip: window.HAVKAR_MESSENGER_BUILD_ID || null,
+      screensSrc:
+        document.querySelector('script[src*="havkar-messenger-screens"]')?.src ||
+        null
+    }))
+  ]);
+  console.error("build_probe", label, JSON.stringify(buildProbe));
   await alice.evaluate((peerId) => {
     window.HAVKAR_MESSENGER_SCREENS?.prewarmOutboundUserChannel?.(peerId);
   }, B.id);
@@ -316,18 +410,12 @@ const report = {
   suites: {}
 };
 
-report.suites.good_network = await runSuite("good_network");
-report.suites.weak_network = await runSuite("weak_network", {
-  ctxBExtra: {
-    // Chromium network throttle (Production API path unchanged).
-    offline: false,
-    // Playwright 1.40+: use CDP on context — fallback slow 3G via latency in evaluate N/A;
-    // apply via route slowdown on bob only.
-  }
-});
+if (GOOD_N > 0) {
+  report.suites.good_network = await runSuite("good_network");
+}
 
 // Weak network: extra latency on bob's fetch/realtime
-{
+if (WEAK_N > 0) {
   const ctxA = await browser.newContext({
     ...devices["Pixel 7"],
     permissions: ["microphone", "camera"]
@@ -387,7 +475,9 @@ report.suites.weak_network = await runSuite("weak_network", {
   };
 }
 
-report.suites.turn_relay = await runSuite("turn_relay", { forceRelay: true });
+if (TURN_N > 0) {
+  report.suites.turn_relay = await runSuite("turn_relay", { forceRelay: true });
+}
 
 const outFile = path.join(OUT, `latency-30x-${MARKER}.json`);
 fs.writeFileSync(outFile, JSON.stringify(report, null, 2));

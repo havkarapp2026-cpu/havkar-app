@@ -104,7 +104,7 @@ test("tip marker is hm-wa-20261213r", () => {
   const chat = read("chat.html");
   const entry = read("messenger-owner-entry.html");
   const bridge = read("havkar-messenger-auth-bridge.js");
-  assert.match(chat, /hm-wa-20261213r/);
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261214e/);
   assert.match(entry, /hm-wa-20261213x/);
   assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
   assert.match(chat, /formatCallPreview/);

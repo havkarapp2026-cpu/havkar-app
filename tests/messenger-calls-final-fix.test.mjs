@@ -12,8 +12,8 @@ const clientSrc = fs.readFileSync("havkar-messenger-calls.js", "utf8");
 test("tip is hm-wa-20261213r and SW cache bumped", () => {
   const chat = fs.readFileSync("chat.html", "utf8");
   const sw = fs.readFileSync("sw.js", "utf8");
-  assert.match(chat, /hm-wa-20261213r/);
-  assert.match(screens, /hm-wa-20261214a/);
+  assert.match(chat, /HAVKAR_MESSENGER_BUILD_ID[\s\S]{0,80}hm-wa-20261214e/);
+  assert.match(screens, /hm-wa-20261214e/);
   assert.match(sw, /havkar-sw-20261214c-push-audit/);
 });
 
