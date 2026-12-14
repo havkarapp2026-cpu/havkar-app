@@ -1,5 +1,15 @@
 import Foundation
 
+enum HavkarVoipParseError: Error, Equatable {
+    case reason(String)
+
+    var code: String {
+        switch self {
+        case .reason(let s): return s
+        }
+    }
+}
+
 /// Validated VoIP push payload (minimal fields — no message body / no extra PII).
 /// Server + client share the same shape. Expired or invalid payloads still must
 /// be reported to CallKit (Apple rule); the manager ends them immediately after.
@@ -24,7 +34,7 @@ struct HavkarVoipPayload: Equatable {
         modality.lowercased() == "video"
     }
 
-    static func parse(_ raw: [AnyHashable: Any]) -> Result<HavkarVoipPayload, String> {
+    static func parse(_ raw: [AnyHashable: Any]) -> Result<HavkarVoipPayload, HavkarVoipParseError> {
         func str(_ key: String) -> String {
             String(describing: raw[key] ?? "")
                 .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -39,10 +49,10 @@ struct HavkarVoipPayload: Equatable {
         if caller.count > 64 { caller = String(caller.prefix(64)) }
 
         guard !callId.isEmpty, callId.count <= 80 else {
-            return .failure("call_id_invalid")
+            return .failure(.reason("call_id_invalid"))
         }
         guard !conversationId.isEmpty, conversationId.count <= 80 else {
-            return .failure("conversation_id_invalid")
+            return .failure(.reason("conversation_id_invalid"))
         }
 
         let expRaw = raw["exp"]
@@ -52,12 +62,7 @@ struct HavkarVoipPayload: Equatable {
         } else if let s = expRaw as? String, let v = Double(s) {
             exp = v
         } else {
-            return .failure("exp_missing")
-        }
-        // Allow a short window only (Apple: expiration 0 or a few seconds).
-        let now = Date().timeIntervalSince1970
-        if exp < now - 5 || exp > now + 120 {
-            // Still parseable so CallKit can be reported then ended.
+            return .failure(.reason("exp_missing"))
         }
 
         let uuid: UUID
@@ -66,7 +71,6 @@ struct HavkarVoipPayload: Equatable {
         } else if let u = UUID(uuidString: callId) {
             uuid = u
         } else {
-            // Deterministic UUID from call_id so re-pushes map to the same CXCall.
             uuid = uuidFromCallId(callId)
         }
 
@@ -83,9 +87,9 @@ struct HavkarVoipPayload: Equatable {
         )
     }
 
-    static func parseJSONData(_ data: Data) -> Result<HavkarVoipPayload, String> {
+    static func parseJSONData(_ data: Data) -> Result<HavkarVoipPayload, HavkarVoipParseError> {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [AnyHashable: Any] else {
-            return .failure("json_invalid")
+            return .failure(.reason("json_invalid"))
         }
         return parse(obj)
     }

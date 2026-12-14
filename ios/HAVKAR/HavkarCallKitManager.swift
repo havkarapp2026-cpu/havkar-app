@@ -16,7 +16,12 @@ final class HavkarCallKitManager: NSObject, CXProviderDelegate {
     private var activeByUUID: [UUID: HavkarVoipPayload] = [:]
 
     private override init() {
-        let config = CXProviderConfiguration(localizedName: "HAVKAR")
+        let config: CXProviderConfiguration
+        if #available(iOS 14.0, *) {
+            config = CXProviderConfiguration()
+        } else {
+            config = CXProviderConfiguration(localizedName: "HAVKAR")
+        }
         config.supportsVideo = true
         config.maximumCallsPerCallGroup = 1
         config.maximumCallGroups = 1
@@ -82,8 +87,8 @@ final class HavkarCallKitManager: NSObject, CXProviderDelegate {
     @discardableResult
     func handleSimulatedVoipPayload(_ raw: [AnyHashable: Any]) -> String {
         switch HavkarVoipPayload.parse(raw) {
-        case .failure(let reason):
-            return "parse_error:" + reason
+        case .failure(let err):
+            return "parse_error:" + err.code
         case .success(let payload):
             var result = "ok"
             let sem = DispatchSemaphore(value: 0)

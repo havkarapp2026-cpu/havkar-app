@@ -13,8 +13,8 @@ final class HavkarVoipPayloadTests: XCTestCase {
             "exp": exp
         ])
         switch result {
-        case .failure(let reason):
-            XCTFail(reason)
+        case .failure(let err):
+            XCTFail(err.code)
         case .success(let p):
             XCTAssertEqual(p.modality, "video")
             XCTAssertTrue(p.isVideo)
@@ -30,8 +30,8 @@ final class HavkarVoipPayloadTests: XCTestCase {
             "conversation_id": "conv1",
             "kind": "call"
         ])
-        if case .failure(let reason) = result {
-            XCTAssertEqual(reason, "exp_missing")
+        if case .failure(let err) = result {
+            XCTAssertEqual(err.code, "exp_missing")
         } else {
             XCTFail("expected failure")
         }
