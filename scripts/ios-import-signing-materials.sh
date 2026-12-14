@@ -41,12 +41,13 @@ require_mac() {
 
 write_state() {
   umask 077
+  # Quote values: profile paths contain "Provisioning Profiles" (space).
   {
-    echo "HAVKAR_KEYCHAIN_PATH=${KEYCHAIN_PATH}"
-    echo "HAVKAR_KEYCHAIN_PASSWORD=${KEYCHAIN_PASSWORD}"
-    echo "HAVKAR_CERT_PATH=${CERT_PATH}"
+    printf 'HAVKAR_KEYCHAIN_PATH=%q\n' "${KEYCHAIN_PATH}"
+    printf 'HAVKAR_KEYCHAIN_PASSWORD=%q\n' "${KEYCHAIN_PASSWORD}"
+    printf 'HAVKAR_CERT_PATH=%q\n' "${CERT_PATH}"
     if [[ -n "${INSTALLED_PROFILE_PATH}" ]]; then
-      echo "HAVKAR_INSTALLED_PROFILE_PATH=${INSTALLED_PROFILE_PATH}"
+      printf 'HAVKAR_INSTALLED_PROFILE_PATH=%q\n' "${INSTALLED_PROFILE_PATH}"
     fi
   } > "$STATE_FILE"
   chmod 600 "$STATE_FILE"
