@@ -1294,18 +1294,46 @@ body[data-hm-theme="light"] .hm-call-row-meta{ color:#2e5a3a; }
   }
 }
 
+/* Official HAVKAR emerald top bar — light AND dark (never pale grey mint). */
 .chat-screen-header, .chat-screen .chat-screen-header{
-  background:linear-gradient(135deg,#0d2818,#123524) !important;
-  border-bottom:1px solid var(--hm-border) !important;
+  background:linear-gradient(135deg,#1b5e20,#2e7d32 55%,#43a047) !important;
+  border-bottom:1px solid rgba(0,0,0,.18) !important;
   color:#fff !important;
+  box-shadow:0 2px 10px rgba(27,94,32,.28);
 }
 html[data-hm-theme="light"] .chat-screen-header,
 html[data-hm-theme="light"] .chat-screen .chat-screen-header,
 body[data-hm-theme="light"] .chat-screen-header,
-body[data-hm-theme="light"] .chat-screen .chat-screen-header{
-  background:linear-gradient(135deg,#cfe8d7,#b7d9c3) !important;
-  color:var(--hm-text) !important;
-  border-bottom-color:var(--hm-border) !important;
+body[data-hm-theme="light"] .chat-screen .chat-screen-header,
+html[data-hm-theme="dark"] .chat-screen-header,
+html[data-hm-theme="dark"] .chat-screen .chat-screen-header,
+body[data-hm-theme="dark"] .chat-screen-header,
+body[data-hm-theme="dark"] .chat-screen .chat-screen-header{
+  background:linear-gradient(135deg,#1b5e20,#2e7d32 55%,#43a047) !important;
+  color:#fff !important;
+  border-bottom-color:rgba(0,0,0,.18) !important;
+}
+.chat-screen-header > button,
+.chat-screen-header .chat-header-action,
+.chat-screen-header .chat-person,
+.chat-screen-header .chat-subtitle,
+.chat-screen-header i{
+  color:#fff !important;
+  opacity:1 !important;
+  -webkit-text-fill-color:#fff;
+  filter:none !important;
+}
+.chat-screen-header .chat-subtitle{
+  opacity:.92 !important;
+}
+.chat-screen-header .avatar{
+  background:rgba(255,255,255,.22) !important;
+  color:#fff !important;
+  border:1px solid rgba(255,255,255,.35);
+}
+.chat-screen-header > button:active,
+.chat-screen-header .chat-header-action:active{
+  background:rgba(255,255,255,.18) !important;
 }
 .chat-messages, #chatMessages{
   background:
@@ -1746,4 +1774,33 @@ button.hm-unblock-btn{
 }
 @media (min-width:1024px){
   #hmMsgMenu{ min-width:220px; }
+}
+
+
+/* msgfix composer space — keep input usable on phones */
+@media (max-width: 600px){
+  body.messenger-theme .message-input-area,
+  .messenger-theme .message-input-area{
+    gap:5px !important;
+    padding-inline:8px !important;
+  }
+  body.messenger-theme .message-input-area .message-input,
+  body.messenger-theme #messageInput,
+  .messenger-theme #messageInput{
+    flex:1 1 auto !important;
+    min-width:0 !important;
+    min-height:42px !important;
+  }
+  body.messenger-theme .message-input-area > button,
+  body.messenger-theme #hmMicButton,
+  body.messenger-theme #sendButton{
+    width:40px !important;
+    min-width:40px !important;
+    height:40px !important;
+    flex:0 0 40px !important;
+  }
+  /* Hide translate settings gear on narrow composers if present as tray btn */
+  body.messenger-theme #translateSettingsButton{
+    display:none !important;
+  }
 }
