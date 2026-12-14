@@ -274,7 +274,7 @@ test("paintCompactChatTranslation swaps bubble; never shows both texts", () => {
 
 test("build marker bumped for cache bust", () => {
   const chat = read("chat.html");
-  assert.match(chat, /hm-wa-20261214-msgfix2b/);
-  assert.match(chat, /havkar-smart-translate\.js\?v=hm-wa-20261214-msgfix2b/);
-  assert.match(chat, /havkar-messenger-theme\.css\?v=hm-wa-20261214-msgfix2b/);
+  assert.match(chat, /hm-wa-20261214-msgfix2c/);
+  assert.match(chat, /havkar-smart-translate\.js\?v=hm-wa-20261214-msgfix2c/);
+  assert.match(chat, /havkar-messenger-theme\.css\?v=hm-wa-20261214-msgfix2c/);
 });
