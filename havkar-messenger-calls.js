@@ -1322,6 +1322,7 @@
       pendingIceCount: state.pendingIce.length,
       inboundAudioBytes: 0,
       inboundVideoBytes: 0,
+      inboundVideoFramesDecoded: 0,
       outboundAudioBytes: 0,
       outboundVideoBytes: 0,
       inboundAudioDelta: 0,
@@ -1363,6 +1364,9 @@
           }
           if (report.kind === "video" || report.mediaType === "video") {
             summary.inboundVideoBytes += Number(report.bytesReceived || 0);
+            summary.inboundVideoFramesDecoded += Number(
+              report.framesDecoded || 0
+            );
             summary.packetsLost += Number(report.packetsLost || 0);
             summary.packetsReceived += Number(report.packetsReceived || 0);
             if (report.jitter != null && summary.jitterMs == null) {
@@ -1546,6 +1550,16 @@
     endCall: endCall,
     fetchStatus: fetchStatus,
     assertAuthorizedSession: assertAuthorizedSession,
+    getRemoteStream: function () {
+      return state.remoteStream || null;
+    },
+    getLocalStream: function () {
+      return state.localStream || null;
+    },
+    /** Diagnostics / Preview dual-browser proofs — not used by public UI. */
+    getPeerConnection: function () {
+      return state.pc || null;
+    },
     getState: function () {
       var audioTrack =
         state.localStream &&

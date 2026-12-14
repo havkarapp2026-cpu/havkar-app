@@ -702,16 +702,27 @@
     }, 1000);
   }
 
+  function hmOwnerDiagEnabled() {
+    try {
+      return !!(
+        global.__HM_OWNER_DIAG__ ||
+        /hm_diag=1/i.test(String(location.search || ""))
+      );
+    } catch (_e) {
+      return false;
+    }
+  }
+
   function updateCallNetQualityUi() {
     var el = $("hmCallNetQuality");
-    if (!el || !callActive) {
+    if (!el || !callActive || !hmOwnerDiagEnabled()) {
       if (el) el.hidden = true;
       return;
     }
     var api = global.HAVKAR_MESSENGER_CALLS;
     if (!api || !api.refreshNetworkQuality) return;
     api.refreshNetworkQuality().then(function (q) {
-      if (!el || !callActive) return;
+      if (!el || !callActive || !hmOwnerDiagEnabled()) return;
       var label =
         (q && q.quality) ||
         "unknown";
@@ -2642,11 +2653,17 @@
     var btnMute = $("hmCallMute");
     var btnReconnect = $("hmCallReconnect");
     if (btnMute) btnMute.hidden = false;
-    if (btnReconnect) btnReconnect.hidden = false;
+    /* Reconnect is automatic — hide manual button from public UI. */
+    if (btnReconnect) btnReconnect.hidden = true;
     var btnUpgrade = $("hmCallUpgrade");
     var btnShare = $("hmCallShare");
     var btnLowData = $("hmCallLowData");
-    if (btnLowData) btnLowData.hidden = false;
+    if (btnLowData) {
+      btnLowData.hidden = !(
+        global.__HM_OWNER_DIAG__ ||
+        /hm_diag=1/i.test(String(location.search || ""))
+      );
+    }
     if (mode === "voice") {
       if (btnSwitch) btnSwitch.hidden = true;
       if (btnCam) btnCam.hidden = true;
@@ -2680,20 +2697,9 @@
         var downIcon = btnUpgrade.querySelector("i");
         if (downIcon) downIcon.className = "fas fa-phone";
       }
+      /* Screen share is Owner/diag-only — not a public call control. */
       if (btnShare) {
-        var canShare =
-          !!(
-            typeof navigator !== "undefined" &&
-            navigator.mediaDevices &&
-            typeof navigator.mediaDevices.getDisplayMedia === "function"
-          );
-        btnShare.hidden = !canShare;
-        if (!canShare) {
-          btnShare.setAttribute("aria-disabled", "true");
-          btnShare.setAttribute("title", callT("screenShareUnsupported", "Screen share not supported here"));
-        } else {
-          btnShare.removeAttribute("aria-disabled");
-        }
+        btnShare.hidden = !hmOwnerDiagEnabled();
       }
       if (stage === "connected" && callMediaBytesLive) {
         if (center) center.hidden = true;
@@ -2951,17 +2957,33 @@
       setVideoHold("");
       try {
         stream.getVideoTracks().forEach(function (track) {
-          var hold = function () {
-            setVideoHold(callT("cameraOffPeer", "Peer camera is off"));
+          /* track.muted often means "no frames yet", NOT peer camera off. */
+          var holdOff = function () {
+            if (track.readyState === "ended" || track.enabled === false) {
+              setVideoHold(callT("cameraOffPeer", "Peer camera is off"));
+            }
           };
           var clear = function () {
             setVideoHold("");
             retryPlay(els.remoteVideo, "remote_video");
           };
-          track.onmute = hold;
-          track.onended = hold;
+          track.onended = holdOff;
           track.onunmute = clear;
-          if (track.muted || track.readyState === "ended") hold();
+          track.onmute = function () {
+            setTimeout(function () {
+              try {
+                if (!els.remoteVideo || !callActive) return;
+                if (els.remoteVideo.videoWidth > 0) return;
+                if (track.enabled === false || track.readyState === "ended") {
+                  setVideoHold(callT("cameraOffPeer", "Peer camera is off"));
+                } else {
+                  setVideoHold(callT("waitingVideo", "Audio up · waiting for video…"));
+                  retryPlay(els.remoteVideo, "remote_video_muted_retry");
+                }
+              } catch (_hm) {}
+            }, 2500);
+          };
+          if (track.readyState === "ended" || track.enabled === false) holdOff();
         });
       } catch (_vt) {}
       retryPlay(els.remoteVideo, "remote_video");
@@ -4262,10 +4284,14 @@
   function buildPeerHandlers(modality, user) {
     return {
       onLocalStream: function (stream) {
-        attachLocalPreview(stream, modality);
+        var liveMod =
+          (callActive && callActive.modality) || modality || "voice";
+        attachLocalPreview(stream, liveMod);
       },
       onRemoteStream: function (stream) {
-        attachRemoteStream(stream, modality);
+        var liveMod =
+          (callActive && callActive.modality) || modality || "voice";
+        attachRemoteStream(stream, liveMod);
         setCallNote(
           callT("peerMediaArrived", "Peer media arrived") +
             (callPeerName ? " · " + callPeerName : "") +
@@ -4273,7 +4299,7 @@
             callT("waitingMedia", "waiting…")
         );
         // Do not promote Connected here — stats watch confirms bytes.
-        markCallMediaLive(modality);
+        markCallMediaLive(liveMod);
       },
       onConnectionState: function (st) {
         hmCallTrace("pc_state", { state: st });
@@ -4622,15 +4648,23 @@
     try {
       var client = await getClient();
       if (!client || !client.rpc) return;
+      var user = await currentUser();
+      var me = user && user.id;
+      if (!me) return;
       var res = await client.rpc("havkar_list_open_ringing_calls", {
         p_limit: 3
       });
-      if (res.error || !Array.isArray(res.data) || !res.data.length) return;
-      var user = await getUser();
-      var me = user && user.id;
+      if (res.error) {
+        hmCallTrace("ring_catchup_fail", {
+          error: String((res.error && res.error.message) || res.error).slice(0, 160)
+        });
+        return;
+      }
+      if (!Array.isArray(res.data) || !res.data.length) return;
       res.data.forEach(function (row) {
         if (!row || !row.id) return;
-        var age = Date.now() - Date.parse(row.created_at || 0);
+        var created = Date.parse(row.created_at || 0);
+        var age = Number.isFinite(created) ? Date.now() - created : 0;
         if (age > RING_TTL_MS) {
           expireRingingCall(row.id);
           return;
@@ -4647,7 +4681,9 @@
         }
       });
     } catch (_catch) {
-      hmCallTrace("ring_catchup_fail", {});
+      hmCallTrace("ring_catchup_fail", {
+        error: String((_catch && _catch.message) || _catch).slice(0, 160)
+      });
     }
   }
 
@@ -5872,6 +5908,26 @@
         pendingOfferByCallId[String(payload.call_id)]) {
       /* keep going — ice may arrive with buffered offer / session */
     }
+    // Catch-up banner can appear before the caller's offer/ICE lands. Wait briefly
+    // for realtime merge instead of failing the first Accept tap.
+    if (!payload.iceServers || !payload.iceServers.length) {
+      var waitIceUntil = Date.now() + 3500;
+      while (
+        Date.now() < waitIceUntil &&
+        (!pendingIncoming ||
+          !pendingIncoming.iceServers ||
+          !pendingIncoming.iceServers.length)
+      ) {
+        await new Promise(function (r) {
+          setTimeout(r, 200);
+        });
+      }
+      payload = pendingIncoming || payload;
+      hmCallTrace("accept_ice_wait", {
+        call_id: payload && payload.call_id,
+        has_ice: !!(payload && payload.iceServers && payload.iceServers.length)
+      });
+    }
     if (!payload.iceServers || !payload.iceServers.length) {
       if (typeof showToast === "function") {
         showToast(callT("failed", "ICE missing from caller"), "error");
@@ -6184,6 +6240,56 @@
     }
   }
 
+
+  function hmInAppConfirm(message, opts) {
+    opts = opts || {};
+    return new Promise(function (resolve) {
+      try {
+        var existing = document.getElementById("hmInAppConfirm");
+        if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+        var wrap = document.createElement("div");
+        wrap.id = "hmInAppConfirm";
+        wrap.className = "hm-inapp-confirm-backdrop";
+        wrap.setAttribute("role", "dialog");
+        wrap.setAttribute("aria-modal", "true");
+        var sheet = document.createElement("div");
+        sheet.className = "hm-inapp-confirm-sheet";
+        var p = document.createElement("p");
+        p.className = "hm-inapp-confirm-text";
+        p.textContent = String(message || "");
+        var actions = document.createElement("div");
+        actions.className = "hm-inapp-confirm-actions";
+        var cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "hm-inapp-confirm-cancel";
+        cancel.textContent = opts.cancelLabel || callT("cancel", "Cancel");
+        var ok = document.createElement("button");
+        ok.type = "button";
+        ok.className = "hm-inapp-confirm-ok";
+        ok.textContent = opts.okLabel || callT("allow", "Allow");
+        function finish(v) {
+          try {
+            if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+          } catch (_r) {}
+          resolve(!!v);
+        }
+        cancel.onclick = function () { finish(false); };
+        ok.onclick = function () { finish(true); };
+        wrap.addEventListener("click", function (ev) {
+          if (ev.target === wrap) finish(false);
+        });
+        actions.appendChild(cancel);
+        actions.appendChild(ok);
+        sheet.appendChild(p);
+        sheet.appendChild(actions);
+        wrap.appendChild(sheet);
+        document.body.appendChild(wrap);
+      } catch (_e) {
+        resolve(false);
+      }
+    });
+  }
+
   async function handleModalitySignal(payload) {
     if (!payload || !callActive) return;
     if (String(payload.call_id) !== String(callActive.sessionId)) return;
@@ -6193,9 +6299,9 @@
     }
     if (payload.kind === "modality_request") {
       var wantMod = payload.target_modality === "video" ? "video" : "voice";
-      var ok = true;
+      var ok = false;
       try {
-        ok = window.confirm(
+        ok = await hmInAppConfirm(
           wantMod === "video"
             ? callT(
                 "modalityConsentPrompt",
@@ -6204,7 +6310,11 @@
             : callT(
                 "audioConsentPrompt",
                 "Peer wants to switch to audio-only. Continue without camera?"
-              )
+              ),
+          {
+            okLabel: callT("allow", "Allow"),
+            cancelLabel: callT("decline", "Decline")
+          }
         );
       } catch (_c) {
         ok = false;
@@ -6221,6 +6331,13 @@
           });
           callActive.modality = target;
           applyCallModeChrome(target, "connected");
+          try {
+            var remote =
+              global.HAVKAR_MESSENGER_CALLS &&
+              global.HAVKAR_MESSENGER_CALLS.getRemoteStream &&
+              global.HAVKAR_MESSENGER_CALLS.getRemoteStream();
+            if (remote) attachRemoteStream(remote, target);
+          } catch (_reattach) {}
           if (changed && changed.sdp) {
             var renego = {
               kind: "offer",
@@ -6584,9 +6701,10 @@
     if (!snapshot || !snapshot.sessionId || !snapshot.conversationId) return false;
     if (callCardPosted) return true;
     /* Exactly one durable card per call_id: caller posts; callee skips.
-       Display remaps direction for the viewer and dedupes legacy dual posts. */
-    if (snapshot.role && snapshot.role !== "caller") {
-      hmCallTrace("call_card_skip", { reason: "callee_no_duplicate_card" });
+       Display remaps direction for the viewer and dedupes legacy dual posts.
+       Strict: missing role must NOT post (prevents dual OUTGOING). */
+    if (String(snapshot.role || "") !== "caller") {
+      hmCallTrace("call_card_skip", { reason: "callee_or_unknown_no_duplicate_card" });
       callCardPosted = true;
       return true;
     }
@@ -6605,7 +6723,7 @@
       encoded = global.HAVKAR_MESSENGER_RICH.encodeCall({
         call_id: snapshot.sessionId,
         modality: snapshot.modality || "voice",
-        direction: snapshot.role === "callee" ? "in" : "out",
+        direction: "out",
         status: status,
         duration_sec: snapshot.durationSec || 0,
         media_live: Boolean(snapshot.mediaLive),

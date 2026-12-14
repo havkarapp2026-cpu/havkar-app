@@ -8,6 +8,9 @@
  *   GOOGLE_TRANSLATION_CLIENT_EMAIL
  *   GOOGLE_TRANSLATION_PRIVATE_KEY
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ *   HAVKAR_STAGING_SUPABASE_URL, HAVKAR_STAGING_SERVICE_ROLE_KEY
+ *     → Preview-only JWT fallback (Staging logins). Never used to authorize
+ *       Production paid Google; mayCallGoogle still blocks Preview.
  *   NEXT_PUBLIC_SUPABASE_ANON_KEY (Owner usage RPC)
  *   HAVKAR_TRANSLATE_SOFT_KILL=1  → no Google; cache/mock only (Owner)
  *   HAVKAR_TRANSLATE_PRICE_PER_MILLION (default 20)
@@ -340,6 +343,29 @@ function getSupabaseAdmin() {
   });
 }
 
+/**
+ * Staging Auth client for Preview JWT validation only.
+ * Prefers service role when present; otherwise publishable/anon is enough for
+ * auth.getUser(accessToken). Production VERCEL_ENV must never fall back here.
+ */
+function getStagingSupabaseAdmin() {
+  const url =
+    process.env.HAVKAR_STAGING_SUPABASE_URL ||
+    process.env.STAGING_SUPABASE_URL ||
+    "";
+  const key =
+    process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY ||
+    process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.HAVKAR_STAGING_PUBLISHABLE_KEY ||
+    process.env.HAVKAR_STAGING_ANON_KEY ||
+    process.env.STAGING_SUPABASE_ANON_KEY ||
+    "";
+  if (!url || !key) return null;
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+}
+
 function bearerToken(req) {
   const authorization = headerValue(req, "authorization");
   if (!authorization.startsWith("Bearer ")) return "";
@@ -356,10 +382,43 @@ async function requireHavkarUser(req) {
     return { user: null, status: 503, error: "Translation is temporarily unavailable." };
   }
   const { data, error } = await supabase.auth.getUser(accessToken);
-  if (error || !data?.user) {
+  if (!error && data?.user) {
+    return {
+      user: data.user,
+      status: null,
+      error: null,
+      accessToken,
+      authProject: "primary"
+    };
+  }
+
+  /*
+   * Preview (and non-production) only: accept Staging JWTs.
+   * Preview login is Staging-bound; /api/translate historically validated
+   * only against Production SUPABASE_URL → 401 for dualinbox.preview.
+   * Production VERCEL_ENV stays closed (no Staging fallback) so Production
+   * auth/quotas are not weakened. mayCallGoogle already forces mock on Preview.
+   */
+  const vercelEnv = String(process.env.VERCEL_ENV || "").toLowerCase();
+  if (vercelEnv === "production") {
     return { user: null, status: 401, error: "Invalid or expired session." };
   }
-  return { user: data.user, status: null, error: null, accessToken };
+
+  const staging = getStagingSupabaseAdmin();
+  if (staging) {
+    const staged = await staging.auth.getUser(accessToken);
+    if (!staged.error && staged.data?.user) {
+      return {
+        user: staged.data.user,
+        status: null,
+        error: null,
+        accessToken,
+        authProject: "staging"
+      };
+    }
+  }
+
+  return { user: null, status: 401, error: "Invalid or expired session." };
 }
 
 async function userIsOwner(accessToken) {

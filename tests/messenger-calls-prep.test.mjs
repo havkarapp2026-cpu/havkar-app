@@ -142,17 +142,28 @@ test("ACL rejects non-members, self-calls, blocks, and group calls", () => {
     }).error,
     "blocked_by_user"
   );
-  assert.equal(
-    authorizeCallAccess({
-      callerId: CALLER,
-      calleeId: CALLEE,
-      conversationId: CONV,
-      membershipIds: [CALLER, CALLEE],
-      blockedPeerIds: [],
-      isGroup: true
-    }).error,
-    "group_calls_deferred"
-  );
+  // Small mesh groups may pass the capacity gate; oversized still defer.
+  const smallGroup = authorizeCallAccess({
+    callerId: CALLER,
+    calleeId: CALLEE,
+    conversationId: CONV,
+    membershipIds: [CALLER, CALLEE],
+    blockedPeerIds: [],
+    isGroup: true,
+    participant_count: 2
+  });
+  assert.equal(smallGroup.ok, true);
+  const hugeGroup = authorizeCallAccess({
+    callerId: CALLER,
+    calleeId: CALLEE,
+    conversationId: CONV,
+    membershipIds: [CALLER, CALLEE],
+    blockedPeerIds: [],
+    isGroup: true,
+    participant_count: 99
+  });
+  assert.equal(hugeGroup.ok, false);
+  assert.match(String(hugeGroup.error || ""), /group_calls_deferred|mesh|capacity/i);
   assert.equal(
     authorizeCallAccess({
       callerId: CALLER,
@@ -400,7 +411,7 @@ test("chat stays without RTCPeerConnection; client library is gated separately",
   assert.match(screens, /touchCallSessionServer\(\s*[\s\S]*bgSnapshot/);
   assert.match(screens, /havkar_open_incoming_call/);
   assert.match(screens, /duration_sec,caller_id/);
-  assert.match(chat, /hm-wa-20261213r/);
+  assert.match(chat, /hm-wa-20261214-msgfix2d/);
   assert.match(chat, /hm-read-ring/);
   const touchSql = read(
     "supabase/migrations/20261207_messenger_call_touch_role_end_fix.sql"
@@ -739,6 +750,20 @@ test("Preview TEST_MODE without allowlist keeps calls BLOCKED", () => {
   assert.equal(ready.authorized_test_sessions_allowed, false);
   assert.equal(ready.voice, "BLOCKED");
   assert.match(String(ready.blocker), /TEST_ALLOWLIST/);
+});
+
+test("Preview TEST_MODE + STUN-only + allowlist arms authorized_test (EUR 0)", () => {
+  const env = {
+    HAVKAR_MESSENGER_CALLS_ENABLED: "true",
+    HAVKAR_MESSENGER_CALLS_TEST_MODE: "true",
+    HAVKAR_MESSENGER_CALLS_ALLOW_STUN_ONLY: "true",
+    HAVKAR_MESSENGER_CALLS_TEST_ALLOWLIST: `${CALLER},${CALLEE}`
+  };
+  const ready = messengerCallsReadiness(env);
+  assert.equal(ready.production_calls, "OFF");
+  assert.equal(ready.authorized_test_sessions_allowed, true);
+  assert.equal(ready.voice, "READY");
+  assert.equal(ready.ice.stun_only_allowed, true);
 });
 
 test("Preview TEST_MODE with two allowlisted accounts arms authorized_test only", async () => {

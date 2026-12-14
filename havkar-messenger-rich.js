@@ -201,14 +201,18 @@
     );
   }
 
-  /** Viewer-relative direction. New rows use caller_id. Old rows store the poster's own direction. */
+  /** Viewer-relative direction. New rows use caller_id. Old rows store the poster's own direction.
+   * Single-poster cards: sender is always the caller → viewer===sender means outgoing. */
   function directionForViewer(call, viewerId, senderId) {
     var viewer = trim(viewerId);
     var caller = trim(call && call.caller_id);
+    var callee = trim(call && call.callee_id);
     var sender = trim(senderId);
     if (viewer && caller) return viewer === caller ? "out" : "in";
+    if (viewer && callee) return viewer === callee ? "in" : "out";
+    /* New durable cards are posted only by the caller. */
+    if (viewer && sender) return viewer === sender ? "out" : "in";
     var stored = call && call.direction === "in" ? "in" : "out";
-    if (viewer && sender && viewer !== sender) return stored === "in" ? "out" : "in";
     return stored;
   }
 
@@ -894,6 +898,7 @@
     parseMedia: parseMedia,
     setSignedUrlResolver: setSignedUrlResolver,
     bindRefreshableMedia: bindRefreshableMedia,
+    /* dark call detail contrast patched via theme CSS */
     encodeCall: encodeCall,
     parseCall: parseCall,
     formatCallPreview: formatCallPreview,
