@@ -102,6 +102,15 @@ require.cache[supabasePath] = {
           if (name === "havkar_session_is_owner") {
             return Promise.resolve({ data: true, error: null });
           }
+          if (name === "havkar_translation_get_soft_kill") {
+            return Promise.resolve({ data: false, error: null });
+          }
+          if (name === "havkar_translation_set_soft_kill") {
+            return Promise.resolve({
+              data: { ok: true, soft_kill: !!args.p_enabled },
+              error: null
+            });
+          }
           if (name === "havkar_translation_usage_summary") {
             return Promise.resolve({
               data: { ok: true, days: 14, totals: { billed_chars: 0 }, daily: [] },
@@ -195,6 +204,24 @@ assert.equal(handler.shouldSkipTranslation("[havkar-media]x").skip, true);
 assert.equal(handler.shouldSkipTranslation("[havkar-loc]x").skip, true);
 assert.equal(handler.shouldSkipTranslation("https://example.com/a").skip, true);
 assert.equal(handler.shouldSkipTranslation("😀🎉").skip, true);
+[
+  "hello",
+  "yes",
+  "no",
+  "ok",
+  "thanks",
+  "سلام",
+  "بله",
+  "نه",
+  "na",
+  "erê"
+].forEach((word) => {
+  assert.equal(
+    handler.shouldSkipTranslation(word).skip,
+    false,
+    `short meaningful text must translate: ${word}`
+  );
+});
 assert.equal(handler.shouldSkipTranslation("ok").skip, false);
 assert.equal(handler.mayCallGoogle("https://havkar.online"), true);
 // ALLOW_GOOGLE is set for this harness; without it, non-prod hosts are mocked.

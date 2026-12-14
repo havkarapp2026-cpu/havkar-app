@@ -229,6 +229,24 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     <ul class="list" id="emailList"></ul>
   </section>
 
+  <section class="panel hidden" id="translateCostPanel">
+    <h2>Translation cost control</h2>
+    <p class="note">Owner-only. Usage is aggregated (no message plaintext in usage logs). Soft kill stops Google-bound calls only — cache and original text still work. Default OFF = translation ON.</p>
+    <div class="grid" id="translateUsageGrid"></div>
+    <p id="translateUsageNote" class="note"></p>
+    <div class="form-row">
+      <label for="translateSoftKillToggle">Emergency stop (paid Google Translation)</label>
+      <select id="translateSoftKillToggle">
+        <option value="0">OFF — translation works</option>
+        <option value="1">ON — stop Google calls (cache/original only)</option>
+      </select>
+      <button type="button" id="translateSoftKillSave">Save soft kill</button>
+      <button type="button" id="translateUsageRefresh">Refresh usage</button>
+    </div>
+    <p id="translateSoftKillNote" class="note"></p>
+    <div id="translateDailyWrap"></div>
+  </section>
+
   <section class="panel hidden" id="securityPanel">
     <h2>Security & management audit</h2>
     <div id="securityList"></div>
@@ -371,6 +389,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
       role === "owner" ? ["#servicesOpsPanel", "Services"] : null,
       role === "owner" ? ["#hotelsOpsPanel", "Hotels"] : null,
       role === "owner" ? ["#deliveryOpsPanel", "Delivery"] : null,
+      role === "owner" ? ["#translateCostPanel", "Translation"] : null,
       role === "owner" ? ["#securityPanel", "Security"] : null
     ].filter(Boolean).forEach(function (item) {
       var a = el("a", null, item[1]);
@@ -419,6 +438,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
 
     setHidden("financePanel", role !== "owner");
     setHidden("securityPanel", role !== "owner");
+    setHidden("translateCostPanel", role !== "owner");
     setHidden("servicesOpsPanel", role !== "owner");
     setHidden("hotelsOpsPanel", role !== "owner");
     setHidden("deliveryOpsPanel", role !== "owner");
@@ -431,6 +451,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
       loadServicesOpsPanel();
       loadHotelsOpsPanel();
       loadDeliveryOpsPanel();
+      loadTranslateCostPanel();
     }
 
     if (role === "owner" && data.finance) {
@@ -539,6 +560,123 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     table.appendChild(body);
     mountTable(wrap, table);
   }
+
+  async function translateOwnerFetch(path, options) {
+    var session = await db.auth.getSession();
+    var token = session.data.session && session.data.session.access_token;
+    if (!token) throw new Error("Sign in again as Owner.");
+    var res = await fetch(path, Object.assign({
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + token
+      }
+    }, options || {}));
+    var json = await res.json().catch(function () { return {}; });
+    if (!res.ok) {
+      throw new Error((json && json.error) || ("HTTP " + res.status));
+    }
+    return json;
+  }
+
+  async function loadTranslateCostPanel() {
+    var note = document.getElementById("translateUsageNote");
+    var softNote = document.getElementById("translateSoftKillNote");
+    var dailyWrap = document.getElementById("translateDailyWrap");
+    var toggle = document.getElementById("translateSoftKillToggle");
+    try {
+      var usage = await translateOwnerFetch("/api/translate?action=usage&days=14");
+      var totals = (usage && usage.totals) || {};
+      var requests = Number(totals.requests || 0);
+      var cacheHits = Number(totals.cache_hits || 0);
+      var hitRate = requests > 0 ? Math.round((cacheHits / requests) * 1000) / 10 : 0;
+      fillGrid("translateUsageGrid", [
+        { label: "Requests (14d)", value: requests },
+        { label: "Cache hits", value: cacheHits },
+        { label: "Cache hit %", value: hitRate + "%" },
+        { label: "Google calls", value: totals.google_calls || 0 },
+        { label: "Billed chars", value: totals.billed_chars || 0 },
+        { label: "Est. cost USD", value: Number(totals.estimated_cost_usd || 0).toFixed(4) },
+        { label: "Budget alert USD", value: usage.budgetAlertUsd != null ? usage.budgetAlertUsd : "—" },
+        { label: "Price $/M chars", value: usage.pricePerMillion != null ? usage.pricePerMillion : 20 }
+      ]);
+      if (toggle) {
+        toggle.value = usage.softKill ? "1" : "0";
+      }
+      if (note) {
+        note.textContent =
+          "Soft kill DB=" +
+          String(!!usage.softKillDb) +
+          " · env=" +
+          String(!!usage.softKillEnv) +
+          " · effective=" +
+          String(!!usage.softKill);
+      }
+      if (dailyWrap) {
+        dailyWrap.innerHTML = "";
+        var daily = Array.isArray(usage.daily) ? usage.daily : [];
+        if (!daily.length) {
+          dailyWrap.appendChild(el("p", "note", "No daily rollups yet."));
+        } else {
+          var table = el("table");
+          table.innerHTML =
+            "<thead><tr><th>Day</th><th>Req</th><th>Cache</th><th>Google</th><th>Billed</th><th>USD</th></tr></thead>";
+          var body = el("tbody");
+          daily.slice(0, 14).forEach(function (row) {
+            var tr = el("tr");
+            [
+              row.day,
+              row.requests,
+              row.cache_hits,
+              row.google_calls,
+              row.billed_chars,
+              Number(row.estimated_cost_usd || 0).toFixed(4)
+            ].forEach(function (cell) {
+              tr.appendChild(el("td", "mono", cell == null ? "" : String(cell)));
+            });
+            body.appendChild(tr);
+          });
+          table.appendChild(body);
+          mountTable(dailyWrap, table);
+        }
+      }
+      if (softNote) softNote.textContent = "";
+    } catch (error) {
+      if (note) {
+        note.textContent = (error && error.message) || "Unable to load translation usage.";
+      }
+    }
+  }
+
+  document.getElementById("translateUsageRefresh") &&
+    document.getElementById("translateUsageRefresh").addEventListener("click", function () {
+      loadTranslateCostPanel();
+    });
+
+  document.getElementById("translateSoftKillSave") &&
+    document.getElementById("translateSoftKillSave").addEventListener("click", async function () {
+      var softNote = document.getElementById("translateSoftKillNote");
+      var toggle = document.getElementById("translateSoftKillToggle");
+      try {
+        var enabled = toggle && toggle.value === "1";
+        await translateOwnerFetch("/api/translate", {
+          method: "POST",
+          body: JSON.stringify({
+            ownerAction: "set_soft_kill",
+            softKill: enabled
+          })
+        });
+        if (softNote) {
+          softNote.textContent = enabled
+            ? "Soft kill ON — Google-bound calls stopped."
+            : "Soft kill OFF — paid translation allowed on Production.";
+        }
+        await loadTranslateCostPanel();
+      } catch (error) {
+        if (softNote) {
+          softNote.textContent = (error && error.message) || "Save failed.";
+        }
+      }
+    });
 
   async function start() {
     if (!config.url || !config.publishableKey || !window.supabase) {

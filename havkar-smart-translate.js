@@ -174,12 +174,9 @@
     if (!noUrl && /https?:\/\//i.test(raw)) {
       return { skip: true, reason: "url_only" };
     }
+    /* Any lettered word is translatable — including short "ok"/"سلام"/"بله"/"نه"/"erê". */
     if (!/[A-Za-z\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(raw)) {
       return { skip: true, reason: "emoji_or_symbol_only" };
-    }
-    var compact = raw.replace(/[^A-Za-z\u00C0-\u024F\u0400-\u04FF\u0600-\u06FF\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF0-9]+/g, "");
-    if (compact.length < 2) {
-      return { skip: true, reason: "too_short" };
     }
     return { skip: false, reason: "" };
   }

@@ -168,9 +168,16 @@ function isProductionPaidHost(origin) {
 
 /**
  * Paid Google calls only on Production host (havkar.online).
- * Preview / non-production / soft-kill → mock or cache only.
+ * Preview / non-production / soft-kill (env or DB) → mock or cache only.
+ * Multi-instance note: in-process singleFlight does not span serverless
+ * isolates; durable cache + upsert collapses repeats. Residual window:
+ * two cold instances can both miss cache once for the same key, then both
+ * store — at most one extra Google call per key until cache warms.
  */
-function mayCallGoogle(origin) {
+function mayCallGoogle(origin, softKillDb) {
+  if (softKillDb === true) {
+    return false;
+  }
   if (String(process.env.HAVKAR_TRANSLATE_SOFT_KILL || "").trim() === "1") {
     return false;
   }
@@ -191,6 +198,58 @@ function mayCallGoogle(origin) {
     return isProductionPaidHost(origin) || !origin;
   }
   return false;
+}
+
+let softKillCache = { value: null, expiresAt: 0 };
+
+async function readSoftKillFromDb() {
+  const now = Date.now();
+  if (softKillCache.value !== null && softKillCache.expiresAt > now) {
+    return softKillCache.value;
+  }
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    return false;
+  }
+  try {
+    const { data, error } = await supabase.rpc(
+      "havkar_translation_get_soft_kill"
+    );
+    if (error) {
+      return false;
+    }
+    const enabled = data === true;
+    softKillCache = { value: enabled, expiresAt: now + 5000 };
+    return enabled;
+  } catch (_e) {
+    return false;
+  }
+}
+
+function sanitizeUsageMeta(meta) {
+  const src = meta && typeof meta === "object" ? meta : {};
+  const out = {};
+  const allowed = [
+    "texts",
+    "cacheHits",
+    "skippedCount",
+    "missing",
+    "softKill",
+    "reason",
+    "skipReason"
+  ];
+  for (const key of allowed) {
+    if (src[key] === undefined) continue;
+    const value = src[key];
+    if (
+      typeof value === "number" ||
+      typeof value === "boolean" ||
+      (typeof value === "string" && value.length <= 64)
+    ) {
+      out[key] = value;
+    }
+  }
+  return out;
 }
 
 const VERCEL_TRUSTED_IP_HEADER = "x-vercel-forwarded-for";
@@ -459,7 +518,7 @@ async function logUsage(payload) {
       p_billed_chars: payload.billedChars || 0,
       p_price_per_million: PRICE_PER_MILLION,
       p_target_lang: payload.targetLang || null,
-      p_meta: payload.meta || {}
+      p_meta: sanitizeUsageMeta(payload.meta)
     });
   } catch (_e) {
     console.error("[HAVKAR Translation] usage log failed");
@@ -524,7 +583,8 @@ function memorySet(key, value) {
 }
 
 /**
- * Skip rules: structured messenger payloads, URL-only, emoji-only, very short.
+ * Skip rules: structured payloads, URL-only, emoji/symbol-only (no letters).
+ * Short meaningful words (hello, ok, سلام, بله, نه, erê, …) are NOT skipped.
  */
 function shouldSkipTranslation(text) {
   const raw = String(text || "").trim();
@@ -553,14 +613,11 @@ function shouldSkipTranslation(text) {
   if (!noUrl && /https?:\/\//i.test(raw)) {
     return { skip: true, reason: "url_only" };
   }
-  // Letters from Latin, Arabic, Cyrillic, CJK, etc.
+  // Any letter (Latin/Arabic/Cyrillic/CJK/…) means translate — including
+  // short words like "ok", "no", "سلام", "بله", "نه", "erê".
   const hasLetter = /[\p{L}]/u.test(raw);
   if (!hasLetter) {
     return { skip: true, reason: "emoji_or_symbol_only" };
-  }
-  const lettersOnly = raw.replace(/[^\p{L}\p{N}]+/gu, "");
-  if (lettersOnly.length < 2) {
-    return { skip: true, reason: "too_short" };
   }
   return { skip: false, reason: "" };
 }
@@ -913,11 +970,42 @@ async function handler(req, res) {
             error: "Unable to load usage."
           });
         }
+        const softKillDb = await readSoftKillFromDb();
+        const softKillEnv =
+          String(process.env.HAVKAR_TRANSLATE_SOFT_KILL || "").trim() === "1";
         return sendJSON(res, 200, {
           ...(data && typeof data === "object" ? data : { ok: true, data }),
-          softKill:
-            String(process.env.HAVKAR_TRANSLATE_SOFT_KILL || "").trim() ===
-            "1",
+          softKill: softKillDb || softKillEnv,
+          softKillDb,
+          softKillEnv,
+          budgetAlertUsd: BUDGET_ALERT_USD,
+          pricePerMillion: PRICE_PER_MILLION
+        });
+      }
+
+      if (action === "settings") {
+        const auth = await requireHavkarUser(req);
+        if (!auth.user) {
+          return sendJSON(res, auth.status || 401, {
+            ok: false,
+            error: auth.error
+          });
+        }
+        const owner = await userIsOwner(auth.accessToken);
+        if (!owner) {
+          return sendJSON(res, 403, {
+            ok: false,
+            error: "Owner only."
+          });
+        }
+        const softKillDb = await readSoftKillFromDb();
+        const softKillEnv =
+          String(process.env.HAVKAR_TRANSLATE_SOFT_KILL || "").trim() === "1";
+        return sendJSON(res, 200, {
+          ok: true,
+          softKill: softKillDb || softKillEnv,
+          softKillDb,
+          softKillEnv,
           budgetAlertUsd: BUDGET_ALERT_USD,
           pricePerMillion: PRICE_PER_MILLION
         });
@@ -930,7 +1018,8 @@ async function handler(req, res) {
         if (!flood.ok) {
           return sendBudgetResult(res, flood);
         }
-        if (!mayCallGoogle(cors.origin) || !credentialsReady()) {
+        const softKillDb = await readSoftKillFromDb();
+        if (!mayCallGoogle(cors.origin, softKillDb) || !credentialsReady()) {
           return sendJSON(res, 200, {
             ok: true,
             mocked: true,
@@ -992,6 +1081,54 @@ async function handler(req, res) {
       });
     }
 
+    const body = normalizeRequestBody(req.body);
+
+    /*
+     * Owner soft-kill toggle (DB). Cache / originals still served.
+     * body: { ownerAction: "set_soft_kill", softKill: true|false }
+     */
+    if (
+      body &&
+      (body.ownerAction === "set_soft_kill" ||
+        body.action === "set_soft_kill")
+    ) {
+      const owner = await userIsOwner(auth.accessToken);
+      if (!owner) {
+        return sendJSON(res, 403, {
+          ok: false,
+          error: "Owner only."
+        });
+      }
+      const enabled = body.softKill === true || body.soft_kill === true;
+      const url = process.env.SUPABASE_URL || "";
+      const anon =
+        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+        process.env.SUPABASE_ANON_KEY ||
+        "";
+      const client = createClient(url, anon, {
+        global: {
+          headers: { Authorization: `Bearer ${auth.accessToken}` }
+        },
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
+      const { data, error } = await client.rpc(
+        "havkar_translation_set_soft_kill",
+        { p_enabled: enabled }
+      );
+      if (error) {
+        return sendJSON(res, 500, {
+          ok: false,
+          error: "Unable to update soft kill."
+        });
+      }
+      softKillCache = { value: enabled, expiresAt: 0 };
+      return sendJSON(res, 200, {
+        ok: true,
+        softKill: enabled,
+        result: data
+      });
+    }
+
     const clientIp = trustedClientIp(req);
     const flood = await consumeFlood("post", clientIp, auth.user.id);
     if (!flood.ok) {
@@ -1006,7 +1143,6 @@ async function handler(req, res) {
       });
     }
 
-    const body = normalizeRequestBody(req.body);
     const texts = extractTexts(body);
     const targetLanguage = havkarLanguageCode(extractTargetLanguage(body));
     const sourceLanguage = havkarLanguageCode(extractSourceLanguage(body));
@@ -1134,7 +1270,9 @@ async function handler(req, res) {
 
     if (missingTexts.length) {
       const missChars = missingTexts.reduce((s, t) => s + t.length, 0);
-      const allowGoogle = mayCallGoogle(cors.origin) && credentialsReady();
+      const softKillDb = await readSoftKillFromDb();
+      const allowGoogle =
+        mayCallGoogle(cors.origin, softKillDb) && credentialsReady();
 
       if (allowGoogle) {
         const daily = await consumeUserDaily(auth.user.id, missChars);
@@ -1224,6 +1362,7 @@ async function handler(req, res) {
         }
       } else {
         const softKill =
+          softKillDb ||
           String(process.env.HAVKAR_TRANSLATE_SOFT_KILL || "").trim() === "1";
         mocked = !softKill;
         for (let position = 0; position < missingTexts.length; position += 1) {

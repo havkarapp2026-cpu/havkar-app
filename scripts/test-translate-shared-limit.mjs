@@ -73,6 +73,9 @@ require.cache[supabasePath] = {
           if (name === "log_translation_usage") {
             return Promise.resolve({ data: null, error: null });
           }
+          if (name === "havkar_translation_get_soft_kill") {
+            return Promise.resolve({ data: false, error: null });
+          }
           return Promise.resolve({ data: null, error: { message: "unknown" } });
         }
       };
