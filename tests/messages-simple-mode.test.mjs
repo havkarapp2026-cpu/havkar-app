@@ -26,7 +26,7 @@ assert.match(simple, /actionVideo/);
 
 const chat = read("chat.html");
 assert.match(chat, /havkar-messages-simple\.js/);
-assert.match(chat, /hm-wa-20261214-msg-simple-b/);
+assert.match(chat, /hm-wa-20261214-msg-simple-c/);
 assert.match(chat, /data-hm-messages-simple/);
 assert.match(chat, /Persian-specific letters/);
 
