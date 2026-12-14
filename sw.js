@@ -1,5 +1,7 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261214c-push-audit";
+var HAVKAR_SW_VERSION = "havkar-sw-20261214-messages-simple";
+/* Owner 2026-12-14: Messages-simple — never show/open call ring notifications. */
+var HAVKAR_MESSAGES_SIMPLE_SW = true;
 
 self.addEventListener("install", function (event) {
   self.skipWaiting();
@@ -106,6 +108,15 @@ self.addEventListener("push", function (event) {
     return;
   }
 
+  /* Messages-simple: suppress call / missed-call pushes so reopen cannot resurface rings. */
+  if (
+    HAVKAR_MESSAGES_SIMPLE_SW &&
+    (data.kind === "call" || data.kind === "missed_call")
+  ) {
+    event.waitUntil(closeCallNotifyByTag(data.tag, data.call_id));
+    return;
+  }
+
   var notifyOpts = {
     body: data.body,
     icon: "/assets/icons/havkar-icon-192-20261022-v3.png",
@@ -150,6 +161,12 @@ self.addEventListener("notificationclick", function (event) {
     nData.url ||
     "/chat.html";
   var isCall = nData.kind === "call" || Boolean(nData.call_id);
+  /* Messages-simple: never post call open/answer to clients; open chat as messages only. */
+  if (HAVKAR_MESSAGES_SIMPLE_SW && isCall) {
+    target = "/chat.html";
+    isCall = false;
+    action = "";
+  }
   if (isCall && (action === "answer" || action === "decline")) {
     target = appendCallAction(target, action);
   }

@@ -8701,6 +8701,19 @@
   }
 
   function boot() {
+    /* Owner 2026-12-14: Messages-simple — no ring, catch-up, TURN warm, or SW call resume. */
+    if (global.HAVKAR_MESSAGES_SIMPLE || global.HAVKAR_MESSAGES_ONLY) {
+      try {
+        bind();
+        wireLangThemeButtons();
+        applyHmTheme(currentHmTheme(), { skipGlobal: true });
+        syncLanguageButtons(currentUiLang());
+        applyDeepLink();
+        watchChatScreen();
+        updateIncomingReadyBadge(false);
+      } catch (_simpleBoot) {}
+      return;
+    }
     // Keep incoming ring armed on every Messenger surface (inbox/chat/settings/calls).
     // Leaving chat.html for calls.html kills this listener — do not navigate away.
     document.addEventListener("visibilitychange", function () {

@@ -75,10 +75,12 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261214-msgfix2d">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-wa-20261214-msg-simple">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213v"></script>
+<!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
+<script src="/havkar-messages-simple.js?v=hm-wa-20261214-msg-simple"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-wa-20261214-msgfix2d"></script>
+<script src="/havkar-smart-translate.js?v=hm-wa-20261214-msg-simple"></script>
 <script>
 (function () {
   try {
@@ -93,7 +95,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-wa-20261214c-push-audit";
+    var SW_URL = "/sw.js?v=hm-wa-20261214-messages-simple";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -151,8 +153,8 @@
   }
 })();
 </script>
-<meta name="description" content="HAVKAR Messenger — secure conversations and content sharing">
-<title>HAVKAR — Messenger</title>
+<meta name="description" content="HAVKAR Messages — secure conversations and content sharing">
+<title>HAVKAR — Messages</title>
 
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
 <link rel="stylesheet"
@@ -1484,6 +1486,32 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
     color:#e8f5e9 !important;
 }
 
+/* Messages-simple: hide call / story / community / extra-attach chrome. */
+html[data-hm-messages-simple="1"] #chatVoiceCallButton,
+html[data-hm-messages-simple="1"] #chatVideoCallButton,
+html[data-hm-messages-simple="1"] #hmNavCalls,
+html[data-hm-messages-simple="1"] #hmNavChannels,
+html[data-hm-messages-simple="1"] #hmNavCommunities,
+html[data-hm-messages-simple="1"] #hmIncomingCall,
+html[data-hm-messages-simple="1"] #hmCallShell,
+html[data-hm-messages-simple="1"] #hmCallsScreen,
+html[data-hm-messages-simple="1"] #hmVoiceRecorder,
+html[data-hm-messages-simple="1"] #attachAudioBtn,
+html[data-hm-messages-simple="1"] #hmSheetVideo,
+html[data-hm-messages-simple="1"] #hmSheetAudio,
+html[data-hm-messages-simple="1"] #hmSheetVoiceRec,
+html[data-hm-messages-simple="1"] #hmSheetLoc,
+html[data-hm-messages-simple="1"] #hmSheetLive,
+html[data-hm-messages-simple="1"] #hmSheetContact,
+html[data-hm-messages-simple="1"] #hmSheetCall,
+html[data-hm-messages-simple="1"] #hmSheetCamera,
+html[data-hm-messages-simple="1"] .message-row[data-call-history="1"]{
+    display:none !important;
+}
+html[data-hm-messages-simple="1"] .hm-main-nav{
+    grid-template-columns:repeat(3, 1fr);
+}
+
 .message-checks{
     display:inline-flex;
     align-items:center;
@@ -2383,7 +2411,7 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
                 height="40"
                 decoding="async">
 
-            <h1 data-i18n="messengerTitle">پیام‌رسان هاوکار</h1>
+            <h1 data-i18n="messengerTitle">پیام‌های هاوکار</h1>
 
         </div>
 
@@ -2433,8 +2461,8 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261214-msgfix2d" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-wa-20261214-msgfix2d</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-wa-20261214-msg-simple" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-wa-20261214-msg-simple</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2670,11 +2698,11 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261214-msgfix2d</code>
+      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-wa-20261214-msg-simple</code>
       <span id="hmSettingsBuildHint" class="hm-admin-only" hidden style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
-    <button type="button" class="hm-settings-row" data-hm-nav="calls"><div><strong>تماس‌ها</strong><span>تاریخچه و وضعیت تماس</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
+    <button type="button" class="hm-settings-row" data-hm-nav="calls" hidden aria-hidden="true" style="display:none"><div><strong>تماس‌ها</strong><span>تاریخچه و وضعیت تماس</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <a class="hm-settings-row" href="messenger-welcome.html" style="text-decoration:none"><div><strong>صفحه خوشامد</strong><span>ورود / ساخت حساب</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
     <button type="button" class="hm-settings-row" id="hmLogoutBtn" style="color:#ff8a80"><div><strong>خروج از حساب</strong><span>از این دستگاه خارج می‌شوید</span></div><i class="fas fa-right-from-bracket" style="color:#ff8a80"></i></button>
   </div>
@@ -2775,7 +2803,7 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
     <i class="fas fa-store"></i>
     <span data-hm-i18n="market">بازار</span>
   </button>
-  <button id="hmNavCalls" class="nav-item hm-nav-item" type="button" data-hm-nav="calls">
+  <button id="hmNavCalls" class="nav-item hm-nav-item" type="button" data-hm-nav="calls" hidden aria-hidden="true" style="display:none">
     <i class="fas fa-phone"></i>
     <span data-hm-i18n="calls">تماس‌ها</span>
   </button>
@@ -2783,11 +2811,11 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
     <i class="fas fa-address-book"></i>
     <span data-hm-i18n="contacts">مخاطبان</span>
   </button>
-  <button id="hmNavChannels" class="nav-item hm-nav-item" type="button" data-hm-nav="channels">
+  <button id="hmNavChannels" class="nav-item hm-nav-item" type="button" data-hm-nav="channels" hidden aria-hidden="true" style="display:none">
     <i class="fas fa-bullhorn"></i>
     <span data-hm-i18n="channels">کانال‌ها</span>
   </button>
-  <button id="hmNavCommunities" class="nav-item hm-nav-item" type="button" data-hm-nav="communities">
+  <button id="hmNavCommunities" class="nav-item hm-nav-item" type="button" data-hm-nav="communities" hidden aria-hidden="true" style="display:none">
     <i class="fas fa-people-group"></i>
     <span data-hm-i18n="communities">اجتماعات</span>
   </button>
@@ -2830,6 +2858,9 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
             id="chatVoiceCallButton"
             class="chat-header-action"
             type="button"
+            hidden
+            aria-hidden="true"
+            style="display:none"
             aria-label="تماس صوتی"
             title="تماس صوتی">
             <i class="fas fa-phone" aria-hidden="true"></i>
@@ -2839,6 +2870,9 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
             id="chatVideoCallButton"
             class="chat-header-action"
             type="button"
+            hidden
+            aria-hidden="true"
+            style="display:none"
             aria-label="تماس تصویری"
             title="تماس تصویری">
             <i class="fas fa-video" aria-hidden="true"></i>
@@ -2966,7 +3000,7 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
         <button type="button" id="attachLiveLocationBtn">مکان زنده</button>
         <button type="button" id="attachImageBtn">عکس</button>
         <button type="button" id="attachFileBtn">فایل</button>
-        <button type="button" id="attachAudioBtn">پیام صوتی</button>
+        <button type="button" id="attachAudioBtn" hidden aria-hidden="true" style="display:none">پیام صوتی</button>
     </div>
     <!--
       Android Chrome: file inputs MUST NOT live inside display:none trays.
@@ -3078,15 +3112,15 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
     </div>
     <div class="hm-attach-grid">
       <button type="button" id="hmSheetPhoto" class="hm-c-gallery"><i class="fas fa-images"></i>گالری</button>
-      <button type="button" id="hmSheetCamera" class="hm-c-camera"><i class="fas fa-camera"></i>دوربین</button>
-      <button type="button" id="hmSheetVideo" class="hm-c-gallery"><i class="fas fa-film"></i>ویدیو</button>
       <button type="button" id="hmSheetFile" class="hm-c-file"><i class="fas fa-file"></i>فایل / PDF</button>
-      <button type="button" id="hmSheetAudio" class="hm-c-audio"><i class="fas fa-file-audio"></i>صوت</button>
-      <button type="button" id="hmSheetVoiceRec" class="hm-c-voice"><i class="fas fa-microphone"></i>ضبط صدا</button>
-      <button type="button" id="hmSheetLoc" class="hm-c-loc"><i class="fas fa-location-dot"></i>مکان</button>
-      <button type="button" id="hmSheetLive" class="hm-c-live"><i class="fas fa-broadcast-tower"></i>مکان زنده</button>
-      <button type="button" class="hm-c-contact" id="hmSheetContact"><i class="fas fa-user"></i>مخاطب</button>
-      <button type="button" class="hm-c-video" id="hmSheetCall"><i class="fas fa-video"></i>تماس</button>
+      <button type="button" id="hmSheetCamera" class="hm-c-camera" hidden aria-hidden="true" style="display:none"><i class="fas fa-camera"></i>دوربین</button>
+      <button type="button" id="hmSheetVideo" class="hm-c-gallery" hidden aria-hidden="true" style="display:none"><i class="fas fa-film"></i>ویدیو</button>
+      <button type="button" id="hmSheetAudio" class="hm-c-audio" hidden aria-hidden="true" style="display:none"><i class="fas fa-file-audio"></i>صوت</button>
+      <button type="button" id="hmSheetVoiceRec" class="hm-c-voice" hidden aria-hidden="true" style="display:none"><i class="fas fa-microphone"></i>ضبط صدا</button>
+      <button type="button" id="hmSheetLoc" class="hm-c-loc" hidden aria-hidden="true" style="display:none"><i class="fas fa-location-dot"></i>مکان</button>
+      <button type="button" id="hmSheetLive" class="hm-c-live" hidden aria-hidden="true" style="display:none"><i class="fas fa-broadcast-tower"></i>مکان زنده</button>
+      <button type="button" class="hm-c-contact" id="hmSheetContact" hidden aria-hidden="true" style="display:none"><i class="fas fa-user"></i>مخاطب</button>
+      <button type="button" class="hm-c-video" id="hmSheetCall" hidden aria-hidden="true" style="display:none"><i class="fas fa-video"></i>تماس</button>
       <button type="button" class="hm-c-gallery" id="hmSheetPoll" hidden aria-hidden="true" title="فعلاً فقط الگوی متن — محصول کامل نیست"><i class="fas fa-chart-simple" style="background:#fdd835;color:#04140a"></i>نظرسنجی</button>
       <button type="button" class="hm-c-live" id="hmSheetPay" hidden aria-hidden="true"><i class="fas fa-wallet"></i>پرداخت</button>
     </div>
@@ -3240,7 +3274,7 @@ body[data-hm-theme="dark"] .message-row[data-call-history="1"] .havkar-call-card
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
-<script src="/havkar-messenger-rich.js?v=hm-wa-20261214-msgfix2d"></script>
+<script src="/havkar-messenger-rich.js?v=hm-wa-20261214-msg-simple"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3268,11 +3302,11 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-wa-20261214-msgfix2d";
+    "hm-wa-20261214-msg-simple";
 const HAVKAR_MESSENGER_BUILD_SHA =
-    "privsrv";
+    "msg-simple";
 const HAVKAR_MESSENGER_PR =
-    "405";
+    "messages-simple";
 window.HAVKAR_MESSENGER_BUILD_ID =
     HAVKAR_MESSENGER_BUILD_ID;
 window.HAVKAR_MESSENGER_BUILD_SHA =
@@ -3915,7 +3949,16 @@ function hmNormalizeLang(code){
 
 function hmGuessMessageLang(sample){
     const s = String(sample || "");
-    if(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s)) return "fa";
+    /*
+     * Root-cause fix (Owner 23:49 miss): Arabic-script was always guessed as "fa",
+     * so FA viewers skipped auto-translate for Arabic/Kurdish (and weak heuristics).
+     * Defer ambiguous Arabic-script to API source=auto (empty guess). Only return
+     * "fa" when Persian-specific letters appear.
+     */
+    if(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]/.test(s)){
+        if(/[\u067E\u0686\u0698\u06AF\u06A9\u06CC]/.test(s)) return "fa";
+        return "";
+    }
     /* Italian keywords alone are enough (Ciao/Agata often lack accents). */
     if(
         /\b(il|la|di|che|non|per|una|sono|ciao|grazie|agata|agatha|buongiorno|perché|prego|oggi|domani)\b/i.test(s) ||
@@ -4181,7 +4224,13 @@ function hmEnsureIncomingTranslations(options){
             const bubble = entry.bubble;
             const index = entry.index;
             if(!bubble) return;
-            if(bubble.querySelector(".hk-chat-auto-translation, .message-translation")) return;
+            /* Only skip when a real translated body is already painted (not empty stubs). */
+            const existingTx = bubble.querySelector(
+                ".hk-chat-auto-translation, .message-translation"
+            );
+            if(existingTx && String(existingTx.textContent || "").trim()){
+                return;
+            }
             const textEl = bubble.querySelector(".message-text");
             if(!textEl) return;
             if(textEl.getAttribute("data-hk-showing") === "translated") return;
@@ -7808,10 +7857,17 @@ function formatMessagePreviewText(raw, opts){
                 viewerCall,
                 hmUiLang()
             );
+        /* Messages-simple: do not surface call history previews in the inbox. */
+        if(window.HAVKAR_MESSAGES_SIMPLE || window.HAVKAR_MESSAGES_ONLY){
+            return "";
+        }
         if(callPreview){
             return callPreview;
         }
     }else if(text.indexOf("[havkar-call]") === 0){
+        if(window.HAVKAR_MESSAGES_SIMPLE || window.HAVKAR_MESSAGES_ONLY){
+            return "";
+        }
         return "تماس";
     }
     if(
@@ -9180,6 +9236,23 @@ function appendMessage(
         !message.id ||
         !message.conversation_id
     ){
+        return;
+    }
+
+    /* Messages-simple: keep call-history rows in DB, never paint them in the public UI. */
+    if(
+        (window.HAVKAR_MESSAGES_SIMPLE || window.HAVKAR_MESSAGES_ONLY) &&
+        typeof isCallHistoryPayload === "function" &&
+        isCallHistoryPayload(message)
+    ){
+        try{
+            if(message.id){
+                state.knownMessageIds[String(message.id)] = true;
+                if(state.messagesById){
+                    state.messagesById[String(message.id)] = message;
+                }
+            }
+        }catch(_keep){}
         return;
     }
 
@@ -10801,25 +10874,33 @@ async function sendMessage(
         }
 
         // Clear composer + persisted draft for this conversation (same message only).
-        input.value = "";
-        state.pendingDraft = "";
-        try{
-            if(
-                window.HAVKAR_MESSENGER_MESSAGING &&
-                typeof HAVKAR_MESSENGER_MESSAGING.saveDraft === "function" &&
-                state.currentConversationId
-            ){
-                HAVKAR_MESSENGER_MESSAGING.saveDraft(
-                    state.currentConversationId,
-                    ""
-                );
-            }
-        }catch(_draftClear){}
-        try{
-            if(typeof autoSizeMessageInput === "function"){
-                autoSizeMessageInput();
-            }
-        }catch(_sz){}
+        // Owner Messages-simple: typed text/draft must never return after a successful send.
+        function hmClearComposerAfterSend(){
+            try{
+                input.value = "";
+            }catch(_v){}
+            state.pendingDraft = "";
+            try{
+                if(
+                    window.HAVKAR_MESSENGER_MESSAGING &&
+                    typeof HAVKAR_MESSENGER_MESSAGING.saveDraft === "function" &&
+                    state.currentConversationId
+                ){
+                    HAVKAR_MESSENGER_MESSAGING.saveDraft(
+                        state.currentConversationId,
+                        ""
+                    );
+                }
+            }catch(_draftClear){}
+            try{
+                if(typeof autoSizeMessageInput === "function"){
+                    autoSizeMessageInput();
+                }
+            }catch(_sz){}
+        }
+        hmClearComposerAfterSend();
+        setTimeout(hmClearComposerAfterSend, 50);
+        setTimeout(hmClearComposerAfterSend, 400);
         state.pendingClientMessageId =
             null;
         hideSendRetry();
@@ -11991,7 +12072,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-wa-20261214c-push-audit",
+                "/sw.js?v=hm-wa-20261214-messages-simple",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -13333,6 +13414,14 @@ function openHonestCapabilityGate(title, body){
 }
 
 async function openMessengerCallGate(kind){
+    /* Messages-simple: never open call shell / gate UI. */
+    if(window.HAVKAR_MESSAGES_SIMPLE || window.HAVKAR_MESSAGES_ONLY){
+        showToast(
+            "تماس در Messages غیرفعال است · فقط پیام متنی، عکس و PDF",
+            "info"
+        );
+        return;
+    }
     const readiness = await probeMessengerCallReadiness();
     // Production live (incl. EUR-0 STUN) or Preview authorized_test → real WebRTC shell.
     if(
@@ -15723,9 +15812,9 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-wa-20261214-msgfix2d"></script>
+<script src="/havkar-messenger-calls.js?v=hm-wa-20261214-msg-simple"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
-<script src="/havkar-messenger-messaging.js?v=hm-wa-20261214-msgfix2d"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-wa-20261214-msg-simple"></script>
 <script src="/havkar-messenger-data-media.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
@@ -15733,8 +15822,8 @@ window.addEventListener(
 <script src="/havkar-messenger-mesh-group.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-e2ee-wire.bundle.js?v=hm-final-20261213g"></script>
 <script src="/havkar-messenger-e2ee-staging.js?v=hm-final-20261213g"></script>
-<script src="/havkar-messenger-screens.js?v=hm-wa-20261214-msgfix2d"></script>
-<script src="/havkar-messenger-social.js?v=hm-wa-20261214b"></script>
+<script src="/havkar-messenger-screens.js?v=hm-wa-20261214-msg-simple"></script>
+<script src="/havkar-messenger-social.js?v=hm-wa-20261214-msg-simple"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

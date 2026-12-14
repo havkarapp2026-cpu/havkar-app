@@ -18,14 +18,19 @@
           ru:"Звонки", ckb:"پەیوەندییەکان", kmr:"Telefon", tr:"Aramalar", ar:"المكالمات", fa:"تماس‌ها", ur:"کالز"
         },
         Messenger: {
-          it:"Messenger", de:"Messenger", fr:"Messagerie", es:"Mensajería", pt:"Messenger", nl:"Messenger",
-          sv:"Messenger", pl:"Messenger", id:"Messenger", zh:"消息", ja:"メッセンジャー", ko:"메신저", hi:"मैसेंजर",
-          ru:"Мессенджер", ckb:"مەسنجەر", kmr:"Messenger", tr:"Messenger", ar:"المراسلة", fa:"پیام‌رسان", ur:"میسنجر"
+          it:"Messaggi", de:"Nachrichten", fr:"Messages", es:"Mensajes", pt:"Mensagens", nl:"Berichten",
+          sv:"Meddelanden", pl:"Wiadomości", id:"Pesan", zh:"消息", ja:"メッセージ", ko:"메시지", hi:"संदेश",
+          ru:"Сообщения", ckb:"پەیامەکان", kmr:"Peyam", tr:"Mesajlar", ar:"الرسائل", fa:"پیام‌ها", ur:"پیغامات"
         },
         Chat: {
-          it:"Messenger", de:"Messenger", fr:"Messagerie", es:"Mensajería", pt:"Messenger", nl:"Messenger",
-          sv:"Messenger", pl:"Messenger", id:"Messenger", zh:"消息", ja:"メッセンジャー", ko:"메신저", hi:"मैसेंजर",
-          ru:"Мессенджер", ckb:"مەسنجەر", kmr:"Messenger", tr:"Messenger", ar:"المراسلة", fa:"پیام‌رسان", ur:"میسنجر"
+          it:"Messaggi", de:"Nachrichten", fr:"Messages", es:"Mensajes", pt:"Mensagens", nl:"Berichten",
+          sv:"Meddelanden", pl:"Wiadomości", id:"Pesan", zh:"消息", ja:"メッセージ", ko:"메시지", hi:"संदेश",
+          ru:"Сообщения", ckb:"پەیامەکان", kmr:"Peyam", tr:"Mesajlar", ar:"الرسائل", fa:"پیام‌ها", ur:"پیغامات"
+        },
+        Messages: {
+          it:"Messaggi", de:"Nachrichten", fr:"Messages", es:"Mensajes", pt:"Mensagens", nl:"Berichten",
+          sv:"Meddelanden", pl:"Wiadomości", id:"Pesan", zh:"消息", ja:"メッセージ", ko:"메시지", hi:"संदेश",
+          ru:"Сообщения", ckb:"پەیامەکان", kmr:"Peyam", tr:"Mesajlar", ar:"الرسائل", fa:"پیام‌ها", ur:"پیغامات"
         },
         "Coming soon": {
           it:"Prossimamente", de:"Demnächst", fr:"Bientôt", es:"Próximamente", pt:"Em breve", nl:"Binnenkort",
@@ -126,10 +131,16 @@
     try {
       var extra = {
         "Messenger": {
-          it:"Messenger", de:"Messenger", fr:"Messagerie", es:"Mensajería", pt:"Messenger", nl:"Messenger",
-          sv:"Messenger", pl:"Messenger", id:"Messenger", zh:"即时通讯", ja:"メッセンジャー", ko:"메신저",
-          hi:"मैसेंजर", ru:"Мессенджер", ckb:"مەسنجەر", kmr:"Messenger", tr:"Messenger",
-          ar:"المراسلة", fa:"پیام‌رسان", ur:"میسنجر"
+          it:"Messaggi", de:"Nachrichten", fr:"Messages", es:"Mensajes", pt:"Mensagens", nl:"Berichten",
+          sv:"Meddelanden", pl:"Wiadomości", id:"Pesan", zh:"消息", ja:"メッセージ", ko:"메시지",
+          hi:"संदेश", ru:"Сообщения", ckb:"پەیامەکان", kmr:"Peyam", tr:"Mesajlar",
+          ar:"الرسائل", fa:"پیام‌ها", ur:"پیغامات"
+        },
+        "Messages": {
+          it:"Messaggi", de:"Nachrichten", fr:"Messages", es:"Mensajes", pt:"Mensagens", nl:"Berichten",
+          sv:"Meddelanden", pl:"Wiadomości", id:"Pesan", zh:"消息", ja:"メッセージ", ko:"메시지",
+          hi:"संदेश", ru:"Сообщения", ckb:"پەیامەکان", kmr:"Peyam", tr:"Mesajlar",
+          ar:"الرسائل", fa:"پیام‌ها", ur:"پیغامات"
         },
         "Search messages...": {
           it:"Cerca nei messaggi...", de:"Nachrichten suchen...", fr:"Rechercher des messages...",
@@ -232,10 +243,10 @@
           kmr:"0 axaftin", tr:"0 sohbet", ar:"٠ محادثات", fa:"۰ گفتگو", ur:"۰ بات چیت"
         },
         "Sign in to use Messenger": {
-          it:"Accedi per usare Messenger", de:"Melde dich an, um Messenger zu nutzen",
-          fr:"Connectez-vous pour utiliser la messagerie", es:"Inicia sesión para usar Mensajería",
-          pt:"Inicie sessão para usar o Messenger", nl:"Log in om Messenger te gebruiken",
-          sv:"Logga in för att använda Messenger", pl:"Zaloguj się, aby użyć Messengera",
+          it:"Accedi per usare Messaggi", de:"Melde dich an, um Nachrichten zu nutzen",
+          fr:"Connectez-vous pour utiliser Messages", es:"Inicia sesión para usar Mensajes",
+          pt:"Inicie sessão para usar Mensagens", nl:"Log in om Berichten te gebruiken",
+          sv:"Logga in för att använda Meddelanden", pl:"Zaloguj się, aby użyć Wiadomości",
           id:"Masuk untuk memakai Messenger", zh:"登录以使用即时通讯", ja:"メッセンジャーを使うにはログイン",
           ko:"메신저를 사용하려면 로그인하세요", hi:"मैसेंजर इस्तेमाल करने के लिए साइन इन करें",
           ru:"Войдите, чтобы пользоваться мессенджером", ckb:"بۆ بەکارهێنانی مەسنجەر بچۆ ژوورەوە",
@@ -537,10 +548,16 @@
           ur:"زبان، سپورٹ، تعارف، اکاؤنٹ اور رازداری"
         },
         "Messenger": {
-          en:"Messenger", it:"Messenger", de:"Messenger", fr:"Messenger", es:"Messenger",
-          pt:"Messenger", nl:"Messenger", sv:"Messenger", pl:"Messenger", id:"Messenger",
-          zh:"Messenger", ja:"Messenger", ko:"Messenger", hi:"Messenger", ru:"Messenger",
-          ckb:"مەسنجەر", kmr:"Messenger", tr:"Messenger", ar:"ماسینجر", fa:"پیام‌رسان", ur:"میسنجر"
+          en:"Messages", it:"Messaggi", de:"Nachrichten", fr:"Messages", es:"Mensajes",
+          pt:"Mensagens", nl:"Berichten", sv:"Meddelanden", pl:"Wiadomości", id:"Pesan",
+          zh:"消息", ja:"メッセージ", ko:"메시지", hi:"संदेश", ru:"Сообщения",
+          ckb:"پەیامەکان", kmr:"Peyam", tr:"Mesajlar", ar:"الرسائل", fa:"پیام‌ها", ur:"پیغامات"
+        },
+        "Messages": {
+          en:"Messages", it:"Messaggi", de:"Nachrichten", fr:"Messages", es:"Mensajes",
+          pt:"Mensagens", nl:"Berichten", sv:"Meddelanden", pl:"Wiadomości", id:"Pesan",
+          zh:"消息", ja:"メッセージ", ko:"메시지", hi:"संदेश", ru:"Сообщения",
+          ckb:"پەیامەکان", kmr:"Peyam", tr:"Mesajlar", ar:"الرسائل", fa:"پیام‌ها", ur:"پیغامات"
         },
         "Language & smart translation": {
           en:"Language & smart translation", it:"Lingua e traduzione smart", de:"Sprache & smarte Übersetzung",
