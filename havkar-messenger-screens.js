@@ -4648,15 +4648,23 @@
     try {
       var client = await getClient();
       if (!client || !client.rpc) return;
+      var user = await getUser();
+      var me = user && user.id;
+      if (!me) return;
       var res = await client.rpc("havkar_list_open_ringing_calls", {
         p_limit: 3
       });
-      if (res.error || !Array.isArray(res.data) || !res.data.length) return;
-      var user = await getUser();
-      var me = user && user.id;
+      if (res.error) {
+        hmCallTrace("ring_catchup_fail", {
+          error: String((res.error && res.error.message) || res.error).slice(0, 160)
+        });
+        return;
+      }
+      if (!Array.isArray(res.data) || !res.data.length) return;
       res.data.forEach(function (row) {
         if (!row || !row.id) return;
-        var age = Date.now() - Date.parse(row.created_at || 0);
+        var created = Date.parse(row.created_at || 0);
+        var age = Number.isFinite(created) ? Date.now() - created : 0;
         if (age > RING_TTL_MS) {
           expireRingingCall(row.id);
           return;
@@ -4673,7 +4681,9 @@
         }
       });
     } catch (_catch) {
-      hmCallTrace("ring_catchup_fail", {});
+      hmCallTrace("ring_catchup_fail", {
+        error: String((_catch && _catch.message) || _catch).slice(0, 160)
+      });
     }
   }
 
