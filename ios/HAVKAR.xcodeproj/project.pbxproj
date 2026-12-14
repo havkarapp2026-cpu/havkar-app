@@ -15,6 +15,9 @@
 		B10000000000000000000006 /* HavkarLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000002 /* HavkarLinks.swift */; };
 		B10000000000000000000007 /* HavkarLinksTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10000000000000000000007 /* HavkarLinksTests.swift */; };
 		B1000000000000000000000A /* TravelLocationBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000A /* TravelLocationBridge.swift */; };
+		B1000000000000000000000B /* HavkarPushRegistration.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000000000000000000000B /* HavkarPushRegistration.swift */; };
+		B1000000000000000000000C /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = PKGPROD0000000000000001 /* FirebaseCore */; };
+		B1000000000000000000000D /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = PKGPROD0000000000000002 /* FirebaseMessaging */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -22,6 +25,8 @@
 		F10000000000000000000002 /* HavkarLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HavkarLinks.swift; sourceTree = "<group>"; };
 		F10000000000000000000003 /* HavkarWebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HavkarWebView.swift; sourceTree = "<group>"; };
 		F1000000000000000000000A /* TravelLocationBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TravelLocationBridge.swift; sourceTree = "<group>"; };
+		F1000000000000000000000B /* HavkarPushRegistration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HavkarPushRegistration.swift; sourceTree = "<group>"; };
+		F1000000000000000000000C /* HAVKAR.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HAVKAR.entitlements; sourceTree = "<group>"; };
 		F10000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F10000000000000000000005 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F10000000000000000000006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -35,6 +40,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B1000000000000000000000C /* FirebaseCore in Frameworks */,
+				B1000000000000000000000D /* FirebaseMessaging in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -64,6 +71,8 @@
 				F10000000000000000000002 /* HavkarLinks.swift */,
 				F10000000000000000000003 /* HavkarWebView.swift */,
 				F1000000000000000000000A /* TravelLocationBridge.swift */,
+				F1000000000000000000000B /* HavkarPushRegistration.swift */,
+				F1000000000000000000000C /* HAVKAR.entitlements */,
 				F10000000000000000000004 /* Info.plist */,
 				F10000000000000000000005 /* PrivacyInfo.xcprivacy */,
 				F10000000000000000000006 /* Assets.xcassets */,
@@ -98,12 +107,17 @@
 				P10000000000000000000001 /* Sources */,
 				P10000000000000000000003 /* Frameworks */,
 				P10000000000000000000002 /* Resources */,
+				P10000000000000000000006 /* Copy GoogleService-Info if present */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			name = HAVKAR;
+			packageProductDependencies = (
+				PKGPROD0000000000000001 /* FirebaseCore */,
+				PKGPROD0000000000000002 /* FirebaseMessaging */,
+			);
 			productName = HAVKAR;
 			productReference = F10000000000000000000008 /* HAVKAR.app */;
 			productType = "com.apple.product-type.application";
@@ -147,6 +161,9 @@
 				Base,
 			);
 			mainGroup = G10000000000000000000001;
+			packageReferences = (
+				PKGREF0000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
+			);
 			productRefGroup = G10000000000000000000004 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -169,6 +186,30 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		P10000000000000000000006 /* Copy GoogleService-Info if present */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(SRCROOT)/HAVKAR/GoogleService-Info.plist",
+			);
+			name = "Copy GoogleService-Info if present";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(BUILT_PRODUCTS_DIR)/$(PRODUCT_NAME).app/GoogleService-Info.plist",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -e\nSRC=\"${SRCROOT}/HAVKAR/GoogleService-Info.plist\"\nDEST=\"${BUILT_PRODUCTS_DIR}/${PRODUCT_NAME}.app/GoogleService-Info.plist\"\nif [ -f \"$SRC\" ]; then\n  cp \"$SRC\" \"$DEST\"\n  echo \"Copied GoogleService-Info.plist into app bundle\"\nelse\n  echo \"GoogleService-Info.plist absent — FCM client stays OFF\"\n  rm -f \"$DEST\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		P10000000000000000000001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -178,6 +219,7 @@
 				B10000000000000000000002 /* HavkarLinks.swift in Sources */,
 				B10000000000000000000003 /* HavkarWebView.swift in Sources */,
 				B1000000000000000000000A /* TravelLocationBridge.swift in Sources */,
+				B1000000000000000000000B /* HavkarPushRegistration.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -235,6 +277,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_ENTITLEMENTS = HAVKAR/HAVKAR.entitlements;
 				CODE_SIGN_IDENTITY = "";
 				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = "";
@@ -263,6 +306,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGNING_ALLOWED = NO;
 				CODE_SIGNING_REQUIRED = NO;
+				CODE_SIGN_ENTITLEMENTS = HAVKAR/HAVKAR.entitlements;
 				CODE_SIGN_IDENTITY = "";
 				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = "";
@@ -354,6 +398,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		PKGREF0000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 11.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		PKGPROD0000000000000001 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = PKGREF0000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		PKGPROD0000000000000002 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = PKGREF0000000000000001 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = E10000000000000000000001 /* Project object */;
 }

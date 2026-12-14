@@ -160,8 +160,8 @@ jobs:
           print("AppIcon OK color_type=%s" % color)
           PY
 
-      # Optional Firebase iOS plist. Safe when absent — PushKit/CallKit stay OFF;
-      # HavkarPushRegistration.apnsClientEnabled remains false until Owner arms it.
+      # Optional Firebase iOS plist. When present, CI copies it into the IPA and
+      # HavkarPushRegistration enables FCM registration at runtime. CallKit/PushKit stay OFF.
       # Secret: HAVKAR_GOOGLE_SERVICE_INFO_PLIST_BASE64 = base64 of GoogleService-Info.plist
       # for bundle online.havkar.app (Firebase project havkar-d6c40).
       - name: Materialize + validate GoogleService-Info.plist when secret present
@@ -225,10 +225,14 @@ jobs:
           APPLE_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_BASE64 }}
           APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_CERTIFICATE_PASSWORD }}
           APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          HAVKAR_EXPECTED_BUNDLE_ID: online.havkar.app
         run: |
           set -euo pipefail
           chmod +x scripts/ios-import-signing-materials.sh
           scripts/ios-import-signing-materials.sh import
+          # Validate profile UUID / App ID / expiry / aps-environment / cert SHA
+          # against the imported Distribution p12. Never prints secret material.
+          scripts/ios-import-signing-materials.sh validate
           # If Owner provided a Distribution profile, prefer manual export to avoid
           # "Cloud signing permission error / No profiles" when ASC cloud signing
           # is not enabled for the API key.
@@ -421,6 +425,39 @@ jobs:
             exit "${export_status:-70}"
           fi
           ls -lh "$EXPORT_PATH"
+
+      - name: Verify IPA signature + embedded profile entitlements
+        run: |
+          set -euo pipefail
+          IPA="$(find "$EXPORT_PATH" -name '*.ipa' | head -n 1)"
+          test -n "$IPA"
+          VERIFY_DIR="${RUNNER_TEMP:-/tmp}/havkar-ipa-verify"
+          rm -rf "$VERIFY_DIR"
+          mkdir -p "$VERIFY_DIR"
+          unzip -q "$IPA" -d "$VERIFY_DIR"
+          APP="$(find "$VERIFY_DIR/Payload" -maxdepth 1 -name '*.app' | head -n 1)"
+          test -n "$APP"
+          PROFILE="$APP/embedded.mobileprovision"
+          test -f "$PROFILE"
+          # Decode embedded profile (UUID / App ID / aps only — no secret dumps).
+          security cms -D -i "$PROFILE" > "$VERIFY_DIR/embedded.plist"
+          UUID="$(plutil -extract UUID raw "$VERIFY_DIR/embedded.plist")"
+          APP_ID="$(plutil -extract Entitlements.application-identifier raw "$VERIFY_DIR/embedded.plist")"
+          APS="$(plutil -extract Entitlements.aps-environment raw "$VERIFY_DIR/embedded.plist" 2>/dev/null || true)"
+          echo "embedded_profile_uuid_present=$([ -n "$UUID" ] && echo true || echo false)"
+          echo "embedded_app_id_ok=$([[ "$APP_ID" == *online.havkar.app ]] && echo true || echo false)"
+          echo "embedded_aps_environment=${APS:-missing}"
+          test -n "$UUID"
+          [[ "$APP_ID" == *online.havkar.app ]]
+          test "$APS" = "production" -o "$APS" = "development"
+          # codesign entitlements from the signed binary
+          codesign -d --entitlements :- "$APP" > "$VERIFY_DIR/codesign-entitlements.plist" 2>/dev/null
+          CODESIGN_APS="$(plutil -extract aps-environment raw "$VERIFY_DIR/codesign-entitlements.plist" 2>/dev/null || true)"
+          echo "codesign_aps_environment=${CODESIGN_APS:-missing}"
+          test -n "$CODESIGN_APS"
+          codesign --verify --verbose=2 "$APP"
+          echo "IPA signature + aps-environment verification OK"
+          rm -rf "$VERIFY_DIR"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4

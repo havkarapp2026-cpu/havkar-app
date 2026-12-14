@@ -65,12 +65,18 @@ test("Android / iOS flagged-off native stubs present", () => {
     false
   );
   const iosStub = read("ios/HAVKAR/HavkarPushRegistration.swift");
-  assert.match(iosStub, /apnsClientEnabled = false/);
+  assert.match(iosStub, /static var apnsClientEnabled/);
+  assert.match(iosStub, /GoogleService-Info/);
   assert.match(iosStub, /callKitPushKitReady = false/);
+  assert.match(iosStub, /FirebaseMessaging|Messaging\.messaging/);
+  assert.doesNotMatch(iosStub, /callKitPushKitReady = true/);
   const plist = read("ios/HAVKAR/Info.plist");
   assert.match(plist, /<string>location<\/string>/);
-  assert.doesNotMatch(plist, /<string>remote-notification<\/string>/);
+  assert.match(plist, /<string>remote-notification<\/string>/);
   assert.doesNotMatch(plist, /<string>voip<\/string>/);
+  const entitlements = read("ios/HAVKAR/HAVKAR.entitlements");
+  assert.match(entitlements, /aps-environment/);
+  assert.match(entitlements, /<string>production<\/string>/);
 });
 
 test("CI injects Firebase configs from named secrets without committing them", () => {

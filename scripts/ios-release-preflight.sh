@@ -82,6 +82,26 @@ if [[ -f "$WF" ]]; then
   else
     fail "workflow missing scripts/ios-import-signing-materials.sh import step"
   fi
+  if grep -q 'ios-import-signing-materials.sh validate' "$WF"; then
+    ok "workflow validates provisioning profile against Distribution cert"
+  else
+    fail "workflow missing profile validate step"
+  fi
+  if grep -q 'Verify IPA signature' "$WF"; then
+    ok "workflow verifies IPA signature + embedded aps-environment"
+  else
+    fail "workflow missing IPA signature verification step"
+  fi
+  if [[ -f "ios/HAVKAR/HAVKAR.entitlements" ]] && grep -q 'aps-environment' ios/HAVKAR/HAVKAR.entitlements; then
+    ok "HAVKAR.entitlements declares aps-environment"
+  else
+    fail "missing ios/HAVKAR/HAVKAR.entitlements aps-environment"
+  fi
+  if grep -q '<string>remote-notification</string>' ios/HAVKAR/Info.plist; then
+    ok "Info.plist includes remote-notification background mode"
+  else
+    fail "Info.plist missing remote-notification"
+  fi
   # Catch the run #6 failure mode: Automatic style + forced Distribution identity
   # in the SAME xcodebuild EXTRA branch. Manual branch may set Apple Distribution.
   if awk '
