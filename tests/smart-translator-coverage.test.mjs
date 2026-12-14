@@ -108,8 +108,10 @@ test("PR #295 Personal Account Swedish remains Personligt konto", () => {
 
 test("translate API module keeps shared budget / rate limit helpers", () => {
   const src = fs.readFileSync("api/translate.js", "utf8");
-  assert.match(src, /consume_translation_budget/);
+  assert.match(src, /consume_translation_paid_budget|consume_translation_flood/);
+  assert.match(src, /translation_cache_lookup|translation_text_cache/);
   assert.match(src, /rate_limited|sendRateLimited/);
   assert.match(src, /GOOGLE_TRANSLATION_PRIVATE_KEY/);
+  assert.match(src, /Authentication required/);
   assert.equal(src.includes("sk_live"), false);
 });

@@ -459,10 +459,14 @@ async function main() {
     { http: stickerPack.status, keys: packJson && Object.keys(packJson).slice(0, 8) }
   );
 
-  // --- Translate API ---
+  // --- Translate API (authenticated; Production may call Google; suites should prefer mock env) ---
   const tr = await fetch(`${PROD}/api/translate`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      Origin: new URL(PROD).origin,
+      Authorization: `Bearer ${tokA}`
+    },
     body: JSON.stringify({
       text: "Ciao, come stai?",
       targetLanguage: "en",
