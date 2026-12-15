@@ -3592,6 +3592,19 @@ input:focus-visible{
 
         </div>
 
+        <div class="language-search-wrap" style="padding:0 14px 10px">
+            <input
+                type="search"
+                id="languagePickerSearch"
+                class="language-search-input notranslate"
+                placeholder="Search language…"
+                autocomplete="off"
+                enterkeyhint="search"
+                aria-label="Search language"
+                style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border,#e7e9e5);font:inherit;font-size:.92rem;box-sizing:border-box"
+            >
+        </div>
+
         <div
             id="languageList"
             class="language-list">
@@ -6126,6 +6139,31 @@ function(){
     }
 
     buildLanguagePicker();
+
+    const search =
+        document.getElementById(
+            "languagePickerSearch"
+        );
+    if(search){
+        search.value = "";
+        if(!search.dataset.hmBound){
+            search.dataset.hmBound = "1";
+            search.addEventListener("input", function(){
+                const q = String(search.value || "").trim().toLowerCase();
+                const list = document.getElementById("languageList");
+                if(!list) return;
+                list.querySelectorAll(".language-option, .language-group-title").forEach(function(el){
+                    if(el.classList.contains("language-group-title")){
+                        el.hidden = !!q;
+                        return;
+                    }
+                    const name = String(el.textContent || "").toLowerCase();
+                    el.hidden = !!(q && name.indexOf(q) === -1);
+                });
+            });
+        }
+        try{ search.focus(); }catch(_f){}
+    }
 
     overlay.classList.add(
         "show"

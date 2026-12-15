@@ -75,7 +75,7 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-logo-20261215f">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-settings-hindi-559a">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213v"></script>
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
 <script src="/havkar-messages-simple.js?v=hm-logo-20261215f"></script>
@@ -2670,11 +2670,11 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
   </div>
 </section>
 
-<!-- SETTINGS -->
-<section id="hmSettingsScreen" class="hm-screen" hidden>
+<!-- SETTINGS — compact Messages-only (text · photo · PDF) -->
+<section id="hmSettingsScreen" class="hm-screen hm-settings-compact" hidden>
   <div class="hm-screen-header">
     <button type="button" class="hm-icon-btn" onclick="location.href='index.html'" aria-label="خانه"><i class="fas fa-house"></i></button>
-    <h1>تنظیمات</h1>
+    <h1 data-hm-i18n="settings">تنظیمات</h1>
     <span style="width:42px"></span>
   </div>
   <div class="hm-settings-profile">
@@ -2684,52 +2684,65 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
       <span id="hmSettingsSub" style="display:block;color:var(--hm-muted);font-size:.85rem">—</span>
     </div>
   </div>
-  <div class="hm-settings-card">
-    <label class="hm-settings-toggle"><span>اعلان پیام جدید</span><input type="checkbox" id="hmSetMsgNotif" checked></label>
-    <label class="hm-settings-toggle"><span>اعلان تماس</span><input type="checkbox" id="hmSetCallNotif" checked></label>
-    <label class="hm-settings-toggle"><span>اعلان گروه</span><input type="checkbox" id="hmSetGroupNotif" checked></label>
-    <label class="hm-settings-toggle"><span>اعلان کانال</span><input type="checkbox" id="hmSetChannelNotif" checked></label>
-    <div class="hm-settings-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
-      <strong>وضعیت Web Push (اندروید/کروم)</strong>
-      <span id="hmPushPermissionLine" style="color:var(--hm-muted);font-size:.78rem;line-height:1.45">مجوز اعلان سیستم: در حال بررسی…</span>
-      <span id="hmPushStatusLine" style="color:var(--hm-muted);font-size:.78rem;line-height:1.45">در حال بررسی…</span>
-      <button type="button" id="hmPushEnableBtn" class="hm-lang-btn" style="align-self:flex-start">فعال‌سازی اعلان مرورگر</button>
-      <span style="color:var(--hm-muted);font-size:.72rem;line-height:1.4">محدودیت واقعی: اگر Chrome اندروید از حافظه خارج شود، Data Saver/بهینه‌سازی باتری، یا مجوز رد شود، اعلان پس‌زمینه نمی‌آید. بدون اپ بومی/FCM تضمین ۱۰۰٪ نیست.</span>
+
+  <!-- Notifications: user sees active/inactive + enable; technical diag = admin only -->
+  <div class="hm-settings-card" id="hmNotifSettingsCard">
+    <div class="hm-settings-section-title" data-hm-i18n="notifSection">اعلان‌ها</div>
+    <label class="hm-settings-toggle"><span data-hm-i18n="notifMessage">اعلان پیام جدید</span><input type="checkbox" id="hmSetMsgNotif" checked></label>
+    <label class="hm-settings-toggle" hidden aria-hidden="true" style="display:none"><span>اعلان تماس</span><input type="checkbox" id="hmSetCallNotif"></label>
+    <label class="hm-settings-toggle"><span data-hm-i18n="notifGroup">اعلان گروه</span><input type="checkbox" id="hmSetGroupNotif" checked></label>
+    <label class="hm-settings-toggle"><span data-hm-i18n="notifChannel">اعلان کانال</span><input type="checkbox" id="hmSetChannelNotif" checked></label>
+    <label class="hm-settings-toggle"><span data-hm-i18n="previewText">پیش‌نمایش متن پیام</span><input type="checkbox" id="hmSetPreview" checked></label>
+    <div class="hm-settings-row hm-push-user-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
+      <strong data-hm-i18n="pushStatusTitle">وضعیت اعلان مرورگر</strong>
+      <span id="hmPushStatusLine" class="hm-settings-hint">در حال بررسی…</span>
+      <button type="button" id="hmPushEnableBtn" class="hm-lang-btn hm-push-enable-btn" style="align-self:flex-start" data-hm-i18n="pushEnable">فعال‌سازی اعلان</button>
     </div>
-    <label class="hm-settings-toggle"><span>پیش‌نمایش متن پیام</span><input type="checkbox" id="hmSetPreview" checked></label>
-    <pre id="hmOwnerOpsDiag" class="hm-owner-call-diag" hidden aria-live="polite"></pre>
+    <div class="hm-admin-only hm-push-diag" id="hmPushDiagBlock" hidden>
+      <span id="hmPushPermissionLine" class="hm-settings-hint">مجوز اعلان سیستم: در حال بررسی…</span>
+      <span class="hm-settings-hint">محدودیت واقعی: اگر Chrome اندروید از حافظه خارج شود، Data Saver/بهینه‌سازی باتری، یا مجوز رد شود، اعلان پس‌زمینه نمی‌آید. بدون اپ بومی/FCM تضمین ۱۰۰٪ نیست.</span>
+      <pre id="hmOwnerOpsDiag" class="hm-owner-call-diag" hidden aria-live="polite"></pre>
+    </div>
   </div>
-  <div class="hm-settings-card">
-    <label class="hm-settings-toggle"><span>قفل برنامه (یادآور محلی)</span><input type="checkbox" id="hmSetAppLock"></label>
-    <button type="button" class="hm-settings-row" data-hm-nav="privacy" id="hmOpenPrivacy"><div><strong>حریم خصوصی و امنیت</strong><span>مسدودها · آخرین بازدید · قفل</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
-    <button type="button" class="hm-settings-row" data-hm-nav="notifications" id="hmOpenNotifs"><div><strong>اعلان‌ها</strong><span>پیام · تماس · گروه</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
-    <div class="hm-settings-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:10px">
-      <div><strong>زبان</strong><span id="hmLangCurrentLabel">فارسی · RTL</span></div>
-      <div class="hm-lang-switch" role="group" aria-label="Language">
+
+  <div class="hm-settings-card" id="hmPrivacyThemeCard">
+    <label class="hm-settings-toggle"><span data-hm-i18n="appLockLocal">قفل برنامه (یادآور محلی)</span><input type="checkbox" id="hmSetAppLock"></label>
+    <button type="button" class="hm-settings-row" data-hm-nav="privacy" id="hmOpenPrivacy"><div><strong data-hm-i18n="privacySecurity">حریم خصوصی و امنیت</strong><span data-hm-i18n="privacySecurityHint">مسدودها · آخرین بازدید · جلسات</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
+    <button type="button" class="hm-settings-row" data-hm-nav="notifications" id="hmOpenNotifs"><div><strong data-hm-i18n="notifInbox">صندوق اعلان‌ها</strong><span data-hm-i18n="notifInboxHint">پیام · گروه · کانال</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
+
+    <div class="hm-settings-row hm-lang-picker-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:8px">
+      <div><strong data-hm-i18n="language">زبان</strong><span id="hmLangCurrentLabel">فارسی · RTL</span></div>
+      <div id="hmLangDropdown" class="hm-lang-dropdown" data-hm-lang-host="1">
+        <!-- Filled by messaging.js: searchable collapsible dropdown -->
+      </div>
+      <!-- Legacy buttons kept hidden for syncLanguageButtons / expandLanguageSwitch migration -->
+      <div class="hm-lang-switch" role="group" aria-label="Language" hidden aria-hidden="true" style="display:none">
+        <button type="button" class="hm-lang-btn" data-hm-lang="en" id="hmLangEn">English</button>
         <button type="button" class="hm-lang-btn" data-hm-lang="fa" id="hmLangFa">فارسی</button>
-        <button type="button" class="hm-lang-btn" data-hm-lang="ckb" id="hmLangCkb">کوردی</button>
-        <button type="button" class="hm-lang-btn" data-hm-lang="kmr" id="hmLangKmr">Kurmancî</button>
         <button type="button" class="hm-lang-btn" data-hm-lang="it" id="hmLangIt">Italiano</button>
         <button type="button" class="hm-lang-btn" data-hm-lang="sv" id="hmLangSv">Svenska</button>
-        <button type="button" class="hm-lang-btn" data-hm-lang="en" id="hmLangEn">English</button>
+        <button type="button" class="hm-lang-btn" data-hm-lang="ckb" id="hmLangCkb">کوردی</button>
+        <button type="button" class="hm-lang-btn" data-hm-lang="kmr" id="hmLangKmr">Kurmancî</button>
       </div>
     </div>
-    <div class="hm-settings-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:10px">
+
+    <div class="hm-settings-row" style="cursor:default;flex-direction:column;align-items:stretch;gap:8px">
       <div><strong data-hm-i18n="appearance">پوسته</strong><span id="hmThemeCurrentLabel">تیره زمردی</span></div>
-      <div class="hm-lang-switch" role="group" aria-label="Theme">
-        <button type="button" class="hm-lang-btn on" data-hm-theme="dark" id="hmThemeDark">تیره</button>
-        <button type="button" class="hm-lang-btn" data-hm-theme="light" id="hmThemeLight">روشن</button>
+      <div class="hm-lang-switch hm-theme-switch" role="group" aria-label="Theme">
+        <button type="button" class="hm-lang-btn on" data-hm-theme="dark" id="hmThemeDark" data-hm-i18n="themeDarkShort">تیره</button>
+        <button type="button" class="hm-lang-btn" data-hm-theme="light" id="hmThemeLight" data-hm-i18n="themeLightShort">روشن</button>
       </div>
     </div>
-    <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
-      <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-logo-20261215f</code>
-      <span id="hmSettingsBuildHint" class="hm-admin-only" hidden style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
+
+    <div class="hm-settings-row hm-build-settings hm-admin-only" id="hmAdminBuildWrap" hidden style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
+      <div id="hmAdminBuildRow"><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
+      <code id="hmSettingsBuildId" class="hm-build-code">hm-settings-hindi-559a</code>
+      <span id="hmSettingsBuildHint" style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
-    <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
+    <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong data-hm-i18n="market">بازار</strong><span data-hm-i18n="marketHint">خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
     <button type="button" class="hm-settings-row" data-hm-nav="calls" hidden aria-hidden="true" style="display:none"><div><strong>تماس‌ها</strong><span>تاریخچه و وضعیت تماس</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
-    <a class="hm-settings-row" href="messenger-welcome.html" style="text-decoration:none"><div><strong>صفحه خوشامد</strong><span>ورود / ساخت حساب</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
-    <button type="button" class="hm-settings-row" id="hmLogoutBtn" style="color:#ff8a80"><div><strong>خروج از حساب</strong><span>از این دستگاه خارج می‌شوید</span></div><i class="fas fa-right-from-bracket" style="color:#ff8a80"></i></button>
+    <a class="hm-settings-row" href="messenger-welcome.html" style="text-decoration:none"><div><strong data-hm-i18n="welcomePage">صفحه خوشامد</strong><span data-hm-i18n="welcomePageHint">ورود / ساخت حساب</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></a>
+    <button type="button" class="hm-settings-row" id="hmLogoutBtn" style="color:#ff8a80"><div><strong data-hm-i18n="logout">خروج از حساب</strong><span data-hm-i18n="logoutHint">از این دستگاه خارج می‌شوید</span></div><i class="fas fa-right-from-bracket" style="color:#ff8a80"></i></button>
   </div>
 </section>
 
@@ -2775,7 +2788,8 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     <label class="hm-settings-toggle"><span>آخرین بازدید / آنلاین</span><input type="checkbox" id="hmPrivLastSeen" checked></label>
     <label class="hm-settings-toggle"><span>عکس پروفایل برای مخاطبان</span><input type="checkbox" id="hmPrivPhoto" checked></label>
     <label class="hm-settings-toggle"><span>تیک خوانده‌شدن (برای طرف مقابل)</span><input type="checkbox" id="hmPrivReadReceipts" checked></label>
-    <label class="hm-settings-toggle"><span>دانلود خودکار رسانه روی Wi‑Fi (فقط این دستگاه)</span><input type="checkbox" id="hmPrivAutodl" checked></label>
+    <!-- Auto-download lives in unified Data usage card (photo + PDF only) -->
+    <label class="hm-settings-toggle" hidden aria-hidden="true" style="display:none"><span>دانلود خودکار رسانه روی Wi‑Fi (فقط این دستگاه)</span><input type="checkbox" id="hmPrivAutodl" checked></label>
   </div>
   <h2 style="color:var(--hm-accent);font-size:1rem" data-hm-i18n="sessionsTitle">دستگاه‌های متصل</h2>
   <p style="color:var(--hm-muted);font-size:.82rem;margin:0 0 8px;line-height:1.45" data-hm-i18n="sessionsHint">جلسه‌های فعال حساب شما. می‌توانید دستگاه‌های دیگر را قطع کنید.</p>
@@ -3327,11 +3341,11 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-logo-final-20261215";
+    "hm-settings-hindi-559a";
 const HAVKAR_MESSENGER_BUILD_SHA =
-    "messages-logo-final";
+    "messages-settings-hindi";
 const HAVKAR_MESSENGER_PR =
-    "messages-logo-final";
+    "messages-settings-hindi";
 window.HAVKAR_MESSENGER_BUILD_ID =
     HAVKAR_MESSENGER_BUILD_ID;
 window.HAVKAR_MESSENGER_BUILD_SHA =
@@ -3872,7 +3886,13 @@ function hmDateLocale(){
         nl: "nl-NL",
         pl: "pl-PL",
         kmr: "ku",
-        tr: "tr-TR"
+        tr: "tr-TR",
+        hi: "hi-IN",
+        ru: "ru-RU",
+        zh: "zh-CN",
+        ja: "ja-JP",
+        ko: "ko-KR",
+        id: "id-ID"
     };
     return map[code] || undefined;
 }
@@ -9765,9 +9785,7 @@ function bindMessageLongPressReaction(bubble, wrap, messageId){
     function fireMenu(clientX, clientY){
         longPressed = true;
         clearNativeTextSelection();
-        if(navigator.vibrate){
-            try{ navigator.vibrate(18); }catch(_e){}
-        }
+        hmVibrate(18);
         /* Actions + reactions in menu — never a permanent under-bubble action row. */
         if(typeof window.openHmMessageMenu === "function"){
             window.openHmMessageMenu(messageId, bubble, clientX, clientY);
@@ -11944,24 +11962,96 @@ async function subscribeInboxRealtime(){
 
 }
 
+function hmIsAdminDiag(){
+    try{
+        var q = new URLSearchParams(location.search || "");
+        return q.get("hm_admin") === "1" ||
+            q.get("hm_debug") === "1" ||
+            localStorage.getItem("havkar_hm_admin") === "1";
+    }catch(_e){
+        return false;
+    }
+}
+
+/** Map technical push messages → short user status; keep detail for admin only. */
 function setPushStatusLine(text){
-    const el = $("hmPushStatusLine");
-    if(el){
-        el.textContent = text;
+    const raw = String(text || "").trim();
+    const statusEl = $("hmPushStatusLine");
+    const diagEl = $("hmPushPermissionLine");
+    window.__HM_PUSH_DIAG_LAST__ = raw;
+
+    let userLine = "";
+    const lower = raw.toLowerCase();
+    if(!raw){
+        userLine = "";
+    }else if(
+        /ثبت شد|registered|فعال/.test(raw) &&
+        !/ناموفق|failed|رد|denied/.test(raw)
+    ){
+        userLine = "فعال";
+    }else if(/وارد شوید|no_session|sign in|login/i.test(raw)){
+        userLine = "غیرفعال — ورود لازم است";
+    }else if(/denied|رد شده|permission_denied/i.test(lower)){
+        userLine = "غیرفعال — مجوز رد شده";
+    }else if(/vapid|پیکربندی نشده|not configured|no_vapid|no_push|service worker|pushmanager/i.test(lower)){
+        userLine = "غیرفعال";
+    }else if(/هنوز|default|فعال‌سازی|request/i.test(lower)){
+        userLine = "غیرفعال — هنوز فعال نشده";
+    }else if(/ناموفق|failed|error|خطا/i.test(lower)){
+        userLine = "غیرفعال";
+    }else if(("Notification" in window) && Notification.permission === "granted"){
+        userLine = "فعال";
+    }else{
+        userLine = "غیرفعال";
+    }
+
+    if(statusEl){
+        statusEl.textContent = userLine || raw;
+    }
+    if(diagEl && hmIsAdminDiag()){
+        diagEl.textContent = raw;
     }
 }
 
 function refreshPushPermissionLine(){
     const el = $("hmPushPermissionLine");
-    if(!el){
-        return;
-    }
+    const statusEl = $("hmPushStatusLine");
+    const isAdminDiag = hmIsAdminDiag();
+
     if(!("Notification" in window)){
-        el.textContent =
-            "مجوز اعلان سیستم: این مرورگر Notification API ندارد.";
+        if(statusEl){
+            statusEl.textContent = "غیرفعال — این مرورگر اعلان پشتیبانی نمی‌کند";
+        }
+        if(el && isAdminDiag){
+            el.textContent =
+                "مجوز اعلان سیستم: این مرورگر Notification API ندارد.";
+        }
         return;
     }
     const p = Notification.permission;
+    /* Normal users: active / inactive only */
+    if(statusEl){
+        if(p === "granted"){
+            statusEl.textContent = "فعال";
+        }else if(p === "denied"){
+            statusEl.textContent = "غیرفعال — مجوز رد شده";
+        }else{
+            statusEl.textContent = "غیرفعال — هنوز فعال نشده";
+        }
+    }
+    /* Technical diagnostics: admin troubleshooting only */
+    if(!el){
+        return;
+    }
+    if(!isAdminDiag){
+        el.textContent = "";
+        return;
+    }
+    const last = window.__HM_PUSH_DIAG_LAST__ || "";
+    if(last){
+        el.textContent = last;
+        return;
+    }
     if(p === "granted"){
         el.textContent =
             "مجوز اعلان سیستم: ✅ granted (Allow)";
@@ -11972,6 +12062,22 @@ function refreshPushPermissionLine(){
         el.textContent =
             "مجوز اعلان سیستم: 🟡 default — هنوز درخواست نشده؛ دکمه فعال‌سازی را بزنید.";
     }
+}
+
+/** Honour Messages vibration preference (foreground only). */
+function hmShouldVibrate(){
+    try{
+        var raw = localStorage.getItem("havkar_messenger_settings_v1");
+        if(!raw) return true;
+        var s = JSON.parse(raw);
+        return !(s && s.vibrate === false);
+    }catch(_e){
+        return true;
+    }
+}
+function hmVibrate(pattern){
+    if(!hmShouldVibrate() || !navigator.vibrate) return;
+    try{ navigator.vibrate(pattern || 18); }catch(_e){}
 }
 
 async function registerNativeFcmTokenIfPresent(accessToken){
@@ -15839,15 +15945,15 @@ window.addEventListener(
 
 <script src="/havkar-messenger-calls.js?v=hm-logo-20261215f"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
-<script src="/havkar-messenger-messaging.js?v=hm-logo-20261215f"></script>
-<script src="/havkar-messenger-data-media.js?v=hm-wa-20261213v"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-settings-hindi-559a"></script>
+<script src="/havkar-messenger-data-media.js?v=hm-settings-hindi-559a"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-mesh-group.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-e2ee-wire.bundle.js?v=hm-final-20261213g"></script>
 <script src="/havkar-messenger-e2ee-staging.js?v=hm-final-20261213g"></script>
-<script src="/havkar-messenger-screens.js?v=hm-logo-20261215f"></script>
+<script src="/havkar-messenger-screens.js?v=hm-settings-hindi-559a"></script>
 <script src="/havkar-messenger-social.js?v=hm-logo-20261215f"></script>
 <script src="/havkar-theme.js"></script>
 </body>

@@ -1150,99 +1150,175 @@
   }
 
   /* ---------- Settings extras (local, real effects) ---------- */
+  var TEXT_SIZE_LABELS = {
+    en: { sm: "Small", md: "Normal", lg: "Large", xl: "Extra large", title: "Conversation text size", preview: "Sample message preview", vibrate: "Notification vibration", chatBg: "Chat background", bgDefault: "Default", bgMint: "Mint", bgSoft: "Soft", clearCache: "Clear media cache", clearCacheHint: "Local previews on this device", starred: "Starred messages", starredHint: "Saved messages", notes: "Notes to self", notesHint: "Personal notes", cacheCleared: "Local cache cleared" },
+    fa: { sm: "کوچک", md: "عادی", lg: "بزرگ", xl: "خیلی بزرگ", title: "اندازه متن گفت‌وگو", preview: "پیش‌نمایش نمونه پیام", vibrate: "لرزش اعلان (دستگاه)", chatBg: "پس‌زمینه گفت‌وگو", bgDefault: "پیش‌فرض", bgMint: "نعنایی", bgSoft: "ملایم", clearCache: "پاک‌سازی کش رسانه", clearCacheHint: "پیش‌نمایش‌های محلی این دستگاه", starred: "پیام‌های ستاره‌دار", starredHint: "ذخیره‌شده‌ها", notes: "یادداشت برای خودم", notesHint: "یادداشت شخصی", cacheCleared: "کش محلی پاک شد" },
+    hi: { sm: "छोटा", md: "सामान्य", lg: "बड़ा", xl: "बहुत बड़ा", title: "बातचीत का पाठ आकार", preview: "नमूना संदेश पूर्वावलोकन", vibrate: "सूचना कंपन", chatBg: "चैट पृष्ठभूमि", bgDefault: "डिफ़ॉल्ट", bgMint: "पुदीना", bgSoft: "हल्का", clearCache: "मीडिया कैश साफ़ करें", clearCacheHint: "इस डिवाइस पर स्थानीय पूर्वावलोकन", starred: "तारांकित संदेश", starredHint: "सहेजे गए", notes: "स्वयं के लिए नोट्स", notesHint: "व्यक्तिगत नोट्स", cacheCleared: "स्थानीय कैश साफ़ हो गया" },
+    it: { sm: "Piccolo", md: "Normale", lg: "Grande", xl: "Molto grande", title: "Dimensione testo chat", preview: "Anteprima messaggio di esempio", vibrate: "Vibrazione notifiche", chatBg: "Sfondo chat", bgDefault: "Predefinito", bgMint: "Menta", bgSoft: "Soft", clearCache: "Svuota cache media", clearCacheHint: "Anteprime locali su questo dispositivo", starred: "Messaggi speciali", starredHint: "Salvati", notes: "Note personali", notesHint: "Note a me stesso", cacheCleared: "Cache locale svuotata" }
+  };
+
+  function settingsExtraT(key) {
+    var lang = "en";
+    try {
+      if (typeof global.hmUiLang === "function") lang = global.hmUiLang();
+    } catch (_e) {}
+    var pack = TEXT_SIZE_LABELS[lang] || TEXT_SIZE_LABELS.en;
+    return (pack && pack[key]) || (TEXT_SIZE_LABELS.en && TEXT_SIZE_LABELS.en[key]) || key;
+  }
+
   function ensureSettingsExtras() {
     var screen = $("hmSettingsScreen");
-    if (!screen || $("hmMsgSettingsExtra")) return;
-    var card = document.createElement("div");
-    card.className = "hm-settings-card";
-    card.id = "hmMsgSettingsExtra";
+    if (!screen) return;
+    var card = $("hmMsgSettingsExtra");
+    if (!card) {
+      card = document.createElement("div");
+      card.className = "hm-settings-card";
+      card.id = "hmMsgSettingsExtra";
+      var privacyCard = $("hmPrivacyThemeCard");
+      if (privacyCard && privacyCard.parentNode) {
+        privacyCard.parentNode.insertBefore(card, privacyCard);
+      } else {
+        var lastCard = screen.querySelector(".hm-settings-card:last-of-type");
+        if (lastCard) lastCard.parentNode.insertBefore(card, lastCard);
+        else screen.appendChild(card);
+      }
+    }
+
     card.innerHTML =
-      "<label class=\"hm-settings-toggle\"><span>لرزش اعلان (دستگاه)</span><input type=\"checkbox\" id=\"hmSetVibrate\" checked></label>" +
-      "<label class=\"hm-settings-toggle\"><span>حالت کم‌حجم داده</span><input type=\"checkbox\" id=\"hmSetLowData\"></label>" +
-      "<label class=\"hm-settings-toggle\"><span>دانلود خودکار رسانه روی Wi‑Fi</span><input type=\"checkbox\" id=\"hmSetAutodl\" checked></label>" +
+      "<div class=\"hm-settings-section-title\">" +
+      settingsExtraT("title") +
+      "</div>" +
+      "<label class=\"hm-settings-toggle\"><span>" +
+      settingsExtraT("vibrate") +
+      "</span><input type=\"checkbox\" id=\"hmSetVibrate\" checked></label>" +
+      /* Hidden legacy duplicates — data-media owns low-data + photo/PDF autodl */
+      "<label class=\"hm-settings-toggle\" hidden aria-hidden=\"true\" style=\"display:none\"><span>Low data</span><input type=\"checkbox\" id=\"hmSetLowData\"></label>" +
+      "<label class=\"hm-settings-toggle\" hidden aria-hidden=\"true\" style=\"display:none\"><span>Autodl</span><input type=\"checkbox\" id=\"hmSetAutodl\" checked></label>" +
+      "<div class=\"hm-settings-row hm-text-size-block\" style=\"cursor:default;flex-direction:column;align-items:stretch;gap:8px\">" +
+      "<div><strong>" +
+      settingsExtraT("title") +
+      "</strong></div>" +
+      "<div class=\"hm-lang-switch hm-text-size-switch\" role=\"group\" aria-label=\"Text size\">" +
+      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-text-size=\"sm\">" +
+      settingsExtraT("sm") +
+      "</button>" +
+      "<button type=\"button\" class=\"hm-lang-btn on\" data-hm-text-size=\"md\">" +
+      settingsExtraT("md") +
+      "</button>" +
+      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-text-size=\"lg\">" +
+      settingsExtraT("lg") +
+      "</button>" +
+      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-text-size=\"xl\">" +
+      settingsExtraT("xl") +
+      "</button>" +
+      "</div>" +
+      "<div class=\"hm-text-size-preview\" id=\"hmTextSizePreview\" aria-live=\"polite\">" +
+      "<div class=\"hm-text-size-preview-bubble\">" +
+      settingsExtraT("preview") +
+      "</div></div></div>" +
       "<div class=\"hm-settings-row\" style=\"cursor:default;flex-direction:column;align-items:stretch;gap:8px\">" +
-      "<div><strong>اندازه متن گفت‌وگو</strong></div>" +
+      "<div><strong>" +
+      settingsExtraT("chatBg") +
+      "</strong></div>" +
       "<div class=\"hm-lang-switch\" role=\"group\">" +
-      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-text-size=\"sm\">کوچک</button>" +
-      "<button type=\"button\" class=\"hm-lang-btn on\" data-hm-text-size=\"md\">عادی</button>" +
-      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-text-size=\"lg\">بزرگ</button>" +
+      "<button type=\"button\" class=\"hm-lang-btn on\" data-hm-chat-bg=\"default\">" +
+      settingsExtraT("bgDefault") +
+      "</button>" +
+      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-chat-bg=\"mint\">" +
+      settingsExtraT("bgMint") +
+      "</button>" +
+      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-chat-bg=\"soft\">" +
+      settingsExtraT("bgSoft") +
+      "</button>" +
       "</div></div>" +
-      "<div class=\"hm-settings-row\" style=\"cursor:default;flex-direction:column;align-items:stretch;gap:8px\">" +
-      "<div><strong>پس‌زمینه گفت‌وگو</strong></div>" +
-      "<div class=\"hm-lang-switch\" role=\"group\">" +
-      "<button type=\"button\" class=\"hm-lang-btn on\" data-hm-chat-bg=\"default\">پیش‌فرض</button>" +
-      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-chat-bg=\"mint\">نعنایی</button>" +
-      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-chat-bg=\"soft\">ملایم</button>" +
-      "</div></div>" +
-      "<button type=\"button\" class=\"hm-settings-row\" id=\"hmClearCacheBtn\"><div><strong>پاک‌سازی کش رسانه</strong><span>پیش‌نمایش‌های محلی این دستگاه</span></div><i class=\"fas fa-broom\" style=\"color:var(--hm-muted)\"></i></button>" +
-      "<button type=\"button\" class=\"hm-settings-row\" id=\"hmOpenStarredBtn\"><div><strong>پیام‌های ستاره‌دار</strong><span>ذخیره‌شده‌ها</span></div><i class=\"fas fa-star\" style=\"color:var(--hm-muted)\"></i></button>" +
-      "<button type=\"button\" class=\"hm-settings-row\" id=\"hmOpenNotesFromSettings\"><div><strong>یادداشت برای خودم</strong><span>Notes to self</span></div><i class=\"fas fa-book\" style=\"color:var(--hm-muted)\"></i></button>";
-    var lastCard = screen.querySelector(".hm-settings-card:last-of-type");
-    if (lastCard) lastCard.parentNode.insertBefore(card, lastCard);
-    else screen.appendChild(card);
+      "<button type=\"button\" class=\"hm-settings-row\" id=\"hmClearCacheBtn\"><div><strong>" +
+      settingsExtraT("clearCache") +
+      "</strong><span>" +
+      settingsExtraT("clearCacheHint") +
+      "</span></div><i class=\"fas fa-broom\" style=\"color:var(--hm-muted)\"></i></button>" +
+      "<button type=\"button\" class=\"hm-settings-row\" id=\"hmOpenStarredBtn\"><div><strong>" +
+      settingsExtraT("starred") +
+      "</strong><span>" +
+      settingsExtraT("starredHint") +
+      "</span></div><i class=\"fas fa-star\" style=\"color:var(--hm-muted)\"></i></button>" +
+      "<button type=\"button\" class=\"hm-settings-row\" id=\"hmOpenNotesFromSettings\"><div><strong>" +
+      settingsExtraT("notes") +
+      "</strong><span>" +
+      settingsExtraT("notesHint") +
+      "</span></div><i class=\"fas fa-book\" style=\"color:var(--hm-muted)\"></i></button>";
 
     var s = loadSettings();
     var vib = $("hmSetVibrate");
-    var low = $("hmSetLowData");
-    var auto = $("hmSetAutodl");
     if (vib) vib.checked = s.vibrate !== false;
-    if (low) low.checked = !!s.lowData;
-    if (auto) auto.checked = s.autodl !== false;
     applyTextSize(s.textSize || "md");
     applyChatBg(s.chatBg || "default");
 
-    [vib, low, auto].forEach(function (el) {
-      if (!el) return;
-      el.addEventListener("change", function () {
+    if (vib && !vib.dataset.hmBound) {
+      vib.dataset.hmBound = "1";
+      vib.addEventListener("change", function () {
         var next = loadSettings();
-        next.vibrate = vib ? vib.checked : true;
-        next.lowData = low ? low.checked : false;
-        next.autodl = auto ? auto.checked : true;
+        next.vibrate = !!vib.checked;
         saveSettings(next);
+        if (next.vibrate && navigator.vibrate) {
+          try {
+            navigator.vibrate(40);
+          } catch (_v) {}
+        }
       });
-    });
+    }
 
-    card.addEventListener("click", function (ev) {
-      var sizeBtn = ev.target.closest && ev.target.closest("[data-hm-text-size]");
-      if (sizeBtn) {
-        var size = sizeBtn.getAttribute("data-hm-text-size");
-        applyTextSize(size);
-        var next = loadSettings();
-        next.textSize = size;
-        saveSettings(next);
-        return;
-      }
-      var bgBtn = ev.target.closest && ev.target.closest("[data-hm-chat-bg]");
-      if (bgBtn) {
-        var bg = bgBtn.getAttribute("data-hm-chat-bg");
-        applyChatBg(bg);
-        var next2 = loadSettings();
-        next2.chatBg = bg;
-        saveSettings(next2);
-        return;
-      }
-      if (ev.target.closest && ev.target.closest("#hmClearCacheBtn")) {
-        try {
-          Object.keys(localStorage).forEach(function (k) {
-            if (/havkar_.*preview|hm_media_cache/i.test(k)) localStorage.removeItem(k);
-          });
-        } catch (_e) {}
-        toast("کش محلی پاک شد", "success");
-      }
-      if (ev.target.closest && ev.target.closest("#hmOpenNotesFromSettings")) {
-        openNotesToSelf();
-      }
-      if (ev.target.closest && ev.target.closest("#hmOpenStarredBtn")) {
-        openStarredPanel();
-      }
-    });
+    if (!card.dataset.hmBound) {
+      card.dataset.hmBound = "1";
+      card.addEventListener("click", function (ev) {
+        var sizeBtn = ev.target.closest && ev.target.closest("[data-hm-text-size]");
+        if (sizeBtn) {
+          var size = sizeBtn.getAttribute("data-hm-text-size");
+          applyTextSize(size);
+          var next = loadSettings();
+          next.textSize = size;
+          saveSettings(next);
+          return;
+        }
+        var bgBtn = ev.target.closest && ev.target.closest("[data-hm-chat-bg]");
+        if (bgBtn) {
+          var bg = bgBtn.getAttribute("data-hm-chat-bg");
+          applyChatBg(bg);
+          var next2 = loadSettings();
+          next2.chatBg = bg;
+          saveSettings(next2);
+          return;
+        }
+        if (ev.target.closest && ev.target.closest("#hmClearCacheBtn")) {
+          try {
+            Object.keys(localStorage).forEach(function (k) {
+              if (/havkar_.*preview|hm_media_cache/i.test(k)) localStorage.removeItem(k);
+            });
+          } catch (_e) {}
+          toast(settingsExtraT("cacheCleared"), "success");
+        }
+        if (ev.target.closest && ev.target.closest("#hmOpenNotesFromSettings")) {
+          openNotesToSelf();
+        }
+        if (ev.target.closest && ev.target.closest("#hmOpenStarredBtn")) {
+          openStarredPanel();
+        }
+      });
+    }
   }
 
   function applyTextSize(size) {
-    document.documentElement.setAttribute("data-hm-text-size", size || "md");
+    var s = size || "md";
+    if (s !== "sm" && s !== "md" && s !== "lg" && s !== "xl") s = "md";
+    document.documentElement.setAttribute("data-hm-text-size", s);
     document.querySelectorAll("[data-hm-text-size]").forEach(function (b) {
-      b.classList.toggle("on", b.getAttribute("data-hm-text-size") === size);
+      b.classList.toggle("on", b.getAttribute("data-hm-text-size") === s);
     });
+    var preview = $("hmTextSizePreview");
+    if (preview) {
+      preview.setAttribute("data-hm-text-size", s);
+      var bubble = preview.querySelector(".hm-text-size-preview-bubble");
+      if (bubble) bubble.textContent = settingsExtraT("preview");
+    }
   }
 
   function applyChatBg(bg) {
@@ -1280,38 +1356,207 @@
     }
   }
 
-  /* ---------- Languages: expand messenger language switch ---------- */
-  function expandLanguageSwitch() {
-    var wrap = document.querySelector("#hmSettingsScreen .hm-lang-switch");
-    if (!wrap || wrap.dataset.hmExpanded === "1") return;
-    wrap.dataset.hmExpanded = "1";
-    var langs = [
-      { code: "fa", label: "فارسی" },
-      { code: "en", label: "English" },
-      { code: "it", label: "Italiano" },
-      { code: "ar", label: "العربية" },
-      { code: "ckb", label: "سۆرانی" },
-      { code: "kmr", label: "Kurmancî" },
-      { code: "tr", label: "Türkçe" },
-      { code: "de", label: "Deutsch" },
-      { code: "fr", label: "Français" },
-      { code: "es", label: "Español" },
-      { code: "ru", label: "Русский" },
-      { code: "ur", label: "اردو" },
-      { code: "zh", label: "中文" },
-      { code: "hi", label: "हिन्दी" }
+  /* ---------- Languages: searchable collapsible dropdown (Owner order) ---------- */
+  function getOrderedSelectableLanguages() {
+    try {
+      if (global.HAVKAR_I18N && typeof global.HAVKAR_I18N.getSelectableLanguages === "function") {
+        return global.HAVKAR_I18N.getSelectableLanguages().slice();
+      }
+    } catch (_e) {}
+    /* Fallback mirrors havkar-i18n.js Owner order */
+    return [
+      { code: "en", name: "English", dir: "ltr" },
+      { code: "it", name: "Italiano", dir: "ltr" },
+      { code: "sv", name: "Svenska", dir: "ltr" },
+      { code: "de", name: "Deutsch", dir: "ltr" },
+      { code: "fr", name: "Français", dir: "ltr" },
+      { code: "es", name: "Español", dir: "ltr" },
+      { code: "pt", name: "Português", dir: "ltr" },
+      { code: "nl", name: "Nederlands", dir: "ltr" },
+      { code: "pl", name: "Polski", dir: "ltr" },
+      { code: "id", name: "Bahasa Indonesia", dir: "ltr" },
+      { code: "ckb", name: "کوردی — سۆرانی", dir: "rtl" },
+      { code: "kmr", name: "Kurdî — Kurmancî", dir: "ltr" },
+      { code: "tr", name: "Türkçe", dir: "ltr" },
+      { code: "ar", name: "العربية", dir: "rtl" },
+      { code: "fa", name: "فارسی", dir: "rtl" },
+      { code: "ur", name: "اردو", dir: "rtl" },
+      { code: "hi", name: "हिन्दी", dir: "ltr" },
+      { code: "ru", name: "Русский", dir: "ltr" },
+      { code: "zh", name: "中文", dir: "ltr" },
+      { code: "ja", name: "日本語", dir: "ltr" },
+      { code: "ko", name: "한국어", dir: "ltr" }
     ];
-    wrap.innerHTML = "";
-    langs.forEach(function (l) {
-      var b = document.createElement("button");
-      b.type = "button";
-      b.className = "hm-lang-btn";
-      b.setAttribute("data-hm-lang", l.code);
-      b.id = "hmLang_" + l.code;
-      b.textContent = l.label;
-      wrap.appendChild(b);
+  }
+
+  function currentLangCode() {
+    try {
+      if (typeof global.hmUiLang === "function") return global.hmUiLang();
+    } catch (_e) {}
+    try {
+      return (
+        localStorage.getItem("havkar_language") ||
+        localStorage.getItem("selectedLanguage") ||
+        "en"
+      );
+    } catch (_e2) {}
+    return "en";
+  }
+
+  function applyMessengerLanguage(code) {
+    var lang = String(code || "").toLowerCase();
+    var langs = getOrderedSelectableLanguages();
+    var info = null;
+    for (var i = 0; i < langs.length; i++) {
+      if (langs[i].code === lang) {
+        info = langs[i];
+        break;
+      }
+    }
+    if (!info) return;
+    var dir = info.dir || "ltr";
+    try {
+      localStorage.setItem("havkar_language", lang);
+      localStorage.setItem("selectedLanguage", lang);
+      localStorage.setItem("language", lang);
+      localStorage.setItem("havkar_language_dir", dir);
+      sessionStorage.setItem("havkar_language", lang);
+    } catch (_e) {}
+    document.documentElement.setAttribute("lang", lang);
+    document.documentElement.setAttribute("dir", dir);
+    try {
+      if (document.body) {
+        document.body.setAttribute("dir", dir);
+        document.body.setAttribute("lang", lang);
+      }
+    } catch (_b) {}
+    try {
+      if (global.HAVKAR_I18N && typeof global.HAVKAR_I18N.setLanguage === "function") {
+        global.HAVKAR_I18N.setLanguage(lang);
+      }
+    } catch (_i18n) {}
+    /* Keep hidden legacy buttons in sync for screens.js handlers */
+    document.querySelectorAll("[data-hm-lang]").forEach(function (btn) {
+      var on = btn.getAttribute("data-hm-lang") === lang;
+      btn.classList.toggle("on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
-    wrap.style.flexWrap = "wrap";
+    try {
+      if (global.HAVKAR_MESSENGER_SCREENS && typeof global.HAVKAR_MESSENGER_SCREENS.syncLanguageButtons === "function") {
+        global.HAVKAR_MESSENGER_SCREENS.syncLanguageButtons(lang);
+      }
+    } catch (_sync) {}
+    ensureSettingsExtras();
+    expandLanguageSwitch();
+  }
+
+  function expandLanguageSwitch() {
+    var host = $("hmLangDropdown");
+    if (!host) return;
+    var langs = getOrderedSelectableLanguages();
+    var current = currentLangCode();
+    var currentInfo = null;
+    for (var i = 0; i < langs.length; i++) {
+      if (langs[i].code === current) {
+        currentInfo = langs[i];
+        break;
+      }
+    }
+    if (!currentInfo) currentInfo = langs[0];
+
+    var open = host.classList.contains("open");
+    host.innerHTML =
+      '<button type="button" class="hm-lang-dd-trigger" id="hmLangDdTrigger" aria-expanded="' +
+      (open ? "true" : "false") +
+      '" aria-haspopup="listbox">' +
+      '<span class="hm-lang-dd-current notranslate" translate="no">' +
+      (currentInfo.name || current) +
+      "</span>" +
+      '<i class="fas fa-chevron-down" aria-hidden="true"></i></button>' +
+      '<div class="hm-lang-dd-panel" id="hmLangDdPanel" role="listbox" ' +
+      (open ? "" : "hidden") +
+      ">" +
+      '<input type="search" class="hm-lang-dd-search" id="hmLangDdSearch" placeholder="Search language…" autocomplete="off" enterkeyhint="search">' +
+      '<div class="hm-lang-dd-list" id="hmLangDdList"></div></div>';
+
+    var list = $("hmLangDdList");
+    if (list) {
+      langs.forEach(function (l) {
+        var opt = document.createElement("button");
+        opt.type = "button";
+        opt.className =
+          "hm-lang-dd-option notranslate" + (l.code === current ? " on" : "");
+        opt.setAttribute("role", "option");
+        opt.setAttribute("data-hm-lang", l.code);
+        opt.setAttribute("data-hm-lang-name", l.name || l.code);
+        opt.setAttribute("aria-selected", l.code === current ? "true" : "false");
+        opt.setAttribute("translate", "no");
+        opt.textContent = l.name || l.code;
+        if (l.dir === "rtl") opt.classList.add("rtl");
+        list.appendChild(opt);
+      });
+    }
+
+    var trigger = $("hmLangDdTrigger");
+    var panel = $("hmLangDdPanel");
+    var search = $("hmLangDdSearch");
+    if (trigger && !trigger.dataset.hmBound) {
+      trigger.dataset.hmBound = "1";
+      trigger.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var isOpen = host.classList.toggle("open");
+        trigger.setAttribute("aria-expanded", isOpen ? "true" : "false");
+        if (panel) panel.hidden = !isOpen;
+        if (isOpen && search) {
+          try {
+            search.focus();
+          } catch (_f) {}
+        }
+      });
+    }
+    if (search && !search.dataset.hmBound) {
+      search.dataset.hmBound = "1";
+      search.addEventListener("input", function () {
+        var q = String(search.value || "")
+          .trim()
+          .toLowerCase();
+        host.querySelectorAll(".hm-lang-dd-option").forEach(function (opt) {
+          var name = String(opt.getAttribute("data-hm-lang-name") || "").toLowerCase();
+          var code = String(opt.getAttribute("data-hm-lang") || "").toLowerCase();
+          var show = !q || name.indexOf(q) !== -1 || code.indexOf(q) !== -1;
+          opt.hidden = !show;
+        });
+      });
+      search.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+      });
+    }
+    if (list && !list.dataset.hmBound) {
+      list.dataset.hmBound = "1";
+      list.addEventListener("click", function (ev) {
+        var opt = ev.target.closest && ev.target.closest(".hm-lang-dd-option");
+        if (!opt) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        var code = opt.getAttribute("data-hm-lang");
+        host.classList.remove("open");
+        if (panel) panel.hidden = true;
+        applyMessengerLanguage(code);
+      });
+    }
+    if (!host.dataset.hmOutside) {
+      host.dataset.hmOutside = "1";
+      document.addEventListener("click", function (ev) {
+        if (!host.classList.contains("open")) return;
+        if (host.contains(ev.target)) return;
+        host.classList.remove("open");
+        var p = $("hmLangDdPanel");
+        var t = $("hmLangDdTrigger");
+        if (p) p.hidden = true;
+        if (t) t.setAttribute("aria-expanded", "false");
+      });
+    }
   }
 
   /* ---------- Paid/external GIF search UI stays hidden; local/user upload is live ---------- */
@@ -1501,6 +1746,10 @@
         stopLiveWaveform: stopLiveWaveform,
         applyPeerRecordingLabel: applyPeerRecordingLabel,
         filterHiddenMessages: filterHiddenMessages,
+        ensureSettingsExtras: ensureSettingsExtras,
+        expandLanguageSwitch: expandLanguageSwitch,
+        applyMessengerLanguage: applyMessengerLanguage,
+        applyTextSize: applyTextSize,
         STICKERS: STICKERS
       };
       // Expose pickAndSendMedia if defined later

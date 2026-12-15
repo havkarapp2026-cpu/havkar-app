@@ -679,6 +679,18 @@ html[data-theme="dark"] .status.loading{
         aria-live="polite"
     ></div>
 
+    <div class="language-search-wrap" style="margin:0 0 14px">
+        <input
+            type="search"
+            id="languagePageSearch"
+            class="language-search-input notranslate"
+            placeholder="Search language…"
+            autocomplete="off"
+            enterkeyhint="search"
+            aria-label="Search language"
+            style="width:100%;padding:12px 14px;border-radius:12px;border:1px solid var(--border,#e7e9e5);font:inherit;font-size:.95rem;box-sizing:border-box;background:#fff"
+        >
+    </div>
 
     <div
         class="language-list notranslate"
@@ -1424,6 +1436,76 @@ html[data-theme="dark"] .status.loading{
 
             }
         );
+
+        const pageSearch =
+            document.getElementById(
+                "languagePageSearch"
+            );
+        if(
+            pageSearch &&
+            !pageSearch.dataset.hmBound
+        ){
+            pageSearch.dataset.hmBound = "1";
+            pageSearch.addEventListener(
+                "input",
+                function(){
+                    const q =
+                        String(
+                            pageSearch.value || ""
+                        )
+                        .trim()
+                        .toLowerCase();
+                    languageList
+                        .querySelectorAll(
+                            ".language-item, .language-group, .language-variant"
+                        )
+                        .forEach(function(el){
+                            if(
+                                el.classList.contains(
+                                    "language-group"
+                                )
+                            ){
+                                if(!q){
+                                    el.hidden = false;
+                                    return;
+                                }
+                                const match =
+                                    el.querySelector(
+                                        ".language-variant"
+                                    ) &&
+                                    Array.from(
+                                        el.querySelectorAll(
+                                            ".language-variant"
+                                        )
+                                    ).some(function(v){
+                                        return String(
+                                            v.textContent || ""
+                                        )
+                                        .toLowerCase()
+                                        .indexOf(q) !== -1;
+                                    });
+                                el.hidden = !match;
+                                if(match){
+                                    el.classList.add(
+                                        "open"
+                                    );
+                                }
+                                return;
+                            }
+                            const name =
+                                String(
+                                    el.textContent || ""
+                                )
+                                .toLowerCase();
+                            el.hidden =
+                                !!(
+                                    q &&
+                                    name.indexOf(q) === -1
+                                );
+                        });
+                }
+            );
+        }
 
 
         return true;
