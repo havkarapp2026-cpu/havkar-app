@@ -1,7 +1,7 @@
 /**
  * Messages-simple acceptance (dual Chromium).
  * REAL browser checks against Preview/Staging JWT accounts.
- * Marker: hm-logo-20261215e
+ * Marker: hm-logo-20261215f
  *
  * Labels:
  *  - REAL: Playwright against live Preview URL + Staging auth
@@ -33,7 +33,7 @@ fs.mkdirSync(ART, { recursive: true });
 const ALICE = "dualinbox.preview.a@havkar.test";
 const BOB = "dualinbox.preview.b@havkar.test";
 const CONV = "eb821270-0258-4fc7-9b4d-39e9ecff30b4";
-const MARKER = "hm-logo-20261215e";
+const MARKER = "hm-logo-20261215f";
 
 const results = [];
 function record(id, ok, note, kind = "REAL") {

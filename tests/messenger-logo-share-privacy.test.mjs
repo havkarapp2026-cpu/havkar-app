@@ -44,21 +44,22 @@ test("chat page uses messenger logo assets and share module", () => {
   assert.ok(/Offline outbox: queue locally when offline; never mark delivered\/read here/.test(chat));
 });
 
-test("Messages top-bar logo is +25% clear official mark with hi-res srcset and no crop", () => {
+test("Messages top-bar logo is exact home header.png (native aspect, no crop)", () => {
   const chat = read("../chat.html");
   const theme = read("../havkar-messenger-theme.css");
-  assert.ok(existsSync(new URL("../assets/icons/havkar-icon-512-20261022-v3.png", import.meta.url)));
-  assert.ok(existsSync(new URL("../assets/icons/havkar-icon-1024-20261022-v3.png", import.meta.url)));
-  assert.match(
-    chat,
-    /class="header-messenger-logo"[\s\S]*?havkar-icon-512-20261022-v3\.png\?v=hm-logo-20261215e/
-  );
-  assert.match(
-    chat,
-    /srcset="[^"]*havkar-icon-512-20261022-v3\.png\?v=hm-logo-20261215e 1x,\s*\/assets\/icons\/havkar-icon-1024-20261022-v3\.png\?v=hm-logo-20261215e 2x"/
-  );
-  assert.match(chat, /\.header-messenger-logo\{[\s\S]*?width:50px;[\s\S]*?object-fit:contain;/);
-  assert.match(chat, /@media \(min-width:768px\)\{[\s\S]*?\.header-messenger-logo\{[\s\S]*?width:60px;/);
+  const index = read("../index.html");
+  assert.ok(existsSync(new URL("../assets/home/header.png", import.meta.url)));
+  // Same asset path the home page header uses.
+  assert.match(index, /class="home-header"[\s\S]*?assets\/home\/header\.png/);
+  const headerImg = chat.match(
+    /<img\s+class="header-messenger-logo"[\s\S]*?>/
+  )?.[0];
+  assert.ok(headerImg, "header-messenger-logo img missing");
+  assert.match(headerImg, /src="\/assets\/home\/header\.png\?v=hm-logo-20261215f"/);
+  assert.doesNotMatch(headerImg, /havkar-icon-(512|1024|192)-/);
+  assert.doesNotMatch(headerImg, /srcset=/);
+  assert.match(chat, /\.header-messenger-logo\{[\s\S]*?height:50px;[\s\S]*?aspect-ratio:1582\s*\/\s*888;[\s\S]*?object-fit:contain;/);
+  assert.match(chat, /@media \(min-width:768px\)\{[\s\S]*?\.header-messenger-logo\{[\s\S]*?height:60px;/);
   assert.doesNotMatch(chat, /\.header-messenger-logo\{[^}]*object-fit:\s*cover/);
   assert.match(theme, /\.header-messenger-logo\{[\s\S]*?border-radius:0\s*!important/);
   assert.match(theme, /\.header-messenger-logo\{[\s\S]*?object-fit:contain\s*!important/);

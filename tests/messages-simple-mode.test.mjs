@@ -26,13 +26,13 @@ assert.match(simple, /actionVideo/);
 
 const chat = read("chat.html");
 assert.match(chat, /havkar-messages-simple\.js/);
-assert.match(chat, /hm-logo-20261215e/);
+assert.match(chat, /hm-logo-20261215f/);
 assert.match(chat, /data-hm-messages-simple/);
 assert.match(chat, /Persian-specific letters/);
 
 const sw = read("sw.js");
 assert.match(sw, /HAVKAR_MESSAGES_SIMPLE_SW/);
-assert.match(sw, /havkar-sw-20261215-messages-logo-e/);
+assert.match(sw, /havkar-sw-20261215-messages-logo-f/);
 
 const screens = read("havkar-messenger-screens.js");
 assert.match(screens, /HAVKAR_MESSAGES_SIMPLE/);
