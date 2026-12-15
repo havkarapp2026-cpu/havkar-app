@@ -11,7 +11,7 @@ test("approved messenger logo assets exist for tile and icons", () => {
   assert.ok(existsSync(new URL("../assets/home/chat.png", import.meta.url)));
   assert.ok(existsSync(new URL("../assets/icons/messenger/havkar-messenger-logo-source.jpg", import.meta.url)));
   assert.ok(existsSync(new URL("../assets/icons/messenger/havkar-messenger-logo-white.png", import.meta.url)));
-  assert.ok(existsSync(new URL("../assets/icons/messenger/messenger-header.png", import.meta.url)));
+  assert.ok(existsSync(new URL("../assets/icons/havkar-icon-192-20261022-v3.png", import.meta.url)));
   assert.ok(existsSync(new URL("../assets/icons/messenger/messenger-256.png", import.meta.url)));
   assert.ok(existsSync(new URL("../assets/icons/messenger/messenger-32.png", import.meta.url)));
   assert.ok(existsSync(new URL("../assets/icons/messenger/messenger-48.png", import.meta.url)));
@@ -24,16 +24,16 @@ test("home tile keeps 15 entries and opens chat.html with messenger branding", (
   assert.ok(tiles.includes("chat.html"));
   assert.ok(/data-havkar-tile="messenger"/.test(index));
   assert.ok(/assets\/home\/chat\.png/.test(index));
-  assert.ok(/has83-frame-mint-bar/.test(index));
-  assert.ok(/data-i18n="Messenger">Messenger</.test(index));
+  assert.ok(/hm-logo-20261215/.test(index));
+  assert.ok(/data-i18n="Messages">Messages</.test(index));
   assert.ok(!tiles.includes("coming-soon.html"));
 });
 
 test("chat page uses messenger logo assets and share module", () => {
   const chat = read("../chat.html");
-  assert.ok(/HAVKAR — Messenger/.test(chat));
-  assert.ok(/assets\/icons\/messenger\/messenger-32\.png/.test(chat));
-  assert.ok(/assets\/icons\/messenger\/messenger-header\.png/.test(chat));
+  assert.ok(/HAVKAR — Messages/.test(chat));
+  assert.ok(/assets\/icons\/havkar-icon-32-20261022-v3\.png/.test(chat));
+  assert.ok(/assets\/icons\/havkar-icon-192-20261022-v3\.png/.test(chat));
   assert.ok(/header-messenger-logo/.test(chat));
   assert.ok(/background:#FFFFFF/.test(chat) || /background:\s*#FFFFFF/.test(chat) || /background:#fff/i.test(chat));
   assert.ok(/havkar-messenger-share\.js/.test(chat));
@@ -73,7 +73,7 @@ test("home messenger tile uses mint frame cache-bust (HAS-83)", () => {
   assert.equal(png[0], 0x89);
   assert.ok(png.length > 8000);
   const index = read("../index.html");
-  assert.ok(/data-havkar-tile="messenger"[\s\S]*?chat\.png\?v=has83-frame-mint-bar/.test(index));
+  assert.ok(/data-havkar-tile="messenger"[\s\S]*?chat\.png\?v=hm-logo-20261215/.test(index));
   assert.ok(!/data-havkar-tile="messenger"[\s\S]{0,320}?background:#FFFFFF/.test(index));
 });
 
@@ -137,11 +137,11 @@ test("support hosts account-messenger help and only public emails", () => {
   assert.ok(/Open HAVKAR Messenger/.test(support));
 });
 
-test("i18n packs Messenger label for fa and ckb", () => {
+test("i18n packs Messages label for fa and kb", () => {
   const i18n = read("../havkar-ui-i18n21.js");
-  assert.ok(/Messenger:\s*\{/.test(i18n));
-  assert.ok(/fa:"پیام‌رسان"/.test(i18n));
-  assert.ok(/ckb:"مەسنجەر"/.test(i18n));
+  assert.ok(/Messages:\s*\{/.test(i18n));
+  assert.ok(/fa:"پیام‌ها"/.test(i18n));
+  assert.ok(/kb:"پەیامەکان"/.test(i18n));
 });
 
 test("i18n packs Italian Messenger chrome that previously stayed English", () => {
@@ -156,5 +156,5 @@ test("i18n packs Italian Messenger chrome that previously stayed English", () =>
   assert.equal(pack["New conversation"], "Nuova conversazione");
   const fa = sandbox.HAVKAR_UI_I18N21.pack("fa");
   assert.equal(fa["Conversations"], "گفتگوها");
-  assert.equal(fa["Messenger"], "پیام‌رسان");
+  assert.equal(fa["Messenger"], "پیام‌ها");
 });
