@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<p:FatturaElettronica versione="FPR12" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <!-- FAC-SIMILE / CAMPIONE NON FISCALE — case A02 — NEVER submit to SdI / AdE — no real numbering -->
+  <FatturaElettronicaHeader>
+    <DatiTrasmissione>
+      <IdTrasmittente><IdPaese>IT</IdPaese><IdCodice>04086440791</IdCodice></IdTrasmittente>
+      <ProgressivoInvio>SA02</ProgressivoInvio>
+      <FormatoTrasmissione>FPR12</FormatoTrasmissione>
+      <CodiceDestinatario>ABCDEFG</CodiceDestinatario>
+      <PECDestinatario>sample.italia@pec.example.com</PECDestinatario>
+    </DatiTrasmissione>
+    <CedentePrestatore>
+      <DatiAnagrafici>
+        <IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>04086440791</IdCodice></IdFiscaleIVA>
+        <CodiceFiscale>JLLMRA87C09Z224T</CodiceFiscale>
+        <Anagrafica><Denominazione>HAVKAR DI JALILNIA AMIR</Denominazione></Anagrafica>
+        <RegimeFiscale>RF19</RegimeFiscale>
+      </DatiAnagrafici>
+      <Sede>
+        <Indirizzo>VIA FRANCESCO ANTONIO LUCIFERO 40</Indirizzo>
+        <CAP>88900</CAP>
+        <Comune>CROTONE</Comune>
+        <Provincia>KR</Provincia>
+        <Nazione>IT</Nazione>
+      </Sede>
+      <IscrizioneREA><Ufficio>KR</Ufficio><NumeroREA>234170</NumeroREA><StatoLiquidazione>LN</StatoLiquidazione></IscrizioneREA>
+      <Contatti><Email>amirjalilnia@pec.it</Email></Contatti>
+    </CedentePrestatore>
+    <CessionarioCommittente>
+      <DatiAnagrafici>
+        <IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>12345678901</IdCodice></IdFiscaleIVA>
+        <CodiceFiscale>12345678901</CodiceFiscale>
+        <Anagrafica><Denominazione>SAMPLE ITALIA SRL</Denominazione></Anagrafica>
+      </DatiAnagrafici>
+      <Sede>
+        <Indirizzo>CORSO ITALIA 25</Indirizzo>
+        <CAP>20121</CAP>
+        <Comune>MILANO</Comune>
+        <Provincia>MI</Provincia>
+        <Nazione>IT</Nazione>
+      </Sede>
+    </CessionarioCommittente>
+  </FatturaElettronicaHeader>
+  <FatturaElettronicaBody>
+    <DatiGenerali>
+      <DatiGeneraliDocumento>
+        <TipoDocumento>TD01</TipoDocumento>
+        <Divisa>EUR</Divisa>
+        <Data>2026-12-14</Data>
+        <Numero>SAMPLE-A02</Numero>
+        <DatiBollo><BolloVirtuale>SI</BolloVirtuale><ImportoBollo>2.00</ImportoBollo></DatiBollo>
+        <ImportoTotaleDocumento>120.00</ImportoTotaleDocumento>
+        <Causale>Operazione effettuata ai sensi dell&apos;art. 1, commi da 54 a 89, della Legge n. 190/2014 - Regime forfettario. Imposta di bollo assolta in modo virtuale ai sensi del D.M. 17 giugno 2014</Causale>
+      </DatiGeneraliDocumento>
+    </DatiGenerali>
+    <DatiBeniServizi>
+      <DettaglioLinee>
+        <NumeroLinea>1</NumeroLinea>
+        <Descrizione>Servizio digitale HAVKAR Ads</Descrizione>
+        <Quantita>1.00</Quantita>
+        <PrezzoUnitario>120.00</PrezzoUnitario>
+        <PrezzoTotale>120.00</PrezzoTotale>
+        <AliquotaIVA>0.00</AliquotaIVA>
+        <Natura>N2.2</Natura>
+        <AltriDatiGestionali><TipoDato>TBOLLO</TipoDato><RiferimentoTesto>ASSOLTO</RiferimentoTesto></AltriDatiGestionali>
+      </DettaglioLinee>
+      <DatiRiepilogo>
+        <AliquotaIVA>0.00</AliquotaIVA>
+        <Natura>N2.2</Natura>
+        <ImponibileImporto>120.00</ImponibileImporto>
+        <Imposta>0.00</Imposta>
+        <EsigibilitaIVA>I</EsigibilitaIVA>
+      </DatiRiepilogo>
+    </DatiBeniServizi>
+  </FatturaElettronicaBody>
+</p:FatturaElettronica>

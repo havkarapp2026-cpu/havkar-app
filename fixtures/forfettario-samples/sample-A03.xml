@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<p:FatturaElettronica versione="FPR12" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:p="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <!-- FAC-SIMILE / CAMPIONE NON FISCALE — case A03 — NEVER submit to SdI / AdE — no real numbering -->
+  <FatturaElettronicaHeader>
+    <DatiTrasmissione>
+      <IdTrasmittente><IdPaese>IT</IdPaese><IdCodice>04086440791</IdCodice></IdTrasmittente>
+      <ProgressivoInvio>SA03</ProgressivoInvio>
+      <FormatoTrasmissione>FPR12</FormatoTrasmissione>
+      <CodiceDestinatario>XXXXXXX</CodiceDestinatario>
+    </DatiTrasmissione>
+    <CedentePrestatore>
+      <DatiAnagrafici>
+        <IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>04086440791</IdCodice></IdFiscaleIVA>
+        <CodiceFiscale>JLLMRA87C09Z224T</CodiceFiscale>
+        <Anagrafica><Denominazione>HAVKAR DI JALILNIA AMIR</Denominazione></Anagrafica>
+        <RegimeFiscale>RF19</RegimeFiscale>
+      </DatiAnagrafici>
+      <Sede>
+        <Indirizzo>VIA FRANCESCO ANTONIO LUCIFERO 40</Indirizzo>
+        <CAP>88900</CAP>
+        <Comune>CROTONE</Comune>
+        <Provincia>KR</Provincia>
+        <Nazione>IT</Nazione>
+      </Sede>
+      <IscrizioneREA><Ufficio>KR</Ufficio><NumeroREA>234170</NumeroREA><StatoLiquidazione>LN</StatoLiquidazione></IscrizioneREA>
+      <Contatti><Email>amirjalilnia@pec.it</Email></Contatti>
+    </CedentePrestatore>
+    <CessionarioCommittente>
+      <DatiAnagrafici>
+        <Anagrafica><Denominazione>JEAN DUPONT (SAMPLE)</Denominazione></Anagrafica>
+      </DatiAnagrafici>
+      <Sede>
+        <Indirizzo>10 RUE DE LA PAIX</Indirizzo>
+        <CAP>00000</CAP>
+        <Comune>PARIS (75002)</Comune>
+        <Nazione>FR</Nazione>
+      </Sede>
+    </CessionarioCommittente>
+  </FatturaElettronicaHeader>
+  <FatturaElettronicaBody>
+    <DatiGenerali>
+      <DatiGeneraliDocumento>
+        <TipoDocumento>TD01</TipoDocumento>
+        <Divisa>EUR</Divisa>
+        <Data>2026-12-14</Data>
+        <Numero>SAMPLE-A03</Numero>
+        <ImportoTotaleDocumento>77.47</ImportoTotaleDocumento>
+        <Causale>Operazione effettuata ai sensi dell&apos;art. 1, commi da 54 a 89, della Legge n. 190/2014 - Regime forfettario.</Causale>
+      </DatiGeneraliDocumento>
+    </DatiGenerali>
+    <DatiBeniServizi>
+      <DettaglioLinee>
+        <NumeroLinea>1</NumeroLinea>
+        <Descrizione>Commissione HAVKAR servizio digitale</Descrizione>
+        <Quantita>1.00</Quantita>
+        <PrezzoUnitario>77.47</PrezzoUnitario>
+        <PrezzoTotale>77.47</PrezzoTotale>
+        <AliquotaIVA>0.00</AliquotaIVA>
+        <Natura>N2.2</Natura>
+      </DettaglioLinee>
+      <DatiRiepilogo>
+        <AliquotaIVA>0.00</AliquotaIVA>
+        <Natura>N2.2</Natura>
+        <ImponibileImporto>77.47</ImponibileImporto>
+        <Imposta>0.00</Imposta>
+      </DatiRiepilogo>
+    </DatiBeniServizi>
+  </FatturaElettronicaBody>
+</p:FatturaElettronica>

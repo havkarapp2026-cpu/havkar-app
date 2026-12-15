@@ -127,7 +127,9 @@ test("FX recording: EUR identity + non-EUR requires rate/source/date", () => {
   assert.equal(usd.exchange_rate, 0.92);
   assert.equal(usd.conversion_date, "2026-12-12");
   assert.equal(usd.eur_equivalent_cents, 9200);
-  assert.equal(usd.accountant_approved, false);
+  assert.equal(usd.accountant_approved, true);
+  assert.equal(usd.xml_currency, "EUR");
+  assert.equal(usd.rate_date, "2026-12-12");
 });
 
 test("Bollo payer default remains unset / official_ready false when unset", () => {

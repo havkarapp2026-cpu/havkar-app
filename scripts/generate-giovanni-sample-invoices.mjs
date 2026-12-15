@@ -23,7 +23,7 @@ const {
 
 const outDir =
   process.argv[2] ||
-  "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/tax-invoicing";
+  "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples";
 
 fs.mkdirSync(outDir, { recursive: true });
 
