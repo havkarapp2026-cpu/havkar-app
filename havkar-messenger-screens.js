@@ -1446,7 +1446,7 @@
 
   var HM_I18N = {
     fa: {
-      messengerTitle: "پیام‌رسان هاوکار",
+      messengerTitle: "پیام‌ها",
       newConversation: "گفت‌وگوی جدید",
       conversations: "مکالمات",
       zeroChats: "۰ گفت‌وگو",
@@ -1488,7 +1488,7 @@
       sessionsRevoked: "جلسه قطع شد"
     },
     it: {
-      messengerTitle: "Messenger HAVKAR",
+      messengerTitle: "Messaggi",
       newConversation: "Nuova conversazione",
       conversations: "Conversazioni",
       zeroChats: "0 chat",
@@ -1530,7 +1530,7 @@
       sessionsRevoked: "Sessione revocata"
     },
     en: {
-      messengerTitle: "HAVKAR Messenger",
+      messengerTitle: "Messages",
       newConversation: "New conversation",
       conversations: "Conversations",
       zeroChats: "0 chats",
@@ -1572,7 +1572,7 @@
       sessionsRevoked: "Session revoked"
     },
     sv: {
-      messengerTitle: "HAVKAR Messenger",
+      messengerTitle: "Meddelanden",
       newConversation: "Ny konversation",
       conversations: "Konversationer",
       zeroChats: "0 chattar",
@@ -1614,7 +1614,7 @@
       sessionsRevoked: "Session avslutad"
     },
     ckb: {
-      messengerTitle: "مەسنجەری هاوکار",
+      messengerTitle: "پەیامەکان",
       newConversation: "گفتوگۆی نوێ",
       conversations: "گفتوگۆکان",
       zeroChats: "٠ گفتوگۆ",
@@ -1656,7 +1656,7 @@
       sessionsRevoked: "دانیشتن بڕا"
     },
     kmr: {
-      messengerTitle: "Messenger HAVKAR",
+      messengerTitle: "Peyam",
       newConversation: "Axaftina nû",
       conversations: "Axaftin",
       zeroChats: "0 axaftin",
@@ -7602,7 +7602,7 @@
       }
       if (ev.target.closest && ev.target.closest("#hmInviteFriendsBtn")) {
         var shareData = {
-          title: "HAVKAR Messenger",
+          title: "HAVKAR — Messages",
           text: "به پیام‌رسان HAVKAR بپیوندید",
           url: location.origin + "/chat.html"
         };
