@@ -97,7 +97,31 @@
     if (text.indexOf("//") !== -1) return "";
     if (text.indexOf("\\") !== -1) return "";
     if (text.indexOf(":") !== -1) return "";
+    if (text.indexOf("..") !== -1) return "";
     return text;
+  }
+
+  /**
+   * Allowlisted post-login destinations for Owner Finance (HAS-164).
+   * Pathname only — query string may carry havkar_db=staging.
+   * Rejects open redirects / path traversal.
+   */
+  var OWNER_FINANCE_NEXT_PATHS = {
+    "/owner-finance.html": true,
+    "/finance.html": true
+  };
+
+  function isAllowedOwnerFinanceNext(raw) {
+    var cleaned = safeNextPath(raw);
+    if (!cleaned) return false;
+    try {
+      var parsed = new URL(cleaned, CANONICAL);
+      if (!OWNER_FINANCE_NEXT_PATHS[parsed.pathname]) return false;
+      if (parsed.username || parsed.password) return false;
+      return true;
+    } catch (_e) {
+      return false;
+    }
   }
 
   root.HAVKAR_CANONICAL = {
@@ -106,6 +130,7 @@
     authRedirectUrl: authRedirectUrl,
     sameOriginPathUrl: sameOriginPathUrl,
     safeNextPath: safeNextPath,
+    isAllowedOwnerFinanceNext: isAllowedOwnerFinanceNext,
     isHavkarProductionHost: isHavkarProductionHost,
     isVercelPreviewHost: isVercelPreviewHost
   };

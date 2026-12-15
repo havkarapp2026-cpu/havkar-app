@@ -425,6 +425,16 @@
       <span class="badge off" id="has129LegalBadge">LEGAL ISSUANCE DISABLED</span>
       <p id="has129SchemaNote" class="note"></p>
     </div>
+    <div class="card" id="has164ForfettarioCard">
+      <h2>Regime Forfettario · Giovanni 2026-12-12 (HAS-164)</h2>
+      <p class="note">سقف €85.000 · هشدار ۷۰/۸۰/۹۰/۱۰۰٪ · سقف احتمالی €100.000 سال ۲۰۲۷ غیرفعال · صدور رسمی OFF · SdI OFF · ایمیل PDF خارجی OFF · حالت bollo پیش‌فرض unset.</p>
+      <div class="toolbar">
+        <button type="button" id="has164PolicyBtn" class="secondary">سیاست Giovanni</button>
+        <button type="button" id="has164SamplesBtn" class="ghost">نمونه‌های FAC-SIMILE (متادیتا)</button>
+      </div>
+      <pre class="out" id="has164Out" style="margin-top:8px"></pre>
+      <p id="has164CeilingNote" class="note"></p>
+    </div>
     <div class="card">
       <h2>FatturaPA / SdI (HAS-78 · HAS-129 UI)</h2>
       <p id="gatesNote" class="note"></p>
@@ -1161,6 +1171,17 @@
       " · کارمزد " + euros(n.processor_fees_cents) +
       " · بازپرداخت " + euros(n.refunds_cents) +
       " · عبوری " + euros(n.flow_through_liability_cents);
+    var ff = body.forfettario || {};
+    var ceil = ff.ceiling || {};
+    var ceilEl = document.getElementById("has164CeilingNote");
+    if (ceilEl) {
+      ceilEl.textContent =
+        "سقف Forfettario €" + (ceil.ceiling_eur || 85000) +
+        " · مصرف‌شده " + (ceil.percent_used != null ? ceil.percent_used : "0") + "%" +
+        " (€" + (ceil.ytd_havkar_income_eur || "0.00") + ")" +
+        " · bollo_payer=" + (ff.bollo_payer_mode || "unset") +
+        " · صدور رسمی OFF · سقف ۲۰۲۷ €100k غیرفعال";
+    }
   }
 
   async function loadDashboard() {
@@ -1382,6 +1403,61 @@
         message.className = "message ok";
         message.textContent =
           "XML آزمایشی TEST-ONLY دانلود شد — غیرقابل ارسال به SdI · بدون شماره‌گذاری واقعی.";
+        showSection("invoices");
+      } catch (err) {
+        message.className = "message err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("has164PolicyBtn").onclick = async function () {
+      try {
+        var body = await api("giovanni_forfettario_policy");
+        document.getElementById("has164Out").textContent = JSON.stringify({
+          reply_date: body.reply_date,
+          regime: body.regime,
+          bollo: body.bollo,
+          forfettario_ceiling: body.forfettario_ceiling,
+          fiscal_connection: body.fiscal_connection,
+          official_issuing: body.official_issuing,
+          tax_fx_conversion: body.tax_fx_conversion,
+          open_questions_for_accountant: body.open_questions_for_accountant,
+          company_ok: body.company && body.company.ok,
+          company_missing: body.company && body.company.missing_for_owner
+        }, null, 2);
+        message.className = "message ok";
+        message.textContent =
+          "سیاست Giovanni 2026-12-12 بارگذاری شد · صدور رسمی همچنان OFF.";
+        showSection("invoices");
+      } catch (err) {
+        message.className = "message err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("has164SamplesBtn").onclick = async function () {
+      try {
+        var body = await api("giovanni_sample_invoices");
+        document.getElementById("has164Out").textContent = JSON.stringify({
+          sample_only: body.sample_only,
+          never_for_sdi: body.never_for_sdi,
+          real_numbering_consumed: body.real_numbering_consumed,
+          ledger_write: body.ledger_write,
+          count: body.count,
+          required_case_ids: body.required_case_ids,
+          cases: (body.samples || []).map(function (s) {
+            return {
+              case_id: s.case_id,
+              title: s.title,
+              ok: s.ok,
+              tipo: s.tipo_documento,
+              bollo: s.bollo && s.bollo.applies,
+              xsd_ok: s.xsd_validation && s.xsd_validation.ok,
+              pdf_bytes: s.pdf_bytes
+            };
+          })
+        }, null, 2);
+        message.className = "message ok";
+        message.textContent =
+          "نمونه‌های FAC-SIMILE (متادیتا) · بدون شماره‌گذاری واقعی · بدون دفترکل · بدون SdI.";
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
