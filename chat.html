@@ -242,21 +242,20 @@ select:focus-visible{
     flex:1 1 auto;
 }
 
-/* Official HAVKAR mark = exact home header asset (assets/home/header.png, 1582×888).
-   Keep current display height; width follows native aspect so white margins/map/tagline stay intact. */
+/* Official HAVKAR mark = exact PWA/app install icon (assets/icons/havkar-icon-192-20261022-v3.png, 192×192).
+   Same file family as manifest.json / apple-touch-icon / favicon. Keep current display heights. */
 .header-messenger-logo{
     height:50px;
-    width:auto;
+    width:50px;
     max-height:50px;
     min-height:50px;
-    /* 1582/888 — native home header aspect; never force a square box */
-    aspect-ratio:1582 / 888;
-    border-radius:0;
+    aspect-ratio:1 / 1;
+    border-radius:12px;
     background:transparent;
     object-fit:contain;
     object-position:center center;
     display:block;
-    overflow:visible;
+    overflow:hidden;
     box-shadow:none;
     flex-shrink:0;
 }
@@ -264,10 +263,10 @@ select:focus-visible{
 @media (min-width:768px){
     .header-messenger-logo{
         height:60px;
+        width:60px;
         min-height:60px;
         max-height:60px;
-        width:auto;
-        border-radius:0;
+        border-radius:14px;
     }
 }
 
@@ -2096,10 +2095,10 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
     .header-messenger-logo{
         height:43px;
+        width:43px;
         min-height:43px;
         max-height:43px;
-        width:auto;
-        border-radius:0;
+        border-radius:10px;
     }
 
     .header h1{
@@ -2428,10 +2427,10 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/home/header.png?v=hm-logo-20261215f"
+                src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-logo-appicon-20261215"
                 alt="HAVKAR"
-                width="1582"
-                height="888"
+                width="192"
+                height="192"
                 decoding="async">
 
             <h1 data-i18n="messengerTitle">Messages</h1>
