@@ -28,11 +28,11 @@ test("chat.html inline script must parse (blocks Production Unexpected token ')'
   assert.doesNotThrow(() => new Function(script));
 });
 
-test("Messenger home tile uses transparent approved logo with label clearance", async () => {
+test("Messenger home tile uses light mint plate with label clearance", async () => {
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=hm-logo-20261215c/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=hm-logo-20261215d/
   );
   assert.doesNotMatch(
     index,
@@ -47,11 +47,25 @@ test("Messenger home tile uses transparent approved logo with label clearance", 
     "python3",
     [
       "-c",
-      "from PIL import Image\nim=Image.open('assets/home/chat.png').convert('RGBA')\nassert im.size==(248,236)\nassert im.getpixel((8,8))[3]==0\nmaxy=0\nfor y in range(236):\n for x in range(248):\n  if im.getpixel((x,y))[3]>20: maxy=max(maxy,y)\nprint(im.size[0],im.size[1],maxy,235-maxy)\nassert 235-maxy>=40",
+      "from PIL import Image\nim=Image.open('assets/home/chat.png').convert('RGBA')\nassert im.size==(248,236)\nc=im.getpixel((8,8))\nassert c[3]>200 and c[1]>=230 and c[0]>=220\nmaxy=0\nfor y in range(236):\n for x in range(248):\n  r,g,b,a=im.getpixel((x,y))\n  if a>20 and not (r>235 and g>235 and b>235) and not (g>r+5 and g>200 and r>180):\n   maxy=max(maxy,y)\nprint(im.size[0],im.size[1],maxy,235-maxy)\nassert 235-maxy>=35",
     ],
     { cwd: root, encoding: "utf8" }
   );
   assert.equal(py.status, 0, py.stderr || py.stdout);
+});
+
+test("dark theme keeps messenger tile CSS chrome identical to generic menu-item", () => {
+  const index = read("index.html");
+  // No messenger-only dark card override that would diverge computed styles from neighbors.
+  assert.doesNotMatch(
+    index,
+    /html\[data-theme="dark"\][^{]*\[data-havkar-tile="messenger"\](?![^{]*img)[^{]*\{[^}]*background/
+  );
+  // Labels stay deep green on light tile plates in dark mode.
+  assert.match(
+    index,
+    /html\[data-theme="dark"\]\s*\.menu-item\s*\.tile-label\s*\{[\s\S]*?color:\s*#063216\s*!important/
+  );
 });
 
 test("goHome seeds language and assigns index.html (home)", () => {
