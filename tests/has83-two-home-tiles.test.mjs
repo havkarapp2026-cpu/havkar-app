@@ -49,7 +49,7 @@ test("HAS-83 index wires both tiles at 248×236 with shared cache-bust and no wh
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,280}?chat\.png\?v=has83-frame-mint-bar[^>]*width="248" height="236"/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?chat\.png\?v=hm-logo-20261215[^>]*width="248" height="236"/
   );
   assert.match(
     index,
@@ -91,10 +91,10 @@ test("HAS-83 both tile PNGs are 248×236 with baked green top bar", () => {
 
 test("HAS-83 Persian titles for both tiles start with پ", () => {
   const i18n = read("havkar-ui-i18n21.js");
-  assert.match(i18n, /fa:"پیام‌رسان"/);
+  assert.match(i18n, /fa:"پیام‌ها"/);
   assert.match(i18n, /"Doctors & Pharmacies":"پزشکان و داروخانه‌ها"/);
   const pe = "پ";
   assert.equal(pe.codePointAt(0), 0x067e);
-  assert.equal("پیام‌رسان"[0], pe);
+  assert.equal("پیام‌ها"[0], pe);
   assert.equal("پزشکان و داروخانه‌ها"[0], pe);
 });

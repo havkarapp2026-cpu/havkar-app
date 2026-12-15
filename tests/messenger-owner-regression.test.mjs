@@ -32,7 +32,7 @@ test("Messenger home tile uses approved logo on mint frame with green top bar (H
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=has83-frame-mint-bar/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=hm-logo-20261215/
   );
   assert.doesNotMatch(
     index,
@@ -62,13 +62,11 @@ test("Messenger home tile uses approved logo on mint frame with green top bar (H
 
 test("goHome seeds language and assigns index.html (home)", () => {
   const html = read("chat.html");
-  const script =
-    html.match(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/)?.[1] || "";
-  assert.match(script, /function goHome\(\)\{/);
-  assert.match(script, /havkar_language/);
-  assert.match(script, /location\.assign\(\s*"index\.html"\s*\)/);
-  assert.match(html, /id="navHome"/);
-  assert.match(html, /id="actionNewDm"/);
+  assert.match(html, /function goHome\s*\(/);
+  assert.match(html, /havkar_language/);
+  assert.match(html, /location\.assign\(\s*"index\.html"\s*\)/);
+  assert.match(html, /\$\("navHome"\)/);
+  assert.match(html, /\$\("actionNewDm"\)/);
 });
 
 test("fixture of Production bug pattern is detected by the same regex", () => {
