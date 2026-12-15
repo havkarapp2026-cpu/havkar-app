@@ -1676,9 +1676,14 @@ body[data-hm-theme="dark"] .messenger-cta:not(.secondary){
   width:40px; height:40px; border:0; border-radius:10px; background:rgba(46,229,77,.1);
   font-size:1.25rem; cursor:pointer;
 }
-html[data-hm-text-size="sm"] #chatMessages .message-text{ font-size:.88rem; }
-html[data-hm-text-size="md"] #chatMessages .message-text{ font-size:1rem; }
-html[data-hm-text-size="lg"] #chatMessages .message-text{ font-size:1.18rem; }
+html[data-hm-text-size="sm"] #chatMessages .message-text,
+html[data-hm-text-size="sm"] .hm-text-size-preview-bubble{ font-size:.88rem; }
+html[data-hm-text-size="md"] #chatMessages .message-text,
+html[data-hm-text-size="md"] .hm-text-size-preview-bubble{ font-size:1rem; }
+html[data-hm-text-size="lg"] #chatMessages .message-text,
+html[data-hm-text-size="lg"] .hm-text-size-preview-bubble{ font-size:1.18rem; }
+html[data-hm-text-size="xl"] #chatMessages .message-text,
+html[data-hm-text-size="xl"] .hm-text-size-preview-bubble{ font-size:1.36rem; }
 html[data-hm-chat-bg="mint"] #chatMessages{
   background:linear-gradient(180deg,rgba(46,229,77,.08),rgba(255,255,255,.5));
 }
@@ -1687,6 +1692,202 @@ html[data-hm-chat-bg="soft"] #chatMessages{
 }
 #hmSettingsScreen .hm-lang-switch{ gap:6px; }
 #hmSettingsScreen .hm-lang-btn{ font-size:.78rem; padding:6px 10px; }
+
+/* ===== Messages settings redesign (compact · responsive) ===== */
+#hmSettingsScreen.hm-settings-compact{
+  padding-bottom:calc(88px + env(safe-area-inset-bottom,0px));
+}
+#hmSettingsScreen .hm-settings-section-title{
+  font-size:.72rem;
+  font-weight:800;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--hm-muted,#6b7280);
+  margin:0 0 4px;
+  padding:2px 2px 6px;
+}
+#hmSettingsScreen .hm-settings-hint{
+  color:var(--hm-muted);
+  font-size:.78rem;
+  line-height:1.45;
+  display:block;
+}
+#hmSettingsScreen .hm-settings-card{
+  margin:10px 12px;
+  padding:8px 10px;
+  border-radius:14px;
+}
+#hmSettingsScreen .hm-settings-toggle{
+  padding:10px 4px;
+  font-size:.92rem;
+  gap:10px;
+}
+#hmSettingsScreen .hm-settings-row{
+  padding:10px 4px;
+  min-height:44px;
+}
+#hmSettingsScreen .hm-settings-profile{
+  margin:8px 12px 4px;
+  padding:10px 12px;
+  border-radius:14px;
+  gap:12px;
+}
+#hmSettingsScreen .hm-push-enable-btn{
+  margin-top:2px;
+}
+#hmSettingsScreen .hm-text-size-preview{
+  margin-top:4px;
+  padding:10px 12px;
+  border-radius:12px;
+  background:rgba(26,127,75,.08);
+  border:1px dashed rgba(26,127,75,.28);
+}
+html[data-hm-theme="dark"] #hmSettingsScreen .hm-text-size-preview{
+  background:rgba(46,229,77,.08);
+  border-color:rgba(110,231,160,.28);
+}
+#hmSettingsScreen .hm-text-size-preview-bubble{
+  display:inline-block;
+  max-width:100%;
+  padding:8px 12px;
+  border-radius:12px 12px 4px 12px;
+  background:var(--hm-accent,#1a7f4b);
+  color:#fff;
+  line-height:1.35;
+  word-break:break-word;
+}
+#hmSettingsScreen .hm-text-size-switch{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+#hmSettingsScreen .hm-theme-switch{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+/* Searchable language dropdown */
+.hm-lang-dropdown{
+  position:relative;
+  width:100%;
+}
+.hm-lang-dd-trigger{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px 12px;
+  border-radius:12px;
+  border:1px solid var(--hm-border,rgba(26,127,75,.28));
+  background:var(--hm-bg-elev,rgba(255,255,255,.92));
+  color:var(--hm-text,#0b2a1a);
+  font:inherit;
+  font-size:.92rem;
+  cursor:pointer;
+  min-height:44px;
+}
+html[data-hm-theme="dark"] .hm-lang-dd-trigger{
+  background:#143023;
+  color:#e8fff2;
+  border-color:rgba(110,231,160,.28);
+}
+.hm-lang-dd-trigger i{
+  color:var(--hm-muted);
+  font-size:.75rem;
+  transition:transform .18s ease;
+}
+.hm-lang-dropdown.open .hm-lang-dd-trigger i{
+  transform:rotate(180deg);
+}
+.hm-lang-dd-panel{
+  position:absolute;
+  z-index:40;
+  inset-inline:0;
+  top:calc(100% + 4px);
+  max-height:min(52vh,320px);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  border-radius:12px;
+  border:1px solid var(--hm-border,rgba(26,127,75,.28));
+  background:var(--hm-bg-elev,#f4fff8);
+  box-shadow:0 12px 32px rgba(0,40,20,.18);
+}
+.hm-lang-dd-panel[hidden]{
+  display:none !important;
+}
+.hm-lang-dropdown:not(.open) .hm-lang-dd-panel{
+  display:none !important;
+}
+html[data-hm-theme="dark"] .hm-lang-dd-panel{
+  background:#0f2418;
+  border-color:rgba(110,231,160,.28);
+  box-shadow:0 12px 32px rgba(0,0,0,.45);
+}
+.hm-lang-dd-search{
+  margin:8px;
+  padding:9px 11px;
+  border-radius:10px;
+  border:1px solid var(--hm-border,rgba(26,127,75,.25));
+  background:var(--hm-bg,#fff);
+  color:inherit;
+  font:inherit;
+  font-size:.88rem;
+}
+html[data-hm-theme="dark"] .hm-lang-dd-search{
+  background:#163524;
+  border-color:rgba(110,231,160,.22);
+  color:#e8fff2;
+}
+.hm-lang-dd-list{
+  overflow:auto;
+  padding:0 6px 8px;
+  -webkit-overflow-scrolling:touch;
+}
+.hm-lang-dd-option{
+  width:100%;
+  display:block;
+  text-align:start;
+  padding:10px 12px;
+  margin:2px 0;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:inherit;
+  font:inherit;
+  font-size:.9rem;
+  cursor:pointer;
+}
+.hm-lang-dd-option:hover,
+.hm-lang-dd-option:focus{
+  background:rgba(26,127,75,.1);
+  outline:none;
+}
+.hm-lang-dd-option.on{
+  background:rgba(26,127,75,.18);
+  font-weight:700;
+  color:var(--hm-accent,#1a7f4b);
+}
+html[data-hm-theme="dark"] .hm-lang-dd-option.on{
+  color:#86efac;
+  background:rgba(46,229,77,.14);
+}
+.hm-lang-dd-option.rtl{ direction:rtl; text-align:right; }
+
+@media (max-width:480px){
+  #hmSettingsScreen .hm-settings-card{ margin:8px 8px; padding:6px 8px; }
+  #hmSettingsScreen .hm-settings-toggle{ font-size:.88rem; padding:9px 2px; }
+  #hmSettingsScreen .hm-text-size-switch .hm-lang-btn{ flex:1 1 calc(50% - 6px); text-align:center; }
+}
+@media (min-width:768px){
+  #hmSettingsScreen.hm-settings-compact{
+    max-width:720px;
+    margin-inline:auto;
+  }
+  .hm-lang-dd-panel{ max-height:min(48vh,380px); }
+}
 
 /* ===== Progressive older messages + group admin (round 3) ===== */
 .hm-load-older-bar{

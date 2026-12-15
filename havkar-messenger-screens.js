@@ -1696,8 +1696,126 @@
       sessionsRevoke: "Jê bike",
       sessionsEmpty: "Danişîn tune",
       sessionsRevoked: "Danişîn hate jêbirin"
+    },
+    hi: {
+      messengerTitle: "संदेश",
+      newConversation: "नई बातचीत",
+      conversations: "बातचीत",
+      zeroChats: "0 चैट",
+      conversationCountSuffix: "चैट",
+      share: "साझा करें",
+      group: "समूह",
+      contacts: "संपर्क",
+      voiceCall: "वॉइस कॉल",
+      videoCall: "वीडियो कॉल",
+      appearance: "दिखावट",
+      themeDark: "गहरा पन्ना",
+      themeLight: "हल्का पन्ना",
+      themeDarkShort: "गहरा",
+      themeLightShort: "हल्का",
+      settings: "सेटिंग्स",
+      chats: "चैट",
+      calls: "कॉल",
+      channels: "चैनल",
+      communities: "समुदाय",
+      personal: "व्यक्तिगत",
+      market: "बाज़ार",
+      marketHint: "खरीद-बिक्री · काम",
+      all: "सभी",
+      unread: "अपठित",
+      groups: "समूह",
+      noMessages: "अभी कोई संदेश नहीं",
+      retry: "फिर कोशिश करें",
+      send: "भेजें",
+      typeMessage: "संदेश लिखें…",
+      personalMessage: "व्यक्तिगत संदेश",
+      marketChat: "बाज़ार चैट",
+      typing: "लिख रहे हैं…",
+      online: "ऑनलाइन",
+      personalInbox: "व्यक्तिगत इनबॉक्स",
+      marketInbox: "बाज़ार इनबॉक्स",
+      sessionsTitle: "जुड़े डिवाइस",
+      sessionsHint: "आपके खाते के सक्रिय सत्र। आप अन्य डिवाइस काट सकते हैं।",
+      sessionsRevokeOthers: "अन्य डिवाइस साइन आउट करें",
+      sessionsCurrent: "यह डिवाइस",
+      sessionsRevoke: "काटें",
+      sessionsEmpty: "कोई सत्र नहीं",
+      sessionsRevoked: "सत्र काट दिया गया",
+      notifSection: "सूचनाएँ",
+      notifMessage: "नया संदेश सूचित करें",
+      notifGroup: "समूह सूचना",
+      notifChannel: "चैनल सूचना",
+      previewText: "संदेश पाठ पूर्वावलोकन",
+      pushStatusTitle: "ब्राउज़र सूचना स्थिति",
+      pushEnable: "सूचनाएँ सक्षम करें",
+      appLockLocal: "ऐप लॉक (स्थानीय अनुस्मारक)",
+      privacySecurity: "गोपनीयता और सुरक्षा",
+      privacySecurityHint: "ब्लॉक · अंतिम देखा · सत्र",
+      notifInbox: "सूचना इनबॉक्स",
+      notifInboxHint: "संदेश · समूह · चैनल",
+      language: "भाषा",
+      welcomePage: "स्वागत पृष्ठ",
+      welcomePageHint: "लॉगिन / खाता बनाएँ",
+      logout: "साइन आउट",
+      logoutHint: "इस डिवाइस से साइन आउट"
     }
   };
+
+  /* Merge shared settings chrome keys into base packs */
+  (function enrichHmSettingsKeys() {
+    var shared = {
+      en: {
+        themeDarkShort: "Dark",
+        themeLightShort: "Light",
+        notifSection: "Notifications",
+        notifMessage: "New message alerts",
+        notifGroup: "Group alerts",
+        notifChannel: "Channel alerts",
+        previewText: "Message text preview",
+        pushStatusTitle: "Browser notification status",
+        pushEnable: "Enable notifications",
+        appLockLocal: "App lock (local reminder)",
+        privacySecurity: "Privacy & security",
+        privacySecurityHint: "Blocked · last seen · sessions",
+        notifInbox: "Notification inbox",
+        notifInboxHint: "Messages · groups · channels",
+        language: "Language",
+        marketHint: "Buy & sell · work",
+        welcomePage: "Welcome page",
+        welcomePageHint: "Sign in / create account",
+        logout: "Sign out",
+        logoutHint: "Sign out on this device"
+      },
+      fa: {
+        themeDarkShort: "تیره",
+        themeLightShort: "روشن",
+        notifSection: "اعلان‌ها",
+        notifMessage: "اعلان پیام جدید",
+        notifGroup: "اعلان گروه",
+        notifChannel: "اعلان کانال",
+        previewText: "پیش‌نمایش متن پیام",
+        pushStatusTitle: "وضعیت اعلان مرورگر",
+        pushEnable: "فعال‌سازی اعلان",
+        appLockLocal: "قفل برنامه (یادآور محلی)",
+        privacySecurity: "حریم خصوصی و امنیت",
+        privacySecurityHint: "مسدودها · آخرین بازدید · جلسات",
+        notifInbox: "صندوق اعلان‌ها",
+        notifInboxHint: "پیام · گروه · کانال",
+        language: "زبان",
+        marketHint: "خرید و فروش · کار",
+        welcomePage: "صفحه خوشامد",
+        welcomePageHint: "ورود / ساخت حساب",
+        logout: "خروج از حساب",
+        logoutHint: "از این دستگاه خارج می‌شوید"
+      }
+    };
+    Object.keys(shared).forEach(function (code) {
+      if (!HM_I18N[code]) return;
+      Object.keys(shared[code]).forEach(function (k) {
+        if (HM_I18N[code][k] == null) HM_I18N[code][k] = shared[code][k];
+      });
+    });
+  })();
 
   function resolveHmChromeKey(key, code) {
     var pack = HM_I18N[code] || HM_I18N.en || HM_I18N.fa;
@@ -1843,13 +1961,17 @@
       en: "English · LTR",
       it: "Italiano · LTR",
       sv: "Svenska · LTR",
-      ar: "العربية · RTL",
-      ckb: "سۆرانی · RTL",
-      kmr: "Kurmancî · LTR",
-      tr: "Türkçe · LTR",
       de: "Deutsch · LTR",
       fr: "Français · LTR",
       es: "Español · LTR",
+      pt: "Português · LTR",
+      nl: "Nederlands · LTR",
+      pl: "Polski · LTR",
+      id: "Bahasa Indonesia · LTR",
+      ar: "العربية · RTL",
+      ckb: "کوردی — سۆرانی · RTL",
+      kmr: "Kurdî — Kurmancî · LTR",
+      tr: "Türkçe · LTR",
       ru: "Русский · LTR",
       ur: "اردو · RTL",
       zh: "中文 · LTR",
@@ -2052,6 +2174,21 @@
     try {
       refreshOwnerOpsDiagnostics();
     } catch (_ownerOps) {}
+    /* Keep searchable language dropdown + settings extras in sync */
+    try {
+      if (
+        global.HAVKAR_MESSENGER_MESSAGING &&
+        typeof global.HAVKAR_MESSENGER_MESSAGING.expandLanguageSwitch === "function"
+      ) {
+        global.HAVKAR_MESSENGER_MESSAGING.expandLanguageSwitch();
+      }
+      if (
+        global.HAVKAR_MESSENGER_MESSAGING &&
+        typeof global.HAVKAR_MESSENGER_MESSAGING.ensureSettingsExtras === "function"
+      ) {
+        global.HAVKAR_MESSENGER_MESSAGING.ensureSettingsExtras();
+      }
+    } catch (_langDd) {}
     syncLanguageButtons();
     try {
       var buildEl = $("hmSettingsBuildId");
@@ -7689,20 +7826,25 @@
       if (langBtn && langBtn.tagName === "BUTTON") {
         var lang = String(langBtn.getAttribute("data-hm-lang") || "").toLowerCase();
         var allowedLang = {
-          fa: 1,
           en: 1,
           it: 1,
-          ar: 1,
-          ckb: 1,
-          kmr: 1,
-          tr: 1,
+          sv: 1,
           de: 1,
           fr: 1,
           es: 1,
-          ru: 1,
+          pt: 1,
+          nl: 1,
+          pl: 1,
+          id: 1,
+          ckb: 1,
+          kmr: 1,
+          tr: 1,
+          ar: 1,
+          fa: 1,
           ur: 1,
-          zh: 1,
           hi: 1,
+          ru: 1,
+          zh: 1,
           ja: 1,
           ko: 1
         };

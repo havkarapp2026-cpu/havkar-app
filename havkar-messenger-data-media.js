@@ -7,21 +7,20 @@
 
   var SETTINGS_KEY = "havkar_messenger_settings_v1";
   var DATA_KEY_PREFIX = "havkar_messenger_data_usage_v1:";
-  var KINDS = ["photo", "video", "audio", "file"];
+  /* Messages-simple: auto-download UI + rules only for photo + PDF */
+  var KINDS = ["photo", "pdf"];
   var NETS = ["wifi", "cellular"];
 
   var I18N = {
     en: {
       dataUsage: "Data usage",
-      dataUsageHint: "Auto-download rules for this account on this device.",
+      dataUsageHint: "Auto-download for photos and PDF only (text · photo · PDF).",
       lowData: "Low data mode",
-      lowDataHint: "Blocks video and file auto-download even on Wi‑Fi.",
+      lowDataHint: "Disables all auto-downloads; tap to download photos and PDFs.",
       wifi: "Wi‑Fi",
       cellular: "Mobile data",
       photo: "Photos",
-      video: "Videos",
-      audio: "Audio",
-      file: "Files",
+      pdf: "PDF",
       networkUnknown:
         "Network type unknown — mobile-data rules apply until Wi‑Fi is detected.",
       networkWifi: "Current network: Wi‑Fi / ethernet",
@@ -29,9 +28,7 @@
       tapToDownload: "Tap to download",
       mediaManager: "Media, files and links",
       photos: "Photos",
-      videos: "Videos",
-      files: "Files",
-      audioTab: "Audio",
+      files: "PDFs",
       links: "Links",
       open: "Open",
       download: "Download",
@@ -42,15 +39,13 @@
     },
     fa: {
       dataUsage: "مصرف داده",
-      dataUsageHint: "قوانین دانلود خودکار برای این حساب روی این دستگاه.",
+      dataUsageHint: "دانلود خودکار فقط برای عکس و PDF (متن · عکس · PDF).",
       lowData: "حالت کم‌حجم داده",
-      lowDataHint: "حتی روی Wi‑Fi ویدیو و فایل خودکار دانلود نمی‌شوند.",
+      lowDataHint: "همهٔ دانلودهای خودکار خاموش می‌شوند؛ برای عکس و PDF بزنید.",
       wifi: "Wi‑Fi",
       cellular: "دادهٔ موبایل",
       photo: "عکس",
-      video: "ویدیو",
-      audio: "صوت",
-      file: "فایل",
+      pdf: "PDF",
       networkUnknown:
         "نوع شبکه نامشخص است — تا تشخیص Wi‑Fi، قوانین دادهٔ موبایل اعمال می‌شود.",
       networkWifi: "شبکهٔ فعلی: Wi‑Fi / کابل",
@@ -58,9 +53,7 @@
       tapToDownload: "برای دانلود بزنید",
       mediaManager: "رسانه، فایل و لینک",
       photos: "عکس‌ها",
-      videos: "ویدیوها",
-      files: "فایل‌ها",
-      audioTab: "صوت",
+      files: "PDFها",
       links: "لینک‌ها",
       open: "باز کردن",
       download: "دانلود",
@@ -69,17 +62,40 @@
       close: "بستن",
       saved: "ذخیره شد"
     },
+    hi: {
+      dataUsage: "डेटा उपयोग",
+      dataUsageHint: "केवल फ़ोटो और PDF के लिए ऑटो-डाउनलोड (पाठ · फ़ोटो · PDF)।",
+      lowData: "कम डेटा मोड",
+      lowDataHint: "सभी ऑटो-डाउनलोड बंद; फ़ोटो और PDF के लिए टैप करें।",
+      wifi: "Wi‑Fi",
+      cellular: "मोबाइल डेटा",
+      photo: "फ़ोटो",
+      pdf: "PDF",
+      networkUnknown:
+        "नेटवर्क अज्ञात — Wi‑Fi मिलने तक मोबाइल-डेटा नियम लागू।",
+      networkWifi: "वर्तमान नेटवर्क: Wi‑Fi / ईथरनेट",
+      networkCellular: "वर्तमान नेटवर्क: मोबाइल डेटा",
+      tapToDownload: "डाउनलोड के लिए टैप करें",
+      mediaManager: "मीडिया, फ़ाइलें और लिंक",
+      photos: "फ़ोटो",
+      files: "PDF",
+      links: "लिंक",
+      open: "खोलें",
+      download: "डाउनलोड",
+      empty: "अभी कुछ नहीं",
+      loading: "लोड हो रहा है…",
+      close: "बंद करें",
+      saved: "सहेजा गया"
+    },
     it: {
       dataUsage: "Utilizzo dati",
-      dataUsageHint: "Regole di download automatico per questo account.",
+      dataUsageHint: "Download automatico solo per foto e PDF.",
       lowData: "Modalità risparmio dati",
-      lowDataHint: "Blocca video e file anche su Wi‑Fi.",
+      lowDataHint: "Disattiva tutti i download automatici; tocca per scaricare.",
       wifi: "Wi‑Fi",
       cellular: "Dati mobili",
       photo: "Foto",
-      video: "Video",
-      audio: "Audio",
-      file: "File",
+      pdf: "PDF",
       networkUnknown:
         "Rete sconosciuta — si applicano le regole dei dati mobili.",
       networkWifi: "Rete attuale: Wi‑Fi / ethernet",
@@ -87,9 +103,7 @@
       tapToDownload: "Tocca per scaricare",
       mediaManager: "Media, file e link",
       photos: "Foto",
-      videos: "Video",
-      files: "File",
-      audioTab: "Audio",
+      files: "PDF",
       links: "Link",
       open: "Apri",
       download: "Scarica",
@@ -100,15 +114,13 @@
     },
     sv: {
       dataUsage: "Dataanvändning",
-      dataUsageHint: "Regler för autohämtning för det här kontot.",
+      dataUsageHint: "Autohämtning endast för foto och PDF.",
       lowData: "Datasparläge",
-      lowDataHint: "Blockerar video och fil även på Wi‑Fi.",
+      lowDataHint: "Stänger av all autohämtning; tryck för att hämta.",
       wifi: "Wi‑Fi",
       cellular: "Mobildata",
       photo: "Foton",
-      video: "Video",
-      audio: "Ljud",
-      file: "Filer",
+      pdf: "PDF",
       networkUnknown:
         "Nätverk okänt — mobildataregler gäller tills Wi‑Fi upptäcks.",
       networkWifi: "Nuvarande nät: Wi‑Fi / ethernet",
@@ -116,9 +128,7 @@
       tapToDownload: "Tryck för att hämta",
       mediaManager: "Media, filer och länkar",
       photos: "Foton",
-      videos: "Videor",
-      files: "Filer",
-      audioTab: "Ljud",
+      files: "PDF",
       links: "Länkar",
       open: "Öppna",
       download: "Hämta",
@@ -129,15 +139,13 @@
     },
     ckb: {
       dataUsage: "بەکارهێنانی داتا",
-      dataUsageHint: "یاساکانی داگرتنی خۆکار بۆ ئەم هەژمارە.",
+      dataUsageHint: "داگرتنی خۆکار تەنها بۆ وێنە و PDF.",
       lowData: "دۆخی داتای کەم",
-      lowDataHint: "تەنانەت لەسەر Wi‑Fi ڤیدیۆ و فایل داناگەڕێتەوە.",
+      lowDataHint: "هەموو داگرتنی خۆکار دەکوژێتەوە؛ بۆ داگرتن پەنجە بنێ.",
       wifi: "Wi‑Fi",
       cellular: "داتای مۆبایل",
       photo: "وێنە",
-      video: "ڤیدیۆ",
-      audio: "دەنگ",
-      file: "فایل",
+      pdf: "PDF",
       networkUnknown:
         "جۆری تۆڕ نادیارە — یاساکانی داتای مۆبایل جێبەجێ دەکرێن.",
       networkWifi: "تۆڕی ئێستا: Wi‑Fi",
@@ -145,9 +153,7 @@
       tapToDownload: "بۆ داگرتن پەنجە بنێ",
       mediaManager: "میدیا، فایل و لینک",
       photos: "وێنەکان",
-      videos: "ڤیدیۆکان",
-      files: "فایلەکان",
-      audioTab: "دەنگ",
+      files: "PDF",
       links: "لینکەکان",
       open: "کردنەوە",
       download: "داگرتن",
@@ -158,15 +164,13 @@
     },
     kmr: {
       dataUsage: "Bikaranîna daneyê",
-      dataUsageHint: "Rêgezên daxistina xweber ji bo vê hesabê.",
+      dataUsageHint: "Daxistina xweber tenê ji bo wêne û PDF.",
       lowData: "Moda daneya kêm",
-      lowDataHint: "Heta li ser Wi‑Fi jî vîdyo û pel nayên daxistin.",
+      lowDataHint: "Hemû daxistinên xweber digire; ji bo daxistinê biteqîne.",
       wifi: "Wi‑Fi",
       cellular: "Daneya mobîl",
       photo: "Wêne",
-      video: "Vîdyo",
-      audio: "Deng",
-      file: "Pel",
+      pdf: "PDF",
       networkUnknown:
         "Cureyê torê nayê zanîn — rêgezên daneya mobîl tên bikaranîn.",
       networkWifi: "Tora niha: Wi‑Fi",
@@ -174,9 +178,7 @@
       tapToDownload: "Ji bo daxistinê biteqîne",
       mediaManager: "Medya, pel û lînk",
       photos: "Wêne",
-      videos: "Vîdyo",
-      files: "Pel",
-      audioTab: "Deng",
+      files: "PDF",
       links: "Lînk",
       open: "Veke",
       download: "Daxe",
@@ -197,7 +199,10 @@
 
   function uiLang() {
     try {
-      if (typeof global.hmUiLang === "function") return global.hmUiLang();
+      if (typeof global.hmUiLang === "function") {
+        var L = String(global.hmUiLang() || "").toLowerCase();
+        if (I18N[L]) return L;
+      }
     } catch (_e) {}
     try {
       var raw =
@@ -206,6 +211,7 @@
         "en";
       raw = String(raw).toLowerCase();
       if (raw.indexOf("fa") === 0) return "fa";
+      if (raw.indexOf("hi") === 0) return "hi";
       if (raw.indexOf("ckb") === 0) return "ckb";
       if (raw.indexOf("kmr") === 0 || raw.indexOf("ku") === 0) return "kmr";
       if (raw.indexOf("it") === 0) return "it";
@@ -238,8 +244,8 @@
   function defaultRules() {
     return {
       lowData: false,
-      wifi: { photo: true, video: true, audio: true, file: true },
-      cellular: { photo: true, video: false, audio: true, file: false }
+      wifi: { photo: true, pdf: true },
+      cellular: { photo: true, pdf: false }
     };
   }
 
@@ -252,6 +258,10 @@
       KINDS.forEach(function (k) {
         if (typeof src[k] === "boolean") base[net][k] = src[k];
       });
+      /* Migrate legacy file/video/audio keys → pdf only for file when PDF-ish was allowed */
+      if (typeof src.pdf !== "boolean" && typeof src.file === "boolean") {
+        base[net].pdf = !!src.file;
+      }
     });
     return base;
   }
@@ -271,7 +281,8 @@
       var migrated = defaultRules();
       if (typeof s.lowData === "boolean") migrated.lowData = s.lowData;
       if (s.autodl === false || s.privAutodl === false) {
-        migrated.wifi = { photo: false, video: false, audio: false, file: false };
+        migrated.wifi = { photo: false, pdf: false };
+        migrated.cellular = { photo: false, pdf: false };
       }
       return migrated;
     } catch (_e2) {}
@@ -286,7 +297,7 @@
     try {
       var s = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") || {};
       s.lowData = next.lowData;
-      s.autodl = !!(next.wifi.photo || next.wifi.video || next.wifi.audio || next.wifi.file);
+      s.autodl = !!(next.wifi.photo || next.wifi.pdf);
       s.privAutodl = s.autodl;
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(s));
     } catch (_e2) {}
@@ -335,19 +346,13 @@
     var network = net || detectNetwork();
     var profile =
       network.kind === "wifi" ? r.wifi : r.cellular; // unknown → cellular (stricter)
+    /* Low-data / browser saveData: block ALL auto-downloads (must actually work). */
     if (r.lowData || network.saveData) {
-      return {
-        photo: !!profile.photo,
-        video: false,
-        audio: !!profile.audio,
-        file: false
-      };
+      return { photo: false, pdf: false };
     }
     return {
       photo: !!profile.photo,
-      video: !!profile.video,
-      audio: !!profile.audio,
-      file: !!profile.file
+      pdf: !!profile.pdf
     };
   }
 
@@ -359,18 +364,20 @@
     if (k === "image" || k === "photo" || k === "gif" || k === "sticker" || /^image\//.test(m)) {
       return "photo";
     }
-    if (k === "video" || /^video\//.test(m)) return "video";
-    if (k === "audio" || /^audio\//.test(m) || /\.(webm|ogg|mp3|m4a|wav)(?:$|\?)/i.test(n)) {
-      return "audio";
-    }
     if (k === "pdf" || m === "application/pdf" || /\.pdf(?:$|\?)/i.test(n) || /\.pdf(?:$|\?)/i.test(u)) {
-      return "file";
+      return "pdf";
     }
-    return "file";
+    /* Video / audio / other files are not auto-downloadable in Messages-simple */
+    if (k === "video" || /^video\//.test(m)) return "blocked";
+    if (k === "audio" || /^audio\//.test(m) || /\.(webm|ogg|mp3|m4a|wav)(?:$|\?)/i.test(n)) {
+      return "blocked";
+    }
+    return "blocked";
   }
 
   function shouldAutoDownload(kind, mime, name, url) {
     var bucket = mediaBucket(kind, mime, name, url);
+    if (bucket !== "photo" && bucket !== "pdf") return false;
     var profile = activeProfile();
     return !!profile[bucket];
   }
@@ -543,28 +550,13 @@
       img.setAttribute("data-hm-openable", "1");
       return img;
     }
-    if (bucket === "video") {
-      var vid = document.createElement("video");
-      vid.src = media.url;
-      vid.controls = true;
-      vid.playsInline = true;
-      return vid;
-    }
-    if (bucket === "audio") {
-      var box = document.createElement("div");
-      box.className = "havkar-voice-note";
-      var aud = document.createElement("audio");
-      aud.src = media.url;
-      aud.controls = true;
-      aud.preload = "metadata";
-      box.appendChild(aud);
-      return box;
-    }
+    /* PDF and any remaining downloadable link */
     var link = document.createElement("a");
     link.href = media.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = media.name || t("open");
+    link.textContent = media.name || (bucket === "pdf" ? "PDF" : t("open"));
+    if (bucket === "pdf") link.setAttribute("data-hm-pdf", "1");
     return link;
   }
 
@@ -668,7 +660,7 @@
     if (media && media.url) {
       var bucket = mediaBucket(media.kind, media.mime, media.name, media.url);
       return {
-        type: bucket === "photo" ? "photos" : bucket === "video" ? "videos" : bucket === "audio" ? "audio" : "files",
+        type: bucket === "photo" ? "photos" : bucket === "pdf" ? "files" : "files",
         url: media.url,
         name: media.name || media.kind || "media",
         kind: media.kind,
@@ -760,9 +752,7 @@
 
     var tabs = [
       { id: "photos", label: t("photos") },
-      { id: "videos", label: t("videos") },
       { id: "files", label: t("files") },
-      { id: "audio", label: t("audioTab") },
       { id: "links", label: t("links") }
     ];
     var tabHost = $("hmMediaMgrTabs");
@@ -807,11 +797,6 @@
                 '<img src="' +
                 String(item.url).replace(/"/g, "&quot;") +
                 '" alt="" loading="lazy" />';
-            } else if (item.type === "videos") {
-              preview =
-                '<video src="' +
-                String(item.url).replace(/"/g, "&quot;") +
-                '" muted playsinline></video>';
             } else {
               preview = '<div class="nm">' + String(item.name || item.url).slice(0, 80) + "</div>";
             }
