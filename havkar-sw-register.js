@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=hm-wa-20261214c-push-audit";
+  var SW_URL = "/sw.js?v=hm-logo-final-20261215";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker
