@@ -49,7 +49,7 @@ test("HAS-83 index wires both tiles at 248×236 with shared cache-bust and no wh
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,280}?chat\.png\?v=hm-logo-20261215[^>]*width="248" height="236"/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?chat\.png\?v=hm-logo-20261215b[^>]*width="248" height="236"/
   );
   assert.match(
     index,

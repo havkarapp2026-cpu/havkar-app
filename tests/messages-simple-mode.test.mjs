@@ -26,13 +26,13 @@ assert.match(simple, /actionVideo/);
 
 const chat = read("chat.html");
 assert.match(chat, /havkar-messages-simple\.js/);
-assert.match(chat, /hm-logo-20261215/);
+assert.match(chat, /hm-logo-20261215b/);
 assert.match(chat, /data-hm-messages-simple/);
 assert.match(chat, /Persian-specific letters/);
 
 const sw = read("sw.js");
 assert.match(sw, /HAVKAR_MESSAGES_SIMPLE_SW/);
-assert.match(sw, /havkar-sw-20261215-messages-logo/);
+assert.match(sw, /havkar-sw-20261215-messages-logo-b/);
 
 const screens = read("havkar-messenger-screens.js");
 assert.match(screens, /HAVKAR_MESSAGES_SIMPLE/);
@@ -40,7 +40,7 @@ assert.match(screens, /Messages-simple/);
 
 const index = read("index.html");
 assert.match(index, /data-i18n="Messages"/);
-assert.match(index, /hm-logo-20261215/);
+assert.match(index, /hm-logo-20261215b/);
 
 const i18n = read("havkar-ui-i18n21.js");
 assert.match(i18n, /fa:"پیام‌ها"/);

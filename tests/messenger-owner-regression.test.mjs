@@ -32,7 +32,7 @@ test("Messenger home tile uses approved logo on mint frame with green top bar (H
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=hm-logo-20261215/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=hm-logo-20261215b/
   );
   assert.doesNotMatch(
     index,
