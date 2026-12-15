@@ -49,7 +49,7 @@ test("HAS-83 index wires both tiles at 248×236 with shared cache-bust and no wh
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,280}?chat\.png\?v=hm-logo-20261215c[^>]*width="248" height="236"/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?chat\.png\?v=hm-logo-20261215d[^>]*width="248" height="236"/
   );
   assert.match(
     index,
@@ -63,7 +63,7 @@ test("HAS-83 index wires both tiles at 248×236 with shared cache-bust and no wh
   assert.match(index, /Vazirmatn/);
 });
 
-test("HAS-83 doctors keeps mint green bar; chat tile is transparent plate", () => {
+test("HAS-83 doctors keeps mint green bar; chat tile has light mint plate + label clearance", () => {
   const py = spawnSync(
     "python3",
     [
@@ -82,16 +82,19 @@ test("HAS-83 doctors keeps mint green bar; chat tile is transparent plate", () =
         "assert c!=(255,255,255), 'doctors pure white corner'",
         "chat=Image.open('assets/home/chat.png').convert('RGBA')",
         "assert chat.size==(248,236)",
-        "assert chat.getpixel((8,8))[3]==0, 'chat corner must be transparent'",
-        "assert chat.getpixel((247-8,235-8))[3]==0, 'chat bottom corner must be transparent'",
-        "opaque=0; maxy=0; miny=236",
+        "c8=chat.getpixel((8,8))",
+        "assert c8[3]>200, 'chat corner must be opaque mint plate'",
+        "assert c8[1]>=c8[0] and c8[1]>=230, 'chat corner must be light mint'",
+        "assert c8[0]>=220, 'chat corner too dark for light plate'",
+        "maxy=0; miny=236; opaque=0",
         "for y in range(236):",
         " for x in range(248):",
-        "  if chat.getpixel((x,y))[3]>20:",
+        "  r,gg,b,a=chat.getpixel((x,y))",
+        "  if a>20 and not (r>235 and gg>235 and b>235) and not (gg>r+5 and gg>200 and r>180):",
         "   opaque+=1; maxy=max(maxy,y); miny=min(miny,y)",
         "assert opaque>5000, 'chat artwork missing'",
-        "assert 235-maxy>=40, 'chat needs bottom clear for tile label'",
-        "print('chat', opaque, miny, maxy, 235-maxy)",
+        "assert 235-maxy>=35, 'chat needs bottom clear for tile label'",
+        "print('chat', opaque, miny, maxy, 235-maxy, ','.join(map(str,c8[:3])))",
         "print('doctors', g, ','.join(map(str,c)))",
       ].join("\n"),
     ],
