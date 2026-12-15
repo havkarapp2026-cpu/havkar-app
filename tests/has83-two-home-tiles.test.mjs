@@ -49,7 +49,7 @@ test("HAS-83 index wires both tiles at 248×236 with shared cache-bust and no wh
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,280}?chat\.png\?v=hm-logo-20261215b[^>]*width="248" height="236"/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?chat\.png\?v=hm-logo-20261215c[^>]*width="248" height="236"/
   );
   assert.match(
     index,
@@ -63,25 +63,36 @@ test("HAS-83 index wires both tiles at 248×236 with shared cache-bust and no wh
   assert.match(index, /Vazirmatn/);
 });
 
-test("HAS-83 both tile PNGs are 248×236 with baked green top bar", () => {
+test("HAS-83 doctors keeps mint green bar; chat tile is transparent plate", () => {
   const py = spawnSync(
     "python3",
     [
       "-c",
       [
         "from PIL import Image",
-        "for name in ('chat.png','doctors-pharmacies.png'):",
-        " im=Image.open('assets/home/'+name).convert('RGBA')",
-        " assert im.size==(248,236), name",
-        " g=0",
-        " for y in range(20):",
-        "  for x in range(im.width):",
-        "   r,gg,b,a=im.getpixel((x,y))",
-        "   if gg>r+15 and gg>b+5 and gg>140 and r<230: g+=1",
-        " c=im.getpixel((8,8))[:3]",
-        " print(name, g, ','.join(map(str,c)))",
-        " assert g>2000, name+' missing green bar'",
-        " assert c!=(255,255,255), name+' pure white corner'",
+        "doc=Image.open('assets/home/doctors-pharmacies.png').convert('RGBA')",
+        "assert doc.size==(248,236)",
+        "g=0",
+        "for y in range(20):",
+        " for x in range(doc.width):",
+        "  r,gg,b,a=doc.getpixel((x,y))",
+        "  if gg>r+15 and gg>b+5 and gg>140 and r<230: g+=1",
+        "assert g>2000, 'doctors missing green bar'",
+        "c=doc.getpixel((8,8))[:3]",
+        "assert c!=(255,255,255), 'doctors pure white corner'",
+        "chat=Image.open('assets/home/chat.png').convert('RGBA')",
+        "assert chat.size==(248,236)",
+        "assert chat.getpixel((8,8))[3]==0, 'chat corner must be transparent'",
+        "assert chat.getpixel((247-8,235-8))[3]==0, 'chat bottom corner must be transparent'",
+        "opaque=0; maxy=0; miny=236",
+        "for y in range(236):",
+        " for x in range(248):",
+        "  if chat.getpixel((x,y))[3]>20:",
+        "   opaque+=1; maxy=max(maxy,y); miny=min(miny,y)",
+        "assert opaque>5000, 'chat artwork missing'",
+        "assert 235-maxy>=40, 'chat needs bottom clear for tile label'",
+        "print('chat', opaque, miny, maxy, 235-maxy)",
+        "print('doctors', g, ','.join(map(str,c)))",
       ].join("\n"),
     ],
     { cwd: root, encoding: "utf8" }
