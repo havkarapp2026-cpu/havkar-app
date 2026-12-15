@@ -75,12 +75,12 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-logo-20261215e">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-logo-20261215f">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213v"></script>
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
-<script src="/havkar-messages-simple.js?v=hm-logo-20261215e"></script>
+<script src="/havkar-messages-simple.js?v=hm-logo-20261215f"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-logo-20261215e"></script>
+<script src="/havkar-smart-translate.js?v=hm-logo-20261215f"></script>
 <script>
 (function () {
   try {
@@ -121,9 +121,9 @@
   } catch (_sw) {}
 })();
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-logo-20261215e">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-logo-20261215e">
-<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-logo-20261215e">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-logo-20261215f">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-logo-20261215f">
+<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-logo-20261215f">
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -242,14 +242,15 @@ select:focus-visible{
     flex:1 1 auto;
 }
 
-/* Official HAVKAR mark in Messages top bar: +25% vs prior 40/48/34,
-   contain (never cover), no radius/overflow crop of corners or bottom wordmark. */
+/* Official HAVKAR mark = exact home header asset (assets/home/header.png, 1582×888).
+   Keep current display height; width follows native aspect so white margins/map/tagline stay intact. */
 .header-messenger-logo{
-    width:50px;
     height:50px;
-    min-width:50px;
-    max-width:50px;
+    width:auto;
     max-height:50px;
+    min-height:50px;
+    /* 1582/888 — native home header aspect; never force a square box */
+    aspect-ratio:1582 / 888;
     border-radius:0;
     background:transparent;
     object-fit:contain;
@@ -258,16 +259,14 @@ select:focus-visible{
     overflow:visible;
     box-shadow:none;
     flex-shrink:0;
-    aspect-ratio:1 / 1;
 }
 
 @media (min-width:768px){
     .header-messenger-logo{
-        width:60px;
         height:60px;
-        min-width:60px;
-        max-width:60px;
+        min-height:60px;
         max-height:60px;
+        width:auto;
         border-radius:0;
     }
 }
@@ -2096,11 +2095,10 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     }
 
     .header-messenger-logo{
-        width:43px;
         height:43px;
-        min-width:43px;
-        max-width:43px;
+        min-height:43px;
         max-height:43px;
+        width:auto;
         border-radius:0;
     }
 
@@ -2430,11 +2428,10 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/icons/havkar-icon-512-20261022-v3.png?v=hm-logo-20261215e"
-                srcset="/assets/icons/havkar-icon-512-20261022-v3.png?v=hm-logo-20261215e 1x, /assets/icons/havkar-icon-1024-20261022-v3.png?v=hm-logo-20261215e 2x"
+                src="/assets/home/header.png?v=hm-logo-20261215f"
                 alt="HAVKAR"
-                width="50"
-                height="50"
+                width="1582"
+                height="888"
                 decoding="async">
 
             <h1 data-i18n="messengerTitle">Messages</h1>
@@ -2487,8 +2484,8 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-logo-20261215e" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-logo-20261215e</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-logo-20261215f" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-logo-20261215f</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2614,7 +2611,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
     <div id="noResults" class="no-results">
 
-        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-logo-20261215e" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-logo-20261215f" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
         <h3 data-i18n="noConversationsFound">گفت‌وگویی پیدا نشد</h3>
 
@@ -2724,7 +2721,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     </div>
     <div class="hm-settings-row hm-build-settings" style="cursor:default;flex-direction:column;align-items:stretch;gap:6px">
       <div class="hm-admin-only" id="hmAdminBuildRow" hidden><strong>نسخه (فقط ادمین)</strong><span>اطلاعات فنی ساخت</span></div>
-      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-logo-20261215e</code>
+      <code id="hmSettingsBuildId" class="hm-build-code hm-admin-only" hidden>hm-logo-20261215f</code>
       <span id="hmSettingsBuildHint" class="hm-admin-only" hidden style="color:var(--hm-muted);font-size:.78rem;line-height:1.4">فقط برای عیب‌یابی ادمین. کاربران عادی این بخش را نمی‌بینند.</span>
     </div>
     <button type="button" class="hm-settings-row" data-hm-nav="market" id="hmOpenMarketFromSettings"><div><strong>بازار</strong><span>خرید و فروش · کار</span></div><i class="fas fa-chevron-left" style="color:var(--hm-muted)"></i></button>
@@ -3300,7 +3297,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
-<script src="/havkar-messenger-rich.js?v=hm-logo-20261215e"></script>
+<script src="/havkar-messenger-rich.js?v=hm-logo-20261215f"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3328,7 +3325,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-logo-20261215e";
+    "hm-logo-20261215f";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "messages-logo";
 const HAVKAR_MESSENGER_PR =
@@ -5961,7 +5958,7 @@ function showLoginGate(title, text){
 
     list.innerHTML = `
         <div class="empty-state">
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-logo-20261215e" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-logo-20261215f" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(text)}</p>
             <div class="messenger-cta-row">
@@ -7155,7 +7152,7 @@ function showEmptyState(
     list.innerHTML = `
         <div class="empty-state">
 
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-logo-20261215e" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-logo-20261215f" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
             <h3>${escapeHtml(title)}</h3>
 
@@ -15838,9 +15835,9 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-logo-20261215e"></script>
+<script src="/havkar-messenger-calls.js?v=hm-logo-20261215f"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
-<script src="/havkar-messenger-messaging.js?v=hm-logo-20261215e"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-logo-20261215f"></script>
 <script src="/havkar-messenger-data-media.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
@@ -15848,8 +15845,8 @@ window.addEventListener(
 <script src="/havkar-messenger-mesh-group.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-e2ee-wire.bundle.js?v=hm-final-20261213g"></script>
 <script src="/havkar-messenger-e2ee-staging.js?v=hm-final-20261213g"></script>
-<script src="/havkar-messenger-screens.js?v=hm-logo-20261215e"></script>
-<script src="/havkar-messenger-social.js?v=hm-logo-20261215e"></script>
+<script src="/havkar-messenger-screens.js?v=hm-logo-20261215f"></script>
+<script src="/havkar-messenger-social.js?v=hm-logo-20261215f"></script>
 <script src="/havkar-theme.js"></script>
 </body>
               </html>

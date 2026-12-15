@@ -1,5 +1,5 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261215-messages-logo-e";
+var HAVKAR_SW_VERSION = "havkar-sw-20261215-messages-logo-f";
 /* Owner 2026-12-14: Messages-simple — never show/open call ring notifications. */
 var HAVKAR_MESSAGES_SIMPLE_SW = true;
 
