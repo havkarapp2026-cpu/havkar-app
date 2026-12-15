@@ -198,10 +198,14 @@ body[data-hm-theme="light"] .header .icon-btn{
   color:var(--hm-text) !important;
 }
 
+/* Keep official mark uncropped: no radius clip, transparent plate, contain only. */
 .header-messenger-logo{
-  border-radius:12px !important;
-  box-shadow:0 0 0 1px rgba(46,229,77,.35),0 0 18px var(--hm-accent-glow);
-  background:#06140c !important;
+  border-radius:0 !important;
+  box-shadow:none !important;
+  background:transparent !important;
+  object-fit:contain !important;
+  object-position:center center !important;
+  overflow:visible !important;
 }
 
 .dual-inbox-build-chip,

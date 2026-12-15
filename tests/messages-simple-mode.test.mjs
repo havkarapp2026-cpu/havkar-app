@@ -26,13 +26,13 @@ assert.match(simple, /actionVideo/);
 
 const chat = read("chat.html");
 assert.match(chat, /havkar-messages-simple\.js/);
-assert.match(chat, /hm-logo-20261215d/);
+assert.match(chat, /hm-logo-20261215e/);
 assert.match(chat, /data-hm-messages-simple/);
 assert.match(chat, /Persian-specific letters/);
 
 const sw = read("sw.js");
 assert.match(sw, /HAVKAR_MESSAGES_SIMPLE_SW/);
-assert.match(sw, /havkar-sw-20261215-messages-logo-d/);
+assert.match(sw, /havkar-sw-20261215-messages-logo-e/);
 
 const screens = read("havkar-messenger-screens.js");
 assert.match(screens, /HAVKAR_MESSAGES_SIMPLE/);
@@ -40,6 +40,7 @@ assert.match(screens, /Messages-simple/);
 
 const index = read("index.html");
 assert.match(index, /data-i18n="Messages"/);
+/* Home tile cache stays on prior mint-plate marker; tip bump is chat/SW only. */
 assert.match(index, /hm-logo-20261215d/);
 
 const i18n = read("havkar-ui-i18n21.js");
