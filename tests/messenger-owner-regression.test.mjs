@@ -28,11 +28,11 @@ test("chat.html inline script must parse (blocks Production Unexpected token ')'
   assert.doesNotThrow(() => new Function(script));
 });
 
-test("Messenger home tile uses approved logo on mint frame with green top bar (HAS-83)", async () => {
+test("Messenger home tile uses transparent approved logo with label clearance", async () => {
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=hm-logo-20261215b/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=hm-logo-20261215c/
   );
   assert.doesNotMatch(
     index,
@@ -47,17 +47,11 @@ test("Messenger home tile uses approved logo on mint frame with green top bar (H
     "python3",
     [
       "-c",
-      "from PIL import Image\nim=Image.open('assets/home/chat.png').convert('RGBA')\ng=0\nfor y in range(20):\n\n for x in range(im.width):\n  r,gg,b,a=im.getpixel((x,y))\n  if gg>r+15 and gg>b+5 and gg>140 and r<230: g+=1\nc=im.getpixel((8,8))[:3]\nprint(im.size[0],im.size[1],g,c[0],c[1],c[2])",
+      "from PIL import Image\nim=Image.open('assets/home/chat.png').convert('RGBA')\nassert im.size==(248,236)\nassert im.getpixel((8,8))[3]==0\nmaxy=0\nfor y in range(236):\n for x in range(248):\n  if im.getpixel((x,y))[3]>20: maxy=max(maxy,y)\nprint(im.size[0],im.size[1],maxy,235-maxy)\nassert 235-maxy>=40",
     ],
     { cwd: root, encoding: "utf8" }
   );
-  assert.equal(py.status, 0, py.stderr);
-  const parts = py.stdout.trim().split(/\s+/).map(Number);
-  const [w, h, greenish, cr, cg, cb] = parts;
-  assert.equal(w, 248);
-  assert.equal(h, 236);
-  assert.ok(greenish > 2000, `missing baked green top bar (greenish=${greenish})`);
-  assert.notDeepEqual([cr, cg, cb], [255, 255, 255], `corner still pure white: ${[cr, cg, cb]}`);
+  assert.equal(py.status, 0, py.stderr || py.stdout);
 });
 
 test("goHome seeds language and assigns index.html (home)", () => {
