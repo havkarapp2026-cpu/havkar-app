@@ -94,9 +94,8 @@ const zip = spawnSync(
   ["-j", "-q", zipPath].concat(
     manifest.files
       .flatMap(function (f) {
-        return [f.xml, f.pdf, f.meta];
+        return [f.xml, f.pdf];
       })
-      .concat([manifestPath])
   ),
   { encoding: "utf8" }
 );

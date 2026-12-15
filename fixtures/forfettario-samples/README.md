@@ -2,13 +2,15 @@
 
 **CAMPIONE NON FISCALE — NEVER submit to SdI.**
 
-18 downloadable files: `sample-A01`…`A07` and `sample-B01`/`B02` (each `.pdf` + `.xml`).
+ZIP `havkar-giovanni-sample-invoices.zip` contains **exactly 18 files**: 9 PDF + 9 XML
+(`sample-A01`…`A07`, `sample-B01`, `sample-B02`).
+
+Public download (after merge to `main`):
+
+https://raw.githubusercontent.com/havkarapp2026-cpu/havkar-app/main/fixtures/forfettario-samples/havkar-giovanni-sample-invoices.zip
 
 Regenerate offline:
 
 ```bash
 node scripts/generate-giovanni-sample-invoices.mjs fixtures/forfettario-samples
 ```
-
-Canonical Project store copy:
-`/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/`
