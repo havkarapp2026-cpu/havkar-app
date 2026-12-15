@@ -242,21 +242,24 @@ select:focus-visible{
     flex:1 1 auto;
 }
 
-/* Official HAVKAR mark = exact PWA/app install icon (assets/icons/havkar-icon-192-20261022-v3.png, 192×192).
-   Same file family as manifest.json / apple-touch-icon / favicon. Keep current display heights. */
+/* Owner original Messages top-bar mark (assets/messages/owner-logo-topbar-20261215.jpg, 1024×1024 JPEG).
+   Byte-identical Owner source; square 1:1; object-fit contain — no crop/mask/radius clip/filters. */
 .header-messenger-logo{
     height:50px;
     width:50px;
     max-height:50px;
     min-height:50px;
     aspect-ratio:1 / 1;
-    border-radius:12px;
+    border-radius:0;
     background:transparent;
     object-fit:contain;
     object-position:center center;
     display:block;
-    overflow:hidden;
+    overflow:visible;
     box-shadow:none;
+    filter:none;
+    -webkit-mask-image:none;
+    mask-image:none;
     flex-shrink:0;
 }
 
@@ -266,7 +269,7 @@ select:focus-visible{
         width:60px;
         min-height:60px;
         max-height:60px;
-        border-radius:14px;
+        border-radius:0;
     }
 }
 
@@ -2098,7 +2101,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         width:43px;
         min-height:43px;
         max-height:43px;
-        border-radius:10px;
+        border-radius:0;
     }
 
     .header h1{
@@ -2427,10 +2430,10 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-logo-appicon-20261215"
+                src="/assets/messages/owner-logo-topbar-20261215.jpg?v=owner-logo-20261215"
                 alt="HAVKAR"
-                width="192"
-                height="192"
+                width="1024"
+                height="1024"
                 decoding="async">
 
             <h1 data-i18n="messengerTitle">Messages</h1>
