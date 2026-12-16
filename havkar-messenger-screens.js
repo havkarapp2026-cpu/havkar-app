@@ -1975,6 +1975,7 @@
       notifGroup: "समूह सूचना",
       notifChannel: "चैनल सूचना",
       previewText: "संदेश पाठ पूर्वावलोकन",
+      notifVibrate: "सूचना कंपन",
       pushStatusTitle: "ब्राउज़र सूचना स्थिति",
       pushEnable: "सूचनाएँ सक्षम करें",
       appLockLocal: "ऐप लॉक (स्थानीय अनुस्मारक)",
@@ -2001,6 +2002,7 @@
         notifGroup: "Group alerts",
         notifChannel: "Channel alerts",
         previewText: "Message text preview",
+        notifVibrate: "Notification vibration",
         pushStatusTitle: "Browser notification status",
         pushEnable: "Enable notifications",
         appLockLocal: "App lock (local reminder)",
@@ -2071,6 +2073,7 @@
         notifGroup: "اعلان گروه",
         notifChannel: "اعلان کانال",
         previewText: "پیش‌نمایش متن پیام",
+        notifVibrate: "لرزش اعلان",
         pushStatusTitle: "وضعیت اعلان مرورگر",
         pushEnable: "فعال‌سازی اعلان",
         appLockLocal: "قفل برنامه (یادآور محلی)",
@@ -2142,6 +2145,7 @@
     });
     var extra = {
       it: {
+        notifVibrate: "Vibrazione notifiche",
         notifScreenTitle: "Notifiche",
         notifEmpty: "Nessuna notifica",
         notifLoading: "Caricamento notifiche…",
@@ -2175,6 +2179,7 @@
         modalConfirm: "Conferma"
       },
       ckb: {
+        notifVibrate: "لەرینەوەی ئاگاداری",
         blockUser: "بلۆککردن",
         reportConversation: "ڕاپۆرت",
         blockConfirmTitle: "ئەم کەسە بلۆک بکرێت؟",
@@ -2194,6 +2199,7 @@
         modalConfirm: "پشتڕاستکردنەوە"
       },
       kmr: {
+        notifVibrate: "Lerizîna agahdariyê",
         blockUser: "Asteng bike",
         reportConversation: "Rapor bike",
         blockConfirmTitle: "Ev kes bê astengkirin?",
@@ -2267,6 +2273,7 @@
         modalConfirm: "पुष्टि करें"
       },
       ckb: {
+        notifVibrate: "لەرینەوەی ئاگاداری",
         blockUser: "بلۆککردن",
         reportConversation: "ڕاپۆرت",
         blockConfirmTitle: "ئەم کەسە بلۆک بکرێت؟",
@@ -2286,6 +2293,7 @@
         modalConfirm: "پشتڕاستکردنەوە"
       },
       kmr: {
+        notifVibrate: "Lerizîna agahdariyê",
         blockUser: "Asteng bike",
         reportConversation: "Rapor bike",
         blockConfirmTitle: "Ev kes bê astengkirin?",
