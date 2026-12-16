@@ -6875,7 +6875,7 @@ async function(){
 };
 
 window.havkarBlockUser =
-async function(blockedUserId){
+async function(blockedUserId, confirmToken){
 
     if(!currentUser || !supabase){
         return { ok:false, error:"Sign in required." };
@@ -6889,14 +6889,17 @@ async function(blockedUserId){
     }
 
     const ownerId = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
-    const confirmToken =
+    const expectedToken =
         target === ownerId
             ? "BLOCK OWNER:" + target
             : "BLOCK:" + target;
+    if(String(confirmToken || "") !== expectedToken){
+        return { ok:false, error:"Confirmation required." };
+    }
     const inserted =
         await supabase.rpc("havkar_block_user", {
             p_blocked_id: target,
-            p_confirm: confirmToken
+            p_confirm: expectedToken
         });
 
     if(inserted.error){
