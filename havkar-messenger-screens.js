@@ -1677,6 +1677,8 @@
       online: "آنلاین",
       personalInbox: "صندوق شخصی",
       marketInbox: "صندوق بازار",
+      personalConversationsTitle: "گفت‌وگوهای شخصی",
+      marketConversationsTitle: "گفت‌وگوهای بازار",
       sessionsTitle: "دستگاه‌های متصل",
       sessionsHint: "جلسه‌های فعال حساب شما. می‌توانید دستگاه‌های دیگر را قطع کنید.",
       sessionsRevokeOthers: "قطع نشست‌های آزمایشی",
@@ -1726,6 +1728,8 @@
       online: "Online",
       personalInbox: "Posta personale",
       marketInbox: "Posta mercato",
+      personalConversationsTitle: "Conversazioni personali",
+      marketConversationsTitle: "Conversazioni mercato",
       sessionsTitle: "Dispositivi collegati",
       sessionsHint: "Sessioni attive del tuo account. Puoi disconnettere gli altri dispositivi.",
       sessionsRevokeOthers: "Disconnetti le sessioni di test",
@@ -1774,6 +1778,8 @@
       online: "Online",
       personalInbox: "Personal inbox",
       marketInbox: "Market inbox",
+      personalConversationsTitle: "Personal conversations",
+      marketConversationsTitle: "Market conversations",
       sessionsTitle: "Connected devices",
       sessionsHint: "Active sessions for your account. You can revoke other devices.",
       sessionsRevokeOthers: "Sign out test sessions",
@@ -1823,6 +1829,8 @@
       online: "Online",
       personalInbox: "Personlig inkorg",
       marketInbox: "Marknadsinkorg",
+      personalConversationsTitle: "Personliga konversationer",
+      marketConversationsTitle: "Marknadskonversationer",
       sessionsTitle: "Anslutna enheter",
       sessionsHint: "Aktiva sessioner för ditt konto. Du kan koppla från andra enheter.",
       sessionsRevokeOthers: "Logga ut andra enheter",
@@ -1869,6 +1877,8 @@
       online: "سەرهێڵ",
       personalInbox: "سندووقی کەسی",
       marketInbox: "سندووقی بازاڕ",
+      personalConversationsTitle: "گفتوگۆ کەسییەکان",
+      marketConversationsTitle: "گفتوگۆکانی بازاڕ",
       sessionsTitle: "ئامێرە پەیوەندیدارەکان",
       sessionsHint: "دانیشتنە چالاکەکانی هەژمارەکەت. دەتوانیت ئامێرەکانی تر ببڕیت.",
       sessionsRevokeOthers: "بڕینی ئامێرەکانی تر",
@@ -1915,6 +1925,8 @@
       online: "Serhêl",
       personalInbox: "Qutiya kesane",
       marketInbox: "Qutiya bazarê",
+      personalConversationsTitle: "Axaftinên kesane",
+      marketConversationsTitle: "Axaftinên bazarê",
       sessionsTitle: "Amûrên girêdayî",
       sessionsHint: "Danişînên çalak ên hesabê te. Tu dikarî amûrên din jê bikî.",
       sessionsRevokeOthers: "Amûrên din jê bike",
@@ -1964,6 +1976,8 @@
       online: "ऑनलाइन",
       personalInbox: "व्यक्तिगत इनबॉक्स",
       marketInbox: "बाज़ार इनबॉक्स",
+      personalConversationsTitle: "व्यक्तिगत बातचीत",
+      marketConversationsTitle: "बाज़ार बातचीत",
       sessionsTitle: "जुड़े डिवाइस",
       sessionsHint: "आपके खाते के सक्रिय सत्र। आप अन्य डिवाइस काट सकते हैं।",
       sessionsRevokeOthers: "परीक्षण सत्र साइन आउट करें",
@@ -2358,7 +2372,12 @@
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
       var key = el.getAttribute("data-i18n");
       if (!key) return;
-      if (el.id === "messageCount" || el.getAttribute("data-i18n-ignore") != null || el.getAttribute("data-hm-count-live")) {
+      if (
+        el.id === "inboxSectionTitle" ||
+        el.id === "messageCount" ||
+        el.getAttribute("data-i18n-ignore") != null ||
+        el.getAttribute("data-hm-count-live")
+      ) {
         return;
       }
       var text = resolveHmChromeKey(key, code);
@@ -9474,6 +9493,11 @@
     openVoiceRecorder: openVoiceRecorder,
     closeVoiceRecorder: closeVoiceRecorder,
     applyHmI18n: applyHmI18n,
+    chromeText: function (key, lang) {
+      var code = lang || currentUiLang();
+      var pack = HM_I18N[code] || HM_I18N.en || HM_I18N.fa;
+      return (pack && pack[key]) || (HM_I18N.en && HM_I18N.en[key]) || "";
+    },
     conversationCountSuffix: conversationCountSuffix,
     localizeNotificationTitle: localizeNotificationTitle,
     localizeNotificationBody: localizeNotificationBody,
