@@ -51,6 +51,7 @@ assert.match(screens, /बुकिंग \{n\} अब \{status\} है/);
 
 assert.match(chat, /hmActionModal/);
 assert.match(chat, /chatHeaderMenuButton/);
+assert.ok(chat.indexOf('id="hmActionModal"') > chat.indexOf('id="conversationList"'));
 assert.match(chat, /chatBlockUserButton/);
 assert.match(theme, /z-index:12000/);
 assert.match(chat, /havkar_block_user/);
@@ -73,7 +74,7 @@ assert.match(index, /href="delivery.html"/);
 assert.match(index, /data-havkar-tile="messenger"/);
 assert.equal((index.match(/class="menu-item"/g) || []).length, 12);
 
-assert.match(sw, /havkar-sw-20261216-messages-polish-b/);
-assert.match(chat, /hm-messages-polish-dec16b/);
+assert.match(sw, /havkar-sw-20261216-messages-polish-c/);
+assert.match(chat, /hm-messages-polish-dec16c/);
 
 console.log("messages-final-polish.test.mjs ok");
