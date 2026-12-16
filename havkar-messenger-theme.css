@@ -1826,19 +1826,53 @@ body[data-hm-theme="dark"] .messenger-cta:not(.secondary){
   width:40px; height:40px; border:0; border-radius:10px; background:rgba(46,229,77,.1);
   font-size:1.25rem; cursor:pointer;
 }
+html[data-hm-text-size="sm"] #chatMessages .message,
 html[data-hm-text-size="sm"] #chatMessages .message-text,
-html[data-hm-text-size="sm"] .hm-text-size-preview-bubble{ font-size:.88rem; }
+html[data-hm-text-size="sm"] #chatMessages .message-text-translated,
+html[data-hm-text-size="sm"] #chatMessages .hk-chat-auto-body,
+html[data-hm-text-size="sm"] .hm-text-size-preview-bubble{ font-size:.88rem !important; }
+html[data-hm-text-size="md"] #chatMessages .message,
 html[data-hm-text-size="md"] #chatMessages .message-text,
-html[data-hm-text-size="md"] .hm-text-size-preview-bubble{ font-size:1rem; }
+html[data-hm-text-size="md"] #chatMessages .message-text-translated,
+html[data-hm-text-size="md"] #chatMessages .hk-chat-auto-body,
+html[data-hm-text-size="md"] .hm-text-size-preview-bubble{ font-size:1rem !important; }
+html[data-hm-text-size="lg"] #chatMessages .message,
 html[data-hm-text-size="lg"] #chatMessages .message-text,
-html[data-hm-text-size="lg"] .hm-text-size-preview-bubble{ font-size:1.18rem; }
+html[data-hm-text-size="lg"] #chatMessages .message-text-translated,
+html[data-hm-text-size="lg"] #chatMessages .hk-chat-auto-body,
+html[data-hm-text-size="lg"] .hm-text-size-preview-bubble{ font-size:1.18rem !important; }
+html[data-hm-text-size="xl"] #chatMessages .message,
 html[data-hm-text-size="xl"] #chatMessages .message-text,
-html[data-hm-text-size="xl"] .hm-text-size-preview-bubble{ font-size:1.36rem; }
+html[data-hm-text-size="xl"] #chatMessages .message-text-translated,
+html[data-hm-text-size="xl"] #chatMessages .hk-chat-auto-body,
+html[data-hm-text-size="xl"] .hm-text-size-preview-bubble{ font-size:1.36rem !important; }
+/* Default chat background uses !important, so option rules must too. */
+html[data-hm-chat-bg="mint"] .chat-messages,
 html[data-hm-chat-bg="mint"] #chatMessages{
-  background:linear-gradient(180deg,rgba(46,229,77,.08),rgba(255,255,255,.5));
+  background:
+    radial-gradient(circle at 18% 12%, rgba(46,229,77,.28), transparent 42%),
+    linear-gradient(180deg,#145c40 0%,#0f4634 100%) !important;
 }
+html[data-hm-chat-bg="soft"] .chat-messages,
 html[data-hm-chat-bg="soft"] #chatMessages{
-  background:linear-gradient(180deg,rgba(210,240,220,.55),rgba(255,255,255,.7));
+  background:
+    radial-gradient(circle at 80% 88%, rgba(180,220,196,.16), transparent 46%),
+    linear-gradient(180deg,#1a4a3a 0%,#12382c 100%) !important;
+}
+html[data-hm-theme="light"][data-hm-chat-bg="mint"] .chat-messages,
+html[data-hm-theme="light"][data-hm-chat-bg="mint"] #chatMessages,
+body[data-hm-theme="light"][data-hm-chat-bg="mint"] .chat-messages,
+body[data-hm-theme="light"][data-hm-chat-bg="mint"] #chatMessages{
+  background:
+    radial-gradient(circle at 18% 12%, rgba(46,229,77,.22), transparent 42%),
+    linear-gradient(180deg,#d4f3df 0%,#eefaf1 100%) !important;
+}
+html[data-hm-theme="light"][data-hm-chat-bg="soft"] .chat-messages,
+html[data-hm-theme="light"][data-hm-chat-bg="soft"] #chatMessages,
+body[data-hm-theme="light"][data-hm-chat-bg="soft"] .chat-messages,
+body[data-hm-theme="light"][data-hm-chat-bg="soft"] #chatMessages{
+  background:
+    linear-gradient(180deg,#f4f8f3 0%,#e4efe6 100%) !important;
 }
 #hmSettingsScreen .hm-lang-switch{ gap:6px; }
 #hmSettingsScreen .hm-lang-btn{ font-size:.78rem; padding:6px 10px; }
