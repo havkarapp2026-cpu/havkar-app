@@ -1648,6 +1648,7 @@
       conversations: "مکالمات",
       zeroChats: "۰ گفت‌وگو",
       conversationCountSuffix: "گفت‌وگو",
+      inboxLoadingCount: "در حال بارگذاری…",
       share: "اشتراک",
       group: "گروه",
       contacts: "مخاطبان",
@@ -1696,6 +1697,7 @@
       conversations: "Conversazioni",
       zeroChats: "0 chat",
       conversationCountSuffix: "chat",
+      inboxLoadingCount: "Caricamento…",
       share: "Condividi",
       group: "Gruppo",
       contacts: "Contatti",
@@ -1743,6 +1745,7 @@
       conversations: "Conversations",
       zeroChats: "0 chats",
       conversationCountSuffix: "chats",
+      inboxLoadingCount: "Loading…",
       share: "Share",
       group: "Group",
       contacts: "Contacts",
@@ -1791,6 +1794,7 @@
       conversations: "Konversationer",
       zeroChats: "0 chattar",
       conversationCountSuffix: "chattar",
+      inboxLoadingCount: "Laddar…",
       share: "Dela",
       group: "Grupp",
       contacts: "Kontakter",
@@ -1836,6 +1840,7 @@
       conversations: "گفتوگۆکان",
       zeroChats: "٠ گفتوگۆ",
       conversationCountSuffix: "گفتوگۆ",
+      inboxLoadingCount: "بارکردن…",
       share: "هاوبەشکردن",
       group: "گرووپ",
       contacts: "پەیوەندییەکان",
@@ -1881,6 +1886,7 @@
       conversations: "Axaftin",
       zeroChats: "0 axaftin",
       conversationCountSuffix: "axaftin",
+      inboxLoadingCount: "Tê barkirin…",
       share: "Parve bike",
       group: "Kom",
       contacts: "Têkilî",
@@ -1926,6 +1932,7 @@
       conversations: "बातचीत",
       zeroChats: "0 चैट",
       conversationCountSuffix: "चैट",
+      inboxLoadingCount: "लोड हो रहा है…",
       share: "साझा करें",
       group: "समूह",
       contacts: "संपर्क",
@@ -2351,6 +2358,9 @@
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
       var key = el.getAttribute("data-i18n");
       if (!key) return;
+      if (el.id === "messageCount" || el.getAttribute("data-i18n-ignore") != null || el.getAttribute("data-hm-count-live")) {
+        return;
+      }
       var text = resolveHmChromeKey(key, code);
       if (text) el.textContent = text;
     });
@@ -2397,13 +2407,15 @@
       var pc = $("personalInboxCount");
       var pCount = pc ? pc.textContent : "0";
       personalTab.innerHTML =
-        pack.personal + ' <span class="count" id="personalInboxCount">' + pCount + "</span>";
+        pack.personal + ' <span class="count" id="personalInboxCount"' +
+        (Number(pCount) > 0 ? "" : " hidden") + ">" + pCount + "</span>";
     }
     if (marketTab) {
       var mc = $("marketInboxCount");
       var mCount = mc ? mc.textContent : "0";
       marketTab.innerHTML =
-        pack.market + ' <span class="count" id="marketInboxCount">' + mCount + "</span>";
+        pack.market + ' <span class="count" id="marketInboxCount"' +
+        (Number(mCount) > 0 ? "" : " hidden") + ">" + mCount + "</span>";
     }
     if (typeof global.syncInboxChrome === "function") {
       global.syncInboxChrome();
@@ -2412,6 +2424,17 @@
       var mEl = $("marketInboxCount");
       if (pEl) pEl.hidden = !(Number(pEl.textContent) > 0);
       if (mEl) mEl.hidden = !(Number(mEl.textContent) > 0);
+    }
+    if (typeof global.setConversationCountLabel === "function") {
+      var countEl = $("messageCount");
+      var live = countEl && countEl.getAttribute("data-hm-count-live");
+      if (live === "loading" || (typeof global.state === "object" && global.state && global.state.loadingConversations)) {
+        global.setConversationCountLabel(null, false);
+      } else if (countEl) {
+        var n = parseInt(String(countEl.textContent || "").replace(/[^\d]/g, ""), 10);
+        if (!isFinite(n)) n = 0;
+        global.setConversationCountLabel(n, live !== "loading");
+      }
     }
     var searchBox = $("searchInput");
     if (searchBox) {
@@ -7832,6 +7855,9 @@
     fa: {
       newMessage: "پیام جدید",
       serviceBooking: "رزرو خدمت",
+      jobApplication: "به‌روزرسانی درخواست کار",
+      newJobApplication: "درخواست کار جدید",
+      welcome: "به HAVKAR خوش آمدید!",
       notification: "اعلان",
       group: "اعلان گروه",
       market: "اعلان بازار"
@@ -7839,6 +7865,9 @@
     ckb: {
       newMessage: "پەیامی نوێ",
       serviceBooking: "حیجزکردنی خزمەت",
+      jobApplication: "نوێکردنەوەی داواکاری کار",
+      newJobApplication: "داواکاری کاری نوێ",
+      welcome: "بەخێربێیت بۆ HAVKAR!",
       notification: "ئاگاداری",
       group: "ئاگاداری گرووپ",
       market: "ئاگاداری بازاڕ"
@@ -7846,6 +7875,9 @@
     kmr: {
       newMessage: "Peyama nû",
       serviceBooking: "Rezervasyona xizmetê",
+      jobApplication: "Nûvekirina serlêdana kar",
+      newJobApplication: "Serlêdana karekî nû",
+      welcome: "Bi xêr hatî HAVKAR!",
       notification: "Agahdarî",
       group: "Agahdariya komê",
       market: "Agahdariya bazarê"
@@ -7853,6 +7885,9 @@
     it: {
       newMessage: "Nuovo messaggio",
       serviceBooking: "Prenotazione servizio",
+      jobApplication: "Aggiornamento candidatura",
+      newJobApplication: "Nuova candidatura",
+      welcome: "Benvenuto su HAVKAR!",
       notification: "Notifica",
       group: "Notifica di gruppo",
       market: "Notifica mercato"
@@ -7860,6 +7895,9 @@
     hi: {
       newMessage: "नया संदेश",
       serviceBooking: "सेवा बुकिंग",
+      jobApplication: "आवेदन अपडेट",
+      newJobApplication: "नया नौकरी आवेदन",
+      welcome: "HAVKAR में आपका स्वागत है!",
       notification: "सूचना",
       group: "समूह सूचना",
       market: "बाज़ार सूचना"
@@ -7867,6 +7905,9 @@
     en: {
       newMessage: "New message",
       serviceBooking: "Service booking",
+      jobApplication: "Application update",
+      newJobApplication: "New job application",
+      welcome: "Welcome to HAVKAR!",
       notification: "Notification",
       group: "Group notification",
       market: "Market notification"
@@ -7892,7 +7933,16 @@
       raw === "رزرو خدمت" ||
       /service.?book/i.test(kind)
     ) {
-      return pack.serviceBooking;
+      return pack.serviceBooking || NOTIF_TITLE_I18N.en.serviceBooking;
+    }
+    if (/^application update$/i.test(raw) || raw === "به‌روزرسانی درخواست کار") {
+      return pack.jobApplication || NOTIF_TITLE_I18N.en.jobApplication;
+    }
+    if (/^new job application$/i.test(raw) || raw === "درخواست کار جدید") {
+      return pack.newJobApplication || NOTIF_TITLE_I18N.en.newJobApplication;
+    }
+    if (/^welcome to havkar!?$/i.test(raw) || /خوش آمدید/.test(raw)) {
+      return pack.welcome || NOTIF_TITLE_I18N.en.welcome;
     }
     if (/group/i.test(kind) && (!raw || /^group/i.test(raw))) return pack.group;
     if (/market|listing|job|booking/i.test(kind) && /service booking/i.test(raw)) {
@@ -7909,6 +7959,8 @@
       jobAppNow: "درخواست شما برای کار {n} اکنون {status} است.",
       welcomeBody: "سامانه اعلان شما با موفقیت کار می‌کند.",
       newHavkar: "پیام جدید هاوکار",
+      fixtureUnread: "متن آزمایشی پیگیری خوانده‌نشده",
+      fixtureRead: "متن آزمایشی پیگیری خوانده‌شده",
       statuses: {
         accepted: "پذیرفته‌شده",
         pending: "در انتظار",
@@ -7927,6 +7979,8 @@
       jobAppNow: "Your application for job {n} is now {status}.",
       welcomeBody: "Your notification system is working successfully.",
       newHavkar: "New HAVKAR message",
+      fixtureUnread: "Follow-up fixture unread body",
+      fixtureRead: "Follow-up fixture read body",
       statuses: {
         accepted: "accepted",
         pending: "pending",
@@ -7945,6 +7999,8 @@
       jobAppNow: "La tua candidatura per il lavoro {n} è ora {status}.",
       welcomeBody: "Il sistema di notifiche funziona correttamente.",
       newHavkar: "Nuovo messaggio HAVKAR",
+      fixtureUnread: "Testo di prova di follow-up non letto",
+      fixtureRead: "Testo di prova di follow-up letto",
       statuses: {
         accepted: "accettata",
         pending: "in attesa",
@@ -7963,6 +8019,8 @@
       jobAppNow: "नौकरी {n} के लिए आपका आवेदन अब {status} है।",
       welcomeBody: "आपकी सूचना प्रणाली सफलतापूर्वक काम कर रही है।",
       newHavkar: "नया HAVKAR संदेश",
+      fixtureUnread: "अपठित फ़ॉलो-अप परीक्षण पाठ",
+      fixtureRead: "पढ़ा गया फ़ॉलो-अप परीक्षण पाठ",
       statuses: {
         accepted: "स्वीकृत",
         pending: "लंबित",
@@ -7981,6 +8039,8 @@
       jobAppNow: "داواکاری تۆ بۆ کار {n} ئێستا {status} ـە.",
       welcomeBody: "سیستەمی ئاگادارییەکەت بە سەرکەوتوویی کار دەکات.",
       newHavkar: "پەیامی نوێی HAVKAR",
+      fixtureUnread: "دەقی تاقیکردنەوەی نەخوێندراو",
+      fixtureRead: "دەقی تاقیکردنەوەی خوێندراو",
       statuses: {
         accepted: "پەسەندکراو",
         pending: "چاوەڕوان",
@@ -7999,6 +8059,8 @@
       jobAppNow: "Serlêdana te ji bo karê {n} niha {status} e.",
       welcomeBody: "Pergala agahdariyê bi serkeftî dixebite.",
       newHavkar: "Peyama nû ya HAVKAR",
+      fixtureUnread: "Nivîsa ceribandinê ya nexwendî",
+      fixtureRead: "Nivîsa ceribandinê ya xwendî",
       statuses: {
         accepted: "qebûlkirî",
         pending: "li bendê",
@@ -8032,6 +8094,12 @@
     }
     if (/^Your notification system is working successfully\.?$/i.test(raw)) return pack.welcomeBody;
     if (/^New HAVKAR message$/i.test(raw)) return pack.newHavkar;
+    if (/^Follow-up fixture unread body$/i.test(raw)) {
+      return pack.fixtureUnread || NOTIF_BODY_I18N.en.fixtureUnread;
+    }
+    if (/^Follow-up fixture read body$/i.test(raw)) {
+      return pack.fixtureRead || NOTIF_BODY_I18N.en.fixtureRead;
+    }
     if (!raw && /service/i.test(String(type || "") + String(title || ""))) {
       return pack.bookingNow.replace("{n}", "").replace("{status}", statusLabel("pending"));
     }

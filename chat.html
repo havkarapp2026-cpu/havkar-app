@@ -75,12 +75,12 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-polish-dec16g">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-polish-dec16g"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-polish-dec16h">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-polish-dec16h"></script>
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
-<script src="/havkar-messages-simple.js?v=hm-messages-polish-dec16g"></script>
+<script src="/havkar-messages-simple.js?v=hm-messages-polish-dec16h"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-messages-polish-dec16g"></script>
+<script src="/havkar-smart-translate.js?v=hm-messages-polish-dec16h"></script>
 <script>
 (function () {
   try {
@@ -95,7 +95,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-messages-polish-dec16g";
+    var SW_URL = "/sw.js?v=hm-messages-polish-dec16h";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -121,9 +121,9 @@
   } catch (_sw) {}
 })();
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-polish-dec16g">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-polish-dec16g">
-<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-polish-dec16g">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-polish-dec16h">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-polish-dec16h">
+<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-polish-dec16h">
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -976,28 +976,28 @@ html[dir="ltr"] .chat-item,
     min-height:70px;
     padding:
         env(safe-area-inset-top)
-        12px
+        8px
         0
-        12px;
+        8px;
     background:linear-gradient(135deg,#2e7d32,#7cb342);
     color:#fff;
     display:flex;
     align-items:center;
-    gap:11px;
+    gap:4px;
     box-shadow:0 2px 12px rgba(0,0,0,.15);
 }
 
 .chat-screen-header > button{
-    width:43px;
-    height:43px;
-    min-width:43px;
+    width:36px;
+    height:36px;
+    min-width:36px;
     border-radius:50%;
     background:transparent;
     color:#fff;
     display:flex;
     align-items:center;
     justify-content:center;
-    font-size:22px;
+    font-size:18px;
     cursor:pointer;
 }
 
@@ -1006,28 +1006,37 @@ html[dir="ltr"] .chat-item,
 }
 
 .chat-screen-header .avatar{
-    width:43px;
-    height:43px;
-    min-width:43px;
-    font-size:19px;
+    width:38px;
+    height:38px;
+    min-width:38px;
+    font-size:16px;
     background:rgba(255,255,255,.20);
     color:#fff;
+    overflow:hidden;
+}
+.chat-screen-header .avatar img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    display:block;
+    border-radius:50%;
 }
 
 .chat-title-area{
-    min-width:0;
-    flex:1;
+    min-width:88px;
+    flex:1 1 auto;
 }
 
 .chat-person{
     overflow:hidden;
     display:-webkit-box;
     -webkit-box-orient:vertical;
-    -webkit-line-clamp:2;
+    -webkit-line-clamp:3;
     white-space:normal;
-    overflow-wrap:anywhere;
+    overflow-wrap:break-word;
+    word-break:normal;
     line-height:1.2;
-    font-size:18px;
+    font-size:16px;
     font-weight:800;
 }
 
@@ -1568,10 +1577,15 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     font-weight:800;
 }
 .message-checks .hm-tick{
-    width:15px;
-    height:15px;
+    width:16px;
+    height:16px;
     display:block;
     flex:0 0 auto;
+    color:#146c2e;
+}
+.message-checks.sent,
+.message-checks.delivered{
+    color:#146c2e;
 }
 .message-checks .hm-tick-pair{
     display:inline-flex;
@@ -2228,19 +2242,19 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     }
 
     .chat-screen-header > button{
-        width:40px;
-        height:40px;
-        min-width:40px;
+        width:34px;
+        height:34px;
+        min-width:34px;
     }
 
     .chat-screen-header .avatar{
-        width:39px;
-        height:39px;
-        min-width:39px;
+        width:36px;
+        height:36px;
+        min-width:36px;
     }
 
     .chat-person{
-        font-size:17px;
+        font-size:15px;
     }
 
     .message-input-area{
@@ -2462,7 +2476,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-polish-dec16g"
+                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-polish-dec16h"
                 alt="HAVKAR"
                 width="1024"
                 height="1024"
@@ -2520,18 +2534,18 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-polish-dec16g" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-messages-polish-dec16g</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-polish-dec16h" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-messages-polish-dec16h</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
 
     <div class="inbox-switch" role="tablist" aria-label="صندوق‌های پیام‌رسان">
         <button type="button" id="inboxTabPersonal" class="inbox-tab on" role="tab" aria-selected="true" data-inbox="personal">
-            شخصی <span class="count" id="personalInboxCount">0</span>
+            شخصی <span class="count" id="personalInboxCount" hidden>0</span>
         </button>
         <button type="button" id="inboxTabMarket" class="inbox-tab" role="tab" aria-selected="false" data-inbox="market">
-            بازار <span class="count" id="marketInboxCount">0</span>
+            بازار <span class="count" id="marketInboxCount" hidden>0</span>
         </button>
     </div>
 
@@ -2615,8 +2629,9 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         <div
             id="messageCount"
             class="message-count"
-            data-i18n="zeroChats">
-            ۰ گفت‌وگو
+            data-i18n-ignore
+            data-hm-count-live="loading">
+            در حال بارگذاری…
         </div>
 
     </div>
@@ -2640,7 +2655,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
     <div id="noResults" class="no-results">
 
-        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-polish-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-polish-dec16h" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
         <h3 data-i18n="noConversationsFound">گفت‌وگویی پیدا نشد</h3>
 
@@ -3193,7 +3208,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
-<script src="/havkar-messenger-rich.js?v=hm-messages-polish-dec16g"></script>
+<script src="/havkar-messenger-rich.js?v=hm-messages-polish-dec16h"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3221,7 +3236,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-messages-polish-dec16g";
+    "hm-messages-polish-dec16h";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "messages-settings-hindi";
 const HAVKAR_MESSENGER_PR =
@@ -3596,7 +3611,8 @@ const HM_CHAT_UI_I18N = {
         reportDone: "گزارش ثبت شد. پشتیبانی از support@havkar.online پیگیری می‌کند.",
         reportFail: "گزارش داخل برنامه ذخیره نشد. به support@havkar.online ایمیل بزنید.",
         modalCancel: "انصراف",
-        modalConfirm: "تأیید"
+        modalConfirm: "تأیید",
+        inboxLoadingCount: "در حال بارگذاری…"
 
     },
     it: {
@@ -3698,7 +3714,8 @@ const HM_CHAT_UI_I18N = {
         reportDone: "Segnalazione registrata. Il supporto può rispondere da support@havkar.online.",
         reportFail: "Impossibile salvare la segnalazione. Scrivi a support@havkar.online.",
         modalCancel: "Annulla",
-        modalConfirm: "Conferma"
+        modalConfirm: "Conferma",
+        inboxLoadingCount: "Caricamento…"
 
     },
     en: {
@@ -3801,7 +3818,8 @@ const HM_CHAT_UI_I18N = {
         reportDone: "Report recorded. Support can follow up via support@havkar.online.",
         reportFail: "Could not store the report in-app. Email support@havkar.online instead.",
         modalCancel: "Cancel",
-        modalConfirm: "Confirm"
+        modalConfirm: "Confirm",
+        inboxLoadingCount: "Loading…"
 
     },
     ckb: {
@@ -3823,7 +3841,8 @@ const HM_CHAT_UI_I18N = {
         reportDone: "ڕاپۆرت تۆمار کرا.",
         reportFail: "ڕاپۆرت پاشەکەوت نەکرا.",
         modalCancel: "هەڵوەشاندنەوە",
-        modalConfirm: "پشتڕاستکردنەوە"
+        modalConfirm: "پشتڕاستکردنەوە",
+        inboxLoadingCount: "بارکردن…"
     },
     kmr: {
         previewYou: "Tu: ",
@@ -3844,7 +3863,8 @@ const HM_CHAT_UI_I18N = {
         reportDone: "Rapor hate tomarkirin.",
         reportFail: "Rapor nehat tomarkirin.",
         modalCancel: "Betal bike",
-        modalConfirm: "Pejirîne"
+        modalConfirm: "Pejirîne",
+        inboxLoadingCount: "Tê barkirin…"
     },
     sv: {
         previewYou: "Du: ",
@@ -3953,7 +3973,8 @@ const HM_CHAT_UI_I18N = {
         reportDone: "रिपोर्ट दर्ज हुई। सहायता support@havkar.online से संपर्क कर सकती है।",
         reportFail: "रिपोर्ट सेव नहीं हुई। support@havkar.online पर ईमेल करें।",
         modalCancel: "रद्द करें",
-        modalConfirm: "पुष्टि करें"
+        modalConfirm: "पुष्टि करें",
+        inboxLoadingCount: "लोड हो रहा है…"
     },
 };
 
@@ -6155,7 +6176,7 @@ function showLoginGate(title, text){
 
     list.innerHTML = `
         <div class="empty-state">
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-polish-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-polish-dec16h" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(text)}</p>
             <div class="messenger-cta-row">
@@ -6497,6 +6518,7 @@ async function loadConversations(){
             <p data-i18n="loadingConversations">Loading conversations...</p>
         </div>
     `;
+        setConversationCountLabel(null, false);
     }
 
     /* Hard stop: never leave an infinite spinner if a request hangs beyond withTimeout. */
@@ -6825,6 +6847,11 @@ async function loadConversations(){
                             enriched
                         );
                 }
+                paintPeerAvatar(
+                    $("chatAvatar"),
+                    enriched,
+                    getConversationRole(enriched)
+                );
                 refreshChatPresenceSubtitle();
             }
         }
@@ -6876,6 +6903,9 @@ async function loadConversations(){
             false;
         state.conversationsLoadPromise =
             null;
+        try{
+            renderConversationList();
+        }catch(_renderAfterLoad){}
         catchUpInboxDeliveries();
 
     }
@@ -7238,6 +7268,31 @@ async function enrichConversations(){
    RENDER CONVERSATIONS
 ========================================================= */
 
+function setConversationCountLabel(count, ready){
+    const el = $("messageCount");
+    if(!el){
+        return;
+    }
+    el.setAttribute("data-i18n-ignore", "");
+    el.removeAttribute("data-i18n");
+    if(!ready){
+        el.setAttribute("data-hm-count-live", "loading");
+        el.textContent = hmUiText("inboxLoadingCount", "در حال بارگذاری…");
+        return;
+    }
+    const n = Math.max(0, Number(count) || 0);
+    const suffix =
+        (globalThis.HAVKAR_MESSENGER_SCREENS &&
+            typeof HAVKAR_MESSENGER_SCREENS.conversationCountSuffix ===
+                "function" &&
+            HAVKAR_MESSENGER_SCREENS.conversationCountSuffix()) ||
+        (hmUiLang() === "fa" ? "گفت‌وگو" : "chats");
+    el.setAttribute("data-hm-count-live", "ready");
+    el.textContent = n + " " + suffix;
+}
+
+window.setConversationCountLabel = setConversationCountLabel;
+
 function renderConversationList(){
 
     const list =
@@ -7252,7 +7307,8 @@ function renderConversationList(){
 
     /* Avoid painting «عضو HAVKAR» / empty previews while enrichment is
        still running. goChats/deep-link may call render mid-load. */
-    if(state.conversationsEnrichPending){
+    if(state.conversationsEnrichPending || state.loadingConversations){
+        setConversationCountLabel(null, false);
         return;
     }
 
@@ -7311,18 +7367,7 @@ function renderConversationList(){
             }
         );
 
-    if($("messageCount")){
-
-        var hmCountSuffix =
-            (globalThis.HAVKAR_MESSENGER_SCREENS &&
-                typeof HAVKAR_MESSENGER_SCREENS.conversationCountSuffix ===
-                    "function" &&
-                HAVKAR_MESSENGER_SCREENS.conversationCountSuffix()) ||
-            (hmUiLang() === "fa" ? "گفت‌وگو" : "chats");
-        $("messageCount").textContent =
-            filtered.length + " " + hmCountSuffix;
-
-    }
+    setConversationCountLabel(filtered.length, true);
 
     if(!inboxRows.length){
 
@@ -7406,7 +7451,7 @@ function showEmptyState(
     list.innerHTML = `
         <div class="empty-state">
 
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-polish-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-polish-dec16h" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
             <h3>${escapeHtml(title)}</h3>
 
@@ -8325,6 +8370,39 @@ function getConversationRole(
 
 }
 
+function paintPeerAvatar(host, conversation, fallbackName){
+    if(!host){
+        return;
+    }
+    const name =
+        String(
+            fallbackName ||
+            (conversation ? getConversationRole(conversation) : "") ||
+            "H"
+        ).trim();
+    const url =
+        conversation &&
+        String(conversation.peer_avatar_url || "").trim();
+    if(url && /^(https?:)?\/\//i.test(url)){
+        host.innerHTML = "";
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = name;
+        img.width = 38;
+        img.height = 38;
+        host.appendChild(img);
+        return;
+    }
+    const initial =
+        name.charAt(0).toUpperCase() || "H";
+    host.innerHTML = "";
+    if(/buyer|seller|havkar member|group|عضو/i.test(name)){
+        host.innerHTML = '<i class="fas fa-user"></i>';
+    }else{
+        host.textContent = initial;
+    }
+}
+
 function conversationMatchesRoute(conversation, route){
     if(!conversation || !conversation.id){
         return false;
@@ -8583,6 +8661,11 @@ async function openConversation(
         getConversationRole(
             conversation
         );
+    paintPeerAvatar(
+        $("chatAvatar"),
+        conversation,
+        getConversationRole(conversation)
+    );
 
     /* Stamp call buttons so WebRTC can resolve peer even if state races. */
     try {
@@ -9051,6 +9134,11 @@ async function enrichSingleConversation(
                         getConversationRole(
                             conversation
                         );
+                    paintPeerAvatar(
+                        $("chatAvatar"),
+                        conversation,
+                        getConversationRole(conversation)
+                    );
                     refreshChatPresenceSubtitle();
                 }
             }
@@ -11468,6 +11556,7 @@ function applyMessageChecks(element, message){
     const receipt =
         messageReceiptState(message);
     element.classList.remove(
+        "sent",
         "delivered",
         "read",
         "sending",
@@ -11476,7 +11565,7 @@ function applyMessageChecks(element, message){
     element.innerHTML = "";
     const tickSvg =
         '<svg class="hm-tick" viewBox="0 0 16 16" aria-hidden="true">' +
-        '<path d="M2.2 8.4 6.1 12.2 13.8 3.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M2.2 8.4 6.1 12.2 13.8 3.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
         "</svg>";
     /* Real ticks only from server fields — never invent delivered/read from "online". */
     if(receipt === "read"){
@@ -11512,6 +11601,7 @@ function applyMessageChecks(element, message){
         element.setAttribute("aria-label", "Failed to send");
         element.title = "ناموفق";
     }else{
+        element.classList.add("sent");
         element.innerHTML = tickSvg;
         element.setAttribute("aria-label", "Sent — server accepted");
         element.title = "ارسال‌شده (ack سرور — هنوز تحویل دستگاه نیست)";
@@ -12315,10 +12405,23 @@ function hmIsAdminDiag(){
 }
 
 /** Map technical push messages → short user status; keep detail for admin only. */
+function hmPushStatusCopy(){
+    const en = hmUiLang() === "en";
+    return {
+        active: en ? "Active" : "فعال",
+        inactive: en ? "Inactive" : "غیرفعال",
+        needLogin: en ? "Inactive — sign in required" : "غیرفعال — ورود لازم است",
+        denied: en ? "Inactive — permission denied" : "غیرفعال — مجوز رد شده",
+        notYet: en ? "Inactive — not enabled yet" : "غیرفعال — هنوز فعال نشده",
+        unsupported: en ? "Inactive — this browser does not support notifications" : "غیرفعال — این مرورگر اعلان پشتیبانی نمی‌کند"
+    };
+}
+
 function setPushStatusLine(text){
     const raw = String(text || "").trim();
     const statusEl = $("hmPushStatusLine");
     const diagEl = $("hmPushPermissionLine");
+    const copy = hmPushStatusCopy();
     window.__HM_PUSH_DIAG_LAST__ = raw;
 
     let userLine = "";
@@ -12329,21 +12432,21 @@ function setPushStatusLine(text){
         /ثبت شد|registered|فعال/.test(raw) &&
         !/ناموفق|failed|رد|denied/.test(raw)
     ){
-        userLine = "فعال";
+        userLine = copy.active;
     }else if(/وارد شوید|no_session|sign in|login/i.test(raw)){
-        userLine = "غیرفعال — ورود لازم است";
+        userLine = copy.needLogin;
     }else if(/denied|رد شده|permission_denied/i.test(lower)){
-        userLine = "غیرفعال — مجوز رد شده";
+        userLine = copy.denied;
     }else if(/vapid|پیکربندی نشده|not configured|no_vapid|no_push|service worker|pushmanager/i.test(lower)){
-        userLine = "غیرفعال";
+        userLine = copy.inactive;
     }else if(/هنوز|default|فعال‌سازی|request/i.test(lower)){
-        userLine = "غیرفعال — هنوز فعال نشده";
+        userLine = copy.notYet;
     }else if(/ناموفق|failed|error|خطا/i.test(lower)){
-        userLine = "غیرفعال";
+        userLine = copy.inactive;
     }else if(("Notification" in window) && Notification.permission === "granted"){
-        userLine = "فعال";
+        userLine = copy.active;
     }else{
-        userLine = "غیرفعال";
+        userLine = copy.inactive;
     }
 
     if(statusEl){
@@ -12359,9 +12462,10 @@ function refreshPushPermissionLine(){
     const statusEl = $("hmPushStatusLine");
     const isAdminDiag = hmIsAdminDiag();
 
+    const copy = hmPushStatusCopy();
     if(!("Notification" in window)){
         if(statusEl){
-            statusEl.textContent = "غیرفعال — این مرورگر اعلان پشتیبانی نمی‌کند";
+            statusEl.textContent = copy.unsupported;
         }
         if(el && isAdminDiag){
             el.textContent =
@@ -12373,11 +12477,11 @@ function refreshPushPermissionLine(){
     /* Normal users: active / inactive only */
     if(statusEl){
         if(p === "granted"){
-            statusEl.textContent = "فعال";
+            statusEl.textContent = copy.active;
         }else if(p === "denied"){
-            statusEl.textContent = "غیرفعال — مجوز رد شده";
+            statusEl.textContent = copy.denied;
         }else{
-            statusEl.textContent = "غیرفعال — هنوز فعال نشده";
+            statusEl.textContent = copy.notYet;
         }
     }
     /* Technical diagnostics: admin troubleshooting only */
@@ -12544,7 +12648,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-messages-polish-dec16g",
+                "/sw.js?v=hm-messages-polish-dec16h",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -15160,12 +15264,27 @@ function setupEvents(){
             const reason = $("hmActionReason");
             const cancel = $("hmActionCancel");
             const confirmBtn = $("hmActionConfirm");
+            const peerBox = $("hmActionPeer");
+            const peerNameEl = $("hmActionPeerName");
+            const peerAvatarEl = $("hmActionPeerAvatar");
             if(!modal || !title || !body || !cancel || !confirmBtn){
                 resolve({ ok:false });
                 return;
             }
             title.textContent = opts.title || hmChromeText("modalConfirm", "Confirm");
             body.textContent = opts.body || "";
+            if(peerBox && peerNameEl && peerAvatarEl){
+                const peerName = String(opts.peerName || "").trim();
+                if(peerName){
+                    peerBox.hidden = false;
+                    peerNameEl.textContent = peerName;
+                    paintPeerAvatar(peerAvatarEl, opts.peerConversation || state.currentConversation, peerName);
+                }else{
+                    peerBox.hidden = true;
+                    peerNameEl.textContent = "";
+                    peerAvatarEl.innerHTML = '<i class="fas fa-user"></i>';
+                }
+            }
             cancel.textContent = hmChromeText("modalCancel", "Cancel");
             confirmBtn.textContent = opts.confirmLabel || hmChromeText("modalConfirm", "Confirm");
             if(reason){
@@ -15208,11 +15327,23 @@ function setupEvents(){
                     );
                     return;
                 }
+                const reportConversation =
+                    state.currentConversation ||
+                    (state.conversations || []).find(function(row){
+                        return String(row.id) === String(state.currentConversationId);
+                    }) ||
+                    null;
+                const reportPeerName =
+                    reportConversation
+                        ? getConversationRole(reportConversation)
+                        : String(($("chatPerson") && $("chatPerson").textContent) || "").trim();
                 const decided = await openHmActionModal({
                     title: hmChromeText("reportTitle", "Report conversation"),
                     body: hmChromeText("reportBody", "Describe the problem for HAVKAR support. A reason is required."),
                     confirmLabel: hmChromeText("reportSubmit", "Submit report"),
-                    needReason: true
+                    needReason: true,
+                    peerName: reportPeerName,
+                    peerConversation: reportConversation
                 });
                 if(!decided || !decided.ok){
                     return;
@@ -15319,7 +15450,9 @@ function setupEvents(){
 
                 const first = await openHmActionModal({
                     title: hmChromeText("blockConfirmTitle", "Block this person?"),
-                    body: hmChromeText("blockConfirmBody", "Block {name}? Their chats will be hidden from your list. This needs your confirmation.").replace("{name}", peerLabel)
+                    body: hmChromeText("blockConfirmBody", "Block {name}? Their chats will be hidden from your list. This needs your confirmation.").replace("{name}", peerLabel),
+                    peerName: peerLabel,
+                    peerConversation: conversation
                 });
                 if(!first || !first.ok){
                     return;
@@ -15330,7 +15463,9 @@ function setupEvents(){
                 if(other === OWNER_ID){
                     const second = await openHmActionModal({
                         title: hmChromeText("blockConfirmTitle", "Block this person?"),
-                        body: hmChromeText("blockOwnerBody", "This is the HAVKAR Owner contact {name}. Blocking requires a second explicit confirmation.").replace("{name}", peerLabel)
+                        body: hmChromeText("blockOwnerBody", "This is the HAVKAR Owner contact {name}. Blocking requires a second explicit confirmation.").replace("{name}", peerLabel),
+                        peerName: peerLabel,
+                        peerConversation: conversation
                     });
                     if(!second || !second.ok){
                         return;
@@ -16137,7 +16272,7 @@ window.addEventListener(
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
-<script src="/havkar-i18n.js?v=hm-messages-polish-dec16g"></script>
+<script src="/havkar-i18n.js?v=hm-messages-polish-dec16h"></script>
 <!-- havkar-smart-translate.js loaded early in <head> for recipient auto-translate -->
 
 <script>
@@ -16480,18 +16615,18 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-messages-polish-dec16g"></script>
+<script src="/havkar-messenger-calls.js?v=hm-messages-polish-dec16h"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
-<script src="/havkar-messenger-messaging.js?v=hm-messages-polish-dec16g"></script>
-<script src="/havkar-messenger-data-media.js?v=hm-messages-polish-dec16g"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-messages-polish-dec16h"></script>
+<script src="/havkar-messenger-data-media.js?v=hm-messages-polish-dec16h"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-mesh-group.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-e2ee-wire.bundle.js?v=hm-final-20261213g"></script>
 <script src="/havkar-messenger-e2ee-staging.js?v=hm-final-20261213g"></script>
-<script src="/havkar-messenger-screens.js?v=hm-messages-polish-dec16g"></script>
-<script src="/havkar-messenger-social.js?v=hm-messages-polish-dec16g"></script>
+<script src="/havkar-messenger-screens.js?v=hm-messages-polish-dec16h"></script>
+<script src="/havkar-messenger-social.js?v=hm-messages-polish-dec16h"></script>
 <script src="/havkar-theme.js"></script>
 <script>
 (function(){
@@ -16611,6 +16746,10 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
 </script>
 <div id="hmActionModal" hidden role="dialog" aria-modal="true" aria-labelledby="hmActionTitle">
   <div class="hm-action-card">
+    <div id="hmActionPeer" class="hm-action-peer" hidden>
+      <div id="hmActionPeerAvatar" class="avatar hm-action-peer-avatar"><i class="fas fa-user"></i></div>
+      <strong id="hmActionPeerName"></strong>
+    </div>
     <h2 id="hmActionTitle">تأیید</h2>
     <p id="hmActionBody"></p>
     <textarea id="hmActionReason" hidden maxlength="2000"></textarea>
