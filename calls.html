@@ -7,15 +7,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>HAVKAR — تماس‌ها</title>
 <meta name="theme-color" content="#0d3b2e">
-<meta http-equiv="refresh" content="0;url=chat.html?panel=calls">
+<meta http-equiv="refresh" content="0;url=chat.html">
 <script>
 (function () {
-  var next = "chat.html?panel=calls";
+  var next = "chat.html";
   try {
     var params = new URLSearchParams(location.search || "");
-    params.set("panel", "calls");
-    // Keep staging only when explicitly requested — never force it on Production.
-    next = "chat.html?" + params.toString();
+    params.delete("panel");
+    var qs = params.toString();
+    next = "chat.html" + (qs ? "?" + qs : "");
   } catch (_e) {}
   location.replace(next);
 })();
@@ -23,7 +23,7 @@
 </head>
 <body class="messenger-theme hk-themed" style="margin:0;background:var(--hk-bg,#0d3b2e);color:var(--hk-text,#f3faf5);font-family:Tahoma,sans-serif;padding:24px;text-align:center">
   <p>در حال انتقال به پیام‌رسان…</p>
-  <p><a href="chat.html?panel=calls" style="color:var(--hk-link,#5ecf6d)">اگر منتقل نشدید اینجا بزنید</a></p>
+  <p><a href="chat.html" style="color:var(--hk-link,#5ecf6d)">اگر منتقل نشدید اینجا بزنید</a></p>
 <script src="/havkar-theme.js"></script>
 </body>
 </html>

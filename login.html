@@ -657,7 +657,7 @@ button:disabled {
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script src="/havkar-canonical-origin.js"></script>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213x"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-tablet-dec16"></script>
 <script src="/havkar-auth-ui.js"></script>
 <script>
 (function(){
@@ -668,6 +668,18 @@ button:disabled {
     if (window.HAVKAR_MESSENGER_AUTH && HAVKAR_MESSENGER_AUTH.rescueHashToPreviewIfNeeded()) {
       return;
     }
+    try {
+      var host = String(location.hostname || "").toLowerCase();
+      var prod =
+        host === "havkar.online" ||
+        host === "www.havkar.online" ||
+        host === "havkar-app.vercel.app";
+      var paramsNow = new URLSearchParams(location.search || "");
+      if (prod && paramsNow.get("havkar_db") !== "staging") {
+        sessionStorage.removeItem("havkar_db");
+        localStorage.removeItem("havkar_db");
+      }
+    } catch (_prodDb) {}
     var params = new URLSearchParams(location.search || "");
     var next = params.get("next") || "";
     var safeNext =

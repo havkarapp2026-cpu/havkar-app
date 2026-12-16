@@ -1071,6 +1071,10 @@
     if (el) {
       el.hidden = false;
       if (panelId === "messageList") el.style.display = "";
+      try {
+        el.scrollTop = 0;
+        window.scrollTo(0, 0);
+      } catch (_sc) {}
     }
     var nav = $(navId);
     if (nav) {
@@ -1098,8 +1102,11 @@
       banner = document.createElement("div");
       banner.id = "hmMarketBanner";
       banner.className = "hm-market-banner";
+      var packB = HM_I18N[currentUiLang()] || HM_I18N.en || HM_I18N.fa;
       banner.textContent =
-        "بازار · گفت‌وگوهای خرید/فروش و کار از آگهی‌ها (جدا از شخصی)";
+        packB.marketBanner ||
+        packB.marketHint ||
+        "Market · buy/sell, jobs and listing chats — separate from Personal";
       var switchEl = list.querySelector(".inbox-switch");
       if (switchEl && switchEl.parentNode) {
         switchEl.parentNode.insertBefore(banner, switchEl.nextSibling);
@@ -1131,6 +1138,10 @@
       else if (typeof loadConversations === "function") loadConversations();
     }
     ensureMarketBanner(inbox === "market");
+    try {
+      window.scrollTo(0, 0);
+      if (list) list.scrollTop = 0;
+    } catch (_sc2) {}
     var navId = inbox === "market" ? "hmNavMarket" : "hmNavChats";
     var nav = $(navId);
     if (nav) {
@@ -1143,9 +1154,6 @@
 
   function goMarket() {
     goChats({ inbox: "market" });
-    if (typeof showToast === "function") {
-      showToast("بازار فعال شد · inbox=market (داده واقعی Dual-Inbox)", "success");
-    }
   }
 
   async function getClient() {
@@ -1932,7 +1940,16 @@
         welcomePage: "Welcome page",
         welcomePageHint: "Sign in / create account",
         logout: "Sign out",
-        logoutHint: "Sign out on this device"
+        logoutHint: "Sign out on this device",
+        marketBanner: "Market · buy/sell, jobs and listing chats — separate from Personal",
+        privacyTitle: "Privacy",
+        privacyLastSeen: "Last seen / online",
+        privacyPhoto: "Profile photo for contacts",
+        privacyReceipts: "Read receipts (for the other person)",
+        blockedUsers: "Blocked users",
+        blockedEmpty: "No blocked users",
+        contactsTitle: "Contacts",
+        searchMessages: "Search conversations…"
       },
       fa: {
         themeDarkShort: "تیره",
@@ -1959,7 +1976,16 @@
         welcomePage: "صفحه خوشامد",
         welcomePageHint: "ورود / ساخت حساب",
         logout: "خروج از حساب",
-        logoutHint: "از این دستگاه خارج می‌شوید"
+        logoutHint: "از این دستگاه خارج می‌شوید",
+        marketBanner: "بازار · گفت‌وگوهای خرید/فروش و کار از آگهی‌ها (جدا از شخصی)",
+        privacyTitle: "حریم خصوصی",
+        privacyLastSeen: "آخرین بازدید / آنلاین",
+        privacyPhoto: "عکس پروفایل برای مخاطبان",
+        privacyReceipts: "تیک خوانده‌شدن (برای طرف مقابل)",
+        blockedUsers: "کاربران مسدود",
+        blockedEmpty: "مسدودی ثبت نشده",
+        contactsTitle: "مخاطبان",
+        searchMessages: "جست‌وجوی گفت‌وگوها…"
       }
     };
     Object.keys(shared).forEach(function (code) {
@@ -1974,14 +2000,36 @@
         notifEmpty: "Nessuna notifica",
         notifLoading: "Caricamento notifiche…",
         notifNeedLogin: "Accedi per vedere le notifiche",
-        notifReadFail: "Impossibile leggere le notifiche"
+        notifReadFail: "Impossibile leggere le notifiche",
+        marketBanner: "Mercato · chat di acquisto/vendita, lavoro e annunci — separate dal Personale",
+        privacyTitle: "Privacy",
+        privacyLastSeen: "Ultimo accesso / online",
+        privacyPhoto: "Foto profilo per i contatti",
+        privacyReceipts: "Conferme di lettura (per l'altra persona)",
+        blockedUsers: "Utenti bloccati",
+        blockedEmpty: "Nessun utente bloccato",
+        contactsTitle: "Contatti",
+        searchMessages: "Cerca conversazioni…"
       },
       hi: {
         notifScreenTitle: "सूचनाएँ",
         notifEmpty: "कोई सूचना नहीं",
         notifLoading: "सूचनाएँ लोड हो रही हैं…",
         notifNeedLogin: "सूचनाएँ देखने के लिए साइन इन करें",
-        notifReadFail: "सूचनाएँ पढ़ी नहीं जा सकीं"
+        notifReadFail: "सूचनाएँ पढ़ी नहीं जा सकीं",
+        marketBanner: "बाज़ार · खरीद-बिक्री, काम और लिस्टिंग चैट — व्यक्तिगत से अलग",
+        privacyTitle: "गोपनीयता",
+        privacyLastSeen: "अंतिम बार देखा / ऑनलाइन",
+        privacyPhoto: "संपर्कों के लिए प्रोफ़ाइल फ़ोटो",
+        privacyReceipts: "पढ़ने की रसीद (दूसरे व्यक्ति के लिए)",
+        blockedUsers: "अवरुद्ध उपयोगकर्ता",
+        blockedEmpty: "कोई अवरुद्ध उपयोगकर्ता नहीं",
+        contactsTitle: "संपर्क",
+        searchMessages: "बातचीत खोजें…",
+        themeDarkShort: "गहरा",
+        themeLightShort: "हल्का",
+        language: "भाषा",
+        logout: "साइन आउट"
       }
     };
     Object.keys(extra).forEach(function (code) {
@@ -2030,6 +2078,10 @@
       if (!key) return;
       var ph = resolveHmChromeKey(key, code);
       if (ph) el.setAttribute("placeholder", ph);
+    });
+    document.querySelectorAll("[data-hm-i18n-placeholder]").forEach(function (el) {
+      var key = el.getAttribute("data-hm-i18n-placeholder");
+      if (key && pack[key]) el.setAttribute("placeholder", pack[key]);
     });
     var filterMap = {
       all: pack.all,
@@ -7480,6 +7532,8 @@
     if (raw.indexOf("it") === 0) return "it";
     if (raw.indexOf("hi") === 0) return "hi";
     if (raw.indexOf("en") === 0) return "en";
+    if (raw.indexOf("ckb") === 0) return "ckb";
+    if (raw.indexOf("kmr") === 0 || raw.indexOf("ku") === 0) return "kmr";
     if (raw.indexOf("fa") === 0 || raw.indexOf("per") === 0) return "fa";
     return raw.slice(0, 2) || "fa";
   }
@@ -7491,6 +7545,20 @@
       notification: "اعلان",
       group: "اعلان گروه",
       market: "اعلان بازار"
+    },
+    ckb: {
+      newMessage: "پەیامی نوێ",
+      serviceBooking: "حیجزکردنی خزمەت",
+      notification: "ئاگاداری",
+      group: "ئاگاداری گرووپ",
+      market: "ئاگاداری بازاڕ"
+    },
+    kmr: {
+      newMessage: "Peyama nû",
+      serviceBooking: "Rezervasyona xizmetê",
+      notification: "Agahdarî",
+      group: "Agahdariya komê",
+      market: "Agahdariya bazarê"
     },
     it: {
       newMessage: "Nuovo messaggio",
@@ -7529,9 +7597,17 @@
         return pack.newMessage;
       }
     }
-    if (/^service booking$/i.test(raw) || raw === "رزرو خدمت") return pack.serviceBooking;
+    if (
+      /service booking/i.test(raw) ||
+      raw === "رزرو خدمت" ||
+      /service.?book/i.test(kind)
+    ) {
+      return pack.serviceBooking;
+    }
     if (/group/i.test(kind) && (!raw || /^group/i.test(raw))) return pack.group;
-    if (/market|listing|job|booking/i.test(kind) && /^service booking$/i.test(raw)) return pack.serviceBooking;
+    if (/market|listing|job|booking/i.test(kind) && /service booking/i.test(raw)) {
+      return pack.serviceBooking;
+    }
     if (!raw) return pack.notification;
     return raw;
   }
@@ -7596,13 +7672,17 @@
           try {
             var dt = whenRaw ? new Date(whenRaw) : null;
             if (dt && !isNaN(dt.getTime())) {
-              when = dt.toLocaleString(undefined, {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit"
-              });
+              when = dt.toLocaleString(
+                (typeof global.hmDateLocale === "function" && global.hmDateLocale()) ||
+                  undefined,
+                {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit"
+                }
+              );
             }
           } catch (_w) {
             when = "";
@@ -7645,15 +7725,31 @@
       }
       var realRows = rows.filter(function (r) { return sessionKindOf(r) !== "automated"; });
       var testRows = rows.filter(function (r) { return sessionKindOf(r) === "automated"; });
+      var testPreview = testRows.slice(0, 6);
       host.innerHTML =
         '<h3 class="hm-session-group" data-hm-session-group="real">' +
         escapeHtml(pack.sessionsReal || "Real sessions") +
         "</h3>" +
         (realRows.length ? realRows.map(sessionRowHtml).join("") : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>") +
-        '<h3 class="hm-session-group" data-hm-session-group="test">' +
+        '<details class="hm-session-test-wrap"' +
+        (testRows.length && !realRows.length ? " open" : "") +
+        ">" +
+        '<summary class="hm-session-group" data-hm-session-group="test">' +
         escapeHtml(pack.sessionsTest || "Test sessions") +
-        "</h3>" +
-        (testRows.length ? testRows.map(sessionRowHtml).join("") : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>");
+        " · " +
+        String(testRows.length) +
+        "</summary>" +
+        (testPreview.length
+          ? testPreview.map(sessionRowHtml).join("")
+          : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>") +
+        (testRows.length > testPreview.length
+          ? "<p class='hint'>" +
+            escapeHtml(String(testRows.length - testPreview.length)) +
+            " " +
+            escapeHtml(pack.sessionsTest || "Test sessions") +
+            "</p>"
+          : "") +
+        "</details>";
       host.querySelectorAll("[data-hm-revoke-session]").forEach(function (btn) {
         btn.addEventListener("click", async function (ev) {
           ev.preventDefault();
@@ -7939,7 +8035,7 @@
         var tab = t.getAttribute("data-hm-nav");
         if (tab === "chats") goChats({ inbox: "personal" });
         else if (tab === "market") goMarket();
-        else if (tab === "calls") showPanel("hmCallsScreen", "hmNavCalls");
+        else if (tab === "calls") goChats({ inbox: "personal" });
         else if (tab === "contacts") showPanel("hmContactsScreen", "hmNavContacts");
         else if (tab === "channels") showPanel("hmChannelsScreen", "hmNavChannels");
         else if (tab === "communities") showPanel("hmCommunitiesScreen", "hmNavCommunities");
@@ -7951,9 +8047,35 @@
 
       if (ev.target.closest && ev.target.closest("#hmLogoutBtn")) {
         (async function () {
-          var next = "/chat.html?havkar_db=staging";
-          var login =
-            "login.html?havkar_db=staging&next=" + encodeURIComponent(next);
+          var host = String(location.hostname || "").toLowerCase();
+          var production =
+            host === "havkar.online" ||
+            host === "www.havkar.online" ||
+            host === "havkar-app.vercel.app";
+          var stagingExplicit =
+            /(?:^|[?&])havkar_db=staging(?:&|$)/.test(String(location.search || ""));
+          var next;
+          var login;
+          if (production && !stagingExplicit) {
+            next = "/chat.html";
+            login =
+              "https://havkar.online/login.html?next=" + encodeURIComponent(next);
+            try {
+              sessionStorage.removeItem("havkar_db");
+              localStorage.removeItem("havkar_db");
+            } catch (_db) {}
+          } else if (production && stagingExplicit) {
+            next = "/chat.html?havkar_db=staging";
+            login =
+              "https://havkar.online/login.html?havkar_db=staging&next=" +
+              encodeURIComponent(next);
+          } else {
+            next = "/chat.html?havkar_db=staging";
+            login =
+              location.origin +
+              "/login.html?havkar_db=staging&next=" +
+              encodeURIComponent(next);
+          }
           try {
             var client = await getClient();
             try {
@@ -8901,7 +9023,7 @@
       if (panel === "contacts") showPanel("hmContactsScreen", "hmNavContacts");
       else if (panel === "channels") showPanel("hmChannelsScreen", "hmNavChannels");
       else if (panel === "settings") showPanel("hmSettingsScreen", "hmNavSettings");
-      else if (panel === "calls") showPanel("hmCallsScreen", "hmNavCalls");
+      else if (panel === "calls") goChats({ inbox: "personal" });
       else if (panel === "market") goMarket();
       else if (panel === "communities") showPanel("hmCommunitiesScreen", "hmNavCommunities");
       else if (panel === "notifications") showPanel("hmNotificationsScreen", "hmNavSettings");
