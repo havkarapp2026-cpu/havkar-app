@@ -1612,7 +1612,8 @@
       sessionsRevoked: "جلسه قطع شد",
       sessionsAutomated: "نشست خودکار / آزمایشی",
       sessionsBrowser: "مرورگر / دستگاه",
-      sessionsUnknown: "کلاینت نامشخص"
+      sessionsUnknown: "کلاینت نامشخص",
+      sessionsMore: "نشست‌های بیشتر"
     },
     it: {
       messengerTitle: "Messaggi",
@@ -1706,7 +1707,8 @@
       sessionsRevoked: "Session revoked",
       sessionsAutomated: "Automated / test session",
       sessionsBrowser: "Browser / device",
-      sessionsUnknown: "Unknown client"
+      sessionsUnknown: "Unknown client",
+      sessionsMore: "More sessions"
     },
     sv: {
       messengerTitle: "Meddelanden",
@@ -1892,6 +1894,7 @@
       sessionsAutomated: "स्वचालित / परीक्षण सत्र",
       sessionsBrowser: "ब्राउज़र / डिवाइस",
       sessionsUnknown: "अज्ञात क्लाइंट",
+      sessionsMore: "और सत्र",
       notifSection: "सूचनाएँ",
       notifMessage: "नया संदेश सूचित करें",
       notifGroup: "समूह सूचना",
@@ -2131,6 +2134,14 @@
       var mEl = $("marketInboxCount");
       if (pEl) pEl.hidden = !(Number(pEl.textContent) > 0);
       if (mEl) mEl.hidden = !(Number(mEl.textContent) > 0);
+    }
+    var searchBox = $("searchInput");
+    if (searchBox) {
+      var searchPh = pack.searchMessages || resolveHmChromeKey("searchMessages", code);
+      if (searchPh) {
+        searchBox.setAttribute("placeholder", searchPh);
+        searchBox.setAttribute("aria-label", searchPh);
+      }
     }
   }
 
@@ -7724,13 +7735,27 @@
           );
       }
       var realRows = rows.filter(function (r) { return sessionKindOf(r) !== "automated"; });
+      realRows.sort(function (a, b) {
+        return (b && b.is_current ? 1 : 0) - (a && a.is_current ? 1 : 0);
+      });
       var testRows = rows.filter(function (r) { return sessionKindOf(r) === "automated"; });
+      var realPreview = realRows.slice(0, 4);
+      var realRest = realRows.slice(4);
       var testPreview = testRows.slice(0, 6);
       host.innerHTML =
         '<h3 class="hm-session-group" data-hm-session-group="real">' +
         escapeHtml(pack.sessionsReal || "Real sessions") +
         "</h3>" +
-        (realRows.length ? realRows.map(sessionRowHtml).join("") : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>") +
+        (realPreview.length ? realPreview.map(sessionRowHtml).join("") : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>") +
+        (realRest.length
+          ? '<details class="hm-session-more-wrap"><summary class="hm-session-group">' +
+            escapeHtml(pack.sessionsMore || "More sessions") +
+            " · " +
+            String(realRest.length) +
+            "</summary>" +
+            realRest.map(sessionRowHtml).join("") +
+            "</details>"
+          : "") +
         '<details class="hm-session-test-wrap"' +
         (testRows.length && !realRows.length ? " open" : "") +
         ">" +
@@ -9495,6 +9520,12 @@
     setTimeout(refreshCallChromeLang, 400);
     setTimeout(refreshCallChromeLang, 1200);
     setTimeout(refreshCallChromeLang, 2500);
+    setTimeout(function () {
+      try { applyHmI18n(currentUiLang()); } catch (_ph) {}
+    }, 600);
+    setTimeout(function () {
+      try { applyHmI18n(currentUiLang()); } catch (_ph2) {}
+    }, 1600);
     setTimeout(function () {
       ensureIncomingListener(true)
         .then(function (ok) {

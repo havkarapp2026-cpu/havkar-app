@@ -236,8 +236,9 @@ body[data-hm-theme="light"] .header .icon-btn{
 }
 
 .inbox-tab .count{
-  background:rgba(46,229,77,.18) !important;
-  color:var(--hm-accent) !important;
+  background:linear-gradient(180deg,#f0c14a,#c9a227) !important;
+  color:#0d3b2e !important;
+  border:1px solid #1b7a3a !important;
   min-width:1.35rem;
   padding:0 6px;
   border-radius:999px;
@@ -249,8 +250,9 @@ body[data-hm-theme="light"] .header .icon-btn{
 }
 .inbox-tab.on .count,
 .inbox-tab[aria-selected="true"] .count{
-  background:#ffffff !important;
-  color:#0b3d1c !important;
+  background:linear-gradient(180deg,#f0c14a,#c9a227) !important;
+  color:#0d3b2e !important;
+  border:1px solid #1b7a3a !important;
 }
 .inbox-tab .count[hidden]{ display:none !important; }
 
@@ -1929,6 +1931,7 @@ html[data-hm-theme="dark"] .hm-lang-dd-option.on{
   background:rgba(46,229,77,.14);
 }
 .hm-lang-dd-option.rtl{ direction:rtl; text-align:right; }
+.hm-lang-dd-option[hidden]{ display:none !important; }
 
 @media (max-width:480px){
   #hmSettingsScreen .hm-settings-card{ margin:8px 8px; padding:6px 8px; }
@@ -2145,7 +2148,8 @@ body.messenger-theme .message-row[data-call-history="1"]{
   font-size:.92rem;
   color:var(--hm-accent);
 }
-.hm-session-test-wrap{
+.hm-session-test-wrap,
+.hm-session-more-wrap{
   margin-top:8px;
 }
 .hm-session-test-wrap > summary{
