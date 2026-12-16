@@ -9475,6 +9475,8 @@
     closeVoiceRecorder: closeVoiceRecorder,
     applyHmI18n: applyHmI18n,
     conversationCountSuffix: conversationCountSuffix,
+    localizeNotificationTitle: localizeNotificationTitle,
+    localizeNotificationBody: localizeNotificationBody,
     currentUiLang: currentUiLang,
     syncLanguageButtons: syncLanguageButtons,
     getCallTrace: function () {

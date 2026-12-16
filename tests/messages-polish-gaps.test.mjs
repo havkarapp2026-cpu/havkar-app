@@ -32,6 +32,8 @@ assert.match(screens, /Welcome to HAVKAR!/);
 assert.match(screens, /به‌روزرسانی درخواست کار/);
 assert.match(screens, /درخواست کار جدید/);
 assert.match(screens, /به HAVKAR خوش آمدید!/);
+assert.match(screens, /localizeNotificationTitle: localizeNotificationTitle/);
+assert.match(screens, /localizeNotificationBody: localizeNotificationBody/);
 assert.match(screens, /Follow-up fixture unread body/);
 assert.match(screens, /متن آزمایشی پیگیری خوانده‌نشده/);
 assert.match(screens, /Follow-up fixture read body/);
