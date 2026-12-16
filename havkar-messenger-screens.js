@@ -1340,8 +1340,8 @@
           stored.data.forEach(function (row) {
             addPeer({
               id: row.contact_user_id,
-              name: row.display_name || "کاربر HAVKAR",
-              subtitle: "مخاطب ذخیره‌شده",
+              name: row.display_name || contactsPack.contactsHavkarUser || "HAVKAR user",
+              subtitle: contactsPack.contactsSaved || "Saved contact",
               online: false
             });
           });
@@ -1371,8 +1371,8 @@
             c._peerName ||
             c.peer_full_name ||
             (c.inbox_kind === "personal" ? "" : c.title) ||
-            "مخاطب",
-          subtitle: "گفت‌وگوی اخیر · شخصی/بازار",
+            contactsPack.contactsFallback || "Contact",
+          subtitle: contactsPack.contactsRecent || "Recent chat · Personal/Market",
           online: false
         });
       });
@@ -1380,7 +1380,7 @@
 
     try {
       var missing = peers.filter(function (p) {
-        return !p.name || p.name === "مخاطب" || p.name === "کاربر HAVKAR";
+        return !p.name || p.name === "مخاطب" || p.name === "کاربر HAVKAR" || p.name === (contactsPack.contactsFallback || "Contact") || p.name === (contactsPack.contactsHavkarUser || "HAVKAR user");
       });
       if (missing.length) {
         var nameClient = await getClient();
@@ -1398,8 +1398,8 @@
               if (next && !/@/.test(next) && !/^\+?\d[\d\s-]{6,}$/.test(next)) p.name = next;
             });
             peers.forEach(function (p) {
-              if (!p.name || p.name === "مخاطب" || /@/.test(p.name)) {
-                p.name = "کاربر HAVKAR";
+              if (!p.name || p.name === "مخاطب" || p.name === (contactsPack.contactsFallback || "Contact") || /@/.test(p.name)) {
+                p.name = contactsPack.contactsHavkarUser || "HAVKAR user";
               }
             });
           }
@@ -1418,8 +1418,8 @@
             rpc.data.forEach(function (u) {
               addPeer({
                 id: u.id || u.user_id,
-                name: u.display_name || u.full_name || "کاربر HAVKAR",
-                subtitle: [u.city, u.country].filter(Boolean).join(" · ") || "نام عمومی · نتیجه جست‌وجو",
+                name: u.display_name || u.full_name || contactsPack.contactsHavkarUser || "HAVKAR user",
+                subtitle: [u.city, u.country].filter(Boolean).join(" · ") || (contactsPack.contactsSearchHit || "Public name · search result"),
                 online: !!u.is_online
               });
             });
@@ -1430,7 +1430,7 @@
         list.innerHTML = "";
         if (empty) {
           empty.hidden = false;
-          empty.querySelector("p").textContent = "جست‌وجوی مخاطب ممکن نشد. دوباره تلاش کنید.";
+          empty.querySelector("p").textContent = contactsPack.contactsSearchFail || "Contact search failed. Try again.";
         }
         return;
       }
@@ -1444,8 +1444,8 @@
         empty.hidden = false;
         empty.querySelector("p").textContent =
           q.length >= 2
-            ? "نتیجه‌ای برای این جست‌وجو نیست."
-            : "مخاطبی نیست. جست‌وجو کنید یا دوستان را دعوت کنید.";
+            ? (contactsPack.contactsSearchEmpty || "No results for this search.")
+            : (contactsPack.contactsEmptyHint || "No contacts yet. Search or invite friends.");
       }
       return;
     }
@@ -1962,7 +1962,15 @@
         contactsEmpty: "No contacts yet",
         contactsLoading: "Loading contacts…",
         contactsNeedLogin: "Sign in to see contacts.",
-        contactsLoadFail: "Could not load contacts. Try again."
+        contactsLoadFail: "Could not load contacts. Try again.",
+        contactsSaved: "Saved contact",
+        contactsRecent: "Recent chat · Personal/Market",
+        contactsHavkarUser: "HAVKAR user",
+        contactsFallback: "Contact",
+        contactsSearchHit: "Public name · search result",
+        contactsSearchFail: "Contact search failed. Try again.",
+        contactsSearchEmpty: "No results for this search.",
+        contactsEmptyHint: "No contacts yet. Search or invite friends."
       },
       fa: {
         themeDarkShort: "تیره",
@@ -2007,7 +2015,15 @@
         contactsEmpty: "مخاطبی نیست",
         contactsLoading: "در حال بارگذاری مخاطبان…",
         contactsNeedLogin: "برای دیدن مخاطبان وارد شوید.",
-        contactsLoadFail: "بارگذاری مخاطبان ممکن نشد. دوباره تلاش کنید."
+        contactsLoadFail: "بارگذاری مخاطبان ممکن نشد. دوباره تلاش کنید.",
+        contactsSaved: "مخاطب ذخیره‌شده",
+        contactsRecent: "گفت‌وگوی اخیر · شخصی/بازار",
+        contactsHavkarUser: "کاربر HAVKAR",
+        contactsFallback: "مخاطب",
+        contactsSearchHit: "نام عمومی · نتیجه جست‌وجو",
+        contactsSearchFail: "جست‌وجوی مخاطب ممکن نشد. دوباره تلاش کنید.",
+        contactsSearchEmpty: "نتیجه‌ای برای این جست‌وجو نیست.",
+        contactsEmptyHint: "مخاطبی نیست. جست‌وجو کنید یا دوستان را دعوت کنید."
       }
     };
     Object.keys(shared).forEach(function (code) {
@@ -2057,6 +2073,14 @@
         contactsLoading: "संपर्क लोड हो रहे हैं…",
         contactsNeedLogin: "संपर्क देखने के लिए साइन इन करें।",
         contactsLoadFail: "संपर्क लोड नहीं हो सके। फिर कोशिश करें।",
+        contactsSaved: "सहेजा गया संपर्क",
+        contactsRecent: "हाल की चैट · व्यक्तिगत/बाज़ार",
+        contactsHavkarUser: "HAVKAR उपयोगकर्ता",
+        contactsFallback: "संपर्क",
+        contactsSearchHit: "सार्वजनिक नाम · खोज परिणाम",
+        contactsSearchFail: "संपर्क खोज असफल रही। फिर कोशिश करें।",
+        contactsSearchEmpty: "इस खोज के लिए कोई परिणाम नहीं।",
+        contactsEmptyHint: "अभी कोई संपर्क नहीं। खोजें या मित्रों को आमंत्रित करें।",
         themeDarkShort: "गहरा",
         themeLightShort: "हल्का",
         language: "भाषा",
