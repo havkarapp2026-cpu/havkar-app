@@ -1156,8 +1156,12 @@
       loadPrivacyPrefsFromServer()
         .then(function () {
           refreshSettings();
+          if (restoreSettings) restoreSettingsScroll();
         })
-        .catch(function () {});
+        .catch(function () {
+          if (restoreSettings) restoreSettingsScroll();
+        });
+      if (restoreSettings) restoreSettingsScroll();
     }
     if (panelId === "hmCallsScreen") refreshCallsHub();
     if (panelId === "hmNotificationsScreen") refreshNotifications();

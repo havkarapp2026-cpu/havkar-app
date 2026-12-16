@@ -55,6 +55,8 @@ assert.ok(chat.indexOf('id="hmActionModal"') > chat.indexOf('id="conversationLis
 assert.match(chat, /chatBlockUserButton/);
 assert.match(theme, /z-index:12000/);
 assert.match(chat, /havkar_block_user/);
+assert.match(chat, /گزارش گفت‌وگو/);
+assert.match(chat, /این فرد مسدود شود؟/);
 assert.doesNotMatch(chat, /گزارش این گفت‌وگو به پشتیبانی هاوکار/);
 assert.match(chat, /BLOCK OWNER:/);
 assert.match(migration, /block_confirm_required/);
@@ -74,7 +76,7 @@ assert.match(index, /href="delivery.html"/);
 assert.match(index, /data-havkar-tile="messenger"/);
 assert.equal((index.match(/class="menu-item"/g) || []).length, 12);
 
-assert.match(sw, /havkar-sw-20261216-messages-polish-c/);
-assert.match(chat, /hm-messages-polish-dec16c/);
+assert.match(sw, /havkar-sw-20261216-messages-polish-d/);
+assert.match(chat, /hm-messages-polish-dec16d/);
 
 console.log("messages-final-polish.test.mjs ok");
