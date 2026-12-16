@@ -42,7 +42,10 @@ assert.doesNotMatch(welcome, /signOut/);
 assert.match(auth, /hasStoredMessengerSession/);
 assert.match(auth, /officialMessengerChatUrl/);
 assert.match(ownerEntry, /hasStoredMessengerSession/);
+assert.match(ownerEntry, /officialMessengerChatUrl/);
 assert.match(previewLogin, /hasStoredMessengerSession/);
+assert.match(previewLogin, /officialMessengerChatUrl/);
+assert.match(auth, /bouncePublicPreviewPagesIfNeeded\(\)/);
 
 assert.match(screens, /localizeNotificationBody/);
 assert.match(screens, /Booking \{n\} is now \{status\}/);
@@ -76,7 +79,7 @@ assert.match(index, /href="delivery.html"/);
 assert.match(index, /data-havkar-tile="messenger"/);
 assert.equal((index.match(/class="menu-item"/g) || []).length, 12);
 
-assert.match(sw, /havkar-sw-20261216-messages-polish-d/);
-assert.match(chat, /hm-messages-polish-dec16d/);
+assert.match(sw, /havkar-sw-20261216-messages-polish-e/);
+assert.match(chat, /hm-messages-polish-dec16e/);
 
 console.log("messages-final-polish.test.mjs ok");
