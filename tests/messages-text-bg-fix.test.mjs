@@ -20,18 +20,30 @@ assert.match(css, /data-hm-chat-bg="mint"[\s\S]{0,280}!important/);
 assert.match(css, /data-hm-chat-bg="soft"[\s\S]{0,280}!important/);
 assert.match(css, /html\[data-hm-text-size="sm"\] #chatMessages \.message-text/);
 assert.match(css, /html\[data-hm-text-size="lg"\] #chatMessages \.message,/);
-assert.match(css, /font-size:1\.18rem !important/);
+assert.match(css, /font-size:18\.88px !important/);
+assert.match(css, /font-size:var\(--hm-chat-font-size, 16px\) !important/);
+assert.match(css, /#57d48d/);
+assert.match(css, /#e2d3bb/);
+assert.match(css, /#1f9a5c/);
+assert.match(css, /#2b3344/);
+assert.match(css, /text-size-adjust:100%/);
 
 assert.match(js, /applySavedChatAppearance/);
 assert.match(js, /document\.body\.setAttribute\("data-hm-chat-bg"/);
+assert.match(js, /paintChatBackground/);
+assert.match(js, /paintChatTextSize/);
+assert.match(js, /button\[data-hm-text-size\]/);
 assert.match(chat, /havkar_messenger_settings_v1/);
 assert.match(chat, /data-hm-text-size/);
 assert.match(chat, /data-hm-chat-bg/);
+assert.match(chat, /--hm-chat-font-size/);
+assert.match(chat, /گفت‌وگوهای شخصی/);
+assert.match(chat, /گفت‌وگوهای بازار/);
 
 assert.match(chat, /hm-tick/);
 assert.match(chat, /hmActionReasonKind/);
 assert.match(chat, /formatMessagePreviewText/);
-assert.match(sw, /havkar-sw-20261216-inbox-title-n/);
-assert.match(chat, /hm-messages-inbox-title-dec16n/);
+assert.match(sw, /havkar-sw-20261216-text-bg-o/);
+assert.match(chat, /hm-messages-text-bg-live-dec16o/);
 
 console.log("messages-text-bg-fix.test.mjs ok");

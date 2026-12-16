@@ -1826,53 +1826,107 @@ body[data-hm-theme="dark"] .messenger-cta:not(.secondary){
   width:40px; height:40px; border:0; border-radius:10px; background:rgba(46,229,77,.1);
   font-size:1.25rem; cursor:pointer;
 }
+/* Pixel tokens beat chat.html .message{font-size:14.5px} and Android text inflation. */
 html[data-hm-text-size="sm"] #chatMessages .message,
 html[data-hm-text-size="sm"] #chatMessages .message-text,
 html[data-hm-text-size="sm"] #chatMessages .message-text-translated,
 html[data-hm-text-size="sm"] #chatMessages .hk-chat-auto-body,
-html[data-hm-text-size="sm"] .hm-text-size-preview-bubble{ font-size:.88rem !important; }
+html[data-hm-text-size="sm"] .chat-messages .message,
+html[data-hm-text-size="sm"] .chat-messages .message-text,
+html[data-hm-text-size="sm"] .hm-text-size-preview-bubble,
+#chatMessages[data-hm-text-size="sm"] .message,
+#chatMessages[data-hm-text-size="sm"] .message-text,
+#chatMessages[data-hm-text-size="sm"] .message-text-translated,
+#chatMessages[data-hm-text-size="sm"] .hk-chat-auto-body{ font-size:14.08px !important; }
 html[data-hm-text-size="md"] #chatMessages .message,
 html[data-hm-text-size="md"] #chatMessages .message-text,
 html[data-hm-text-size="md"] #chatMessages .message-text-translated,
 html[data-hm-text-size="md"] #chatMessages .hk-chat-auto-body,
-html[data-hm-text-size="md"] .hm-text-size-preview-bubble{ font-size:1rem !important; }
+html[data-hm-text-size="md"] .chat-messages .message,
+html[data-hm-text-size="md"] .chat-messages .message-text,
+html[data-hm-text-size="md"] .hm-text-size-preview-bubble,
+#chatMessages[data-hm-text-size="md"] .message,
+#chatMessages[data-hm-text-size="md"] .message-text,
+#chatMessages[data-hm-text-size="md"] .message-text-translated,
+#chatMessages[data-hm-text-size="md"] .hk-chat-auto-body{ font-size:16px !important; }
 html[data-hm-text-size="lg"] #chatMessages .message,
 html[data-hm-text-size="lg"] #chatMessages .message-text,
 html[data-hm-text-size="lg"] #chatMessages .message-text-translated,
 html[data-hm-text-size="lg"] #chatMessages .hk-chat-auto-body,
-html[data-hm-text-size="lg"] .hm-text-size-preview-bubble{ font-size:1.18rem !important; }
+html[data-hm-text-size="lg"] .chat-messages .message,
+html[data-hm-text-size="lg"] .chat-messages .message-text,
+html[data-hm-text-size="lg"] .hm-text-size-preview-bubble,
+#chatMessages[data-hm-text-size="lg"] .message,
+#chatMessages[data-hm-text-size="lg"] .message-text,
+#chatMessages[data-hm-text-size="lg"] .message-text-translated,
+#chatMessages[data-hm-text-size="lg"] .hk-chat-auto-body{ font-size:18.88px !important; }
 html[data-hm-text-size="xl"] #chatMessages .message,
 html[data-hm-text-size="xl"] #chatMessages .message-text,
 html[data-hm-text-size="xl"] #chatMessages .message-text-translated,
 html[data-hm-text-size="xl"] #chatMessages .hk-chat-auto-body,
-html[data-hm-text-size="xl"] .hm-text-size-preview-bubble{ font-size:1.36rem !important; }
-/* Default chat background uses !important, so option rules must too. */
+html[data-hm-text-size="xl"] .chat-messages .message,
+html[data-hm-text-size="xl"] .chat-messages .message-text,
+html[data-hm-text-size="xl"] .hm-text-size-preview-bubble,
+#chatMessages[data-hm-text-size="xl"] .message,
+#chatMessages[data-hm-text-size="xl"] .message-text,
+#chatMessages[data-hm-text-size="xl"] .message-text-translated,
+#chatMessages[data-hm-text-size="xl"] .hk-chat-auto-body{ font-size:21.76px !important; }
+#chatMessages .message,
+#chatMessages .message-text,
+#chatMessages .message-text-translated,
+#chatMessages .hk-chat-auto-body,
+.chat-messages .message,
+.chat-messages .message-text,
+.hm-text-size-preview-bubble{
+  font-size:var(--hm-chat-font-size, 16px) !important;
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+}
+#chatMessages .message-meta,
+#chatMessages .message-time,
+.chat-messages .message-meta{
+  font-size:10px !important;
+}
+/* Distinct conversation surfaces. Default stays the existing emerald wash. */
 html[data-hm-chat-bg="mint"] .chat-messages,
-html[data-hm-chat-bg="mint"] #chatMessages{
+html[data-hm-chat-bg="mint"] #chatMessages,
+html[data-hm-chat-bg="mint"] #chatScreen.chat-screen,
+#chatMessages[data-hm-chat-bg="mint"],
+#chatScreen[data-hm-chat-bg="mint"]{
   background:
-    radial-gradient(circle at 18% 12%, rgba(46,229,77,.28), transparent 42%),
-    linear-gradient(180deg,#145c40 0%,#0f4634 100%) !important;
+    radial-gradient(circle at 16% 10%, rgba(80,255,160,.42), transparent 46%),
+    linear-gradient(180deg,#1f9a5c 0%,#0d6a40 100%) !important;
 }
 html[data-hm-chat-bg="soft"] .chat-messages,
-html[data-hm-chat-bg="soft"] #chatMessages{
+html[data-hm-chat-bg="soft"] #chatMessages,
+html[data-hm-chat-bg="soft"] #chatScreen.chat-screen,
+#chatMessages[data-hm-chat-bg="soft"],
+#chatScreen[data-hm-chat-bg="soft"]{
   background:
-    radial-gradient(circle at 80% 88%, rgba(180,220,196,.16), transparent 46%),
-    linear-gradient(180deg,#1a4a3a 0%,#12382c 100%) !important;
+    linear-gradient(180deg,#2b3344 0%,#151b26 100%) !important;
 }
 html[data-hm-theme="light"][data-hm-chat-bg="mint"] .chat-messages,
 html[data-hm-theme="light"][data-hm-chat-bg="mint"] #chatMessages,
+html[data-hm-theme="light"][data-hm-chat-bg="mint"] #chatScreen.chat-screen,
 body[data-hm-theme="light"][data-hm-chat-bg="mint"] .chat-messages,
-body[data-hm-theme="light"][data-hm-chat-bg="mint"] #chatMessages{
+body[data-hm-theme="light"][data-hm-chat-bg="mint"] #chatMessages,
+body[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="mint"],
+html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="mint"],
+html[data-hm-theme="light"] #chatScreen[data-hm-chat-bg="mint"]{
   background:
-    radial-gradient(circle at 18% 12%, rgba(46,229,77,.22), transparent 42%),
-    linear-gradient(180deg,#d4f3df 0%,#eefaf1 100%) !important;
+    radial-gradient(circle at 16% 10%, rgba(20,160,80,.28), transparent 48%),
+    linear-gradient(180deg,#57d48d 0%,#b7f0cc 100%) !important;
 }
 html[data-hm-theme="light"][data-hm-chat-bg="soft"] .chat-messages,
 html[data-hm-theme="light"][data-hm-chat-bg="soft"] #chatMessages,
+html[data-hm-theme="light"][data-hm-chat-bg="soft"] #chatScreen.chat-screen,
 body[data-hm-theme="light"][data-hm-chat-bg="soft"] .chat-messages,
-body[data-hm-theme="light"][data-hm-chat-bg="soft"] #chatMessages{
+body[data-hm-theme="light"][data-hm-chat-bg="soft"] #chatMessages,
+body[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="soft"],
+html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="soft"],
+html[data-hm-theme="light"] #chatScreen[data-hm-chat-bg="soft"]{
   background:
-    linear-gradient(180deg,#f4f8f3 0%,#e4efe6 100%) !important;
+    linear-gradient(180deg,#f6efe2 0%,#e2d3bb 100%) !important;
 }
 #hmSettingsScreen .hm-lang-switch{ gap:6px; }
 #hmSettingsScreen .hm-lang-btn{ font-size:.78rem; padding:6px 10px; }
