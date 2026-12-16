@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#050d08">
 <title>HAVKAR Messenger</title>
 <script src="/havkar-canonical-origin.js"></script>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-polish-dec16a"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-polish-dec16b"></script>
 <script>
 (function () {
   var host = String(location.hostname || "").toLowerCase();
@@ -31,10 +31,18 @@
   }
   if (production) {
     location.replace("https://havkar.online/login.html?next=" + encodeURIComponent("/chat.html"));
+    return;
   }
+  var previewLogin = "/login.html?next=" + encodeURIComponent("/chat.html");
+  if (/\.vercel\.app$/.test(host) || host === "localhost" || host === "127.0.0.1" || host === "staging.havkar.online") {
+    previewLogin =
+      "/login.html?havkar_db=staging&next=" +
+      encodeURIComponent("/chat.html?havkar_db=staging");
+  }
+  location.replace(previewLogin);
 })();
 </script>
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-polish-dec16a">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-polish-dec16b">
 <link rel="icon" type="image/png" href="/assets/icons/messenger/favicon-48.png">
 </head>
 <body>

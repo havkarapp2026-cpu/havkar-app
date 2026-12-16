@@ -1127,7 +1127,9 @@
       if (panelId === "messageList") el.style.display = "";
       var restoreSettings =
         panelId === "hmSettingsScreen" &&
-        (fromPanel === "hmPrivacyScreen" || fromPanel === "hmNotificationsScreen");
+        (fromPanel === "hmPrivacyScreen" ||
+          fromPanel === "hmNotificationsScreen" ||
+          fromPanel === "hmCommunitiesScreen");
       try {
         if (restoreSettings) {
           restoreSettingsScroll();
@@ -2168,6 +2170,44 @@
         modalCancel: "Annulla",
         modalConfirm: "Conferma"
       },
+      ckb: {
+        blockUser: "بلۆککردن",
+        reportConversation: "ڕاپۆرت",
+        blockConfirmTitle: "ئەم کەسە بلۆک بکرێت؟",
+        blockConfirmBody: "{name} بلۆک بکرێت؟ گفتوگۆکانی لە لیستەکەت دەشاردرێنەوە. تەنها بە پشتڕاستکردنەوەی تۆ.",
+        blockOwnerBody: "ئەمە پەیوەندی Owner ی HAVKAR ـە: {name}. بلۆککردن پێویستی بە پشتڕاستکردنەوەی دووەم هەیە.",
+        blockNeedPeer: "پێش بلۆککردن گفتوگۆی دوو کەسی لەگەڵ کەسێکی دیاریکراو بکەرەوە.",
+        blockDone: "بەکارهێنەر بلۆک کرا.",
+        blockFail: "بلۆککردن سەرکەوتوو نەبوو.",
+        reportTitle: "ڕاپۆرتی گفتوگۆ",
+        reportBody: "کێشەکە بۆ پشتگیری HAVKAR بنووسە. هۆکار پێویستە.",
+        reportSubmit: "ناردنی ڕاپۆرت",
+        reportNeedReason: "پێش ناردن کێشەکە بنووسە.",
+        reportNeedChat: "پێش ڕاپۆرت گفتوگۆیەک بکەرەوە.",
+        reportDone: "ڕاپۆرت تۆمار کرا. پشتگیری لە support@havkar.online دەتوانێت بەدوادا بچێت.",
+        reportFail: "ڕاپۆرت پاشەکەوت نەکرا. ئیمەیڵ بۆ support@havkar.online.",
+        modalCancel: "هەڵوەشاندنەوە",
+        modalConfirm: "پشتڕاستکردنەوە"
+      },
+      kmr: {
+        blockUser: "Asteng bike",
+        reportConversation: "Rapor bike",
+        blockConfirmTitle: "Ev kes bê astengkirin?",
+        blockConfirmBody: "{name} bê astengkirin? Axaftinên wî ji lîsteya te tên veşartin. Ev tenê bi pejirandina te dibe.",
+        blockOwnerBody: "Ev têkiliya Owner a HAVKAR e: {name}. Astengkirin pejirandina duyemîn dixwaze.",
+        blockNeedPeer: "Berî astengkirinê axaftineke du kesî bi kesekî diyar veke.",
+        blockDone: "Bikarhêner hate astengkirin.",
+        blockFail: "Astengkirin bi ser neket.",
+        reportTitle: "Rapora axaftinê",
+        reportBody: "Pirsgirêkê ji bo piştgiriya HAVKAR binivîse. Sedem pêwîst e.",
+        reportSubmit: "Raporê bişîne",
+        reportNeedReason: "Berî şandinê pirsgirêkê binivîse.",
+        reportNeedChat: "Berî raporê axaftinekê veke.",
+        reportDone: "Rapor hate tomarkirin. Piştgirî dikare ji support@havkar.online bişopîne.",
+        reportFail: "Rapor nehat tomarkirin. Ji support@havkar.online re e-name bişîne.",
+        modalCancel: "Betal bike",
+        modalConfirm: "Pejirîne"
+      },
       hi: {
         notifScreenTitle: "सूचनाएँ",
         notifEmpty: "कोई सूचना नहीं",
@@ -2221,6 +2261,44 @@
         reportFail: "रिपोर्ट सेव नहीं हुई। support@havkar.online पर ईमेल करें।",
         modalCancel: "रद्द करें",
         modalConfirm: "पुष्टि करें"
+      },
+      ckb: {
+        blockUser: "بلۆککردن",
+        reportConversation: "ڕاپۆرت",
+        blockConfirmTitle: "ئەم کەسە بلۆک بکرێت؟",
+        blockConfirmBody: "{name} بلۆک بکرێت؟ گفتوگۆکانی لە لیستەکەت دەشاردرێنەوە. تەنها بە پشتڕاستکردنەوەی تۆ.",
+        blockOwnerBody: "ئەمە پەیوەندی Owner ی HAVKAR ـە: {name}. بلۆککردن پێویستی بە پشتڕاستکردنەوەی دووەم هەیە.",
+        blockNeedPeer: "پێش بلۆککردن گفتوگۆی دوو کەسی لەگەڵ کەسێکی دیاریکراو بکەرەوە.",
+        blockDone: "بەکارهێنەر بلۆک کرا.",
+        blockFail: "بلۆککردن سەرکەوتوو نەبوو.",
+        reportTitle: "ڕاپۆرتی گفتوگۆ",
+        reportBody: "کێشەکە بۆ پشتگیری HAVKAR بنووسە. هۆکار پێویستە.",
+        reportSubmit: "ناردنی ڕاپۆرت",
+        reportNeedReason: "پێش ناردن کێشەکە بنووسە.",
+        reportNeedChat: "پێش ڕاپۆرت گفتوگۆیەک بکەرەوە.",
+        reportDone: "ڕاپۆرت تۆمار کرا. پشتگیری لە support@havkar.online دەتوانێت بەدوادا بچێت.",
+        reportFail: "ڕاپۆرت پاشەکەوت نەکرا. ئیمەیڵ بۆ support@havkar.online.",
+        modalCancel: "هەڵوەشاندنەوە",
+        modalConfirm: "پشتڕاستکردنەوە"
+      },
+      kmr: {
+        blockUser: "Asteng bike",
+        reportConversation: "Rapor bike",
+        blockConfirmTitle: "Ev kes bê astengkirin?",
+        blockConfirmBody: "{name} bê astengkirin? Axaftinên wî ji lîsteya te tên veşartin. Ev tenê bi pejirandina te dibe.",
+        blockOwnerBody: "Ev têkiliya Owner a HAVKAR e: {name}. Astengkirin pejirandina duyemîn dixwaze.",
+        blockNeedPeer: "Berî astengkirinê axaftineke du kesî bi kesekî diyar veke.",
+        blockDone: "Bikarhêner hate astengkirin.",
+        blockFail: "Astengkirin bi ser neket.",
+        reportTitle: "Rapora axaftinê",
+        reportBody: "Pirsgirêkê ji bo piştgiriya HAVKAR binivîse. Sedem pêwîst e.",
+        reportSubmit: "Raporê bişîne",
+        reportNeedReason: "Berî şandinê pirsgirêkê binivîse.",
+        reportNeedChat: "Berî raporê axaftinekê veke.",
+        reportDone: "Rapor hate tomarkirin. Piştgirî dikare ji support@havkar.online bişopîne.",
+        reportFail: "Rapor nehat tomarkirin. Ji support@havkar.online re e-name bişîne.",
+        modalCancel: "Betal bike",
+        modalConfirm: "Pejirîne"
       }
     };
     Object.keys(extra).forEach(function (code) {

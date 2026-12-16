@@ -320,8 +320,8 @@ body[data-hm-theme="light"] .header .icon-btn{
   color:var(--hm-text) !important;
 }
 
-.conversation-item span,
-.list-item span,
+.conversation-item span:not(.unread):not(.unread-count):not(.badge-unread),
+.list-item span:not(.unread):not(.unread-count):not(.badge-unread),
 .unread-badge,
 .time{
   color:var(--hm-muted) !important;
@@ -631,8 +631,20 @@ body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
 }
 .hm-screen[hidden]{ display:none !important; }
 #hmActionModal{
-  position:fixed; inset:0; z-index:80; display:grid; place-items:center;
+  position:fixed; inset:0; z-index:12000; display:grid; place-items:center;
   background:rgba(4,16,10,.62); padding:18px;
+}
+.chat-screen-header{ position:relative; }
+#chatHeaderMenu{
+  top:56px; inset-inline-end:10px; z-index:12100;
+}
+.unread,
+.inbox-tab .count,
+.hm-cat-unread,
+.tile-unread,
+.unread-count,
+.badge-unread{
+  color:#06351c !important;
 }
 #hmActionModal[hidden]{ display:none !important; }
 .hm-action-card{

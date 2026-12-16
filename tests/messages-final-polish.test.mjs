@@ -37,6 +37,7 @@ assert.match(chat, /hmMessagesStepBack/);
 assert.match(welcome, /hasStoredMessengerSession/);
 assert.match(welcome, /https:\/\/havkar\.online\/chat\.html/);
 assert.match(welcome, /https:\/\/havkar\.online\/login\.html/);
+assert.match(welcome, /havkar_db=staging/);
 assert.doesNotMatch(welcome, /signOut/);
 assert.match(auth, /hasStoredMessengerSession/);
 assert.match(auth, /officialMessengerChatUrl/);
@@ -49,6 +50,9 @@ assert.match(screens, /رزرو \{n\} اکنون \{status\} است/);
 assert.match(screens, /बुकिंग \{n\} अब \{status\} है/);
 
 assert.match(chat, /hmActionModal/);
+assert.match(chat, /chatHeaderMenuButton/);
+assert.match(chat, /chatBlockUserButton/);
+assert.match(theme, /z-index:12000/);
 assert.match(chat, /havkar_block_user/);
 assert.doesNotMatch(chat, /گزارش این گفت‌وگو به پشتیبانی هاوکار/);
 assert.match(chat, /BLOCK OWNER:/);
@@ -69,7 +73,7 @@ assert.match(index, /href="delivery.html"/);
 assert.match(index, /data-havkar-tile="messenger"/);
 assert.equal((index.match(/class="menu-item"/g) || []).length, 12);
 
-assert.match(sw, /havkar-sw-20261216-messages-polish-a/);
-assert.match(chat, /hm-messages-polish-dec16a/);
+assert.match(sw, /havkar-sw-20261216-messages-polish-b/);
+assert.match(chat, /hm-messages-polish-dec16b/);
 
 console.log("messages-final-polish.test.mjs ok");
