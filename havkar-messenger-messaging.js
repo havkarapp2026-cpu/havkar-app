@@ -1340,6 +1340,7 @@
     var s = size || "md";
     if (s !== "sm" && s !== "md" && s !== "lg" && s !== "xl") s = "md";
     document.documentElement.setAttribute("data-hm-text-size", s);
+    if (document.body) document.body.setAttribute("data-hm-text-size", s);
     document.querySelectorAll("[data-hm-text-size]").forEach(function (b) {
       b.classList.toggle("on", b.getAttribute("data-hm-text-size") === s);
     });
@@ -1352,9 +1353,11 @@
   }
 
   function applyChatBg(bg) {
-    document.documentElement.setAttribute("data-hm-chat-bg", bg || "default");
+    var nextBg = bg === "mint" || bg === "soft" ? bg : "default";
+    document.documentElement.setAttribute("data-hm-chat-bg", nextBg);
+    if (document.body) document.body.setAttribute("data-hm-chat-bg", nextBg);
     document.querySelectorAll("[data-hm-chat-bg]").forEach(function (b) {
-      b.classList.toggle("on", b.getAttribute("data-hm-chat-bg") === bg);
+      b.classList.toggle("on", b.getAttribute("data-hm-chat-bg") === nextBg);
     });
   }
 
@@ -1761,8 +1764,15 @@
     api.stopLiveWaveform = stopLiveWaveform;
   }
 
+  function applySavedChatAppearance() {
+    var s = loadSettings();
+    applyTextSize(s.textSize || "md");
+    applyChatBg(s.chatBg || "default");
+  }
+
   function init() {
     try {
+      applySavedChatAppearance();
       enableMultiFile();
       ensureInChatSearch();
       wireAdvancedSearch();
