@@ -8938,6 +8938,7 @@
   global.HAVKAR_MESSENGER_SCREENS = {
     goChats: goChats,
     goMarket: goMarket,
+    ensureMarketBanner: ensureMarketBanner,
     showPanel: showPanel,
     isChannelConversation: isChannelConversation,
     markChannelConversation: markChannelConversation,
