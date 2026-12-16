@@ -31,7 +31,7 @@ assert.match(chat, /data-hm-chat-bg/);
 assert.match(chat, /hm-tick/);
 assert.match(chat, /hmActionReasonKind/);
 assert.match(chat, /formatMessagePreviewText/);
-assert.match(sw, /havkar-sw-20261216-text-bg-m/);
-assert.match(chat, /hm-messages-text-bg-dec16m/);
+assert.match(sw, /havkar-sw-20261216-inbox-title-n/);
+assert.match(chat, /hm-messages-inbox-title-dec16n/);
 
 console.log("messages-text-bg-fix.test.mjs ok");

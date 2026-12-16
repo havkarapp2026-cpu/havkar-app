@@ -1809,6 +1809,7 @@
         nodes.forEach(
             (el) => {
                 if (
+                    el.id === "inboxSectionTitle" ||
                     el.hasAttribute(
                         "data-i18n-ignore"
                     ) ||
