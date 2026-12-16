@@ -195,19 +195,33 @@
       "hmSheetCamera",
       "hmVoiceRecorder",
       "voiceCallButton",
-      "videoCallButton"
+      "videoCallButton",
+      "hmMicButton"
     ];
     hideIds.forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
-      el.hidden = true;
-      el.setAttribute("aria-hidden", "true");
       try {
-        el.style.setProperty("display", "none", "important");
-      } catch (_st) {
-        el.style.display = "none";
+        if (el.parentNode) el.parentNode.removeChild(el);
+      } catch (_rm) {
+        el.hidden = true;
+        el.setAttribute("aria-hidden", "true");
+        try {
+          el.style.setProperty("display", "none", "important");
+        } catch (_st) {
+          el.style.display = "none";
+        }
       }
     });
+    try {
+      document
+        .querySelectorAll(
+          '[data-contact-action="voice"], [data-contact-action="video"], [data-open-call-shell], [data-call-requires-chat]'
+        )
+        .forEach(function (el) {
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        });
+    } catch (_callBtns) {}
     /* Filter tabs: groups / channels (keep all + unread). */
     try {
       var tabs = document.querySelectorAll(

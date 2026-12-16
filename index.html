@@ -249,7 +249,15 @@ h1 {
     margin: 4px 2px 12px;
 }
 
+.tile-unread{
+    position:absolute; top:8px; inset-inline-end:8px; min-width:20px; height:20px;
+    padding:0 6px; border-radius:999px; background:#c62828; color:#fff;
+    font-size:12px; font-weight:800; display:inline-flex; align-items:center; justify-content:center;
+    z-index:2;
+}
+.tile-unread[hidden]{ display:none !important; }
 .menu-item {
+    position:relative;
     /* Identical white-frame bounds for all 12 tiles (source PNGs differ 248–268×236). */
     aspect-ratio: 248 / 236;
     min-height: 0;
@@ -1132,8 +1140,9 @@ html[data-theme="dark"] .login a {
         </a>
 
         <a class="menu-item" href="chat.html" data-havkar-tile="messenger">
-            <img src="assets/messages/owner-logo-final-20261215.jpg?v=hm-logo-final-20261215" alt="HAVKAR Messages" width="1024" height="1024">
+            <img src="assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-final-dec16" alt="HAVKAR Messages" width="1024" height="1024">
             <span class="tile-label" data-i18n="Messages">Messages</span>
+            <span id="homeMessagesUnread" class="tile-unread" hidden aria-hidden="true">0</span>
         </a>
 
         <!-- Owner mandate: HAVKAR AI occupies the former Languages tile slot (row 4, center).
@@ -1251,6 +1260,37 @@ try {
   if (signedInPanel) signedInPanel.hidden = true;
 }
 supabase.auth.onAuthStateChange((_event, session) => updateAccount(session?.user || null));
+async function refreshHomeMessagesUnread() {
+  const badge = document.getElementById("homeMessagesUnread");
+  if (!badge) return;
+  try {
+    const { data: sess } = await supabase.auth.getSession();
+    if (!sess || !sess.session) {
+      badge.hidden = true;
+      return;
+    }
+    const rpc = await supabase.rpc("havkar_my_unread_totals");
+    let total = 0;
+    if (!rpc.error && rpc.data && Number.isFinite(Number(rpc.data.total))) {
+      total = Number(rpc.data.total);
+    } else {
+      const cached = JSON.parse(localStorage.getItem("havkar_messages_unread_v1") || "null");
+      total = cached && Number(cached.total) || 0;
+    }
+    if (total > 0) {
+      badge.hidden = false;
+      badge.removeAttribute("aria-hidden");
+      badge.textContent = total > 99 ? "99+" : String(total);
+    } else {
+      badge.hidden = true;
+      badge.setAttribute("aria-hidden", "true");
+    }
+  } catch (_e) {
+    badge.hidden = true;
+  }
+}
+refreshHomeMessagesUnread();
+setInterval(refreshHomeMessagesUnread, 20000);
 
 document.addEventListener("havkar:i18n-ready", () => {
   try {

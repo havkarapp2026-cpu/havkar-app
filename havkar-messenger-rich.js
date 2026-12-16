@@ -142,21 +142,67 @@
     if (el.tagName === "A") el.href = url;
   }
 
+  function pathFromSignedUrl(url) {
+    var s = String(url || "");
+    var m = s.match(/\/object\/(?:sign|authenticated)\/[^/]+\/([^?]+)/i);
+    if (m && m[1]) {
+      try {
+        return decodeURIComponent(m[1]);
+      } catch (_e) {
+        return m[1];
+      }
+    }
+    return "";
+  }
+
+  function mediaStoragePath(media) {
+    if (!media) return "";
+    if (media.path) return String(media.path);
+    return pathFromSignedUrl(media.url);
+  }
+
   function bindRefreshableMedia(el, media) {
     if (!el || !media) return;
-    var initial = media.url || "";
-    if (initial) applyMediaSrc(el, initial);
-    if (!media.path || !signedUrlResolver) return;
-    Promise.resolve()
-      .then(function () {
-        return signedUrlResolver(media.path, media.bucket || "marketplace-media");
-      })
-      .then(function (fresh) {
-        if (fresh) applyMediaSrc(el, fresh);
-      })
-      .catch(function () {
-        /* keep bootstrap URL if refresh fails */
-      });
+    var path = mediaStoragePath(media);
+    var bucket = media.bucket || "marketplace-media";
+    function applyFresh() {
+      if (!path || !signedUrlResolver) return Promise.resolve(null);
+      return Promise.resolve()
+        .then(function () {
+          return signedUrlResolver(path, bucket);
+        })
+        .then(function (fresh) {
+          if (fresh) applyMediaSrc(el, fresh);
+          return fresh || null;
+        });
+    }
+    applyFresh().catch(function () {});
+    if (!path) {
+      var initial = media.url || "";
+      if (initial) applyMediaSrc(el, initial);
+    }
+    el.addEventListener("error", function onMediaErr() {
+      applyFresh()
+        .then(function (fresh) {
+          if (fresh) return;
+          var fail = document.createElement("div");
+          fail.className = "havkar-media-fail";
+          fail.style.fontWeight = "700";
+          fail.style.fontSize = ".82rem";
+          fail.textContent =
+            (global.hmUiText && hmUiText("mediaOpenFailed", "This file could not be opened.")) ||
+            "This file could not be opened.";
+          if (el.parentNode) el.replaceWith(fail);
+        })
+        .catch(function () {
+          var fail = document.createElement("div");
+          fail.className = "havkar-media-fail";
+          fail.textContent =
+            (global.hmUiText && hmUiText("mediaOpenFailed", "This file could not be opened.")) ||
+            "This file could not be opened.";
+          if (el.parentNode) el.replaceWith(fail);
+        });
+    });
   }
 
   function isDeleted(text) {
@@ -814,14 +860,6 @@
         img.style.cursor = "zoom-in";
         img.setAttribute("data-hm-openable", "1");
         if (isGifLoop) img.setAttribute("data-hm-gif", "1");
-        img.addEventListener("error", function () {
-          var fail = document.createElement("div");
-          fail.style.color = "#c62828";
-          fail.style.fontWeight = "700";
-          fail.style.fontSize = ".82rem";
-          fail.textContent = "باز کردن عکس ممکن نشد (لینک منقضی یا ACL).";
-          img.replaceWith(fail);
-        });
         bindRefreshableMedia(img, media);
         card.appendChild(img);
       } else if (kind === "video" || /^video\//.test(mime)) {

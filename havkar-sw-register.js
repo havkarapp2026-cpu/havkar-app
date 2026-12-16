@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=hm-logo-final-20261215";
+  var SW_URL = "/sw.js?v=hm-messages-final-dec16";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker
