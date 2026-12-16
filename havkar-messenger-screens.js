@@ -1284,7 +1284,8 @@
     var empty = $("hmContactsEmpty");
     if (!list) return;
     var seq = ++contactsLoadSeq;
-    list.innerHTML = '<div class="hm-loading"><i class="fas fa-circle-notch fa-spin"></i> در حال بارگذاری مخاطبان…</div>';
+    var contactsPack = HM_I18N[currentUiLang()] || HM_I18N.en || HM_I18N.fa;
+    list.innerHTML = '<div class="hm-loading"><i class="fas fa-circle-notch fa-spin"></i> ' + escapeHtml(contactsPack.contactsLoading || "Loading contacts…") + "</div>";
     if (empty) empty.hidden = true;
     var user = await currentUser();
     if (seq !== contactsLoadSeq) return;
@@ -1292,7 +1293,7 @@
       list.innerHTML = "";
       if (empty) {
         empty.hidden = false;
-        empty.querySelector("p").textContent = "برای دیدن مخاطبان وارد شوید.";
+        empty.querySelector("p").textContent = contactsPack.contactsNeedLogin || "Sign in to see contacts.";
       }
       return;
     }
@@ -1320,7 +1321,7 @@
       list.innerHTML = "";
       if (empty) {
         empty.hidden = false;
-        empty.querySelector("p").textContent = "بارگذاری مخاطبان ممکن نشد. دوباره تلاش کنید.";
+        empty.querySelector("p").textContent = contactsPack.contactsLoadFail || "Could not load contacts. Try again.";
       }
       return;
     }
@@ -1953,7 +1954,15 @@
         blockedEmpty: "No blocked users",
         contactsTitle: "Contacts",
         searchMessages: "Search conversations…",
-        contactsSearch: "Search HAVKAR contacts…"
+        contactsSearch: "Search HAVKAR contacts…",
+        contactsConsentText: "Phonebook sync needs explicit consent. The web usually has no contacts API — search registered HAVKAR users.",
+        contactsConsentAllow: "Allow",
+        contactsConsentDeny: "Not now",
+        inviteFriends: "Invite friends",
+        contactsEmpty: "No contacts yet",
+        contactsLoading: "Loading contacts…",
+        contactsNeedLogin: "Sign in to see contacts.",
+        contactsLoadFail: "Could not load contacts. Try again."
       },
       fa: {
         themeDarkShort: "تیره",
@@ -1990,7 +1999,15 @@
         blockedEmpty: "مسدودی ثبت نشده",
         contactsTitle: "مخاطبان",
         searchMessages: "جست‌وجوی گفت‌وگوها…",
-        contactsSearch: "جست‌وجوی مخاطب HAVKAR…"
+        contactsSearch: "جست‌وجوی مخاطب HAVKAR…",
+        contactsConsentText: "همگام‌سازی دفترچه تلفن فقط با رضایت صریح. در وب معمولاً API مخاطبان نیست — کاربران ثبت‌نام‌شده HAVKAR را جست‌وجو کنید.",
+        contactsConsentAllow: "اجازه",
+        contactsConsentDeny: "الان نه",
+        inviteFriends: "دعوت دوستان",
+        contactsEmpty: "مخاطبی نیست",
+        contactsLoading: "در حال بارگذاری مخاطبان…",
+        contactsNeedLogin: "برای دیدن مخاطبان وارد شوید.",
+        contactsLoadFail: "بارگذاری مخاطبان ممکن نشد. دوباره تلاش کنید."
       }
     };
     Object.keys(shared).forEach(function (code) {
@@ -2032,6 +2049,14 @@
         contactsTitle: "संपर्क",
         searchMessages: "बातचीत खोजें…",
         contactsSearch: "HAVKAR संपर्क खोजें…",
+        contactsConsentText: "फ़ोनबुक सिंक के लिए स्पष्ट सहमति चाहिए। वेब पर आमतौर पर संपर्क API नहीं होता — पंजीकृत HAVKAR उपयोगकर्ता खोजें।",
+        contactsConsentAllow: "अनुमति दें",
+        contactsConsentDeny: "अभी नहीं",
+        inviteFriends: "मित्रों को आमंत्रित करें",
+        contactsEmpty: "अभी कोई संपर्क नहीं",
+        contactsLoading: "संपर्क लोड हो रहे हैं…",
+        contactsNeedLogin: "संपर्क देखने के लिए साइन इन करें।",
+        contactsLoadFail: "संपर्क लोड नहीं हो सके। फिर कोशिश करें।",
         themeDarkShort: "गहरा",
         themeLightShort: "हल्का",
         language: "भाषा",
