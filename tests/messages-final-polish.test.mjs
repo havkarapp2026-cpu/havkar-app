@@ -80,8 +80,8 @@ assert.match(index, /href="delivery.html"/);
 assert.match(index, /data-havkar-tile="messenger"/);
 assert.equal((index.match(/class="menu-item"/g) || []).length, 12);
 
-assert.match(sw, /havkar-sw-20261216-four-p/);
-assert.match(chat, /hm-messages-four-live-dec16p/);
+assert.match(sw, /havkar-sw-20261216-final-q/);
+assert.match(chat, /hm-messages-final-complete-dec16q/);
 assert.match(screens, /notifVibrate: "Notification vibration"/);
 
 console.log("messages-final-polish.test.mjs ok");

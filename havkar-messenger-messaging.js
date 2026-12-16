@@ -1329,9 +1329,18 @@
         if (ev.target.closest && ev.target.closest("#hmClearCacheBtn")) {
           try {
             Object.keys(localStorage).forEach(function (k) {
-              if (/havkar_.*preview|hm_media_cache/i.test(k)) localStorage.removeItem(k);
+              if (/havkar_.*preview|hm_media_cache|hm_signed_media/i.test(k)) localStorage.removeItem(k);
             });
           } catch (_e) {}
+          try {
+            if (window.caches && caches.keys) {
+              caches.keys().then(function (keys) {
+                keys.forEach(function (k) {
+                  if (/media|preview|hm-media/i.test(String(k))) caches.delete(k);
+                });
+              }).catch(function () {});
+            }
+          } catch (_c) {}
           toast(settingsExtraT("cacheCleared"), "success");
         }
         if (ev.target.closest && ev.target.closest("#hmOpenNotesFromSettings")) {

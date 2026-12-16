@@ -1,6 +1,39 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261216-four-p";
+var HAVKAR_SW_VERSION = "havkar-sw-20261216-final-q";
 var HAVKAR_SW_VIBRATE = true;
+var HAVKAR_SW_PREFS_CACHE = "hm-device-prefs";
+
+function persistVibratePref(on) {
+  HAVKAR_SW_VIBRATE = on !== false;
+  try {
+    caches.open(HAVKAR_SW_PREFS_CACHE).then(function (cache) {
+      return cache.put(
+        "/hm-vibrate-pref",
+        new Response(HAVKAR_SW_VIBRATE ? "1" : "0", {
+          headers: { "Content-Type": "text/plain" }
+        })
+      );
+    }).catch(function () {});
+  } catch (_p) {}
+}
+
+function readVibratePref() {
+  return caches
+    .open(HAVKAR_SW_PREFS_CACHE)
+    .then(function (cache) {
+      return cache.match("/hm-vibrate-pref");
+    })
+    .then(function (res) {
+      if (!res) return HAVKAR_SW_VIBRATE;
+      return res.text().then(function (txt) {
+        HAVKAR_SW_VIBRATE = String(txt || "1") !== "0";
+        return HAVKAR_SW_VIBRATE;
+      });
+    })
+    .catch(function () {
+      return HAVKAR_SW_VIBRATE;
+    });
+}
 /* Owner 2026-12-14: Messages-simple — never show/open call ring notifications. */
 var HAVKAR_MESSAGES_SIMPLE_SW = true;
 
@@ -59,6 +92,7 @@ function appendCallAction(url, action) {
 }
 
 self.addEventListener("push", function (event) {
+  event.waitUntil(readVibratePref());
   /* Do not hardcode havkar_db=staging — host resolver picks Production on
      havkar.online and Staging on Preview/staging hosts. */
   var data = {
@@ -118,44 +152,46 @@ self.addEventListener("push", function (event) {
     return;
   }
 
-  var notifyOpts = {
-    body: data.body,
-    icon: "/assets/icons/havkar-icon-192-20261022-v3.png",
-    badge: "/assets/icons/havkar-icon-192-20261022-v3.png",
-    vibrate: HAVKAR_SW_VIBRATE
-      ? data.kind === "call"
-        ? [180, 80, 180, 80, 180]
-        : [120, 60, 120]
-      : [],
-    data: {
-      url: data.url,
-      kind: data.kind,
-      call_id: data.call_id || null
-    },
-    renotify: true,
-    requireInteraction: data.kind === "call",
-    tag: data.tag
-  };
-  // Unpaid Preview: Answer/Decline actions (Chrome/PWA). Not native Telecom/FCM.
-  if (data.kind === "call") {
-    notifyOpts.actions = [
-      { action: "answer", title: "قبول" },
-      { action: "decline", title: "رد" }
-    ];
-  }
-  // Missed call: clear any leftover ring with the same call_id first.
-  if (data.kind === "missed_call" && data.call_id) {
-    event.waitUntil(
-      closeCallNotifyByTag("havkar-call-" + String(data.call_id), data.call_id).then(
-        function () {
-          return self.registration.showNotification(data.title, notifyOpts);
-        }
-      )
-    );
-    return;
-  }
-
-  event.waitUntil(self.registration.showNotification(data.title, notifyOpts));
+  event.waitUntil(
+    readVibratePref().then(function () {
+      var notifyOpts = {
+        body: data.body,
+        icon: "/assets/icons/havkar-icon-192-20261022-v3.png",
+        badge: "/assets/icons/havkar-icon-192-20261022-v3.png",
+        vibrate: HAVKAR_SW_VIBRATE
+          ? data.kind === "call"
+            ? [180, 80, 180, 80, 180]
+            : [120, 60, 120]
+          : [],
+        data: {
+          url: data.url,
+          kind: data.kind,
+          call_id: data.call_id || null
+        },
+        renotify: true,
+        requireInteraction: data.kind === "call",
+        tag: data.tag
+      };
+      if (!HAVKAR_SW_VIBRATE) {
+        notifyOpts.vibrate = [];
+        notifyOpts.silent = true;
+      }
+      if (data.kind === "call") {
+        notifyOpts.actions = [
+          { action: "answer", title: "قبول" },
+          { action: "decline", title: "رد" }
+        ];
+      }
+      if (data.kind === "missed_call" && data.call_id) {
+        return closeCallNotifyByTag("havkar-call-" + String(data.call_id), data.call_id).then(
+          function () {
+            return self.registration.showNotification(data.title, notifyOpts);
+          }
+        );
+      }
+      return self.registration.showNotification(data.title, notifyOpts);
+    })
+  );
 });
 
 self.addEventListener("notificationclick", function (event) {
@@ -221,6 +257,6 @@ self.addEventListener("message", function (event) {
     );
   }
   if (data && data.type === "havkar_vibrate_pref") {
-    HAVKAR_SW_VIBRATE = data.on !== false;
+    persistVibratePref(data.on !== false);
   }
 });

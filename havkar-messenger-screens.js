@@ -1291,7 +1291,7 @@
       avatarLetter(name) +
       online +
       "</span>" +
-      '<span class="hm-person-meta"><strong>' +
+      '<span class="hm-person-meta"><strong class="notranslate" translate="no" data-i18n-ignore>' +
       escapeHtml(name) +
       "</strong><span>" +
       escapeHtml(sub) +
@@ -1317,6 +1317,13 @@
     });
     if (created.error) throw created.error;
     var rowOut = Array.isArray(created.data) ? created.data[0] : created.data;
+    if (rowOut) {
+      var knownName = String(opts.displayName || rowOut.peer_display_name || rowOut.peer_full_name || "").trim();
+      if (knownName) {
+        rowOut.peer_display_name = knownName;
+        rowOut.peer_full_name = knownName;
+      }
+    }
     goChats({ inbox: "personal" });
     if (rowOut && typeof openConversation === "function") {
       await openConversation(rowOut);
@@ -8240,7 +8247,15 @@
       realRows.sort(function (a, b) {
         return (b && b.is_current ? 1 : 0) - (a && a.is_current ? 1 : 0);
       });
-      var testRows = rows.filter(function (r) { return sessionKindOf(r) === "automated"; });
+      var showTestSessions = false;
+      try {
+        showTestSessions =
+          localStorage.getItem("havkar_hm_admin") === "1" ||
+          /(?:\?|&)hm_admin=1(?:&|$)/.test(String(location.search || ""));
+      } catch (_adm) {}
+      var testRows = showTestSessions
+        ? rows.filter(function (r) { return sessionKindOf(r) === "automated"; })
+        : [];
       var realPreview = realRows.slice(0, 4);
       var realRest = realRows.slice(4);
       var testPreview = testRows.slice(0, 6);
@@ -8258,25 +8273,27 @@
             realRest.map(sessionRowHtml).join("") +
             "</details>"
           : "") +
-        '<details class="hm-session-test-wrap"' +
-        (testRows.length && !realRows.length ? " open" : "") +
-        ">" +
-        '<summary class="hm-session-group" data-hm-session-group="test">' +
-        escapeHtml(pack.sessionsTest || "Test sessions") +
-        " · " +
-        String(testRows.length) +
-        "</summary>" +
-        (testPreview.length
-          ? testPreview.map(sessionRowHtml).join("")
-          : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>") +
-        (testRows.length > testPreview.length
-          ? "<p class='hint'>" +
-            escapeHtml(String(testRows.length - testPreview.length)) +
-            " " +
+        (showTestSessions
+          ? '<details class="hm-session-test-wrap"' +
+            (testRows.length && !realRows.length ? " open" : "") +
+            ">" +
+            '<summary class="hm-session-group" data-hm-session-group="test">' +
             escapeHtml(pack.sessionsTest || "Test sessions") +
-            "</p>"
-          : "") +
-        "</details>";
+            " · " +
+            String(testRows.length) +
+            "</summary>" +
+            (testPreview.length
+              ? testPreview.map(sessionRowHtml).join("")
+              : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>") +
+            (testRows.length > testPreview.length
+              ? "<p class='hint'>" +
+                escapeHtml(String(testRows.length - testPreview.length)) +
+                " " +
+                escapeHtml(pack.sessionsTest || "Test sessions") +
+                "</p>"
+              : "") +
+            "</details>"
+          : "");
       host.querySelectorAll("[data-hm-revoke-session]").forEach(function (btn) {
         btn.addEventListener("click", async function (ev) {
           ev.preventDefault();
