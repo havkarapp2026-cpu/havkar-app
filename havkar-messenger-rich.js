@@ -176,11 +176,9 @@
           return fresh || null;
         });
     }
+    var initial = media.url || "";
+    if (initial) applyMediaSrc(el, initial);
     applyFresh().catch(function () {});
-    if (!path) {
-      var initial = media.url || "";
-      if (initial) applyMediaSrc(el, initial);
-    }
     if (el.tagName === "A") {
       el.addEventListener("click", function (ev) {
         ev.preventDefault();
@@ -710,7 +708,8 @@
       ".havkar-loc-card .actions a,.havkar-loc-card .actions button{min-height:36px;border-radius:10px;border:1px solid #2e7d32;background:#fff;color:#1b5e20;font-weight:700;padding:0 10px;text-decoration:none;font-size:.78rem;cursor:pointer}" +
       ".havkar-media-card{border:1px solid #cfe0d3;border-radius:14px;padding:10px;background:#f7fbf7;max-width:min(100%,280px)}" +
       ".havkar-media-card img,.havkar-media-card video{max-width:100%;border-radius:10px;display:block}" +
-      ".havkar-media-card img{width:100%;max-height:360px;min-height:80px;object-fit:contain;background:#e8f5e9}" +
+      ".havkar-media-card img{width:100%;max-height:360px;min-height:0;object-fit:contain;background:transparent}" +
+      ".havkar-media-card img:not([src]),.havkar-media-card img[src='']{min-height:80px;background:#eef5ef}" +
       ".havkar-media-card a{color:#1b5e20;font-weight:700;display:inline-block;margin-top:8px}" +
       ".havkar-deleted-msg{font-style:italic;color:#789;opacity:.85}" +
       ".havkar-attach-tray{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;background:#f3faf4;border-top:1px solid #d7e6db}" +

@@ -1361,13 +1361,37 @@
             c.peer_display_name ||
             c._peerName ||
             c.peer_full_name ||
-            c.title ||
+            (c.inbox_kind === "personal" ? "" : c.title) ||
             "مخاطب",
           subtitle: "گفت‌وگوی اخیر · شخصی/بازار",
           online: false
         });
       });
     } catch (_e) {}
+
+    try {
+      var missing = peers.filter(function (p) {
+        return !p.name || p.name === "مخاطب" || p.name === "کاربر HAVKAR";
+      });
+      if (missing.length) {
+        var nameClient = await getClient();
+        if (nameClient) {
+          var resolved = await nameClient.rpc("havkar_resolve_messenger_peer_names", {
+            p_user_ids: missing.map(function (p) { return p.id; })
+          });
+          if (!resolved.error && Array.isArray(resolved.data)) {
+            var nameMap = {};
+            resolved.data.forEach(function (row) {
+              if (row && row.id) nameMap[String(row.id)] = row.full_name || row.display_name || "";
+            });
+            peers.forEach(function (p) {
+              var next = nameMap[String(p.id)];
+              if (next) p.name = next;
+            });
+          }
+        }
+      }
+    } catch (_names) {}
 
     var q = ($("hmContactsSearch") && $("hmContactsSearch").value) || "";
     q = String(q).trim();
@@ -1399,6 +1423,7 @@
     }
 
     if (seq !== contactsLoadSeq) return;
+    if (!list.isConnected) return;
     if (!peers.length) {
       list.innerHTML = "";
       if (empty) {
@@ -1569,7 +1594,10 @@
       sessionsCurrent: "همین دستگاه",
       sessionsRevoke: "قطع",
       sessionsEmpty: "جلسه‌ای ثبت نشده",
-      sessionsRevoked: "جلسه قطع شد"
+      sessionsRevoked: "جلسه قطع شد",
+      sessionsAutomated: "نشست خودکار / آزمایشی",
+      sessionsBrowser: "مرورگر / دستگاه",
+      sessionsUnknown: "کلاینت نامشخص"
     },
     it: {
       messengerTitle: "Messaggi",
@@ -1611,7 +1639,10 @@
       sessionsCurrent: "Questo dispositivo",
       sessionsRevoke: "Disconnetti",
       sessionsEmpty: "Nessuna sessione",
-      sessionsRevoked: "Sessione revocata"
+      sessionsRevoked: "Sessione revocata",
+      sessionsAutomated: "Sessione automatica / di test",
+      sessionsBrowser: "Browser / dispositivo",
+      sessionsUnknown: "Client sconosciuto"
     },
     en: {
       messengerTitle: "Messages",
@@ -1653,7 +1684,10 @@
       sessionsCurrent: "This device",
       sessionsRevoke: "Revoke",
       sessionsEmpty: "No sessions listed",
-      sessionsRevoked: "Session revoked"
+      sessionsRevoked: "Session revoked",
+      sessionsAutomated: "Automated / test session",
+      sessionsBrowser: "Browser / device",
+      sessionsUnknown: "Unknown client"
     },
     sv: {
       messengerTitle: "Meddelanden",
@@ -1695,7 +1729,10 @@
       sessionsCurrent: "Denna enhet",
       sessionsRevoke: "Koppla från",
       sessionsEmpty: "Inga sessioner",
-      sessionsRevoked: "Session avslutad"
+      sessionsRevoked: "Session avslutad",
+      sessionsAutomated: "Automatisk / testsession",
+      sessionsBrowser: "Webbläsare / enhet",
+      sessionsUnknown: "Okänd klient"
     },
     ckb: {
       messengerTitle: "پەیامەکان",
@@ -1737,7 +1774,10 @@
       sessionsCurrent: "ئەم ئامێرە",
       sessionsRevoke: "بڕین",
       sessionsEmpty: "هیچ دانیشتنێک نییە",
-      sessionsRevoked: "دانیشتن بڕا"
+      sessionsRevoked: "دانیشتن بڕا",
+      sessionsAutomated: "دانیشتنی خۆکار / تاقیکردنەوە",
+      sessionsBrowser: "وێبگەڕ / ئامێر",
+      sessionsUnknown: "کلایەنتی نەناسراو"
     },
     kmr: {
       messengerTitle: "Peyam",
@@ -1779,7 +1819,10 @@
       sessionsCurrent: "Ev amûr",
       sessionsRevoke: "Jê bike",
       sessionsEmpty: "Danişîn tune",
-      sessionsRevoked: "Danişîn hate jêbirin"
+      sessionsRevoked: "Danişîn hate jêbirin",
+      sessionsAutomated: "Danişîna otomatîk / testê",
+      sessionsBrowser: "Gerok / amûr",
+      sessionsUnknown: "Xerîdarê nenas"
     },
     hi: {
       messengerTitle: "संदेश",
@@ -1825,6 +1868,9 @@
       sessionsRevoke: "काटें",
       sessionsEmpty: "कोई सत्र नहीं",
       sessionsRevoked: "सत्र काट दिया गया",
+      sessionsAutomated: "स्वचालित / परीक्षण सत्र",
+      sessionsBrowser: "ब्राउज़र / डिवाइस",
+      sessionsUnknown: "अज्ञात क्लाइंट",
       notifSection: "सूचनाएँ",
       notifMessage: "नया संदेश सूचित करें",
       notifGroup: "समूह सूचना",
@@ -7377,6 +7423,20 @@
     return pack;
   }
 
+  function sessionKindOf(row) {
+    var kind = String((row && row.session_kind) || "");
+    var ua = String((row && row.user_agent) || "").trim();
+    if (
+      kind === "automated" ||
+      /^(node|curl|python|Go-http-client)/i.test(ua) ||
+      /(curl|python-requests|python-urllib|httpx|aiohttp|node-fetch|undici|okhttp|HeadlessChrome|Playwright)/i.test(ua)
+    ) {
+      return "automated";
+    }
+    if (kind === "unknown" || !ua) return "unknown";
+    return "browser";
+  }
+
   function summarizeUserAgent(ua) {
     var s = String(ua || "").trim();
     if (!s) return "—";
@@ -7436,7 +7496,7 @@
             when = "";
           }
           var title = summarizeUserAgent(r.user_agent);
-          var kind = String(r.session_kind || "");
+          var kind = sessionKindOf(r);
           var kindLabel =
             kind === "automated"
               ? pack.sessionsAutomated || "Automated / test session"

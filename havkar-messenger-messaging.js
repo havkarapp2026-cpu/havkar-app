@@ -1017,20 +1017,10 @@
         },
         true
       );
-      /* Owner Dec 16: pink ribbon / sticker-GIF composer is not required.
-         Text emoji stays on the existing emoji picker. */
-      if (!(global.HAVKAR_MESSAGES_SIMPLE || global.HAVKAR_MESSAGES_ONLY)) {
-        var stickBtn = document.createElement("button");
-        stickBtn.type = "button";
-        stickBtn.id = "hmStickerButton";
-        stickBtn.className = "emoji-btn";
-        stickBtn.setAttribute("aria-label", mt("stickerBtn"));
-        stickBtn.title = mt("stickerBtn");
-        stickBtn.textContent = "🎀";
-        stickBtn.addEventListener("click", function () {
-          panel.hidden = !panel.hidden;
-        });
-        emojiBtn.parentNode.insertBefore(stickBtn, emojiBtn.nextSibling);
+      /* Owner Dec 16 follow-up: never create the pink ribbon / gift composer button. */
+      var leftoverRibbon = document.getElementById("hmStickerButton");
+      if (leftoverRibbon && leftoverRibbon.parentNode) {
+        leftoverRibbon.parentNode.removeChild(leftoverRibbon);
       }
     }
   }
@@ -1195,7 +1185,7 @@
       /* Hidden legacy duplicates — data-media owns low-data + photo/PDF autodl */
       "<label class=\"hm-settings-toggle\" hidden aria-hidden=\"true\" style=\"display:none\"><span>Low data</span><input type=\"checkbox\" id=\"hmSetLowData\"></label>" +
       "<label class=\"hm-settings-toggle\" hidden aria-hidden=\"true\" style=\"display:none\"><span>Autodl</span><input type=\"checkbox\" id=\"hmSetAutodl\" checked></label>" +
-      "<div class=\"hm-settings-row hm-text-size-block\" style=\"cursor:default;flex-direction:column;align-items:stretch;gap:8px\">" +
+      "<div class=\"hm-settings-row hm-text-size-block\" style=\"cursor:default;flex-direction:column;align-items:flex-start;gap:8px\">" +
       "<label><strong>" +
       settingsExtraT("title") +
       "</strong>" +
@@ -1211,21 +1201,17 @@
       "<div class=\"hm-text-size-preview-bubble\">" +
       settingsExtraT("preview") +
       "</div></div></div>" +
-      "<div class=\"hm-settings-row\" style=\"cursor:default;flex-direction:column;align-items:stretch;gap:8px\">" +
-      "<div><strong>" +
+      "<div class=\"hm-settings-row\" style=\"cursor:default;flex-direction:column;align-items:flex-start;gap:8px\">" +
+      "<label><strong>" +
       settingsExtraT("chatBg") +
-      "</strong></div>" +
-      "<div class=\"hm-lang-switch\" role=\"group\">" +
-      "<button type=\"button\" class=\"hm-lang-btn on\" data-hm-chat-bg=\"default\">" +
-      settingsExtraT("bgDefault") +
-      "</button>" +
-      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-chat-bg=\"mint\">" +
-      settingsExtraT("bgMint") +
-      "</button>" +
-      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-chat-bg=\"soft\">" +
-      settingsExtraT("bgSoft") +
-      "</button>" +
-      "</div></div>" +
+      "</strong>" +
+      "<select id=\"hmChatBgSelect\" class=\"hm-compact-select\" aria-label=\"" +
+      settingsExtraT("chatBg") +
+      "\">" +
+      "<option value=\"default\">" + settingsExtraT("bgDefault") + "</option>" +
+      "<option value=\"mint\">" + settingsExtraT("bgMint") + "</option>" +
+      "<option value=\"soft\">" + settingsExtraT("bgSoft") + "</option>" +
+      "</select></label></div>" +
       "<button type=\"button\" class=\"hm-settings-row\" id=\"hmClearCacheBtn\"><div><strong>" +
       settingsExtraT("clearCache") +
       "</strong><span>" +
@@ -1249,6 +1235,8 @@
     applyChatBg(s.chatBg || "default");
     var sizeSel = $("hmTextSizeSelect");
     if (sizeSel) sizeSel.value = s.textSize || "md";
+    var bgSel = $("hmChatBgSelect");
+    if (bgSel) bgSel.value = s.chatBg || "default";
 
     if (vib && !vib.dataset.hmBound) {
       vib.dataset.hmBound = "1";
@@ -1283,6 +1271,30 @@
         next.textSize = size;
         saveSettings(next);
       });
+    }
+    if (bgSel && !bgSel.dataset.hmBound) {
+      bgSel.dataset.hmBound = "1";
+      bgSel.addEventListener("change", function () {
+        var bg = bgSel.value || "default";
+        applyChatBg(bg);
+        var nextBg = loadSettings();
+        nextBg.chatBg = bg;
+        saveSettings(nextBg);
+      });
+    }
+    /* Direct binds: settings card innerHTML is rewritten, so delegated-only
+       clicks were not reliably opening notes or starred. */
+    var notesBtn = $("hmOpenNotesFromSettings");
+    if (notesBtn) {
+      notesBtn.onclick = function () {
+        openNotesToSelf();
+      };
+    }
+    var starredBtn = $("hmOpenStarredBtn");
+    if (starredBtn) {
+      starredBtn.onclick = function () {
+        openStarredPanel();
+      };
     }
 
     if (!card.dataset.hmBound) {

@@ -75,12 +75,12 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-final-dec16d">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-final-dec16g">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213v"></script>
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
-<script src="/havkar-messages-simple.js?v=hm-messages-final-dec16d"></script>
+<script src="/havkar-messages-simple.js?v=hm-messages-final-dec16g"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-messages-final-dec16d"></script>
+<script src="/havkar-smart-translate.js?v=hm-messages-final-dec16g"></script>
 <script>
 (function () {
   try {
@@ -95,7 +95,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-messages-final-dec16d";
+    var SW_URL = "/sw.js?v=hm-messages-final-dec16g";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -121,9 +121,9 @@
   } catch (_sw) {}
 })();
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-final-dec16d">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-final-dec16d">
-<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-final-dec16d">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-final-dec16g">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-final-dec16g">
+<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-final-dec16g">
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1017,8 +1017,12 @@ html[dir="ltr"] .chat-item,
 
 .chat-person{
     overflow:hidden;
-    white-space:nowrap;
-    text-overflow:ellipsis;
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    -webkit-line-clamp:2;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    line-height:1.2;
     font-size:18px;
     font-weight:800;
 }
@@ -2441,7 +2445,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-final-dec16d"
+                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-final-dec16g"
                 alt="HAVKAR"
                 width="1024"
                 height="1024"
@@ -2499,8 +2503,8 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-final-dec16d" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-messages-final-dec16d</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-final-dec16g" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-messages-final-dec16g</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2618,7 +2622,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
     <div id="noResults" class="no-results">
 
-        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16d" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
         <h3 data-i18n="noConversationsFound">گفت‌وگویی پیدا نشد</h3>
 
@@ -3151,7 +3155,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
-<script src="/havkar-messenger-rich.js?v=hm-messages-final-dec16d"></script>
+<script src="/havkar-messenger-rich.js?v=hm-messages-final-dec16g"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3179,7 +3183,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-messages-final-dec16d";
+    "hm-messages-final-dec16g";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "messages-settings-hindi";
 const HAVKAR_MESSENGER_PR =
@@ -5989,7 +5993,7 @@ function showLoginGate(title, text){
 
     list.innerHTML = `
         <div class="empty-state">
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16d" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(text)}</p>
             <div class="messenger-cta-row">
@@ -6710,6 +6714,7 @@ async function loadConversations(){
             false;
         state.conversationsLoadPromise =
             null;
+        catchUpInboxDeliveries();
 
     }
         })();
@@ -7239,7 +7244,7 @@ function showEmptyState(
     list.innerHTML = `
         <div class="empty-state">
 
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16d" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
             <h3>${escapeHtml(title)}</h3>
 
@@ -8080,10 +8085,18 @@ function getConversationRole(
     conversation
 ){
 
+    /* 1:1 rows may store an internal title (e.g. test labels). Header must show
+       the peer public name, never a truncated conversation title. */
     if(
         conversation &&
-        (conversation.is_group ||
-            conversation.title)
+        conversation.kind === "notes"
+    ){
+        return "یادداشت برای خودم";
+    }
+
+    if(
+        conversation &&
+        conversation.is_group
     ){
         return (
             conversation.title ||
@@ -8306,6 +8319,57 @@ async function consumeIncomingCallDeepLink(route){
 async function openConversation(
     conversation
 ){
+
+    /* Notes / starred / social callers pass a conversation id string.
+       Resolve the row before opening so those entry points actually work. */
+    if(
+        typeof conversation === "string" ||
+        typeof conversation === "number"
+    ){
+        const wantedId =
+            String(conversation);
+        const pools = []
+            .concat(
+                Array.isArray(state.conversations)
+                    ? state.conversations
+                    : []
+            )
+            .concat(
+                Array.isArray(state.allConversations)
+                    ? state.allConversations
+                    : []
+            );
+        let row =
+            pools.find(
+                function(item){
+                    return (
+                        item &&
+                        String(item.id) === wantedId
+                    );
+                }
+            ) || null;
+        if(
+            !row &&
+            supabaseClient
+        ){
+            try{
+                const fetched =
+                    await withTimeout(
+                        supabaseClient
+                            .from("conversations")
+                            .select(
+                                "id,ad_id,buyer_id,seller_id,created_at,updated_at,title,is_group,inbox_kind,kind"
+                            )
+                            .eq("id", wantedId)
+                            .maybeSingle()
+                    );
+                if(!fetched.error){
+                    row = fetched.data || null;
+                }
+            }catch(_openById){}
+        }
+        conversation = row;
+    }
 
     if(
         !conversation ||
@@ -11337,6 +11401,47 @@ async function markMessagesDelivered(
 
 }
 
+let inboxDeliveryCatchupAt = 0;
+let inboxDeliveryCatchupBusy = false;
+
+async function catchUpInboxDeliveries(){
+    if(
+        !state.currentUser ||
+        !supabaseClient ||
+        inboxDeliveryCatchupBusy
+    ){
+        return;
+    }
+    const now = Date.now();
+    if(now - inboxDeliveryCatchupAt < 3500){
+        return;
+    }
+    inboxDeliveryCatchupAt = now;
+    inboxDeliveryCatchupBusy = true;
+    try{
+        const rows =
+            Array.isArray(state.allConversations) &&
+            state.allConversations.length
+                ? state.allConversations
+                : (state.conversations || []);
+        const seen = {};
+        for(const row of rows){
+            const id = row && row.id ? String(row.id) : "";
+            if(!id || seen[id]){
+                continue;
+            }
+            seen[id] = true;
+            /* Recipient device online: mark delivered without opening the thread
+               and without writing read_at. Opening the thread still marks read. */
+            await markMessagesDelivered(id);
+        }
+    }catch(_catchup){
+        /* Honest ticks stay at ✓ until a later successful catch-up. */
+    }finally{
+        inboxDeliveryCatchupBusy = false;
+    }
+}
+
 function readReceiptsEnabledForMe(){
     try{
         if(
@@ -12269,7 +12374,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-messages-final-dec16d",
+                "/sw.js?v=hm-messages-final-dec16g",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -12509,6 +12614,7 @@ function updateRenderedMessage(
     }
 
     if(
+        message.conversation_id &&
         String(
             message.conversation_id
         ) !==
@@ -12532,6 +12638,14 @@ function updateRenderedMessage(
         /* Persist receipt fields so reopen + remount keep ✓✓ / green ring. */
         state.messagesById[messageId] =
             Object.assign({}, prevStored, message);
+        if(!state.messagesById[messageId].sender_id && prevStored.sender_id){
+            state.messagesById[messageId].sender_id = prevStored.sender_id;
+        }
+        if(!message.sender_id && state.messagesById[messageId].sender_id){
+            message = Object.assign({}, message, {
+                sender_id: state.messagesById[messageId].sender_id
+            });
+        }
     }catch(_store){}
 
     /* Prefer the bubble node — never the sibling .message-checks (same data-message-id). */
@@ -16023,18 +16137,18 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-messages-final-dec16d"></script>
+<script src="/havkar-messenger-calls.js?v=hm-messages-final-dec16g"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
-<script src="/havkar-messenger-messaging.js?v=hm-messages-final-dec16d"></script>
-<script src="/havkar-messenger-data-media.js?v=hm-messages-final-dec16d"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-messages-final-dec16g"></script>
+<script src="/havkar-messenger-data-media.js?v=hm-messages-final-dec16g"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-mesh-group.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-e2ee-wire.bundle.js?v=hm-final-20261213g"></script>
 <script src="/havkar-messenger-e2ee-staging.js?v=hm-final-20261213g"></script>
-<script src="/havkar-messenger-screens.js?v=hm-messages-final-dec16d"></script>
-<script src="/havkar-messenger-social.js?v=hm-messages-final-dec16d"></script>
+<script src="/havkar-messenger-screens.js?v=hm-messages-final-dec16g"></script>
+<script src="/havkar-messenger-social.js?v=hm-messages-final-dec16g"></script>
 <script src="/havkar-theme.js"></script>
 <script>
 (function(){
