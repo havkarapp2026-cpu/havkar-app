@@ -177,8 +177,13 @@ function isProductionPaidHost(origin) {
  * two cold instances can both miss cache once for the same key, then both
  * store — at most one extra Google call per key until cache warms.
  */
-function mayCallGoogle(origin, softKillDb) {
+function mayCallGoogle(origin, softKillDb, authProject) {
   if (softKillDb === true) {
+    return false;
+  }
+  /* Staging sessions on Production may paint mock translations only.
+     They must never spend Production Google quota. */
+  if (String(authProject || "") === "staging") {
     return false;
   }
   if (String(process.env.HAVKAR_TRANSLATE_SOFT_KILL || "").trim() === "1") {
@@ -344,22 +349,25 @@ function getSupabaseAdmin() {
 }
 
 /**
- * Staging Auth client for Preview JWT validation only.
+ * Staging Auth client for JWT validation.
  * Prefers service role when present; otherwise publishable/anon is enough for
- * auth.getUser(accessToken). Production VERCEL_ENV must never fall back here.
+ * auth.getUser(accessToken). Production may validate Staging JWTs for
+ * havkar.online?havkar_db=staging sessions, but those sessions stay mock-only.
+ * Public Staging URL/publishable key match the browser bundle when Production
+ * env does not carry Staging secrets.
  */
 function getStagingSupabaseAdmin() {
   const url =
     process.env.HAVKAR_STAGING_SUPABASE_URL ||
     process.env.STAGING_SUPABASE_URL ||
-    "";
+    "https://keglioewbkgdabsizvys.supabase.co";
   const key =
     process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY ||
     process.env.STAGING_SUPABASE_SERVICE_ROLE_KEY ||
     process.env.HAVKAR_STAGING_PUBLISHABLE_KEY ||
     process.env.HAVKAR_STAGING_ANON_KEY ||
     process.env.STAGING_SUPABASE_ANON_KEY ||
-    "";
+    "sb_publishable_a7paZ5jrvFIGYABCY05w3g_c16W9hz8";
   if (!url || !key) return null;
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false }
@@ -393,17 +401,11 @@ async function requireHavkarUser(req) {
   }
 
   /*
-   * Preview (and non-production) only: accept Staging JWTs.
-   * Preview login is Staging-bound; /api/translate historically validated
-   * only against Production SUPABASE_URL → 401 for dualinbox.preview.
-   * Production VERCEL_ENV stays closed (no Staging fallback) so Production
-   * auth/quotas are not weakened. mayCallGoogle already forces mock on Preview.
+   * Accept Staging JWTs after a Production miss. Messenger on havkar.online
+   * can be Staging-bound via havkar_db=staging; those tokens are invalid for
+   * Production Auth and previously returned 401. Staging sessions stay
+   * authenticated and rate-limited, but mayCallGoogle blocks paid Google.
    */
-  const vercelEnv = String(process.env.VERCEL_ENV || "").toLowerCase();
-  if (vercelEnv === "production") {
-    return { user: null, status: 401, error: "Invalid or expired session." };
-  }
-
   const staging = getStagingSupabaseAdmin();
   if (staging) {
     const staged = await staging.auth.getUser(accessToken);
@@ -1331,7 +1333,8 @@ async function handler(req, res) {
       const missChars = missingTexts.reduce((s, t) => s + t.length, 0);
       const softKillDb = await readSoftKillFromDb();
       const allowGoogle =
-        mayCallGoogle(cors.origin, softKillDb) && credentialsReady();
+        mayCallGoogle(cors.origin, softKillDb, auth.authProject) &&
+        credentialsReady();
 
       if (allowGoogle) {
         const daily = await consumeUserDaily(auth.user.id, missChars);

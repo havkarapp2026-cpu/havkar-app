@@ -44,7 +44,7 @@ assert.match(chat, /formatMessagePreviewText/);
 assert.match(chat, /hmActionReasonKind/);
 assert.match(chat, /data-hm-text-size/);
 assert.match(chat, /data-hm-chat-bg/);
-assert.match(sw, /havkar-sw-20261216-text-bg-o/);
-assert.match(chat, /hm-messages-text-bg-live-dec16o/);
+assert.match(sw, /havkar-sw-20261216-four-p/);
+assert.match(chat, /hm-messages-four-live-dec16p/);
 
 console.log("messages-inbox-title-fix.test.mjs ok");
