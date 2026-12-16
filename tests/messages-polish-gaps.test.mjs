@@ -55,6 +55,8 @@ assert.match(chat, /data-hm-count-live="loading"/);
 assert.match(chat, /در حال بارگذاری…/);
 assert.doesNotMatch(chat, /id="messageCount"[\s\S]{0,80}data-i18n="zeroChats"/);
 assert.match(chat, /setConversationCountLabel/);
+assert.match(chat, /conversationsLoadedOnce/);
+assert.match(chat, /!state.currentUser/);
 assert.match(chat, /id="personalInboxCount" hidden/);
 assert.match(chat, /id="marketInboxCount" hidden/);
 assert.match(screens, /el\.id === "messageCount"/);

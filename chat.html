@@ -4711,6 +4711,7 @@ const state = {
     reactions:{},
 
     loadingConversations:false,
+    conversationsLoadedOnce:false,
 
     conversationsEnrichPending:false,
 
@@ -6167,6 +6168,8 @@ function redirectToLogin(){
 
 function showLoginGate(title, text){
 
+    setConversationCountLabel(null, false);
+
     const list =
         $("conversationList");
 
@@ -6818,6 +6821,8 @@ async function loadConversations(){
             false;
         state.loadingConversations =
             false;
+        state.conversationsLoadedOnce =
+            true;
 
         renderConversationList();
 
@@ -7307,7 +7312,12 @@ function renderConversationList(){
 
     /* Avoid painting «عضو HAVKAR» / empty previews while enrichment is
        still running. goChats/deep-link may call render mid-load. */
-    if(state.conversationsEnrichPending || state.loadingConversations){
+    if(
+        !state.currentUser ||
+        state.conversationsEnrichPending ||
+        state.loadingConversations ||
+        !state.conversationsLoadedOnce
+    ){
         setConversationCountLabel(null, false);
         return;
     }
