@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=hm-messages-tablet-dec16b";
+  var SW_URL = "/sw.js?v=hm-messages-tablet-dec16c";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker

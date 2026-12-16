@@ -1952,7 +1952,8 @@
         blockedUsers: "Blocked users",
         blockedEmpty: "No blocked users",
         contactsTitle: "Contacts",
-        searchMessages: "Search conversations…"
+        searchMessages: "Search conversations…",
+        contactsSearch: "Search HAVKAR contacts…"
       },
       fa: {
         themeDarkShort: "تیره",
@@ -1988,7 +1989,8 @@
         blockedUsers: "کاربران مسدود",
         blockedEmpty: "مسدودی ثبت نشده",
         contactsTitle: "مخاطبان",
-        searchMessages: "جست‌وجوی گفت‌وگوها…"
+        searchMessages: "جست‌وجوی گفت‌وگوها…",
+        contactsSearch: "جست‌وجوی مخاطب HAVKAR…"
       }
     };
     Object.keys(shared).forEach(function (code) {
@@ -2029,6 +2031,7 @@
         blockedEmpty: "कोई अवरुद्ध उपयोगकर्ता नहीं",
         contactsTitle: "संपर्क",
         searchMessages: "बातचीत खोजें…",
+        contactsSearch: "HAVKAR संपर्क खोजें…",
         themeDarkShort: "गहरा",
         themeLightShort: "हल्का",
         language: "भाषा",
