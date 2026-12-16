@@ -671,19 +671,77 @@
     };
   }
 
+  var INVITE_CACHE_KEY = "hm_app_invite_cache_v1";
+
+  function inviteCacheKey() {
+    var uid = "";
+    try {
+      uid = String(
+        (global.state && global.state.currentUser && global.state.currentUser.id) || ""
+      );
+    } catch (_e) {}
+    return INVITE_CACHE_KEY + (uid ? ":" + uid : "");
+  }
+
+  function readInviteCache() {
+    try {
+      var raw =
+        localStorage.getItem(inviteCacheKey()) ||
+        sessionStorage.getItem(INVITE_CACHE_KEY) ||
+        "null";
+      return JSON.parse(raw);
+    } catch (_e) {
+      return null;
+    }
+  }
+
+  function writeInviteCache(row) {
+    try {
+      var key = inviteCacheKey();
+      if (!row) {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(INVITE_CACHE_KEY);
+      } else {
+        localStorage.setItem(key, JSON.stringify(row));
+      }
+    } catch (_e) {}
+  }
+
   async function openAppInvite() {
     try {
-      var data = await createInvite("app_invite", null);
+      var cached = readInviteCache();
+      var active = null;
+      try {
+        active = await rpc("havkar_get_active_app_invite", {});
+      } catch (_act) {
+        active = null;
+      }
+      var data;
+      if (
+        cached &&
+        cached.token &&
+        cached.id &&
+        active &&
+        active.active &&
+        String(active.id) === String(cached.id)
+      ) {
+        data = { id: cached.id, token: cached.token };
+      } else {
+        data = await createInvite("app_invite", null);
+        writeInviteCache({ id: data.id, token: data.token });
+      }
       var url = inviteUrl(data.token);
       var html =
         '<p class="hint">' +
         escapeHtml(t("inviteLink")) +
         "</p>" +
-        '<input type="text" id="hmInviteUrl" readonly value="' +
+        '<textarea id="hmInviteUrl" readonly dir="ltr" rows="3" autocomplete="off">' +
         escapeHtml(url) +
-        '" />' +
+        "</textarea>" +
         '<div class="row">' +
-        '<button type="button" class="messenger-cta" id="hmInviteCopy">Copy</button>' +
+        '<button type="button" class="messenger-cta" id="hmInviteCopy">' +
+        escapeHtml(t("copyLink")) +
+        "</button>" +
         '<button type="button" class="messenger-cta secondary" id="hmInviteShare">' +
         escapeHtml(t("inviteFriends")) +
         "</button>" +
@@ -712,6 +770,7 @@
       sheet.querySelector("#hmInviteRevoke").onclick = async function () {
         try {
           await rpc("havkar_revoke_invite_token", { p_token_id: data.id });
+          writeInviteCache(null);
           toast(t("inviteRevoked"), "success");
           closeSheet();
         } catch (err) {

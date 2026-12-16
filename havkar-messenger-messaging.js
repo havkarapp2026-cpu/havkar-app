@@ -1017,17 +1017,21 @@
         },
         true
       );
-      var stickBtn = document.createElement("button");
-      stickBtn.type = "button";
-      stickBtn.id = "hmStickerButton";
-      stickBtn.className = "emoji-btn";
-      stickBtn.setAttribute("aria-label", mt("stickerBtn"));
-      stickBtn.title = mt("stickerBtn");
-      stickBtn.textContent = "🎀";
-      stickBtn.addEventListener("click", function () {
-        panel.hidden = !panel.hidden;
-      });
-      emojiBtn.parentNode.insertBefore(stickBtn, emojiBtn.nextSibling);
+      /* Owner Dec 16: pink ribbon / sticker-GIF composer is not required.
+         Text emoji stays on the existing emoji picker. */
+      if (!(global.HAVKAR_MESSAGES_SIMPLE || global.HAVKAR_MESSAGES_ONLY)) {
+        var stickBtn = document.createElement("button");
+        stickBtn.type = "button";
+        stickBtn.id = "hmStickerButton";
+        stickBtn.className = "emoji-btn";
+        stickBtn.setAttribute("aria-label", mt("stickerBtn"));
+        stickBtn.title = mt("stickerBtn");
+        stickBtn.textContent = "🎀";
+        stickBtn.addEventListener("click", function () {
+          panel.hidden = !panel.hidden;
+        });
+        emojiBtn.parentNode.insertBefore(stickBtn, emojiBtn.nextSibling);
+      }
     }
   }
 
@@ -1188,30 +1192,21 @@
       "<div class=\"hm-settings-section-title\">" +
       settingsExtraT("title") +
       "</div>" +
-      "<label class=\"hm-settings-toggle\"><span>" +
-      settingsExtraT("vibrate") +
-      "</span><input type=\"checkbox\" id=\"hmSetVibrate\" checked></label>" +
       /* Hidden legacy duplicates — data-media owns low-data + photo/PDF autodl */
       "<label class=\"hm-settings-toggle\" hidden aria-hidden=\"true\" style=\"display:none\"><span>Low data</span><input type=\"checkbox\" id=\"hmSetLowData\"></label>" +
       "<label class=\"hm-settings-toggle\" hidden aria-hidden=\"true\" style=\"display:none\"><span>Autodl</span><input type=\"checkbox\" id=\"hmSetAutodl\" checked></label>" +
       "<div class=\"hm-settings-row hm-text-size-block\" style=\"cursor:default;flex-direction:column;align-items:stretch;gap:8px\">" +
-      "<div><strong>" +
+      "<label><strong>" +
       settingsExtraT("title") +
-      "</strong></div>" +
-      "<div class=\"hm-lang-switch hm-text-size-switch\" role=\"group\" aria-label=\"Text size\">" +
-      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-text-size=\"sm\">" +
-      settingsExtraT("sm") +
-      "</button>" +
-      "<button type=\"button\" class=\"hm-lang-btn on\" data-hm-text-size=\"md\">" +
-      settingsExtraT("md") +
-      "</button>" +
-      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-text-size=\"lg\">" +
-      settingsExtraT("lg") +
-      "</button>" +
-      "<button type=\"button\" class=\"hm-lang-btn\" data-hm-text-size=\"xl\">" +
-      settingsExtraT("xl") +
-      "</button>" +
-      "</div>" +
+      "</strong>" +
+      "<select id=\"hmTextSizeSelect\" class=\"hm-compact-select\" aria-label=\"" +
+      settingsExtraT("title") +
+      "\">" +
+      "<option value=\"sm\">" + settingsExtraT("sm") + "</option>" +
+      "<option value=\"md\" selected>" + settingsExtraT("md") + "</option>" +
+      "<option value=\"lg\">" + settingsExtraT("lg") + "</option>" +
+      "<option value=\"xl\">" + settingsExtraT("xl") + "</option>" +
+      "</select></label>" +
       "<div class=\"hm-text-size-preview\" id=\"hmTextSizePreview\" aria-live=\"polite\">" +
       "<div class=\"hm-text-size-preview-bubble\">" +
       settingsExtraT("preview") +
@@ -1252,6 +1247,8 @@
     if (vib) vib.checked = s.vibrate !== false;
     applyTextSize(s.textSize || "md");
     applyChatBg(s.chatBg || "default");
+    var sizeSel = $("hmTextSizeSelect");
+    if (sizeSel) sizeSel.value = s.textSize || "md";
 
     if (vib && !vib.dataset.hmBound) {
       vib.dataset.hmBound = "1";
@@ -1259,11 +1256,32 @@
         var next = loadSettings();
         next.vibrate = !!vib.checked;
         saveSettings(next);
+        try {
+          localStorage.setItem("havkar_msg_vibrate", next.vibrate ? "1" : "0");
+        } catch (_lsv) {}
+        try {
+          if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage({
+              type: "havkar_vibrate_pref",
+              on: !!next.vibrate
+            });
+          }
+        } catch (_swv) {}
         if (next.vibrate && navigator.vibrate) {
           try {
             navigator.vibrate(40);
           } catch (_v) {}
         }
+      });
+    }
+    if (sizeSel && !sizeSel.dataset.hmBound) {
+      sizeSel.dataset.hmBound = "1";
+      sizeSel.addEventListener("change", function () {
+        var size = sizeSel.value || "md";
+        applyTextSize(size);
+        var next = loadSettings();
+        next.textSize = size;
+        saveSettings(next);
       });
     }
 

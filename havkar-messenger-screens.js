@@ -1048,8 +1048,15 @@
   function hideAllPanels() {
     panels.forEach(function (id) {
       var el = $(id);
-      if (el) el.hidden = true;
+      if (!el) return;
+      el.hidden = true;
+      if (id === "messageList") el.style.display = "none";
     });
+    var chat = $("chatScreen");
+    if (chat) {
+      chat.style.display = "none";
+      chat.hidden = true;
+    }
     document.querySelectorAll(".hm-nav-item").forEach(function (btn) {
       btn.classList.remove("active");
       btn.setAttribute("aria-current", "false");
@@ -1061,7 +1068,10 @@
   function showPanel(panelId, navId) {
     hideAllPanels();
     var el = $(panelId);
-    if (el) el.hidden = false;
+    if (el) {
+      el.hidden = false;
+      if (panelId === "messageList") el.style.display = "";
+    }
     var nav = $(navId);
     if (nav) {
       nav.classList.add("active");
@@ -1103,8 +1113,16 @@
   function goChats(opts) {
     opts = opts || {};
     hideAllPanels();
+    var chat = $("chatScreen");
+    if (chat && !(global.state && global.state.currentConversationId)) {
+      chat.style.display = "none";
+      chat.hidden = true;
+    }
     var list = $("messageList");
-    if (list) list.hidden = false;
+    if (list) {
+      list.hidden = false;
+      list.style.display = "";
+    }
     var inbox = opts.inbox || "personal";
     if (global.state) {
       global.state.activeInbox = inbox;
@@ -1200,12 +1218,6 @@
       '<button type="button" class="hm-person-act" data-contact-action="message" data-user-id="' +
       uid +
       '" aria-label="پیام"><i class="fas fa-comment-dots"></i></button>' +
-      '<button type="button" class="hm-person-act" data-contact-action="voice" data-user-id="' +
-      uid +
-      '" aria-label="تماس صوتی"><i class="fas fa-phone"></i></button>' +
-      '<button type="button" class="hm-person-act" data-contact-action="video" data-user-id="' +
-      uid +
-      '" aria-label="تماس تصویری"><i class="fas fa-video"></i></button>' +
       "</span></div>"
     );
   }
@@ -1229,7 +1241,11 @@
     } else if (typeof loadConversations === "function") {
       await loadConversations();
     }
-    if (opts.thenCall && rowOut) {
+    if (
+      opts.thenCall &&
+      rowOut &&
+      !(global.HAVKAR_MESSAGES_SIMPLE || global.HAVKAR_MESSAGES_ONLY)
+    ) {
       var peerName =
         (opts.displayName ||
           rowOut.peer_display_name ||
@@ -1254,12 +1270,16 @@
       .replace(/"/g, "&quot;");
   }
 
+  var contactsLoadSeq = 0;
   async function refreshContacts() {
     var list = $("hmContactsList");
     var empty = $("hmContactsEmpty");
     if (!list) return;
+    var seq = ++contactsLoadSeq;
     list.innerHTML = '<div class="hm-loading"><i class="fas fa-circle-notch fa-spin"></i> در حال بارگذاری مخاطبان…</div>';
+    if (empty) empty.hidden = true;
     var user = await currentUser();
+    if (seq !== contactsLoadSeq) return;
     if (!user) {
       list.innerHTML = "";
       if (empty) {
@@ -1268,21 +1288,74 @@
       }
       return;
     }
-    if (empty) empty.hidden = true;
 
     var peers = [];
+    var seen = {};
+    function addPeer(item) {
+      var id = String((item && item.id) || "");
+      if (!id || id === String(user.id) || seen[id]) return;
+      seen[id] = true;
+      peers.push(item);
+    }
+
+    try {
+      if (typeof global.loadConversations === "function") {
+        await Promise.race([
+          global.loadConversations(),
+          new Promise(function (resolve) {
+            setTimeout(resolve, 6000);
+          })
+        ]);
+      }
+    } catch (_load) {
+      if (seq !== contactsLoadSeq) return;
+      list.innerHTML = "";
+      if (empty) {
+        empty.hidden = false;
+        empty.querySelector("p").textContent = "بارگذاری مخاطبان ممکن نشد. دوباره تلاش کنید.";
+      }
+      return;
+    }
+    if (seq !== contactsLoadSeq) return;
+
+    try {
+      var client0 = await getClient();
+      if (client0) {
+        var stored = await client0
+          .from("messenger_contacts")
+          .select("contact_user_id,display_name")
+          .eq("owner_id", user.id)
+          .order("display_name", { ascending: true })
+          .limit(200);
+        if (!stored.error && Array.isArray(stored.data)) {
+          stored.data.forEach(function (row) {
+            addPeer({
+              id: row.contact_user_id,
+              name: row.display_name || "کاربر HAVKAR",
+              subtitle: "مخاطب ذخیره‌شده",
+              online: false
+            });
+          });
+        }
+      }
+    } catch (_store) {}
+
     try {
       var convs =
+        (global.state &&
+          Array.isArray(global.state.allConversations) &&
+          global.state.allConversations) ||
         (global.state && Array.isArray(global.state.conversations) && global.state.conversations) ||
         [];
-      var seen = {};
       convs.forEach(function (c) {
         if (!c || c.is_group) return;
         var other =
-          c.buyer_id === user.id ? c.seller_id : c.seller_id === user.id ? c.buyer_id : null;
-        if (!other || seen[other]) return;
-        seen[other] = true;
-        peers.push({
+          String(c.buyer_id) === String(user.id)
+            ? c.seller_id
+            : String(c.seller_id) === String(user.id)
+              ? c.buyer_id
+              : null;
+        addPeer({
           id: other,
           name:
             c.peer_display_name ||
@@ -1305,7 +1378,7 @@
           var rpc = await client.rpc("havkar_search_messenger_users", { p_query: q });
           if (!rpc.error && Array.isArray(rpc.data)) {
             rpc.data.forEach(function (u) {
-              peers.unshift({
+              addPeer({
                 id: u.id || u.user_id,
                 name: u.display_name || u.full_name || "کاربر HAVKAR",
                 subtitle: [u.city, u.country].filter(Boolean).join(" · ") || "نام عمومی · نتیجه جست‌وجو",
@@ -1314,15 +1387,26 @@
             });
           }
         }
-      } catch (_e2) {}
+      } catch (_e2) {
+        if (seq !== contactsLoadSeq) return;
+        list.innerHTML = "";
+        if (empty) {
+          empty.hidden = false;
+          empty.querySelector("p").textContent = "جست‌وجوی مخاطب ممکن نشد. دوباره تلاش کنید.";
+        }
+        return;
+      }
     }
 
+    if (seq !== contactsLoadSeq) return;
     if (!peers.length) {
       list.innerHTML = "";
       if (empty) {
         empty.hidden = false;
         empty.querySelector("p").textContent =
-          "مخاطبی نیست. جست‌وجو کنید یا از «مخاطب جدید» کاربر HAVKAR را پیدا کنید.";
+          q.length >= 2
+            ? "نتیجه‌ای برای این جست‌وجو نیست."
+            : "مخاطبی نیست. جست‌وجو کنید یا دوستان را دعوت کنید.";
       }
       return;
     }
@@ -1720,7 +1804,7 @@
       communities: "समुदाय",
       personal: "व्यक्तिगत",
       market: "बाज़ार",
-      marketHint: "खरीद-बिक्री · काम",
+      marketHint: "खरीद-बिक्री, काम, सेवाएँ और अन्य व्यावसायिक चैट",
       all: "सभी",
       unread: "अपठित",
       groups: "समूह",
@@ -1896,6 +1980,14 @@
       var mCount = mc ? mc.textContent : "0";
       marketTab.innerHTML =
         pack.market + ' <span class="count" id="marketInboxCount">' + mCount + "</span>";
+    }
+    if (typeof global.syncInboxChrome === "function") {
+      global.syncInboxChrome();
+    } else {
+      var pEl = $("personalInboxCount");
+      var mEl = $("marketInboxCount");
+      if (pEl) pEl.hidden = !(Number(pEl.textContent) > 0);
+      if (mEl) mEl.hidden = !(Number(mEl.textContent) > 0);
     }
   }
 
@@ -7222,21 +7314,51 @@
       if (empty) empty.hidden = true;
       list.innerHTML = rows
         .map(function (n) {
+          if (/call|missed_call/i.test(n.type || "")) return "";
           var icon = "fa-bell";
-          if (/call/i.test(n.type || "")) icon = "fa-phone";
-          else if (/chat|message/i.test(n.type || "")) icon = "fa-comments";
+          if (/chat|message/i.test(n.type || "")) icon = "fa-comments";
           else if (/group/i.test(n.type || "")) icon = "fa-users";
+          else if (/market|listing|job|service|booking/i.test(n.type || "")) icon = "fa-store";
+          var when = "";
+          try {
+            var d = n.created_at ? new Date(n.created_at) : null;
+            if (d && !isNaN(d.getTime())) {
+              var loc =
+                (typeof global.hmDateLocale === "function" && global.hmDateLocale()) ||
+                undefined;
+              when = d.toLocaleString(loc, {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit"
+              });
+            }
+          } catch (_dt) {
+            when = "";
+          }
+          var title = n.title || n.type || "اعلان";
+          var body = n.message || "";
+          if (typeof global.hmUiText === "function") {
+            if (/^new message$/i.test(title) || title === "پیام جدید") {
+              title = global.hmUiText("notifMessage", title);
+            }
+          }
           return (
-            '<button type="button" class="hm-notif-row" data-action-url="' +
+            '<button type="button" class="hm-notif-row' +
+            (n.is_read ? " is-read" : " is-unread") +
+            '" data-action-url="' +
             escapeHtml(n.action_url || "") +
+            '" data-notif-id="' +
+            escapeHtml(String(n.id || "")) +
             '"><i class="fas ' +
             icon +
-            '"></i><div><strong>' +
-            escapeHtml(n.title || n.type || "اعلان") +
-            "</strong><span>" +
-            escapeHtml(n.message || "") +
-            "</span><span>" +
-            escapeHtml(n.created_at || "") +
+            '"></i><div class="hm-notif-copy"><strong class="hm-notif-title">' +
+            escapeHtml(title) +
+            '</strong><span class="hm-notif-body">' +
+            escapeHtml(body) +
+            '</span><span class="hm-notif-time">' +
+            escapeHtml(when) +
             "</span></div></button>"
           );
         })
@@ -7297,12 +7419,34 @@
       }
       host.innerHTML = rows
         .map(function (r) {
-          var when = r.refreshed_at || r.updated_at || r.created_at || "";
+          var whenRaw = r.last_active_at || r.refreshed_at || r.updated_at || r.created_at || "";
+          var when = "";
+          try {
+            var dt = whenRaw ? new Date(whenRaw) : null;
+            if (dt && !isNaN(dt.getTime())) {
+              when = dt.toLocaleString(undefined, {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit"
+              });
+            }
+          } catch (_w) {
+            when = "";
+          }
           var title = summarizeUserAgent(r.user_agent);
+          var kind = String(r.session_kind || "");
+          var kindLabel =
+            kind === "automated"
+              ? pack.sessionsAutomated || "Automated / test session"
+              : kind === "unknown"
+                ? pack.sessionsUnknown || "Unknown client"
+                : pack.sessionsBrowser || "Browser / device";
           var meta =
-            (r.is_current ? pack.sessionsCurrent || "Current" : "") +
-            (r.ip ? (r.is_current ? " · " : "") + String(r.ip) : "") +
-            (when ? " · " + String(when).slice(0, 19).replace("T", " ") : "");
+            kindLabel +
+            (r.is_current ? " · " + (pack.sessionsCurrent || "Current") : "") +
+            (when ? " · " + when : "");
           var revoke =
             r.is_current
               ? ""
@@ -7710,13 +7854,6 @@
           "";
         (async function () {
           try {
-            if (action === "voice" || action === "video") {
-              await openPersonalDmWithPeer(uid, {
-                thenCall: action,
-                displayName: displayName
-              });
-              return;
-            }
             await openPersonalDmWithPeer(uid, { displayName: displayName });
           } catch (err) {
             if (typeof showToast === "function") {
@@ -7738,15 +7875,11 @@
         return;
       }
       if (ev.target.closest && ev.target.closest("#hmInviteFriendsBtn")) {
-        var shareData = {
-          title: "HAVKAR — Messages",
-          text: "به پیام‌رسان HAVKAR بپیوندید",
-          url: location.origin + "/chat.html"
-        };
-        if (navigator.share) navigator.share(shareData).catch(function () {});
-        else if (navigator.clipboard) {
-          navigator.clipboard.writeText(shareData.url);
-          if (typeof showToast === "function") showToast("لینک کپی شد", "success");
+        if (
+          global.HAVKAR_MESSENGER_SOCIAL &&
+          typeof global.HAVKAR_MESSENGER_SOCIAL.openAppInvite === "function"
+        ) {
+          global.HAVKAR_MESSENGER_SOCIAL.openAppInvite();
         }
         return;
       }
@@ -8158,12 +8291,13 @@
       );
     }
 
-    // Mic button next to send — open recorder
     var mic = $("hmMicButton");
-    if (mic) {
-      mic.addEventListener("click", function () {
-        openVoiceRecorder();
-      });
+    if (mic && mic.parentNode) {
+      mic.parentNode.removeChild(mic);
+    }
+    var voiceRec = $("hmVoiceRecorder");
+    if (voiceRec && voiceRec.parentNode) {
+      voiceRec.parentNode.removeChild(voiceRec);
     }
 
     function openAndroidPicker(inputId) {
@@ -8199,8 +8333,14 @@
         closeAttachSheet();
       });
     }
+    var sheetFile = $("hmSheetFile");
+    if (sheetFile) {
+      sheetFile.addEventListener("click", function () {
+        openAndroidPicker("attachFileInput");
+        closeAttachSheet();
+      });
+    }
     var map = [
-      ["hmSheetFile", "attachFileBtn"],
       ["hmSheetAudio", "attachAudioBtn"],
       ["hmSheetLoc", "attachLocationBtn"],
       ["hmSheetLive", "attachLiveLocationBtn"]

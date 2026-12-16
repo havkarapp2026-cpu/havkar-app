@@ -1,5 +1,6 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261215-messages-logo-final";
+var HAVKAR_SW_VERSION = "havkar-sw-20261216-messages-final-d";
+var HAVKAR_SW_VIBRATE = true;
 /* Owner 2026-12-14: Messages-simple — never show/open call ring notifications. */
 var HAVKAR_MESSAGES_SIMPLE_SW = true;
 
@@ -121,7 +122,11 @@ self.addEventListener("push", function (event) {
     body: data.body,
     icon: "/assets/icons/havkar-icon-192-20261022-v3.png",
     badge: "/assets/icons/havkar-icon-192-20261022-v3.png",
-    vibrate: data.kind === "call" ? [180, 80, 180, 80, 180] : [120, 60, 120],
+    vibrate: HAVKAR_SW_VIBRATE
+      ? data.kind === "call"
+        ? [180, 80, 180, 80, 180]
+        : [120, 60, 120]
+      : [],
     data: {
       url: data.url,
       kind: data.kind,
@@ -214,5 +219,8 @@ self.addEventListener("message", function (event) {
     event.waitUntil(
       closeCallNotifyByTag("havkar-call-" + String(data.call_id), data.call_id)
     );
+  }
+  if (data && data.type === "havkar_vibrate_pref") {
+    HAVKAR_SW_VIBRATE = data.on !== false;
   }
 });

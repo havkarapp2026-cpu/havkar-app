@@ -238,7 +238,21 @@ body[data-hm-theme="light"] .header .icon-btn{
 .inbox-tab .count{
   background:rgba(46,229,77,.18) !important;
   color:var(--hm-accent) !important;
+  min-width:1.35rem;
+  padding:0 6px;
+  border-radius:999px;
+  font-weight:800;
+  line-height:1.35rem;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
 }
+.inbox-tab.on .count,
+.inbox-tab[aria-selected="true"] .count{
+  background:#ffffff !important;
+  color:#0b3d1c !important;
+}
+.inbox-tab .count[hidden]{ display:none !important; }
 
 .inbox-hint,
 .market-category-strip{
@@ -609,6 +623,7 @@ body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
   padding:max(12px,env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom));
   color:var(--hm-text);
 }
+.hm-screen[hidden]{ display:none !important; }
 .hm-screen-header{
   display:flex; align-items:center; justify-content:space-between; gap:10px;
   margin-bottom:14px;
@@ -1319,6 +1334,16 @@ body[data-hm-theme="dark"] .chat-screen .chat-screen-header{
 }
 .chat-screen-header > button,
 .chat-screen-header .chat-header-action,
+.chat-screen-header .chat-title-area{
+  min-width:0;
+  flex:1 1 auto;
+}
+.chat-screen-header .chat-person{
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
 .chat-screen-header .chat-person,
 .chat-screen-header .chat-subtitle,
 .chat-screen-header i{
@@ -1423,12 +1448,34 @@ body.hm-chat-open .hm-fab,
 .hm-notif-row{
   display:flex; gap:12px; align-items:flex-start; padding:12px;
   border:1px solid var(--hm-border); border-radius:14px; background:var(--hm-bg-card);
-  margin-bottom:8px; cursor:pointer; text-align:right; color:var(--hm-text); width:100%;
+  margin-bottom:8px; cursor:pointer; text-align:start; color:var(--hm-text); width:100%;
 }
 .hm-notif-row i{
   width:40px; height:40px; border-radius:12px; display:grid; place-items:center;
   background:rgba(46,229,77,.15); color:var(--hm-accent); flex:0 0 auto;
 }
+.hm-notif-copy{ display:flex; flex-direction:column; gap:4px; min-width:0; flex:1; }
+.hm-notif-title{ display:block; font-size:.92rem; line-height:1.3; }
+.hm-notif-body{ display:block; font-size:.82rem; line-height:1.4; color:var(--hm-text); opacity:.92; }
+.hm-notif-time{ display:block; font-size:.74rem; color:var(--hm-muted); }
+.hm-notif-row.is-unread{ border-color:var(--hm-accent); }
+.hm-notif-row.is-read{ opacity:.82; }
+.hm-inchat-search[hidden]{ display:none !important; }
+.hm-inchat-search input{ background:var(--hm-bg-elev) !important; color:var(--hm-text) !important; max-height:40px; }
+.header-messenger-logo{ background:transparent !important; }
+#hmInviteUrl{
+  direction:ltr;
+  unicode-bidi:isolate;
+  text-align:left;
+  width:100%;
+  min-height:72px;
+  white-space:pre-wrap;
+  word-break:break-all;
+  overflow-wrap:anywhere;
+  resize:none;
+}
+.hm-fab{ bottom:calc(84px + env(safe-area-inset-bottom)) !important; }
+.hm-nav-item.active, .hm-nav-item[aria-current="page"]{ color:var(--hm-accent) !important; opacity:1 !important; }
 .hm-call-live-note{ color:#a5ffb4; font-size:.8rem; margin-top:8px; text-align:center; }
 /* Legacy boxed remote video removed — connected video uses full-bleed .hm-call-remote-video above. */
 .hm-incoming-call[data-modality="video"] .hm-incoming-card{
@@ -2072,6 +2119,23 @@ body.messenger-theme .havkar-call-row{
 .messenger-theme .message-row[data-call-history="1"],
 body.messenger-theme .message-row[data-call-history="1"]{
   margin:0 0 2px 0 !important;
+}
+
+.hm-compact-select{
+  width:100%; margin-top:6px; min-height:40px; border-radius:12px;
+  border:1px solid var(--hm-border); background:var(--hm-bg-elev); color:var(--hm-text);
+  font-weight:700; padding:8px 10px;
+}
+.hm-cat-unread{
+  display:inline-flex; min-width:1.1rem; margin-inline-start:4px; padding:0 5px;
+  border-radius:999px; background:#c62828; color:#fff; font-size:.72rem; font-weight:800;
+  align-items:center; justify-content:center;
+}
+.hm-cat-unread[hidden]{ display:none !important; }
+.hm-screen-header{ padding-inline-end:8px; }
+.header-messenger-logo{
+  overflow:hidden;
+  border-radius:12px;
 }
 
 /* Dark-mode call detail legibility */
