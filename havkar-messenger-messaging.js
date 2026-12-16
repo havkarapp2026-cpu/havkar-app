@@ -1300,7 +1300,9 @@
     if (!card.dataset.hmBound) {
       card.dataset.hmBound = "1";
       card.addEventListener("click", function (ev) {
-        var sizeBtn = ev.target.closest && ev.target.closest("[data-hm-text-size]");
+        var sizeBtn =
+          ev.target.closest &&
+          ev.target.closest("button[data-hm-text-size], .hm-lang-btn[data-hm-text-size]");
         if (sizeBtn) {
           var size = sizeBtn.getAttribute("data-hm-text-size");
           applyTextSize(size);
@@ -1309,7 +1311,9 @@
           saveSettings(next);
           return;
         }
-        var bgBtn = ev.target.closest && ev.target.closest("[data-hm-chat-bg]");
+        var bgBtn =
+          ev.target.closest &&
+          ev.target.closest("button[data-hm-chat-bg], .hm-lang-btn[data-hm-chat-bg]");
         if (bgBtn) {
           var bg = bgBtn.getAttribute("data-hm-chat-bg");
           applyChatBg(bg);
@@ -1336,29 +1340,85 @@
     }
   }
 
+  var TEXT_SIZE_PX = { sm: "14.08px", md: "16px", lg: "18.88px", xl: "21.76px" };
+  var CHAT_BG_PAINT = {
+    dark: {
+      default:
+        "radial-gradient(circle at 20% 10%, rgba(46,229,77,.05), transparent 40%), radial-gradient(circle at 80% 90%, rgba(20,80,40,.12), transparent 45%), #0d3b2e",
+      mint:
+        "radial-gradient(circle at 16% 10%, rgba(80,255,160,.42), transparent 46%), linear-gradient(180deg,#1f9a5c 0%,#0d6a40 100%)",
+      soft: "linear-gradient(180deg,#2b3344 0%,#151b26 100%)"
+    },
+    light: {
+      default:
+        "radial-gradient(circle at 20% 10%, rgba(46,229,77,.05), transparent 40%), radial-gradient(circle at 80% 90%, rgba(20,80,40,.12), transparent 45%), #f7fbf6",
+      mint:
+        "radial-gradient(circle at 16% 10%, rgba(20,160,80,.28), transparent 48%), linear-gradient(180deg,#57d48d 0%,#b7f0cc 100%)",
+      soft: "linear-gradient(180deg,#f6efe2 0%,#e2d3bb 100%)"
+    }
+  };
+
+  function currentChatTheme() {
+    var t =
+      document.documentElement.getAttribute("data-hm-theme") ||
+      (document.body && document.body.getAttribute("data-hm-theme")) ||
+      "dark";
+    return t === "light" ? "light" : "dark";
+  }
+
+  function paintChatTextSize(size) {
+    var px = TEXT_SIZE_PX[size] || TEXT_SIZE_PX.md;
+    document.documentElement.style.setProperty("--hm-chat-font-size", px);
+    if (document.body) document.body.style.setProperty("--hm-chat-font-size", px);
+    var chat = $("chatMessages");
+    if (chat) {
+      chat.setAttribute("data-hm-text-size", size);
+      chat.style.setProperty("--hm-chat-font-size", px);
+    }
+    document.querySelectorAll("#chatMessages .message, #chatMessages .message-text, #chatMessages .message-text-translated, #chatMessages .hk-chat-auto-body").forEach(function (el) {
+      el.style.setProperty("font-size", px, "important");
+    });
+  }
+
+  function paintChatBackground(bg) {
+    var theme = currentChatTheme();
+    var paint = (CHAT_BG_PAINT[theme] && CHAT_BG_PAINT[theme][bg]) || CHAT_BG_PAINT.dark.default;
+    ["chatMessages", "chatScreen"].forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.setAttribute("data-hm-chat-bg", bg);
+      el.style.setProperty("background", paint, "important");
+    });
+  }
+
   function applyTextSize(size) {
     var s = size || "md";
     if (s !== "sm" && s !== "md" && s !== "lg" && s !== "xl") s = "md";
     document.documentElement.setAttribute("data-hm-text-size", s);
     if (document.body) document.body.setAttribute("data-hm-text-size", s);
-    document.querySelectorAll("[data-hm-text-size]").forEach(function (b) {
+    document.querySelectorAll("button[data-hm-text-size], .hm-lang-btn[data-hm-text-size]").forEach(function (b) {
       b.classList.toggle("on", b.getAttribute("data-hm-text-size") === s);
     });
     var preview = $("hmTextSizePreview");
     if (preview) {
       preview.setAttribute("data-hm-text-size", s);
       var bubble = preview.querySelector(".hm-text-size-preview-bubble");
-      if (bubble) bubble.textContent = settingsExtraT("preview");
+      if (bubble) {
+        bubble.textContent = settingsExtraT("preview");
+        bubble.style.setProperty("font-size", TEXT_SIZE_PX[s], "important");
+      }
     }
+    paintChatTextSize(s);
   }
 
   function applyChatBg(bg) {
     var nextBg = bg === "mint" || bg === "soft" ? bg : "default";
     document.documentElement.setAttribute("data-hm-chat-bg", nextBg);
     if (document.body) document.body.setAttribute("data-hm-chat-bg", nextBg);
-    document.querySelectorAll("[data-hm-chat-bg]").forEach(function (b) {
+    document.querySelectorAll("button[data-hm-chat-bg], .hm-lang-btn[data-hm-chat-bg]").forEach(function (b) {
       b.classList.toggle("on", b.getAttribute("data-hm-chat-bg") === nextBg);
     });
+    paintChatBackground(nextBg);
   }
 
   async function openStarredPanel() {
@@ -1663,10 +1723,35 @@
           }
         });
       }
+      applySavedChatAppearance();
       return ret;
     };
     wrapped._hmHideWrap = true;
     global.loadMessages = wrapped;
+  }
+
+  function watchChatAppearance() {
+    if (watchChatAppearance._bound) return;
+    watchChatAppearance._bound = true;
+    try {
+      var obs = new MutationObserver(function () {
+        applySavedChatAppearance();
+      });
+      obs.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-hm-theme"]
+      });
+    } catch (_obs) {}
+    var chat = $("chatMessages");
+    if (chat && !chat._hmAppearanceObs) {
+      chat._hmAppearanceObs = true;
+      try {
+        new MutationObserver(function () {
+          var s = loadSettings();
+          paintChatTextSize(s.textSize || "md");
+        }).observe(chat, { childList: true, subtree: true });
+      } catch (_chatObs) {}
+    }
   }
 
   /* ---------- Deep link ?panel=settings / #hm-settings ---------- */
@@ -1773,6 +1858,7 @@
   function init() {
     try {
       applySavedChatAppearance();
+      watchChatAppearance();
       enableMultiFile();
       ensureInChatSearch();
       wireAdvancedSearch();
