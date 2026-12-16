@@ -75,12 +75,12 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-final-dec16g">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-final-dec16h">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213v"></script>
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
-<script src="/havkar-messages-simple.js?v=hm-messages-final-dec16g"></script>
+<script src="/havkar-messages-simple.js?v=hm-messages-final-dec16h"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-messages-final-dec16g"></script>
+<script src="/havkar-smart-translate.js?v=hm-messages-final-dec16h"></script>
 <script>
 (function () {
   try {
@@ -95,7 +95,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-messages-final-dec16g";
+    var SW_URL = "/sw.js?v=hm-messages-final-dec16h";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -121,9 +121,9 @@
   } catch (_sw) {}
 })();
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-final-dec16g">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-final-dec16g">
-<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-final-dec16g">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-final-dec16h">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-final-dec16h">
+<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-final-dec16h">
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -1555,13 +1555,26 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     display:inline-flex;
     align-items:center;
     justify-content:center;
-    min-width:12px;
-    min-height:12px;
-    font-size:11px;
-    letter-spacing:-1px;
-    color:rgba(200,230,201,.95);
+    min-width:16px;
+    min-height:16px;
+    font-size:15px;
+    letter-spacing:0;
+    color:#1b5e20;
     line-height:1;
-    font-weight:700;
+    font-weight:800;
+}
+.message-checks .hm-tick{
+    width:15px;
+    height:15px;
+    display:block;
+    flex:0 0 auto;
+}
+.message-checks .hm-tick-pair{
+    display:inline-flex;
+    align-items:center;
+}
+.message-checks .hm-tick-pair .hm-tick + .hm-tick{
+    margin-inline-start:-7px;
 }
 
 .message-checks.sending{
@@ -1578,8 +1591,8 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 /* Honest receipts: ✓ server ack · ✓✓ peer-device delivered_at · green ◯ replaces ticks for read_at.
    Decorative call glow ring is NOT a read marker. */
 .message-checks.delivered{
-    letter-spacing:-2px;
-    color:#a5d6a7;
+    letter-spacing:0;
+    color:#1b5e20;
     width:auto;
     height:auto;
     border:0;
@@ -1607,8 +1620,8 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 }
 .message-checks.read svg.hm-read-ring{
     display:block;
-    width:11px;
-    height:11px;
+    width:14px;
+    height:14px;
     overflow:visible;
 }
 .message-checks.read::before,
@@ -2445,7 +2458,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-final-dec16g"
+                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-final-dec16h"
                 alt="HAVKAR"
                 width="1024"
                 height="1024"
@@ -2503,8 +2516,8 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-final-dec16g" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-messages-final-dec16g</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-final-dec16h" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-messages-final-dec16h</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2622,7 +2635,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
     <div id="noResults" class="no-results">
 
-        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16h" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
         <h3 data-i18n="noConversationsFound">گفت‌وگویی پیدا نشد</h3>
 
@@ -2775,13 +2788,13 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <section id="hmNotificationsScreen" class="hm-screen" hidden>
   <div class="hm-screen-header">
     <button type="button" class="hm-icon-btn" data-hm-nav="settings" aria-label="بازگشت"><i class="fas fa-arrow-right"></i></button>
-    <h1>اعلان‌ها</h1>
+    <h1 data-hm-i18n="notifScreenTitle">اعلان‌ها</h1>
     <button type="button" class="hm-icon-btn" id="hmNotifRefresh" aria-label="تازه‌سازی"><i class="fas fa-rotate"></i></button>
   </div>
   <div id="hmNotificationsList"></div>
   <div id="hmNotificationsEmpty" class="hm-empty-block" hidden>
     <i class="fas fa-bell"></i>
-    <p>اعلانی نیست</p>
+    <p data-hm-i18n="notifEmpty">اعلانی نیست</p>
   </div>
 </section>
 
@@ -2802,7 +2815,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
   <h2 style="color:var(--hm-accent);font-size:1rem" data-hm-i18n="sessionsTitle">دستگاه‌های متصل</h2>
   <p style="color:var(--hm-muted);font-size:.82rem;margin:0 0 8px;line-height:1.45" data-hm-i18n="sessionsHint">جلسه‌های فعال حساب شما. می‌توانید دستگاه‌های دیگر را قطع کنید.</p>
   <div id="hmSessionsList" class="hm-settings-card" style="padding:8px 10px"></div>
-  <button type="button" class="hm-lang-btn" id="hmRevokeOtherSessions" style="margin:8px 0 16px" data-hm-i18n="sessionsRevokeOthers">قطع بقیه دستگاه‌ها</button>
+  <button type="button" class="hm-lang-btn" id="hmRevokeOtherSessions" style="margin:8px 0 16px" data-hm-i18n="sessionsRevokeOthers">قطع نشست‌های آزمایشی</button>
   <h2 style="color:var(--hm-accent);font-size:1rem">کاربران مسدود</h2>
   <div id="hmBlockedList"></div>
   <div id="hmBlockedEmpty" class="hm-empty-block" hidden>
@@ -3155,7 +3168,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
-<script src="/havkar-messenger-rich.js?v=hm-messages-final-dec16g"></script>
+<script src="/havkar-messenger-rich.js?v=hm-messages-final-dec16h"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3183,7 +3196,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-messages-final-dec16g";
+    "hm-messages-final-dec16h";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "messages-settings-hindi";
 const HAVKAR_MESSENGER_PR =
@@ -5993,7 +6006,7 @@ function showLoginGate(title, text){
 
     list.innerHTML = `
         <div class="empty-state">
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16h" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(text)}</p>
             <div class="messenger-cta-row">
@@ -7244,7 +7257,7 @@ function showEmptyState(
     list.innerHTML = `
         <div class="empty-state">
 
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16h" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
             <h3>${escapeHtml(title)}</h3>
 
@@ -7792,7 +7805,7 @@ function createConversationElement(
         ){
             /* List preview: ✓ server · ✓✓ delivered · ◯ read — never confuse with call status. */
             if(conversation.lastMessage.read_at){
-                tick = "◯ ";
+                tick = "◉ ";
             }else if(conversation.lastMessage.delivered_at){
                 tick = "✓✓ ";
             }else if(conversation.lastMessage.id){
@@ -11309,13 +11322,17 @@ function applyMessageChecks(element, message){
         "failed"
     );
     element.innerHTML = "";
+    const tickSvg =
+        '<svg class="hm-tick" viewBox="0 0 16 16" aria-hidden="true">' +
+        '<path d="M2.2 8.4 6.1 12.2 13.8 3.6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+        "</svg>";
     /* Real ticks only from server fields — never invent delivered/read from "online". */
     if(receipt === "read"){
         element.classList.add("read");
-        /* Small green ◯ under bubble — replaces ticks. Not the decorative call glow ring. */
+        /* Green ring under bubble — replaces ticks. Not the decorative call glow ring. */
         element.innerHTML =
             '<svg class="hm-read-ring" viewBox="0 0 16 16" aria-hidden="true">' +
-            '<circle cx="8" cy="8" r="5.6" fill="none" stroke="#2EE54D" stroke-width="2.1"/>' +
+            '<circle cx="8" cy="8" r="5.4" fill="none" stroke="#12b832" stroke-width="2.4"/>' +
             "</svg>";
         element.setAttribute("aria-label", "Read");
         element.title = hmUiText(
@@ -11324,7 +11341,8 @@ function applyMessageChecks(element, message){
         );
     }else if(receipt === "delivered"){
         element.classList.add("delivered");
-        element.textContent = "✓✓";
+        element.innerHTML =
+            '<span class="hm-tick-pair">' + tickSvg + tickSvg + "</span>";
         /* delivered_at = all recipients have message_receipts.delivered_at — not server send alone */
         element.setAttribute("aria-label", "Delivered to peer device");
         element.title = hmUiText(
@@ -11333,7 +11351,7 @@ function applyMessageChecks(element, message){
         );
     }else if(receipt === "sending"){
         element.classList.add("sending");
-        element.textContent = "○";
+        element.textContent = "…";
         element.setAttribute("aria-label", "Sending");
         element.title = hmUiText("receiptSending", "Sending");
     }else if(receipt === "failed"){
@@ -11342,7 +11360,7 @@ function applyMessageChecks(element, message){
         element.setAttribute("aria-label", "Failed to send");
         element.title = "ناموفق";
     }else{
-        element.textContent = "✓";
+        element.innerHTML = tickSvg;
         element.setAttribute("aria-label", "Sent — server accepted");
         element.title = "ارسال‌شده (ack سرور — هنوز تحویل دستگاه نیست)";
     }
@@ -12374,7 +12392,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-messages-final-dec16g",
+                "/sw.js?v=hm-messages-final-dec16h",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -16137,18 +16155,18 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-messages-final-dec16g"></script>
+<script src="/havkar-messenger-calls.js?v=hm-messages-final-dec16h"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
-<script src="/havkar-messenger-messaging.js?v=hm-messages-final-dec16g"></script>
-<script src="/havkar-messenger-data-media.js?v=hm-messages-final-dec16g"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-messages-final-dec16h"></script>
+<script src="/havkar-messenger-data-media.js?v=hm-messages-final-dec16h"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-mesh-group.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-e2ee-wire.bundle.js?v=hm-final-20261213g"></script>
 <script src="/havkar-messenger-e2ee-staging.js?v=hm-final-20261213g"></script>
-<script src="/havkar-messenger-screens.js?v=hm-messages-final-dec16g"></script>
-<script src="/havkar-messenger-social.js?v=hm-messages-final-dec16g"></script>
+<script src="/havkar-messenger-screens.js?v=hm-messages-final-dec16h"></script>
+<script src="/havkar-messenger-social.js?v=hm-messages-final-dec16h"></script>
 <script src="/havkar-theme.js"></script>
 <script>
 (function(){

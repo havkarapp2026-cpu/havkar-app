@@ -1,6 +1,8 @@
 -- Notes-to-self RPC inserts conversations.kind = 'notes'.
 -- Existing check only allowed dm/group/channel/community_announce, so the insert failed.
 -- Adds notes without removing the previous allowed kinds.
+-- Staging already applied this. Production release must apply the same SQL.
+-- Do not apply to Production until the Owner approves the final release.
 
 DO $$
 BEGIN

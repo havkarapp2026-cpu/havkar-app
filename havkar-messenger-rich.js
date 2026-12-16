@@ -848,7 +848,8 @@
         kind === "pdf" ||
         mime === "application/pdf" ||
         /\.pdf(?:$|\?)/i.test(String(media.name || "")) ||
-        /\.pdf(?:$|\?)/i.test(String(media.url || ""));
+        /\.pdf(?:$|\?)/i.test(String(media.url || "")) ||
+        /\.pdf(?:$|\?)/i.test(String(media.path || ""));
       var isGifLoop =
         kind === "gif" ||
         kind === "sticker" ||
@@ -860,7 +861,19 @@
       var isLoopVideo =
         (kind === "gif" || kind === "sticker") &&
         (/^video\//.test(mime) || /\.(mp4|webm)(?:$|\?)/i.test(String(media.name || "")));
-      if (isLoopVideo) {
+      if (isPdf) {
+        var pdfLabelEarly = document.createElement("div");
+        pdfLabelEarly.style.fontWeight = "800";
+        pdfLabelEarly.style.color = "#1b5e20";
+        pdfLabelEarly.style.marginBottom = "6px";
+        pdfLabelEarly.textContent =
+          (global.hmUiText && hmUiText("previewPdf", "PDF")) || "PDF";
+        card.appendChild(pdfLabelEarly);
+        var pdfNameEarly = document.createElement("div");
+        pdfNameEarly.style.fontSize = ".86rem";
+        pdfNameEarly.textContent = media.name || "PDF";
+        card.appendChild(pdfNameEarly);
+      } else if (isLoopVideo) {
         var loopVid = document.createElement("video");
         loopVid.autoplay = true;
         loopVid.loop = true;
@@ -898,18 +911,6 @@
         bindRefreshableMedia(aud, media);
         card.appendChild(vLabel);
         card.appendChild(aud);
-      } else if (isPdf) {
-        var pdfLabel = document.createElement("div");
-        pdfLabel.style.fontWeight = "800";
-        pdfLabel.style.color = "#1b5e20";
-        pdfLabel.style.marginBottom = "6px";
-        pdfLabel.textContent =
-          (global.hmUiText && hmUiText("previewPdf", "PDF")) || "PDF";
-        card.appendChild(pdfLabel);
-        var pdfName = document.createElement("div");
-        pdfName.style.fontSize = ".86rem";
-        pdfName.textContent = media.name || "PDF";
-        card.appendChild(pdfName);
       }
       if (!(kind === "audio" || /^audio\//.test(mime))) {
         var link = document.createElement("a");
@@ -919,13 +920,14 @@
         link.textContent =
           isPdf
             ? ((global.hmUiText && hmUiText("openPdf", "Open PDF")) || "Open PDF")
-            : kind === "image"
+            : kind === "image" || isGifLoop || /^image\//.test(mime)
               ? ((global.hmUiText && hmUiText("openPhoto", "Open photo")) || "Open photo")
               : kind === "video"
-                ? "Open video"
+                ? ((global.hmUiText && hmUiText("openFile", "Open file")) || "Open file")
                 : media.name && !/\.(webm|ogg|mp3|m4a|wav)(?:$|\?)/i.test(media.name)
                   ? media.name
                   : ((global.hmUiText && hmUiText("openFile", "Open file")) || "Open file");
+        if (isPdf) link.setAttribute("data-hm-pdf", "1");
         card.appendChild(link);
       }
       textEl.appendChild(card);

@@ -180,6 +180,19 @@
         "Translation limit reached. Try again later.":
           "Sînorê wergêranê tijî ye. Paşê dîsa biceribîne."
       },
+      hi: {
+        Translate: "अनुवाद",
+        "View original": "मूल देखें",
+        "Show translation": "अनुवाद दिखाएँ",
+        Translation: "अनुवाद",
+        "Translating…": "अनुवाद हो रहा है…",
+        Translated: "अनुवादित",
+        "Cached translation": "सहेजा अनुवाद",
+        "Already in your language": "पहले से आपकी भाषा में",
+        "Translation failed.": "अनुवाद नहीं हुआ।",
+        "Translation limit reached. Try again later.":
+          "अनुवाद सीमा पूरी हो गई। बाद में फिर कोशिश करें।"
+      },
       en: {
         Translate: "Translate",
         "View original": "View original",
@@ -968,16 +981,16 @@
             });
           }
           if (!res || !res.ok) {
+            if (attempt < 3) {
+              return new Promise(function (resolve) {
+                setTimeout(function () {
+                  resolve(runAuto(attempt + 1));
+                }, AUTH_RETRY_MS * (attempt + 1));
+              });
+            }
             messageEl.removeAttribute("data-hk-auto-translate");
             messageEl.removeAttribute("data-hk-auto-started");
-            mountControls(textEl, {
-              originalText: original,
-              kind: "chat",
-              sourceLanguage: "auto",
-              targetLanguage: viewerLang,
-              compact: true,
-              getAccessToken: opts.getAccessToken
-            });
+            /* Default chat path stays automatic. Do not require a Translate tap. */
             return res;
           }
           if (res.skipped || res.sameLanguage || textsNearEqual(res.translatedText, original)) {
