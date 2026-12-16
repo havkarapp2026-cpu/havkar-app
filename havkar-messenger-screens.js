@@ -1317,6 +1317,13 @@
     });
     if (created.error) throw created.error;
     var rowOut = Array.isArray(created.data) ? created.data[0] : created.data;
+    if (rowOut) {
+      var knownName = String(opts.displayName || rowOut.peer_display_name || rowOut.peer_full_name || "").trim();
+      if (knownName) {
+        rowOut.peer_display_name = knownName;
+        rowOut.peer_full_name = knownName;
+      }
+    }
     goChats({ inbox: "personal" });
     if (rowOut && typeof openConversation === "function") {
       await openConversation(rowOut);

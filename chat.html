@@ -7834,6 +7834,13 @@ function openNewConversationModal(){
                                 Array.isArray(created.data)
                                     ? created.data[0]
                                     : created.data;
+                            if(rowOut){
+                                const knownName = String(row.full_name || "").trim();
+                                if(knownName){
+                                    rowOut.peer_display_name = knownName;
+                                    rowOut.peer_full_name = knownName;
+                                }
+                            }
                             close();
                             state.activeInbox = "personal";
                             if(rowOut && rowOut.id){
@@ -8862,19 +8869,8 @@ async function openConversation(
         }
     }catch(_appearOpen){}
 
-    $("chatPerson")
-        .textContent =
-        getConversationRole(
-            conversation
-        );
-    try{
-        $("chatPerson").setAttribute("translate", "no");
-        $("chatPerson").setAttribute("data-i18n-ignore", "");
-        $("chatPerson").classList.add("notranslate");
-    }catch(_lockNameFirst){}
-
-    /* Resolve peer public name before/while loading messages so header
-       never stays on «عضو HAVKAR» when a real profile name exists. */
+    /* Resolve peer public name before first header paint so the title
+       never flickers «عضو HAVKAR» then the real profile name. */
     try{
         await enrichSingleConversation(
             conversation
