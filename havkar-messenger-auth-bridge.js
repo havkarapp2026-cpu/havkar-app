@@ -362,19 +362,44 @@
     return publicProductionLoginUrl("/chat.html");
   }
 
+  function hasStoredMessengerSession() {
+    try {
+      var i;
+      for (i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (/^sb-.*-auth-token$/i.test(String(key || "")) && localStorage.getItem(key)) {
+          return true;
+        }
+      }
+    } catch (_e) {}
+    return false;
+  }
+
+  function officialMessengerChatUrl() {
+    var host = String(location.hostname || "").toLowerCase();
+    if (isProductionHost(host)) {
+      return PRODUCTION_ORIGIN + "/chat.html";
+    }
+    return location.origin + defaultMessengerPath();
+  }
+
   function bouncePublicPreviewPagesIfNeeded() {
     var host = String(location.hostname || "").toLowerCase();
-    if (!isProductionHost(host)) return false;
     var path = String(location.pathname || "");
     if (
-      /\/(?:messenger-welcome|messenger-preview-login|messenger-owner-entry)\.html$/i.test(
+      !/\/(?:messenger-welcome|messenger-preview-login|messenger-owner-entry)\.html$/i.test(
         path
       )
     ) {
-      location.replace(publicProductionLoginUrl("/chat.html"));
+      return false;
+    }
+    if (hasStoredMessengerSession()) {
+      location.replace(officialMessengerChatUrl());
       return true;
     }
-    return false;
+    if (!isProductionHost(host)) return false;
+    location.replace(publicProductionLoginUrl("/chat.html"));
+    return true;
   }
 
   root.HAVKAR_MESSENGER_AUTH = {
@@ -391,10 +416,15 @@
     previewLoginUrl: previewLoginUrl,
     publicProductionLoginUrl: publicProductionLoginUrl,
     bouncePublicPreviewPagesIfNeeded: bouncePublicPreviewPagesIfNeeded,
+    hasStoredMessengerSession: hasStoredMessengerSession,
+    officialMessengerChatUrl: officialMessengerChatUrl,
     wantsStagingDb: wantsStagingDb,
     isProductionHost: isProductionHost,
     PREVIEW_ALIAS: PREVIEW_ALIAS,
     PRODUCTION_ORIGIN: PRODUCTION_ORIGIN,
     BUILD_DELIVERY: BUILD_DELIVERY
   };
+  try {
+    bouncePublicPreviewPagesIfNeeded();
+  } catch (_bounce) {}
 })(typeof window !== "undefined" ? window : globalThis);

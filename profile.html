@@ -6888,16 +6888,16 @@ async function(blockedUserId){
         return { ok:false, error:"Invalid user." };
     }
 
+    const ownerId = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
+    const confirmToken =
+        target === ownerId
+            ? "BLOCK OWNER:" + target
+            : "BLOCK:" + target;
     const inserted =
-        await supabase
-            .from("user_blocks")
-            .upsert(
-                {
-                    blocker_id: currentUser.id,
-                    blocked_id: target
-                },
-                { onConflict: "blocker_id,blocked_id" }
-            );
+        await supabase.rpc("havkar_block_user", {
+            p_blocked_id: target,
+            p_confirm: confirmToken
+        });
 
     if(inserted.error){
         return {

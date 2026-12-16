@@ -75,12 +75,12 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-tablet-dec16f">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-tablet-dec16f"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-polish-dec16g">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-polish-dec16g"></script>
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
-<script src="/havkar-messages-simple.js?v=hm-messages-tablet-dec16f"></script>
+<script src="/havkar-messages-simple.js?v=hm-messages-polish-dec16g"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-messages-tablet-dec16f"></script>
+<script src="/havkar-smart-translate.js?v=hm-messages-polish-dec16g"></script>
 <script>
 (function () {
   try {
@@ -95,7 +95,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-messages-tablet-dec16f";
+    var SW_URL = "/sw.js?v=hm-messages-polish-dec16g";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -121,9 +121,9 @@
   } catch (_sw) {}
 })();
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-tablet-dec16f">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-tablet-dec16f">
-<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-tablet-dec16f">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-polish-dec16g">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-polish-dec16g">
+<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-polish-dec16g">
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -488,9 +488,10 @@ select:focus-visible{
     height:22px;
     padding:0 7px;
     border-radius:999px;
-    background:linear-gradient(180deg,#f0c14a,#c9a227);
-    color:#0d3b2e;
-    border:1px solid #1b7a3a;
+    background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a);
+    color:#06351c;
+    border:2px solid #f0c14a;
+    box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
     font-size:12px;
     line-height:20px;
     font-weight:800;
@@ -761,8 +762,10 @@ html[dir="ltr"] .chat-item,
     display:flex;
     align-items:center;
     justify-content:center;
-    background:#7cb342;
-    color:#fff;
+    background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a);
+    color:#06351c;
+    border:2px solid #f0c14a;
+    box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
     font-size:11px;
     font-weight:800;
 }
@@ -2459,7 +2462,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-tablet-dec16f"
+                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-polish-dec16g"
                 alt="HAVKAR"
                 width="1024"
                 height="1024"
@@ -2495,17 +2498,17 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
             <button id="notificationsButton" type="button">
                 <i class="fas fa-bell"></i>
-                <span>اعلان‌ها</span>
+                <span data-hm-i18n="notifInbox">اعلان‌ها</span>
             </button>
 
             <button id="blockUserButton" type="button">
                 <i class="fas fa-user-slash"></i>
-                <span>مسدود کردن</span>
+                <span data-hm-i18n="blockUser">مسدود کردن</span>
             </button>
 
             <button id="reportConversationButton" type="button">
                 <i class="fas fa-flag"></i>
-                <span>گزارش</span>
+                <span data-hm-i18n="reportConversation">گزارش</span>
             </button>
 
         </div>
@@ -2517,8 +2520,8 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-tablet-dec16f" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-messages-tablet-dec16f</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-polish-dec16g" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-messages-polish-dec16g</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2637,7 +2640,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
     <div id="noResults" class="no-results">
 
-        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-tablet-dec16f" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-polish-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
         <h3 data-i18n="noConversationsFound">گفت‌وگویی پیدا نشد</h3>
 
@@ -2905,6 +2908,26 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
             <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
         </button>
 
+        <button
+            id="chatHeaderMenuButton"
+            class="chat-header-action"
+            type="button"
+            aria-label="گزینه‌های گفت‌وگو"
+            aria-expanded="false">
+            <i class="fas fa-ellipsis-v" aria-hidden="true"></i>
+        </button>
+
+        <div id="chatHeaderMenu" class="header-menu">
+            <button id="chatBlockUserButton" type="button">
+                <i class="fas fa-user-slash"></i>
+                <span data-hm-i18n="blockUser">مسدود کردن</span>
+            </button>
+            <button id="chatReportConversationButton" type="button">
+                <i class="fas fa-flag"></i>
+                <span data-hm-i18n="reportConversation">گزارش</span>
+            </button>
+        </div>
+
     </header>
 
     <!-- TRANSLATION SETTINGS -->
@@ -3170,7 +3193,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
-<script src="/havkar-messenger-rich.js?v=hm-messages-tablet-dec16f"></script>
+<script src="/havkar-messenger-rich.js?v=hm-messages-polish-dec16g"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3198,7 +3221,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-messages-tablet-dec16f";
+    "hm-messages-polish-dec16g";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "messages-settings-hindi";
 const HAVKAR_MESSENGER_PR =
@@ -3557,6 +3580,23 @@ const HM_CHAT_UI_I18N = {
         openFile: "باز کردن فایل",
         havkarConversation: "گفت‌وگوی HAVKAR",
         notesToSelf: "یادداشت برای خودم",
+        blockUser: "مسدود کردن",
+        reportConversation: "گزارش",
+        blockConfirmTitle: "این فرد مسدود شود؟",
+        blockConfirmBody: "{name} مسدود شود؟ گفت‌وگوهای او از فهرست شما پنهان می‌شود. این کار فقط با تأیید شما انجام می‌شود.",
+        blockOwnerBody: "این مخاطب مالک هاوکار است: {name}. مسدود کردن به تأیید صریح دوم نیاز دارد.",
+        blockNeedPeer: "برای مسدود کردن، یک گفت‌وگوی دونفره با فرد مشخص باز کنید.",
+        blockDone: "کاربر مسدود شد.",
+        blockFail: "مسدود کردن انجام نشد.",
+        reportTitle: "گزارش گفت‌وگو",
+        reportBody: "مشکل را برای پشتیبانی هاوکار بنویسید. دلیل الزامی است.",
+        reportSubmit: "ارسال گزارش",
+        reportNeedReason: "قبل از ارسال، مشکل را بنویسید.",
+        reportNeedChat: "قبل از گزارش، یک گفت‌وگو باز کنید.",
+        reportDone: "گزارش ثبت شد. پشتیبانی از support@havkar.online پیگیری می‌کند.",
+        reportFail: "گزارش داخل برنامه ذخیره نشد. به support@havkar.online ایمیل بزنید.",
+        modalCancel: "انصراف",
+        modalConfirm: "تأیید"
 
     },
     it: {
@@ -3642,6 +3682,23 @@ const HM_CHAT_UI_I18N = {
         openPdf: "Apri PDF",
         openFile: "Apri file",
         havkarConversation: "Conversazione HAVKAR",
+        blockUser: "Blocca",
+        reportConversation: "Segnala",
+        blockConfirmTitle: "Bloccare questa persona?",
+        blockConfirmBody: "Bloccare {name}? Le chat saranno nascoste. Serve la tua conferma.",
+        blockOwnerBody: "Questo è il contatto Owner HAVKAR {name}. Il blocco richiede una seconda conferma esplicita.",
+        blockNeedPeer: "Apri una chat uno-a-uno con una persona specifica prima di bloccare.",
+        blockDone: "Utente bloccato.",
+        blockFail: "Blocco non riuscito.",
+        reportTitle: "Segnala conversazione",
+        reportBody: "Descrivi il problema per il supporto HAVKAR. Il motivo è obbligatorio.",
+        reportSubmit: "Invia segnalazione",
+        reportNeedReason: "Scrivi il problema prima di inviare.",
+        reportNeedChat: "Apri una conversazione prima di segnalare.",
+        reportDone: "Segnalazione registrata. Il supporto può rispondere da support@havkar.online.",
+        reportFail: "Impossibile salvare la segnalazione. Scrivi a support@havkar.online.",
+        modalCancel: "Annulla",
+        modalConfirm: "Conferma"
 
     },
     en: {
@@ -3728,15 +3785,66 @@ const HM_CHAT_UI_I18N = {
         openFile: "Open file",
         havkarConversation: "HAVKAR Conversation",
         notesToSelf: "Notes to myself",
+        blockUser: "Block",
+        reportConversation: "Report",
+        blockConfirmTitle: "Block this person?",
+        blockConfirmBody: "Block {name}? Their chats will be hidden from your list. This needs your confirmation.",
+        blockOwnerBody: "This is the HAVKAR Owner contact {name}. Blocking requires a second explicit confirmation.",
+        blockNeedPeer: "Open a one-to-one conversation with a specific person before blocking.",
+        blockDone: "User blocked.",
+        blockFail: "Block failed.",
+        reportTitle: "Report conversation",
+        reportBody: "Describe the problem for HAVKAR support. A reason is required.",
+        reportSubmit: "Submit report",
+        reportNeedReason: "Please write the problem before sending.",
+        reportNeedChat: "Open a conversation before reporting.",
+        reportDone: "Report recorded. Support can follow up via support@havkar.online.",
+        reportFail: "Could not store the report in-app. Email support@havkar.online instead.",
+        modalCancel: "Cancel",
+        modalConfirm: "Confirm"
 
     },
     ckb: {
         previewYou: "تۆ: ",
-        noMessagesYet: "هێشتا پەیامێک نییە"
+        noMessagesYet: "هێشتا پەیامێک نییە",
+        blockUser: "بلۆککردن",
+        reportConversation: "ڕاپۆرت",
+        blockConfirmTitle: "ئەم کەسە بلۆک بکرێت؟",
+        blockConfirmBody: "{name} بلۆک بکرێت؟ گفتوگۆکانی لە لیستەکەت دەشاردرێنەوە. تەنها بە پشتڕاستکردنەوەی تۆ.",
+        blockOwnerBody: "ئەمە پەیوەندی Owner ی HAVKAR ـە: {name}. بلۆککردن پێویستی بە پشتڕاستکردنەوەی دووەم هەیە.",
+        blockNeedPeer: "پێش بلۆککردن گفتوگۆی دوو کەسی لەگەڵ کەسێکی دیاریکراو بکەرەوە.",
+        blockDone: "بەکارهێنەر بلۆک کرا.",
+        blockFail: "بلۆککردن سەرکەوتوو نەبوو.",
+        reportTitle: "ڕاپۆرتی گفتوگۆ",
+        reportBody: "کێشەکە بۆ پشتگیری HAVKAR بنووسە. هۆکار پێویستە.",
+        reportSubmit: "ناردنی ڕاپۆرت",
+        reportNeedReason: "پێش ناردن کێشەکە بنووسە.",
+        reportNeedChat: "پێش ڕاپۆرت گفتوگۆیەک بکەرەوە.",
+        reportDone: "ڕاپۆرت تۆمار کرا.",
+        reportFail: "ڕاپۆرت پاشەکەوت نەکرا.",
+        modalCancel: "هەڵوەشاندنەوە",
+        modalConfirm: "پشتڕاستکردنەوە"
     },
     kmr: {
         previewYou: "Tu: ",
-        noMessagesYet: "Hêj peyam tune"
+        noMessagesYet: "Hêj peyam tune",
+        blockUser: "Asteng bike",
+        reportConversation: "Rapor bike",
+        blockConfirmTitle: "Ev kes bê astengkirin?",
+        blockConfirmBody: "{name} bê astengkirin? Axaftinên wî ji lîsteya te tên veşartin. Ev tenê bi pejirandina te dibe.",
+        blockOwnerBody: "Ev têkiliya Owner a HAVKAR e: {name}. Astengkirin pejirandina duyemîn dixwaze.",
+        blockNeedPeer: "Berî astengkirinê axaftineke du kesî bi kesekî diyar veke.",
+        blockDone: "Bikarhêner hate astengkirin.",
+        blockFail: "Astengkirin bi ser neket.",
+        reportTitle: "Rapora axaftinê",
+        reportBody: "Pirsgirêkê ji bo piştgiriya HAVKAR binivîse. Sedem pêwîst e.",
+        reportSubmit: "Raporê bişîne",
+        reportNeedReason: "Berî şandinê pirsgirêkê binivîse.",
+        reportNeedChat: "Berî raporê axaftinekê veke.",
+        reportDone: "Rapor hate tomarkirin.",
+        reportFail: "Rapor nehat tomarkirin.",
+        modalCancel: "Betal bike",
+        modalConfirm: "Pejirîne"
     },
     sv: {
         previewYou: "Du: ",
@@ -3828,7 +3936,24 @@ const HM_CHAT_UI_I18N = {
         openPdf: "PDF खोलें",
         openFile: "फ़ाइल खोलें",
         havkarConversation: "HAVKAR बातचीत",
-        notesToSelf: "अपने लिए नोट्स"
+        notesToSelf: "अपने लिए नोट्स",
+        blockUser: "ब्लॉक करें",
+        reportConversation: "रिपोर्ट",
+        blockConfirmTitle: "इस व्यक्ति को ब्लॉक करें?",
+        blockConfirmBody: "{name} को ब्लॉक करें? उनकी चैट आपकी सूची से छिप जाएँगी। आपकी पुष्टि ज़रूरी है।",
+        blockOwnerBody: "यह HAVKAR Owner संपर्क है: {name}। ब्लॉक के लिए दूसरी स्पष्ट पुष्टि चाहिए।",
+        blockNeedPeer: "ब्लॉक करने से पहले किसी एक व्यक्ति के साथ बातचीत खोलें।",
+        blockDone: "उपयोगकर्ता ब्लॉक हो गया।",
+        blockFail: "ब्लॉक नहीं हो सका।",
+        reportTitle: "बातचीत रिपोर्ट करें",
+        reportBody: "HAVKAR सहायता के लिए समस्या लिखें। कारण ज़रूरी है।",
+        reportSubmit: "रिपोर्ट भेजें",
+        reportNeedReason: "भेजने से पहले समस्या लिखें।",
+        reportNeedChat: "रिपोर्ट से पहले बातचीत खोलें।",
+        reportDone: "रिपोर्ट दर्ज हुई। सहायता support@havkar.online से संपर्क कर सकती है।",
+        reportFail: "रिपोर्ट सेव नहीं हुई। support@havkar.online पर ईमेल करें।",
+        modalCancel: "रद्द करें",
+        modalConfirm: "पुष्टि करें"
     },
 };
 
@@ -5876,6 +6001,17 @@ function closeHeaderMenu(){
 
     }
 
+    const chatMenu =
+        $("chatHeaderMenu");
+    const chatButton =
+        $("chatHeaderMenuButton");
+    if(chatMenu){
+        chatMenu.classList.remove("show");
+    }
+    if(chatButton){
+        chatButton.setAttribute("aria-expanded", "false");
+    }
+
     if(button){
 
         button.setAttribute(
@@ -6019,7 +6155,7 @@ function showLoginGate(title, text){
 
     list.innerHTML = `
         <div class="empty-state">
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-tablet-dec16f" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-polish-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(text)}</p>
             <div class="messenger-cta-row">
@@ -7270,7 +7406,7 @@ function showEmptyState(
     list.innerHTML = `
         <div class="empty-state">
 
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-tablet-dec16f" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-polish-dec16g" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
             <h3>${escapeHtml(title)}</h3>
 
@@ -12408,7 +12544,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-messages-tablet-dec16f",
+                "/sw.js?v=hm-messages-polish-dec16g",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -13231,6 +13367,11 @@ document.addEventListener(
         const menuButton =
             $("headerMenuButton");
 
+        const chatMenu =
+            $("chatHeaderMenu");
+        const chatMenuButton =
+            $("chatHeaderMenuButton");
+
         if(
             menu &&
             menuButton &&
@@ -13247,6 +13388,16 @@ document.addEventListener(
 
             closeHeaderMenu();
 
+        }
+
+        if(
+            chatMenu &&
+            chatMenuButton &&
+            chatMenu.classList.contains("show") &&
+            !chatMenu.contains(event.target) &&
+            !chatMenuButton.contains(event.target)
+        ){
+            closeHeaderMenu();
         }
 
         if(
@@ -14591,6 +14742,38 @@ function setupEvents(){
             }
         );
 
+    $("chatHeaderMenuButton")
+        ?.addEventListener(
+            "click",
+            event => {
+                event.stopPropagation();
+                const menu = $("chatHeaderMenu");
+                const button = $("chatHeaderMenuButton");
+                if(!menu) return;
+                const show = !menu.classList.contains("show");
+                menu.classList.toggle("show", show);
+                if(button) button.setAttribute("aria-expanded", show ? "true" : "false");
+            }
+        );
+
+    $("chatBlockUserButton")
+        ?.addEventListener(
+            "click",
+            () => {
+                closeHeaderMenu();
+                $("blockUserButton")?.click();
+            }
+        );
+
+    $("chatReportConversationButton")
+        ?.addEventListener(
+            "click",
+            () => {
+                closeHeaderMenu();
+                $("reportConversationButton")?.click();
+            }
+        );
+
     $("notificationsButton")
         ?.addEventListener(
             "click",
@@ -14959,6 +15142,56 @@ function setupEvents(){
         true
     );
 
+    function hmChromeText(key, fallback){
+        try{
+            if(typeof hmUiText === "function"){
+                return hmUiText(key, fallback);
+            }
+        }catch(_e){}
+        return fallback;
+    }
+
+    function openHmActionModal(opts){
+        opts = opts || {};
+        return new Promise(function(resolve){
+            const modal = $("hmActionModal");
+            const title = $("hmActionTitle");
+            const body = $("hmActionBody");
+            const reason = $("hmActionReason");
+            const cancel = $("hmActionCancel");
+            const confirmBtn = $("hmActionConfirm");
+            if(!modal || !title || !body || !cancel || !confirmBtn){
+                resolve({ ok:false });
+                return;
+            }
+            title.textContent = opts.title || hmChromeText("modalConfirm", "Confirm");
+            body.textContent = opts.body || "";
+            cancel.textContent = hmChromeText("modalCancel", "Cancel");
+            confirmBtn.textContent = opts.confirmLabel || hmChromeText("modalConfirm", "Confirm");
+            if(reason){
+                reason.hidden = !opts.needReason;
+                reason.value = "";
+                reason.placeholder = opts.reasonPlaceholder || "";
+            }
+            modal.hidden = false;
+            const finish = function(result){
+                modal.hidden = true;
+                cancel.onclick = null;
+                confirmBtn.onclick = null;
+                resolve(result);
+            };
+            cancel.onclick = function(){ finish({ ok:false }); };
+            confirmBtn.onclick = function(){
+                const text = reason && !reason.hidden ? String(reason.value || "").trim() : "";
+                if(opts.needReason && !text){
+                    showToast(hmChromeText("reportNeedReason", "Please write the problem before sending."), "error");
+                    return;
+                }
+                finish({ ok:true, reason:text });
+            };
+        });
+    }
+
     $("reportConversationButton")
         ?.addEventListener(
             "click",
@@ -14968,27 +15201,23 @@ function setupEvents(){
                     redirectToLogin();
                     return;
                 }
-                const reason =
-                    window.prompt(
-                        "گزارش این گفت‌وگو به پشتیبانی هاوکار. مشکل را بنویسید (الزامی):",
-                        ""
+                if(!state.currentConversationId){
+                    showToast(
+                        hmChromeText("reportNeedChat", "Open a conversation before reporting."),
+                        "error"
                     );
-                if(
-                    !reason ||
-                    !String(reason).trim()
-                ){
+                    return;
+                }
+                const decided = await openHmActionModal({
+                    title: hmChromeText("reportTitle", "Report conversation"),
+                    body: hmChromeText("reportBody", "Describe the problem for HAVKAR support. A reason is required."),
+                    confirmLabel: hmChromeText("reportSubmit", "Submit report"),
+                    needReason: true
+                });
+                if(!decided || !decided.ok){
                     return;
                 }
                 try{
-                    if(
-                        !state.currentConversationId
-                    ){
-                        showToast(
-                            "Open a conversation before reporting.",
-                            "error"
-                        );
-                        return;
-                    }
                     const reported =
                         await withTimeout(
                             supabaseClient.rpc(
@@ -14998,7 +15227,7 @@ function setupEvents(){
                                         state.currentConversationId,
                                     p_reason:
                                         String(
-                                            reason
+                                            decided.reason || ""
                                         ).slice(
                                             0,
                                             2000
@@ -15012,12 +15241,12 @@ function setupEvents(){
                         throw reported.error;
                     }
                     showToast(
-                        "Report recorded. Support can follow up via support@havkar.online.",
+                        hmChromeText("reportDone", "Report recorded. Support can follow up via support@havkar.online."),
                         "info"
                     );
                 }catch(err){
                     showToast(
-                        "Could not store report in-app. Email support@havkar.online instead.",
+                        hmChromeText("reportFail", "Could not store the report in-app. Email support@havkar.online instead."),
                         "error"
                     );
                 }
@@ -15039,7 +15268,19 @@ function setupEvents(){
                     !conversation
                 ){
                     showToast(
-                        "Open a conversation before blocking."
+                        hmChromeText("blockNeedPeer", "Open a one-to-one conversation with a specific person before blocking.")
+                    );
+                    return;
+                }
+
+                if(
+                    conversation.is_group ||
+                    conversation.kind === "group" ||
+                    conversation.kind === "channel" ||
+                    conversation.kind === "notes"
+                ){
+                    showToast(
+                        hmChromeText("blockNeedPeer", "Open a one-to-one conversation with a specific person before blocking.")
                     );
                     return;
                 }
@@ -15049,67 +15290,119 @@ function setupEvents(){
                         state.currentUser.id
                     );
                 const other =
-                    String(
-                        conversation.buyer_id
-                    ) === me
+                    typeof conversationPeerUserId === "function"
                     ?
-                    String(
-                        conversation.seller_id ||
-                        ""
-                    )
+                    String(conversationPeerUserId(conversation) || "")
                     :
-                    String(
-                        conversation.buyer_id ||
-                        ""
+                    (
+                        String(conversation.buyer_id) === me
+                        ?
+                        String(conversation.seller_id || "")
+                        :
+                        String(conversation.buyer_id || "")
                     );
 
-                if(!other){
+                if(!other || other === me){
                     showToast(
-                        "Could not identify the other user."
+                        hmChromeText("blockNeedPeer", "Open a one-to-one conversation with a specific person before blocking.")
                     );
                     return;
                 }
 
-                const confirmed =
-                    window.confirm(
-                        "Block this user? Their conversations will be hidden from your list after refresh."
-                    );
+                const peerLabel =
+                    String(
+                        conversation.peer_display_name ||
+                        conversation.peer_full_name ||
+                        (typeof getConversationRole === "function" ? getConversationRole(conversation) : "") ||
+                        other.slice(0, 8)
+                    ).trim();
 
-                if(!confirmed){
+                const first = await openHmActionModal({
+                    title: hmChromeText("blockConfirmTitle", "Block this person?"),
+                    body: hmChromeText("blockConfirmBody", "Block {name}? Their chats will be hidden from your list. This needs your confirmation.").replace("{name}", peerLabel)
+                });
+                if(!first || !first.ok){
                     return;
+                }
+
+                const OWNER_ID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
+                let confirmToken = "BLOCK:" + other;
+                if(other === OWNER_ID){
+                    const second = await openHmActionModal({
+                        title: hmChromeText("blockConfirmTitle", "Block this person?"),
+                        body: hmChromeText("blockOwnerBody", "This is the HAVKAR Owner contact {name}. Blocking requires a second explicit confirmation.").replace("{name}", peerLabel)
+                    });
+                    if(!second || !second.ok){
+                        return;
+                    }
+                    confirmToken = "BLOCK OWNER:" + other;
                 }
 
                 const inserted =
-                    await supabaseClient
-                        .from("user_blocks")
-                        .upsert(
-                            {
-                                blocker_id: me,
-                                blocked_id: other
-                            },
-                            {
-                                onConflict:
-                                    "blocker_id,blocked_id"
-                            }
-                        );
+                    await supabaseClient.rpc(
+                        "havkar_block_user",
+                        {
+                            p_blocked_id: other,
+                            p_confirm: confirmToken
+                        }
+                    );
 
                 if(inserted.error){
                     showToast(
                         inserted.error.message ||
-                        "Block failed. Migration may not be applied on Production yet."
+                        hmChromeText("blockFail", "Block failed.")
                     );
                     return;
                 }
 
                 showToast(
-                    "User blocked."
+                    hmChromeText("blockDone", "User blocked.")
                 );
 
-                state.currentConversation =
-                    null;
-                state.currentConversationId =
-                    null;
+                try{
+                    const uid =
+                        String(
+                            state.currentUser &&
+                            state.currentUser.id ||
+                            ""
+                        );
+                    const hideBlocked =
+                        function(conversation){
+                            if(!conversation) return false;
+                            if(
+                                conversation.kind === "notes" ||
+                                conversation.is_group
+                            ){
+                                return true;
+                            }
+                            const peer =
+                                typeof conversationPeerUserId === "function"
+                                ?
+                                String(conversationPeerUserId(conversation) || "")
+                                :
+                                (
+                                    String(conversation.buyer_id) === uid
+                                    ?
+                                    String(conversation.seller_id || "")
+                                    :
+                                    String(conversation.buyer_id || "")
+                                );
+                            return peer !== String(other);
+                        };
+                    state.conversations =
+                        (state.conversations || []).filter(hideBlocked);
+                    state.allConversations =
+                        (state.allConversations || state.conversations).filter(hideBlocked);
+                }catch(_hide){}
 
+                if(typeof closeChat === "function"){
+                    closeChat();
+                }else{
+                    state.currentConversation =
+                        null;
+                    state.currentConversationId =
+                        null;
+                }
                 await loadConversations();
 
             }
@@ -15844,7 +16137,7 @@ window.addEventListener(
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
-<script src="/havkar-i18n.js?v=hm-messages-tablet-dec16f"></script>
+<script src="/havkar-i18n.js?v=hm-messages-polish-dec16g"></script>
 <!-- havkar-smart-translate.js loaded early in <head> for recipient auto-translate -->
 
 <script>
@@ -16187,18 +16480,18 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-messages-tablet-dec16f"></script>
+<script src="/havkar-messenger-calls.js?v=hm-messages-polish-dec16g"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
-<script src="/havkar-messenger-messaging.js?v=hm-messages-tablet-dec16f"></script>
-<script src="/havkar-messenger-data-media.js?v=hm-messages-tablet-dec16f"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-messages-polish-dec16g"></script>
+<script src="/havkar-messenger-data-media.js?v=hm-messages-polish-dec16g"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-mesh-group.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-e2ee-wire.bundle.js?v=hm-final-20261213g"></script>
 <script src="/havkar-messenger-e2ee-staging.js?v=hm-final-20261213g"></script>
-<script src="/havkar-messenger-screens.js?v=hm-messages-tablet-dec16f"></script>
-<script src="/havkar-messenger-social.js?v=hm-messages-tablet-dec16f"></script>
+<script src="/havkar-messenger-screens.js?v=hm-messages-polish-dec16g"></script>
+<script src="/havkar-messenger-social.js?v=hm-messages-polish-dec16g"></script>
 <script src="/havkar-theme.js"></script>
 <script>
 (function(){
@@ -16316,5 +16609,16 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
   }
 })();
 </script>
+<div id="hmActionModal" hidden role="dialog" aria-modal="true" aria-labelledby="hmActionTitle">
+  <div class="hm-action-card">
+    <h2 id="hmActionTitle">تأیید</h2>
+    <p id="hmActionBody"></p>
+    <textarea id="hmActionReason" hidden maxlength="2000"></textarea>
+    <div class="hm-action-actions">
+      <button type="button" id="hmActionCancel">انصراف</button>
+      <button type="button" id="hmActionConfirm">تأیید</button>
+    </div>
+  </div>
+</div>
 </body>
               </html>

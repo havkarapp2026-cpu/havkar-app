@@ -1065,15 +1065,78 @@
     if (fab) fab.style.display = "none";
   }
 
+  var SETTINGS_SCROLL_KEY = "havkar_hm_settings_scroll_v1";
+  var settingsScrollSaved = 0;
+
+  function visiblePanelIdNow() {
+    var i;
+    for (i = 0; i < panels.length; i++) {
+      var node = $(panels[i]);
+      if (node && !node.hidden) return panels[i];
+    }
+    return "";
+  }
+
+  function currentWindowScroll() {
+    try {
+      return Math.max(
+        window.scrollY || 0,
+        (document.documentElement && document.documentElement.scrollTop) || 0,
+        (document.body && document.body.scrollTop) || 0
+      );
+    } catch (_e) {
+      return 0;
+    }
+  }
+
+  function saveSettingsScroll() {
+    var y = currentWindowScroll();
+    settingsScrollSaved = y;
+    try {
+      sessionStorage.setItem(SETTINGS_SCROLL_KEY, String(y));
+    } catch (_s) {}
+  }
+
+  function restoreSettingsScroll() {
+    var y = settingsScrollSaved;
+    try {
+      var raw = sessionStorage.getItem(SETTINGS_SCROLL_KEY);
+      if (raw != null && raw !== "") y = Number(raw) || y;
+    } catch (_r) {}
+    var apply = function () {
+      try {
+        window.scrollTo(0, y);
+        if (document.documentElement) document.documentElement.scrollTop = y;
+        if (document.body) document.body.scrollTop = y;
+      } catch (_a) {}
+    };
+    apply();
+    setTimeout(apply, 40);
+    setTimeout(apply, 180);
+  }
+
   function showPanel(panelId, navId) {
+    var fromPanel = visiblePanelIdNow();
+    if (fromPanel === "hmSettingsScreen" && panelId !== "hmSettingsScreen") {
+      saveSettingsScroll();
+    }
     hideAllPanels();
     var el = $(panelId);
     if (el) {
       el.hidden = false;
       if (panelId === "messageList") el.style.display = "";
+      var restoreSettings =
+        panelId === "hmSettingsScreen" &&
+        (fromPanel === "hmPrivacyScreen" ||
+          fromPanel === "hmNotificationsScreen" ||
+          fromPanel === "hmCommunitiesScreen");
       try {
-        el.scrollTop = 0;
-        window.scrollTo(0, 0);
+        if (restoreSettings) {
+          restoreSettingsScroll();
+        } else {
+          el.scrollTop = 0;
+          window.scrollTo(0, 0);
+        }
       } catch (_sc) {}
     }
     var nav = $(navId);
@@ -1088,7 +1151,18 @@
       refreshContacts();
     }
     if (panelId === "hmChannelsScreen") refreshChannels();
-    if (panelId === "hmSettingsScreen") refreshSettings();
+    if (panelId === "hmSettingsScreen") {
+      refreshSettings();
+      loadPrivacyPrefsFromServer()
+        .then(function () {
+          refreshSettings();
+          if (restoreSettings) restoreSettingsScroll();
+        })
+        .catch(function () {
+          if (restoreSettings) restoreSettingsScroll();
+        });
+      if (restoreSettings) restoreSettingsScroll();
+    }
     if (panelId === "hmCallsScreen") refreshCallsHub();
     if (panelId === "hmNotificationsScreen") refreshNotifications();
     if (panelId === "hmPrivacyScreen") refreshPrivacy();
@@ -1901,6 +1975,7 @@
       notifGroup: "समूह सूचना",
       notifChannel: "चैनल सूचना",
       previewText: "संदेश पाठ पूर्वावलोकन",
+      notifVibrate: "सूचना कंपन",
       pushStatusTitle: "ब्राउज़र सूचना स्थिति",
       pushEnable: "सूचनाएँ सक्षम करें",
       appLockLocal: "ऐप लॉक (स्थानीय अनुस्मारक)",
@@ -1927,6 +2002,7 @@
         notifGroup: "Group alerts",
         notifChannel: "Channel alerts",
         previewText: "Message text preview",
+        notifVibrate: "Notification vibration",
         pushStatusTitle: "Browser notification status",
         pushEnable: "Enable notifications",
         appLockLocal: "App lock (local reminder)",
@@ -1970,7 +2046,24 @@
         contactsSearchHit: "Public name · search result",
         contactsSearchFail: "Contact search failed. Try again.",
         contactsSearchEmpty: "No results for this search.",
-        contactsEmptyHint: "No contacts yet. Search or invite friends."
+        contactsEmptyHint: "No contacts yet. Search or invite friends.",
+        blockUser: "Block",
+        reportConversation: "Report",
+        blockConfirmTitle: "Block this person?",
+        blockConfirmBody: "Block {name}? Their chats will be hidden from your list. This needs your confirmation.",
+        blockOwnerBody: "This is the HAVKAR Owner contact {name}. Blocking requires a second explicit confirmation.",
+        blockNeedPeer: "Open a one-to-one conversation with a specific person before blocking.",
+        blockDone: "User blocked.",
+        blockFail: "Block failed.",
+        reportTitle: "Report conversation",
+        reportBody: "Describe the problem for HAVKAR support. A reason is required.",
+        reportSubmit: "Submit report",
+        reportNeedReason: "Please write the problem before sending.",
+        reportNeedChat: "Open a conversation before reporting.",
+        reportDone: "Report recorded. Support can follow up via support@havkar.online.",
+        reportFail: "Could not store the report in-app. Email support@havkar.online instead.",
+        modalCancel: "Cancel",
+        modalConfirm: "Confirm"
       },
       fa: {
         themeDarkShort: "تیره",
@@ -1980,6 +2073,7 @@
         notifGroup: "اعلان گروه",
         notifChannel: "اعلان کانال",
         previewText: "پیش‌نمایش متن پیام",
+        notifVibrate: "لرزش اعلان",
         pushStatusTitle: "وضعیت اعلان مرورگر",
         pushEnable: "فعال‌سازی اعلان",
         appLockLocal: "قفل برنامه (یادآور محلی)",
@@ -2023,7 +2117,24 @@
         contactsSearchHit: "نام عمومی · نتیجه جست‌وجو",
         contactsSearchFail: "جست‌وجوی مخاطب ممکن نشد. دوباره تلاش کنید.",
         contactsSearchEmpty: "نتیجه‌ای برای این جست‌وجو نیست.",
-        contactsEmptyHint: "مخاطبی نیست. جست‌وجو کنید یا دوستان را دعوت کنید."
+        contactsEmptyHint: "مخاطبی نیست. جست‌وجو کنید یا دوستان را دعوت کنید.",
+        blockUser: "مسدود کردن",
+        reportConversation: "گزارش",
+        blockConfirmTitle: "این فرد مسدود شود؟",
+        blockConfirmBody: "{name} مسدود شود؟ گفت‌وگوهای او از فهرست شما پنهان می‌شود. این کار فقط با تأیید شما انجام می‌شود.",
+        blockOwnerBody: "این مخاطب مالک هاوکار است: {name}. مسدود کردن به تأیید صریح دوم نیاز دارد.",
+        blockNeedPeer: "برای مسدود کردن، یک گفت‌وگوی دونفره با فرد مشخص باز کنید.",
+        blockDone: "کاربر مسدود شد.",
+        blockFail: "مسدود کردن انجام نشد.",
+        reportTitle: "گزارش گفت‌وگو",
+        reportBody: "مشکل را برای پشتیبانی هاوکار بنویسید. دلیل الزامی است.",
+        reportSubmit: "ارسال گزارش",
+        reportNeedReason: "قبل از ارسال، مشکل را بنویسید.",
+        reportNeedChat: "قبل از گزارش، یک گفت‌وگو باز کنید.",
+        reportDone: "گزارش ثبت شد. پشتیبانی از support@havkar.online پیگیری می‌کند.",
+        reportFail: "گزارش داخل برنامه ذخیره نشد. به support@havkar.online ایمیل بزنید.",
+        modalCancel: "انصراف",
+        modalConfirm: "تأیید"
       }
     };
     Object.keys(shared).forEach(function (code) {
@@ -2034,6 +2145,7 @@
     });
     var extra = {
       it: {
+        notifVibrate: "Vibrazione notifiche",
         notifScreenTitle: "Notifiche",
         notifEmpty: "Nessuna notifica",
         notifLoading: "Caricamento notifiche…",
@@ -2047,7 +2159,64 @@
         blockedUsers: "Utenti bloccati",
         blockedEmpty: "Nessun utente bloccato",
         contactsTitle: "Contatti",
-        searchMessages: "Cerca conversazioni…"
+        searchMessages: "Cerca conversazioni…",
+        blockUser: "Blocca",
+        reportConversation: "Segnala",
+        blockConfirmTitle: "Bloccare questa persona?",
+        blockConfirmBody: "Bloccare {name}? Le chat saranno nascoste. Serve la tua conferma.",
+        blockOwnerBody: "Questo è il contatto Owner HAVKAR {name}. Il blocco richiede una seconda conferma esplicita.",
+        blockNeedPeer: "Apri una chat uno-a-uno con una persona specifica prima di bloccare.",
+        blockDone: "Utente bloccato.",
+        blockFail: "Blocco non riuscito.",
+        reportTitle: "Segnala conversazione",
+        reportBody: "Descrivi il problema per il supporto HAVKAR. Il motivo è obbligatorio.",
+        reportSubmit: "Invia segnalazione",
+        reportNeedReason: "Scrivi il problema prima di inviare.",
+        reportNeedChat: "Apri una conversazione prima di segnalare.",
+        reportDone: "Segnalazione registrata. Il supporto può rispondere da support@havkar.online.",
+        reportFail: "Impossibile salvare la segnalazione. Scrivi a support@havkar.online.",
+        modalCancel: "Annulla",
+        modalConfirm: "Conferma"
+      },
+      ckb: {
+        notifVibrate: "لەرینەوەی ئاگاداری",
+        blockUser: "بلۆککردن",
+        reportConversation: "ڕاپۆرت",
+        blockConfirmTitle: "ئەم کەسە بلۆک بکرێت؟",
+        blockConfirmBody: "{name} بلۆک بکرێت؟ گفتوگۆکانی لە لیستەکەت دەشاردرێنەوە. تەنها بە پشتڕاستکردنەوەی تۆ.",
+        blockOwnerBody: "ئەمە پەیوەندی Owner ی HAVKAR ـە: {name}. بلۆککردن پێویستی بە پشتڕاستکردنەوەی دووەم هەیە.",
+        blockNeedPeer: "پێش بلۆککردن گفتوگۆی دوو کەسی لەگەڵ کەسێکی دیاریکراو بکەرەوە.",
+        blockDone: "بەکارهێنەر بلۆک کرا.",
+        blockFail: "بلۆککردن سەرکەوتوو نەبوو.",
+        reportTitle: "ڕاپۆرتی گفتوگۆ",
+        reportBody: "کێشەکە بۆ پشتگیری HAVKAR بنووسە. هۆکار پێویستە.",
+        reportSubmit: "ناردنی ڕاپۆرت",
+        reportNeedReason: "پێش ناردن کێشەکە بنووسە.",
+        reportNeedChat: "پێش ڕاپۆرت گفتوگۆیەک بکەرەوە.",
+        reportDone: "ڕاپۆرت تۆمار کرا. پشتگیری لە support@havkar.online دەتوانێت بەدوادا بچێت.",
+        reportFail: "ڕاپۆرت پاشەکەوت نەکرا. ئیمەیڵ بۆ support@havkar.online.",
+        modalCancel: "هەڵوەشاندنەوە",
+        modalConfirm: "پشتڕاستکردنەوە"
+      },
+      kmr: {
+        notifVibrate: "Lerizîna agahdariyê",
+        blockUser: "Asteng bike",
+        reportConversation: "Rapor bike",
+        blockConfirmTitle: "Ev kes bê astengkirin?",
+        blockConfirmBody: "{name} bê astengkirin? Axaftinên wî ji lîsteya te tên veşartin. Ev tenê bi pejirandina te dibe.",
+        blockOwnerBody: "Ev têkiliya Owner a HAVKAR e: {name}. Astengkirin pejirandina duyemîn dixwaze.",
+        blockNeedPeer: "Berî astengkirinê axaftineke du kesî bi kesekî diyar veke.",
+        blockDone: "Bikarhêner hate astengkirin.",
+        blockFail: "Astengkirin bi ser neket.",
+        reportTitle: "Rapora axaftinê",
+        reportBody: "Pirsgirêkê ji bo piştgiriya HAVKAR binivîse. Sedem pêwîst e.",
+        reportSubmit: "Raporê bişîne",
+        reportNeedReason: "Berî şandinê pirsgirêkê binivîse.",
+        reportNeedChat: "Berî raporê axaftinekê veke.",
+        reportDone: "Rapor hate tomarkirin. Piştgirî dikare ji support@havkar.online bişopîne.",
+        reportFail: "Rapor nehat tomarkirin. Ji support@havkar.online re e-name bişîne.",
+        modalCancel: "Betal bike",
+        modalConfirm: "Pejirîne"
       },
       hi: {
         notifScreenTitle: "सूचनाएँ",
@@ -2084,7 +2253,64 @@
         themeDarkShort: "गहरा",
         themeLightShort: "हल्का",
         language: "भाषा",
-        logout: "साइन आउट"
+        logout: "साइन आउट",
+        blockUser: "ब्लॉक करें",
+        reportConversation: "रिपोर्ट",
+        blockConfirmTitle: "इस व्यक्ति को ब्लॉक करें?",
+        blockConfirmBody: "{name} को ब्लॉक करें? उनकी चैट आपकी सूची से छिप जाएँगी। आपकी पुष्टि ज़रूरी है।",
+        blockOwnerBody: "यह HAVKAR Owner संपर्क है: {name}। ब्लॉक के लिए दूसरी स्पष्ट पुष्टि चाहिए।",
+        blockNeedPeer: "ब्लॉक करने से पहले किसी एक व्यक्ति के साथ बातचीत खोलें।",
+        blockDone: "उपयोगकर्ता ब्लॉक हो गया।",
+        blockFail: "ब्लॉक नहीं हो सका।",
+        reportTitle: "बातचीत रिपोर्ट करें",
+        reportBody: "HAVKAR सहायता के लिए समस्या लिखें। कारण ज़रूरी है।",
+        reportSubmit: "रिपोर्ट भेजें",
+        reportNeedReason: "भेजने से पहले समस्या लिखें।",
+        reportNeedChat: "रिपोर्ट से पहले बातचीत खोलें।",
+        reportDone: "रिपोर्ट दर्ज हुई। सहायता support@havkar.online से संपर्क कर सकती है।",
+        reportFail: "रिपोर्ट सेव नहीं हुई। support@havkar.online पर ईमेल करें।",
+        modalCancel: "रद्द करें",
+        modalConfirm: "पुष्टि करें"
+      },
+      ckb: {
+        notifVibrate: "لەرینەوەی ئاگاداری",
+        blockUser: "بلۆککردن",
+        reportConversation: "ڕاپۆرت",
+        blockConfirmTitle: "ئەم کەسە بلۆک بکرێت؟",
+        blockConfirmBody: "{name} بلۆک بکرێت؟ گفتوگۆکانی لە لیستەکەت دەشاردرێنەوە. تەنها بە پشتڕاستکردنەوەی تۆ.",
+        blockOwnerBody: "ئەمە پەیوەندی Owner ی HAVKAR ـە: {name}. بلۆککردن پێویستی بە پشتڕاستکردنەوەی دووەم هەیە.",
+        blockNeedPeer: "پێش بلۆککردن گفتوگۆی دوو کەسی لەگەڵ کەسێکی دیاریکراو بکەرەوە.",
+        blockDone: "بەکارهێنەر بلۆک کرا.",
+        blockFail: "بلۆککردن سەرکەوتوو نەبوو.",
+        reportTitle: "ڕاپۆرتی گفتوگۆ",
+        reportBody: "کێشەکە بۆ پشتگیری HAVKAR بنووسە. هۆکار پێویستە.",
+        reportSubmit: "ناردنی ڕاپۆرت",
+        reportNeedReason: "پێش ناردن کێشەکە بنووسە.",
+        reportNeedChat: "پێش ڕاپۆرت گفتوگۆیەک بکەرەوە.",
+        reportDone: "ڕاپۆرت تۆمار کرا. پشتگیری لە support@havkar.online دەتوانێت بەدوادا بچێت.",
+        reportFail: "ڕاپۆرت پاشەکەوت نەکرا. ئیمەیڵ بۆ support@havkar.online.",
+        modalCancel: "هەڵوەشاندنەوە",
+        modalConfirm: "پشتڕاستکردنەوە"
+      },
+      kmr: {
+        notifVibrate: "Lerizîna agahdariyê",
+        blockUser: "Asteng bike",
+        reportConversation: "Rapor bike",
+        blockConfirmTitle: "Ev kes bê astengkirin?",
+        blockConfirmBody: "{name} bê astengkirin? Axaftinên wî ji lîsteya te tên veşartin. Ev tenê bi pejirandina te dibe.",
+        blockOwnerBody: "Ev têkiliya Owner a HAVKAR e: {name}. Astengkirin pejirandina duyemîn dixwaze.",
+        blockNeedPeer: "Berî astengkirinê axaftineke du kesî bi kesekî diyar veke.",
+        blockDone: "Bikarhêner hate astengkirin.",
+        blockFail: "Astengkirin bi ser neket.",
+        reportTitle: "Rapora axaftinê",
+        reportBody: "Pirsgirêkê ji bo piştgiriya HAVKAR binivîse. Sedem pêwîst e.",
+        reportSubmit: "Raporê bişîne",
+        reportNeedReason: "Berî şandinê pirsgirêkê binivîse.",
+        reportNeedChat: "Berî raporê axaftinekê veke.",
+        reportDone: "Rapor hate tomarkirin. Piştgirî dikare ji support@havkar.online bişopîne.",
+        reportFail: "Rapor nehat tomarkirin. Ji support@havkar.online re e-name bişîne.",
+        modalCancel: "Betal bike",
+        modalConfirm: "Pejirîne"
       }
     };
     Object.keys(extra).forEach(function (code) {
@@ -2463,7 +2689,8 @@
       hmSetGroupNotif: s.groupNotif !== false,
       hmSetChannelNotif: s.channelNotif !== false,
       hmSetPreview: s.preview !== false,
-      hmSetAppLock: !!s.appLock
+      hmSetAppLock: !!s.appLock,
+      hmSetVibrate: s.vibrate !== false
     };
     Object.keys(map).forEach(function (id) {
       var el = $(id);
@@ -7548,7 +7775,7 @@
             when = "";
           }
           var title = localizeNotificationTitle(n.title || n.type || "", n.type || "");
-          var body = n.message || "";
+          var body = localizeNotificationBody(n.message || "", n.type || "", n.title || "");
           return (
             '<button type="button" class="hm-notif-row' +
             (n.is_read ? " is-read" : " is-unread") +
@@ -7672,6 +7899,142 @@
       return pack.serviceBooking;
     }
     if (!raw) return pack.notification;
+    return raw;
+  }
+
+  var NOTIF_BODY_I18N = {
+    fa: {
+      bookingNow: "رزرو {n} اکنون {status} است.",
+      jobApplied: "یک نامزد برای کار {n} درخواست داد.",
+      jobAppNow: "درخواست شما برای کار {n} اکنون {status} است.",
+      welcomeBody: "سامانه اعلان شما با موفقیت کار می‌کند.",
+      newHavkar: "پیام جدید هاوکار",
+      statuses: {
+        accepted: "پذیرفته‌شده",
+        pending: "در انتظار",
+        cancelled: "لغوشده",
+        completed: "تکمیل‌شده",
+        completion_requested: "درخواست تکمیل",
+        interview: "مصاحبه",
+        shortlisted: "فهرست کوتاه",
+        under_review: "در حال بررسی",
+        rejected: "ردشده"
+      }
+    },
+    en: {
+      bookingNow: "Booking {n} is now {status}.",
+      jobApplied: "A candidate applied to job {n}.",
+      jobAppNow: "Your application for job {n} is now {status}.",
+      welcomeBody: "Your notification system is working successfully.",
+      newHavkar: "New HAVKAR message",
+      statuses: {
+        accepted: "accepted",
+        pending: "pending",
+        cancelled: "cancelled",
+        completed: "completed",
+        completion_requested: "completion requested",
+        interview: "interview",
+        shortlisted: "shortlisted",
+        under_review: "under review",
+        rejected: "rejected"
+      }
+    },
+    it: {
+      bookingNow: "La prenotazione {n} è ora {status}.",
+      jobApplied: "Un candidato si è iscritto al lavoro {n}.",
+      jobAppNow: "La tua candidatura per il lavoro {n} è ora {status}.",
+      welcomeBody: "Il sistema di notifiche funziona correttamente.",
+      newHavkar: "Nuovo messaggio HAVKAR",
+      statuses: {
+        accepted: "accettata",
+        pending: "in attesa",
+        cancelled: "annullata",
+        completed: "completata",
+        completion_requested: "completamento richiesto",
+        interview: "colloquio",
+        shortlisted: "in lista",
+        under_review: "in revisione",
+        rejected: "rifiutata"
+      }
+    },
+    hi: {
+      bookingNow: "बुकिंग {n} अब {status} है।",
+      jobApplied: "एक उम्मीदवार ने नौकरी {n} के लिए आवेदन किया।",
+      jobAppNow: "नौकरी {n} के लिए आपका आवेदन अब {status} है।",
+      welcomeBody: "आपकी सूचना प्रणाली सफलतापूर्वक काम कर रही है।",
+      newHavkar: "नया HAVKAR संदेश",
+      statuses: {
+        accepted: "स्वीकृत",
+        pending: "लंबित",
+        cancelled: "रद्द",
+        completed: "पूर्ण",
+        completion_requested: "पूर्णता का अनुरोध",
+        interview: "साक्षात्कार",
+        shortlisted: "शॉर्टलिस्ट",
+        under_review: "समीक्षा में",
+        rejected: "अस्वीकृत"
+      }
+    },
+    ckb: {
+      bookingNow: "حیجز {n} ئێستا {status} ـە.",
+      jobApplied: "کاندیدێک بۆ کار {n} داوای کرد.",
+      jobAppNow: "داواکاری تۆ بۆ کار {n} ئێستا {status} ـە.",
+      welcomeBody: "سیستەمی ئاگادارییەکەت بە سەرکەوتوویی کار دەکات.",
+      newHavkar: "پەیامی نوێی HAVKAR",
+      statuses: {
+        accepted: "پەسەندکراو",
+        pending: "چاوەڕوان",
+        cancelled: "هەڵوەشاوە",
+        completed: "تەواو",
+        completion_requested: "داوای تەواوکردن",
+        interview: "چاوپێکەوتن",
+        shortlisted: "لیستی کورت",
+        under_review: "لە پێداچوونەوەدا",
+        rejected: "ڕەتکراوە"
+      }
+    },
+    kmr: {
+      bookingNow: "Rezervasyona {n} niha {status} e.",
+      jobApplied: "Berendamekî ji bo karê {n} serlêdan kir.",
+      jobAppNow: "Serlêdana te ji bo karê {n} niha {status} e.",
+      welcomeBody: "Pergala agahdariyê bi serkeftî dixebite.",
+      newHavkar: "Peyama nû ya HAVKAR",
+      statuses: {
+        accepted: "qebûlkirî",
+        pending: "li bendê",
+        cancelled: "betal",
+        completed: "qediyayî",
+        completion_requested: "qedandin hate xwestin",
+        interview: "hevpeyvîn",
+        shortlisted: "lîsteya kurt",
+        under_review: "di nirxandinê de",
+        rejected: "hat redkirin"
+      }
+    }
+  };
+
+  function localizeNotificationBody(message, type, title) {
+    var pack = NOTIF_BODY_I18N[currentNotifLang()] || NOTIF_BODY_I18N.en;
+    var raw = String(message || "").trim();
+    var statusLabel = function (code) {
+      var key = String(code || "").toLowerCase();
+      return (pack.statuses && pack.statuses[key]) || key;
+    };
+    var booking = raw.match(/^Booking\s+(\d+)\s+is now\s+([a-z_]+)\.?$/i);
+    if (booking) {
+      return pack.bookingNow.replace("{n}", booking[1]).replace("{status}", statusLabel(booking[2]));
+    }
+    var applied = raw.match(/^A candidate applied to job\s+(\d+)\.?$/i);
+    if (applied) return pack.jobApplied.replace("{n}", applied[1]);
+    var appNow = raw.match(/^Your application for job\s+(\d+)\s+is now\s+([a-z_]+)\.?$/i);
+    if (appNow) {
+      return pack.jobAppNow.replace("{n}", appNow[1]).replace("{status}", statusLabel(appNow[2]));
+    }
+    if (/^Your notification system is working successfully\.?$/i.test(raw)) return pack.welcomeBody;
+    if (/^New HAVKAR message$/i.test(raw)) return pack.newHavkar;
+    if (!raw && /service/i.test(String(type || "") + String(title || ""))) {
+      return pack.bookingNow.replace("{n}", "").replace("{status}", statusLabel("pending"));
+    }
     return raw;
   }
 
@@ -8106,6 +8469,11 @@
   }
 
   function bind() {
+    try {
+      window.addEventListener("pagehide", function () {
+        if (visiblePanelIdNow() === "hmSettingsScreen") saveSettingsScroll();
+      });
+    } catch (_ph) {}
     document.body.addEventListener("click", function (ev) {
       var t = ev.target && ev.target.closest ? ev.target.closest("[data-hm-nav]") : null;
       if (t) {
@@ -8310,6 +8678,7 @@
         if (toggle.id === "hmSetChannelNotif") s.channelNotif = toggle.checked;
         if (toggle.id === "hmSetPreview") s.preview = toggle.checked;
         if (toggle.id === "hmSetAppLock") s.appLock = toggle.checked;
+        if (toggle.id === "hmSetVibrate") s.vibrate = toggle.checked;
         writeSettings(s);
         if (
           toggle.id === "hmSetMsgNotif" ||
@@ -8989,6 +9358,8 @@
     goMarket: goMarket,
     ensureMarketBanner: ensureMarketBanner,
     showPanel: showPanel,
+    saveSettingsScroll: saveSettingsScroll,
+    restoreSettingsScroll: restoreSettingsScroll,
     isChannelConversation: isChannelConversation,
     markChannelConversation: markChannelConversation,
     openCallShell: openCallShell,
@@ -9100,7 +9471,15 @@
       if (!panel && location.hash) panel = String(location.hash.replace(/^#/, "")).toLowerCase();
       if (panel === "contacts") showPanel("hmContactsScreen", "hmNavContacts");
       else if (panel === "channels") showPanel("hmChannelsScreen", "hmNavChannels");
-      else if (panel === "settings") showPanel("hmSettingsScreen", "hmNavSettings");
+      else if (panel === "settings") {
+        showPanel("hmSettingsScreen", "hmNavSettings");
+        try {
+          var nav =
+            performance.getEntriesByType &&
+            performance.getEntriesByType("navigation")[0];
+          if (nav && nav.type === "back_forward") restoreSettingsScroll();
+        } catch (_bf) {}
+      }
       else if (panel === "calls") goChats({ inbox: "personal" });
       else if (panel === "market") goMarket();
       else if (panel === "communities") showPanel("hmCommunitiesScreen", "hmNavCommunities");
