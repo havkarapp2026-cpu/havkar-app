@@ -1361,13 +1361,42 @@
             c.peer_display_name ||
             c._peerName ||
             c.peer_full_name ||
-            c.title ||
+            (c.inbox_kind === "personal" ? "" : c.title) ||
             "مخاطب",
           subtitle: "گفت‌وگوی اخیر · شخصی/بازار",
           online: false
         });
       });
     } catch (_e) {}
+
+    try {
+      var missing = peers.filter(function (p) {
+        return !p.name || p.name === "مخاطب" || p.name === "کاربر HAVKAR";
+      });
+      if (missing.length) {
+        var nameClient = await getClient();
+        if (nameClient) {
+          var resolved = await nameClient.rpc("havkar_resolve_messenger_peer_names", {
+            p_user_ids: missing.map(function (p) { return p.id; })
+          });
+          if (!resolved.error && Array.isArray(resolved.data)) {
+            var nameMap = {};
+            resolved.data.forEach(function (row) {
+              if (row && row.id) nameMap[String(row.id)] = row.full_name || row.display_name || "";
+            });
+            peers.forEach(function (p) {
+              var next = nameMap[String(p.id)];
+              if (next && !/@/.test(next) && !/^\+?\d[\d\s-]{6,}$/.test(next)) p.name = next;
+            });
+            peers.forEach(function (p) {
+              if (!p.name || p.name === "مخاطب" || /@/.test(p.name)) {
+                p.name = "کاربر HAVKAR";
+              }
+            });
+          }
+        }
+      }
+    } catch (_names) {}
 
     var q = ($("hmContactsSearch") && $("hmContactsSearch").value) || "";
     q = String(q).trim();
@@ -1399,6 +1428,7 @@
     }
 
     if (seq !== contactsLoadSeq) return;
+    if (!list.isConnected) return;
     if (!peers.length) {
       list.innerHTML = "";
       if (empty) {
@@ -1565,11 +1595,16 @@
       marketInbox: "صندوق بازار",
       sessionsTitle: "دستگاه‌های متصل",
       sessionsHint: "جلسه‌های فعال حساب شما. می‌توانید دستگاه‌های دیگر را قطع کنید.",
-      sessionsRevokeOthers: "قطع بقیه دستگاه‌ها",
+      sessionsRevokeOthers: "قطع نشست‌های آزمایشی",
+      sessionsReal: "نشست‌های واقعی",
+      sessionsTest: "نشست‌های آزمایشی",
       sessionsCurrent: "همین دستگاه",
       sessionsRevoke: "قطع",
       sessionsEmpty: "جلسه‌ای ثبت نشده",
-      sessionsRevoked: "جلسه قطع شد"
+      sessionsRevoked: "جلسه قطع شد",
+      sessionsAutomated: "نشست خودکار / آزمایشی",
+      sessionsBrowser: "مرورگر / دستگاه",
+      sessionsUnknown: "کلاینت نامشخص"
     },
     it: {
       messengerTitle: "Messaggi",
@@ -1607,11 +1642,16 @@
       marketInbox: "Posta mercato",
       sessionsTitle: "Dispositivi collegati",
       sessionsHint: "Sessioni attive del tuo account. Puoi disconnettere gli altri dispositivi.",
-      sessionsRevokeOthers: "Disconnetti gli altri",
+      sessionsRevokeOthers: "Disconnetti le sessioni di test",
+      sessionsReal: "Sessioni reali",
+      sessionsTest: "Sessioni di test",
       sessionsCurrent: "Questo dispositivo",
       sessionsRevoke: "Disconnetti",
       sessionsEmpty: "Nessuna sessione",
-      sessionsRevoked: "Sessione revocata"
+      sessionsRevoked: "Sessione revocata",
+      sessionsAutomated: "Sessione automatica / di test",
+      sessionsBrowser: "Browser / dispositivo",
+      sessionsUnknown: "Client sconosciuto"
     },
     en: {
       messengerTitle: "Messages",
@@ -1649,11 +1689,16 @@
       marketInbox: "Market inbox",
       sessionsTitle: "Connected devices",
       sessionsHint: "Active sessions for your account. You can revoke other devices.",
-      sessionsRevokeOthers: "Sign out other devices",
+      sessionsRevokeOthers: "Sign out test sessions",
+      sessionsReal: "Real sessions",
+      sessionsTest: "Test sessions",
       sessionsCurrent: "This device",
       sessionsRevoke: "Revoke",
       sessionsEmpty: "No sessions listed",
-      sessionsRevoked: "Session revoked"
+      sessionsRevoked: "Session revoked",
+      sessionsAutomated: "Automated / test session",
+      sessionsBrowser: "Browser / device",
+      sessionsUnknown: "Unknown client"
     },
     sv: {
       messengerTitle: "Meddelanden",
@@ -1695,7 +1740,10 @@
       sessionsCurrent: "Denna enhet",
       sessionsRevoke: "Koppla från",
       sessionsEmpty: "Inga sessioner",
-      sessionsRevoked: "Session avslutad"
+      sessionsRevoked: "Session avslutad",
+      sessionsAutomated: "Automatisk / testsession",
+      sessionsBrowser: "Webbläsare / enhet",
+      sessionsUnknown: "Okänd klient"
     },
     ckb: {
       messengerTitle: "پەیامەکان",
@@ -1737,7 +1785,10 @@
       sessionsCurrent: "ئەم ئامێرە",
       sessionsRevoke: "بڕین",
       sessionsEmpty: "هیچ دانیشتنێک نییە",
-      sessionsRevoked: "دانیشتن بڕا"
+      sessionsRevoked: "دانیشتن بڕا",
+      sessionsAutomated: "دانیشتنی خۆکار / تاقیکردنەوە",
+      sessionsBrowser: "وێبگەڕ / ئامێر",
+      sessionsUnknown: "کلایەنتی نەناسراو"
     },
     kmr: {
       messengerTitle: "Peyam",
@@ -1779,7 +1830,10 @@
       sessionsCurrent: "Ev amûr",
       sessionsRevoke: "Jê bike",
       sessionsEmpty: "Danişîn tune",
-      sessionsRevoked: "Danişîn hate jêbirin"
+      sessionsRevoked: "Danişîn hate jêbirin",
+      sessionsAutomated: "Danişîna otomatîk / testê",
+      sessionsBrowser: "Gerok / amûr",
+      sessionsUnknown: "Xerîdarê nenas"
     },
     hi: {
       messengerTitle: "संदेश",
@@ -1820,11 +1874,16 @@
       marketInbox: "बाज़ार इनबॉक्स",
       sessionsTitle: "जुड़े डिवाइस",
       sessionsHint: "आपके खाते के सक्रिय सत्र। आप अन्य डिवाइस काट सकते हैं।",
-      sessionsRevokeOthers: "अन्य डिवाइस साइन आउट करें",
+      sessionsRevokeOthers: "परीक्षण सत्र साइन आउट करें",
+      sessionsReal: "वास्तविक सत्र",
+      sessionsTest: "परीक्षण सत्र",
       sessionsCurrent: "यह डिवाइस",
       sessionsRevoke: "काटें",
       sessionsEmpty: "कोई सत्र नहीं",
       sessionsRevoked: "सत्र काट दिया गया",
+      sessionsAutomated: "स्वचालित / परीक्षण सत्र",
+      sessionsBrowser: "ब्राउज़र / डिवाइस",
+      sessionsUnknown: "अज्ञात क्लाइंट",
       notifSection: "सूचनाएँ",
       notifMessage: "नया संदेश सूचित करें",
       notifGroup: "समूह सूचना",
@@ -1862,6 +1921,11 @@
         privacySecurity: "Privacy & security",
         privacySecurityHint: "Blocked · last seen · sessions",
         notifInbox: "Notification inbox",
+        notifScreenTitle: "Notifications",
+        notifEmpty: "No notifications",
+        notifLoading: "Loading notifications…",
+        notifNeedLogin: "Sign in to see notifications",
+        notifReadFail: "Could not read notifications",
         notifInboxHint: "Messages · groups · channels",
         language: "Language",
         marketHint: "Buy & sell · work",
@@ -1884,6 +1948,11 @@
         privacySecurity: "حریم خصوصی و امنیت",
         privacySecurityHint: "مسدودها · آخرین بازدید · جلسات",
         notifInbox: "صندوق اعلان‌ها",
+        notifScreenTitle: "اعلان‌ها",
+        notifEmpty: "اعلانی نیست",
+        notifLoading: "بارگذاری اعلان‌ها…",
+        notifNeedLogin: "برای دیدن اعلان‌ها وارد شوید",
+        notifReadFail: "خواندن اعلان‌ها ممکن نشد",
         notifInboxHint: "پیام · گروه · کانال",
         language: "زبان",
         marketHint: "خرید و فروش · کار",
@@ -1897,6 +1966,28 @@
       if (!HM_I18N[code]) return;
       Object.keys(shared[code]).forEach(function (k) {
         if (HM_I18N[code][k] == null) HM_I18N[code][k] = shared[code][k];
+      });
+    });
+    var extra = {
+      it: {
+        notifScreenTitle: "Notifiche",
+        notifEmpty: "Nessuna notifica",
+        notifLoading: "Caricamento notifiche…",
+        notifNeedLogin: "Accedi per vedere le notifiche",
+        notifReadFail: "Impossibile leggere le notifiche"
+      },
+      hi: {
+        notifScreenTitle: "सूचनाएँ",
+        notifEmpty: "कोई सूचना नहीं",
+        notifLoading: "सूचनाएँ लोड हो रही हैं…",
+        notifNeedLogin: "सूचनाएँ देखने के लिए साइन इन करें",
+        notifReadFail: "सूचनाएँ पढ़ी नहीं जा सकीं"
+      }
+    };
+    Object.keys(extra).forEach(function (code) {
+      if (!HM_I18N[code]) return;
+      Object.keys(extra[code]).forEach(function (k) {
+        HM_I18N[code][k] = extra[code][k];
       });
     });
   })();
@@ -7287,13 +7378,14 @@
     var list = $("hmNotificationsList");
     var empty = $("hmNotificationsEmpty");
     if (!list) return;
-    list.innerHTML = '<div class="hm-loading"><i class="fas fa-circle-notch fa-spin"></i> بارگذاری اعلان‌ها…</div>';
+    var notifPack = HM_I18N[currentUiLang()] || HM_I18N.en || HM_I18N.fa;
+    list.innerHTML = '<div class="hm-loading"><i class="fas fa-circle-notch fa-spin"></i> ' + escapeHtml(notifPack.notifLoading || "Loading notifications…") + "</div>";
     var user = await currentUser();
     if (!user) {
       list.innerHTML = "";
       if (empty) {
         empty.hidden = false;
-        empty.querySelector("p").textContent = "برای دیدن اعلان‌ها وارد شوید";
+        empty.querySelector("p").textContent = notifPack.notifNeedLogin || "Sign in to see notifications";
       }
       return;
     }
@@ -7308,7 +7400,10 @@
       var rows = (!q.error && q.data) || [];
       if (!rows.length) {
         list.innerHTML = "";
-        if (empty) empty.hidden = false;
+        if (empty) {
+          empty.hidden = false;
+          empty.querySelector("p").textContent = notifPack.notifEmpty || "No notifications";
+        }
         return;
       }
       if (empty) empty.hidden = true;
@@ -7337,13 +7432,8 @@
           } catch (_dt) {
             when = "";
           }
-          var title = n.title || n.type || "اعلان";
+          var title = localizeNotificationTitle(n.title || n.type || "", n.type || "");
           var body = n.message || "";
-          if (typeof global.hmUiText === "function") {
-            if (/^new message$/i.test(title) || title === "پیام جدید") {
-              title = global.hmUiText("notifMessage", title);
-            }
-          }
           return (
             '<button type="button" class="hm-notif-row' +
             (n.is_read ? " is-read" : " is-unread") +
@@ -7367,7 +7457,7 @@
       list.innerHTML = "";
       if (empty) {
         empty.hidden = false;
-        empty.querySelector("p").textContent = "خواندن اعلان‌ها ممکن نشد";
+        empty.querySelector("p").textContent = notifPack.notifReadFail || "Could not read notifications";
       }
     }
   }
@@ -7375,6 +7465,89 @@
   function sessionLabelPack() {
     var pack = HM_I18N[currentUiLang()] || HM_I18N.en || HM_I18N.fa;
     return pack;
+  }
+
+  function currentNotifLang() {
+    try {
+      if (typeof global.hmUiLang === "function") return global.hmUiLang();
+    } catch (_e) {}
+    var raw = "";
+    try {
+      raw = String(localStorage.getItem("havkar_language") || "fa").toLowerCase();
+    } catch (_e2) {
+      raw = "fa";
+    }
+    if (raw.indexOf("it") === 0) return "it";
+    if (raw.indexOf("hi") === 0) return "hi";
+    if (raw.indexOf("en") === 0) return "en";
+    if (raw.indexOf("fa") === 0 || raw.indexOf("per") === 0) return "fa";
+    return raw.slice(0, 2) || "fa";
+  }
+
+  var NOTIF_TITLE_I18N = {
+    fa: {
+      newMessage: "پیام جدید",
+      serviceBooking: "رزرو خدمت",
+      notification: "اعلان",
+      group: "اعلان گروه",
+      market: "اعلان بازار"
+    },
+    it: {
+      newMessage: "Nuovo messaggio",
+      serviceBooking: "Prenotazione servizio",
+      notification: "Notifica",
+      group: "Notifica di gruppo",
+      market: "Notifica mercato"
+    },
+    hi: {
+      newMessage: "नया संदेश",
+      serviceBooking: "सेवा बुकिंग",
+      notification: "सूचना",
+      group: "समूह सूचना",
+      market: "बाज़ार सूचना"
+    },
+    en: {
+      newMessage: "New message",
+      serviceBooking: "Service booking",
+      notification: "Notification",
+      group: "Group notification",
+      market: "Market notification"
+    }
+  };
+
+  function localizeNotificationTitle(title, type) {
+    var pack = NOTIF_TITLE_I18N[currentNotifLang()] || NOTIF_TITLE_I18N.en;
+    var raw = String(title || "").trim();
+    var kind = String(type || "");
+    if (
+      /^new message$/i.test(raw) ||
+      raw === "پیام جدید" ||
+      raw === "اعلان پیام جدید" ||
+      /chat|message/i.test(kind)
+    ) {
+      if (!raw || /^new message$/i.test(raw) || raw === "پیام جدید" || raw === "اعلان پیام جدید" || raw === "message" || raw === "chat") {
+        return pack.newMessage;
+      }
+    }
+    if (/^service booking$/i.test(raw) || raw === "رزرو خدمت") return pack.serviceBooking;
+    if (/group/i.test(kind) && (!raw || /^group/i.test(raw))) return pack.group;
+    if (/market|listing|job|booking/i.test(kind) && /^service booking$/i.test(raw)) return pack.serviceBooking;
+    if (!raw) return pack.notification;
+    return raw;
+  }
+
+  function sessionKindOf(row) {
+    var kind = String((row && row.session_kind) || "");
+    var ua = String((row && row.user_agent) || "").trim();
+    if (
+      kind === "automated" ||
+      /^(node|curl|python|Go-http-client)/i.test(ua) ||
+      /(curl|python-requests|python-urllib|httpx|aiohttp|node-fetch|undici|okhttp|HeadlessChrome|Playwright)/i.test(ua)
+    ) {
+      return "automated";
+    }
+    if (kind === "unknown" || !ua) return "unknown";
+    return "browser";
   }
 
   function summarizeUserAgent(ua) {
@@ -7417,8 +7590,7 @@
           "</p>";
         return;
       }
-      host.innerHTML = rows
-        .map(function (r) {
+      function sessionRowHtml(r) {
           var whenRaw = r.last_active_at || r.refreshed_at || r.updated_at || r.created_at || "";
           var when = "";
           try {
@@ -7436,7 +7608,7 @@
             when = "";
           }
           var title = summarizeUserAgent(r.user_agent);
-          var kind = String(r.session_kind || "");
+          var kind = sessionKindOf(r);
           var kindLabel =
             kind === "automated"
               ? pack.sessionsAutomated || "Automated / test session"
@@ -7452,12 +7624,16 @@
               ? ""
               : '<button type="button" class="hm-lang-btn" data-hm-revoke-session="' +
                 escapeHtml(String(r.id)) +
+                '" data-hm-session-kind="' +
+                escapeHtml(kind) +
                 '">' +
                 escapeHtml(pack.sessionsRevoke || "Revoke") +
                 "</button>";
           return (
             '<div class="hm-person-row" style="cursor:default;align-items:flex-start" data-session-id="' +
             escapeHtml(String(r.id)) +
+            '" data-session-kind="' +
+            escapeHtml(kind) +
             '"><span class="hm-avatar"><i class="fas fa-mobile-screen"></i></span><span class="hm-person-meta"><strong>' +
             escapeHtml(title) +
             "</strong><span>" +
@@ -7466,14 +7642,25 @@
             revoke +
             "</div>"
           );
-        })
-        .join("");
+      }
+      var realRows = rows.filter(function (r) { return sessionKindOf(r) !== "automated"; });
+      var testRows = rows.filter(function (r) { return sessionKindOf(r) === "automated"; });
+      host.innerHTML =
+        '<h3 class="hm-session-group" data-hm-session-group="real">' +
+        escapeHtml(pack.sessionsReal || "Real sessions") +
+        "</h3>" +
+        (realRows.length ? realRows.map(sessionRowHtml).join("") : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>") +
+        '<h3 class="hm-session-group" data-hm-session-group="test">' +
+        escapeHtml(pack.sessionsTest || "Test sessions") +
+        "</h3>" +
+        (testRows.length ? testRows.map(sessionRowHtml).join("") : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>");
       host.querySelectorAll("[data-hm-revoke-session]").forEach(function (btn) {
         btn.addEventListener("click", async function (ev) {
           ev.preventDefault();
           ev.stopPropagation();
           var sid = btn.getAttribute("data-hm-revoke-session");
           if (!sid) return;
+          /* Individual revoke stays available, but this test pass never clicks real sessions. */
           try {
             var rev = await client.rpc("havkar_revoke_my_auth_session", {
               p_session_id: sid
@@ -7506,8 +7693,18 @@
         if (!window.confirm(p.sessionsRevokeOthers || "Sign out others?")) return;
         try {
           var client2 = await getClient();
-          var revAll = await client2.rpc("havkar_revoke_my_other_auth_sessions");
-          if (revAll.error) throw revAll.error;
+          var listed = await client2.rpc("havkar_list_my_auth_sessions");
+          if (listed.error) throw listed.error;
+          var others = Array.isArray(listed.data) ? listed.data : [];
+          for (var si = 0; si < others.length; si += 1) {
+            var row = others[si];
+            if (!row || row.is_current) continue;
+            if (sessionKindOf(row) !== "automated") continue;
+            var revOne = await client2.rpc("havkar_revoke_my_auth_session", {
+              p_session_id: row.id
+            });
+            if (revOne.error) throw revOne.error;
+          }
           if (typeof showToast === "function") {
             showToast(p.sessionsRevoked || "Revoked", "success");
           }

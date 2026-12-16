@@ -1333,7 +1333,10 @@ body[data-hm-theme="dark"] .chat-screen .chat-screen-header{
   border-bottom-color:rgba(0,0,0,.18) !important;
 }
 .chat-screen-header > button,
-.chat-screen-header .chat-header-action,
+.chat-screen-header .chat-header-action{
+  flex:0 0 auto;
+  min-width:43px;
+}
 .chat-screen-header .chat-title-area{
   min-width:0;
   flex:1 1 auto;
@@ -1341,8 +1344,12 @@ body[data-hm-theme="dark"] .chat-screen .chat-screen-header{
 .chat-screen-header .chat-person{
   max-width:100%;
   overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  white-space:normal;
+  line-height:1.2;
+  overflow-wrap:anywhere;
 }
 .chat-screen-header .chat-person,
 .chat-screen-header .chat-subtitle,
@@ -2122,9 +2129,10 @@ body.messenger-theme .message-row[data-call-history="1"]{
 }
 
 .hm-compact-select{
-  width:100%; margin-top:6px; min-height:40px; border-radius:12px;
+  width:auto; max-width:12.5rem; min-width:8.5rem; margin-top:6px; min-height:36px;
+  border-radius:10px; align-self:flex-start;
   border:1px solid var(--hm-border); background:var(--hm-bg-elev); color:var(--hm-text);
-  font-weight:700; padding:8px 10px;
+  font-weight:700; padding:6px 10px;
 }
 .hm-cat-unread{
   display:inline-flex; min-width:1.1rem; margin-inline-start:4px; padding:0 5px;

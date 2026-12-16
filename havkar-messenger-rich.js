@@ -176,11 +176,9 @@
           return fresh || null;
         });
     }
+    var initial = media.url || "";
+    if (initial) applyMediaSrc(el, initial);
     applyFresh().catch(function () {});
-    if (!path) {
-      var initial = media.url || "";
-      if (initial) applyMediaSrc(el, initial);
-    }
     if (el.tagName === "A") {
       el.addEventListener("click", function (ev) {
         ev.preventDefault();
@@ -710,7 +708,8 @@
       ".havkar-loc-card .actions a,.havkar-loc-card .actions button{min-height:36px;border-radius:10px;border:1px solid #2e7d32;background:#fff;color:#1b5e20;font-weight:700;padding:0 10px;text-decoration:none;font-size:.78rem;cursor:pointer}" +
       ".havkar-media-card{border:1px solid #cfe0d3;border-radius:14px;padding:10px;background:#f7fbf7;max-width:min(100%,280px)}" +
       ".havkar-media-card img,.havkar-media-card video{max-width:100%;border-radius:10px;display:block}" +
-      ".havkar-media-card img{width:100%;max-height:360px;min-height:80px;object-fit:contain;background:#e8f5e9}" +
+      ".havkar-media-card img{width:100%;max-height:360px;min-height:0;object-fit:contain;background:transparent}" +
+      ".havkar-media-card img:not([src]),.havkar-media-card img[src='']{min-height:80px;background:#eef5ef}" +
       ".havkar-media-card a{color:#1b5e20;font-weight:700;display:inline-block;margin-top:8px}" +
       ".havkar-deleted-msg{font-style:italic;color:#789;opacity:.85}" +
       ".havkar-attach-tray{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;background:#f3faf4;border-top:1px solid #d7e6db}" +
@@ -849,7 +848,8 @@
         kind === "pdf" ||
         mime === "application/pdf" ||
         /\.pdf(?:$|\?)/i.test(String(media.name || "")) ||
-        /\.pdf(?:$|\?)/i.test(String(media.url || ""));
+        /\.pdf(?:$|\?)/i.test(String(media.url || "")) ||
+        /\.pdf(?:$|\?)/i.test(String(media.path || ""));
       var isGifLoop =
         kind === "gif" ||
         kind === "sticker" ||
@@ -861,7 +861,19 @@
       var isLoopVideo =
         (kind === "gif" || kind === "sticker") &&
         (/^video\//.test(mime) || /\.(mp4|webm)(?:$|\?)/i.test(String(media.name || "")));
-      if (isLoopVideo) {
+      if (isPdf) {
+        var pdfLabelEarly = document.createElement("div");
+        pdfLabelEarly.style.fontWeight = "800";
+        pdfLabelEarly.style.color = "#1b5e20";
+        pdfLabelEarly.style.marginBottom = "6px";
+        pdfLabelEarly.textContent =
+          (global.hmUiText && hmUiText("previewPdf", "PDF")) || "PDF";
+        card.appendChild(pdfLabelEarly);
+        var pdfNameEarly = document.createElement("div");
+        pdfNameEarly.style.fontSize = ".86rem";
+        pdfNameEarly.textContent = media.name || "PDF";
+        card.appendChild(pdfNameEarly);
+      } else if (isLoopVideo) {
         var loopVid = document.createElement("video");
         loopVid.autoplay = true;
         loopVid.loop = true;
@@ -899,18 +911,6 @@
         bindRefreshableMedia(aud, media);
         card.appendChild(vLabel);
         card.appendChild(aud);
-      } else if (isPdf) {
-        var pdfLabel = document.createElement("div");
-        pdfLabel.style.fontWeight = "800";
-        pdfLabel.style.color = "#1b5e20";
-        pdfLabel.style.marginBottom = "6px";
-        pdfLabel.textContent =
-          (global.hmUiText && hmUiText("previewPdf", "PDF")) || "PDF";
-        card.appendChild(pdfLabel);
-        var pdfName = document.createElement("div");
-        pdfName.style.fontSize = ".86rem";
-        pdfName.textContent = media.name || "PDF";
-        card.appendChild(pdfName);
       }
       if (!(kind === "audio" || /^audio\//.test(mime))) {
         var link = document.createElement("a");
@@ -920,13 +920,14 @@
         link.textContent =
           isPdf
             ? ((global.hmUiText && hmUiText("openPdf", "Open PDF")) || "Open PDF")
-            : kind === "image"
+            : kind === "image" || isGifLoop || /^image\//.test(mime)
               ? ((global.hmUiText && hmUiText("openPhoto", "Open photo")) || "Open photo")
               : kind === "video"
-                ? "Open video"
+                ? ((global.hmUiText && hmUiText("openFile", "Open file")) || "Open file")
                 : media.name && !/\.(webm|ogg|mp3|m4a|wav)(?:$|\?)/i.test(media.name)
                   ? media.name
                   : ((global.hmUiText && hmUiText("openFile", "Open file")) || "Open file");
+        if (isPdf) link.setAttribute("data-hm-pdf", "1");
         card.appendChild(link);
       }
       textEl.appendChild(card);

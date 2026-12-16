@@ -555,8 +555,15 @@
     link.href = media.url;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    link.textContent = media.name || (bucket === "pdf" ? "PDF" : t("open"));
-    if (bucket === "pdf") link.setAttribute("data-hm-pdf", "1");
+    if (bucket === "pdf") {
+      link.setAttribute("data-hm-pdf", "1");
+      link.setAttribute("data-hm-media-name", media.name || "PDF");
+      link.textContent =
+        (global.hmUiText && global.hmUiText("openPdf", "Open PDF")) ||
+        (t("open") + " PDF");
+    } else {
+      link.textContent = media.name || t("open");
+    }
     return link;
   }
 
@@ -598,8 +605,14 @@
       media.kind = "audio";
     } else if (a) {
       media.url = a.getAttribute("href") || "";
-      media.kind = "file";
-      media.name = a.textContent || "";
+      media.name = a.getAttribute("data-hm-media-name") || a.textContent || "";
+      var pdfHint =
+        a.getAttribute("data-hm-pdf") === "1" ||
+        /\.pdf(?:$|\?)/i.test(media.url) ||
+        /\.pdf(?:$|\?)/i.test(media.name) ||
+        /pdf/i.test(String(a.textContent || ""));
+      media.kind = pdfHint ? "pdf" : "file";
+      media.mime = pdfHint ? "application/pdf" : "";
     }
     if (!media.url) return;
     if (shouldAutoDownload(media.kind, media.mime, media.name, media.url)) return;
