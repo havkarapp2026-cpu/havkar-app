@@ -43,7 +43,7 @@ assert.match(chat, /گفت‌وگوهای بازار/);
 assert.match(chat, /hm-tick/);
 assert.match(chat, /hmActionReasonKind/);
 assert.match(chat, /formatMessagePreviewText/);
-assert.match(sw, /havkar-sw-20261216-final-q/);
-assert.match(chat, /hm-messages-final-complete-dec16q/);
+assert.match(sw, /havkar-sw-20261216-final-r/);
+assert.match(chat, /hm-messages-final-complete-dec16r/);
 
 console.log("messages-text-bg-fix.test.mjs ok");
