@@ -528,8 +528,8 @@ button:disabled {
     <div id="accountMode" class="hidden">
       <p class="session-notice" id="accountEmail" translate="no" data-i18n-ignore></p>
       <div class="account-actions">
-        <button type="button" id="accountContinueMessenger" class="login-btn" style="width:100%;margin-bottom:10px">Continue to Messenger</button>
-        <a id="accountGoHome" href="index.html">Go to HAVKAR home</a>
+        <button type="button" id="accountContinueMessenger" class="login-btn" hidden aria-hidden="true" style="display:none">Continue to Messenger</button>
+        <a id="accountGoHome" href="index.html" hidden aria-hidden="true" style="display:none">Go to HAVKAR home</a>
         <button type="button" id="accountLogout">Log Out</button>
       </div>
     </div>
@@ -657,7 +657,7 @@ button:disabled {
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
 <script src="/havkar-canonical-origin.js"></script>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-four-live-dec16p"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-final-complete-dec16q"></script>
 <script src="/havkar-auth-ui.js"></script>
 <script>
 (function(){
@@ -836,10 +836,44 @@ function showAccountMode(user) {
   const continueBtn = document.getElementById("accountContinueMessenger");
   const homeLink = document.getElementById("accountGoHome");
   if (continueBtn) {
-    continueBtn.hidden = !isMessengerLoginFlow();
+    continueBtn.hidden = true;
+    continueBtn.setAttribute("aria-hidden", "true");
   }
-  if (homeLink && isMessengerLoginFlow()) {
-    homeLink.textContent = "Home (not Messenger)";
+  if (homeLink) {
+    homeLink.hidden = true;
+    homeLink.setAttribute("aria-hidden", "true");
+  }
+}
+
+function signedInPublicDestination() {
+  try {
+    if (goAllowedOwnerFinanceNext()) return true;
+    const params = new URLSearchParams(location.search || "");
+    const nextRaw = String(params.get("next") || "");
+    const messengerNext = /chat\.html|messenger/i.test(nextRaw);
+    const notifNext = /notifications\.html|conversation_id=/i.test(nextRaw + String(location.search || ""));
+    if (messengerNext || notifNext || isMessengerLoginFlow()) {
+      if (window.HAVKAR_MESSENGER_AUTH && typeof HAVKAR_MESSENGER_AUTH.goMessengerAfterAuth === "function") {
+        HAVKAR_MESSENGER_AUTH.goMessengerAfterAuth();
+        return true;
+      }
+    }
+    const nextPath = window.HAVKAR_CANONICAL
+      ? window.HAVKAR_CANONICAL.safeNextPath(nextRaw)
+      : "";
+    const target =
+      nextPath &&
+      window.HAVKAR_CANONICAL &&
+      typeof window.HAVKAR_CANONICAL.sameOriginPathUrl === "function"
+        ? window.HAVKAR_CANONICAL.sameOriginPathUrl(nextPath)
+        : nextPath
+          ? new URL(nextPath, window.location.origin).href
+          : new URL("index.html", window.location.origin).href;
+    window.location.replace(target);
+    return true;
+  } catch (_dest) {
+    window.location.replace(new URL("index.html", window.location.origin).href);
+    return true;
   }
 }
 
@@ -2188,13 +2222,12 @@ function authCallbackMessage(){
                         window.location.pathname + window.location.search
                     );
                 } catch (_hist) {}
-                // OAuth hash return: go immediately. Returning visitor: show Continue button
-                // so a dead session is not silently looped into chat.
+                // OAuth hash return: go immediately. Valid session keeps messenger/notification dest.
                 if (hashHasAuth) {
                     HAVKAR_MESSENGER_AUTH.goMessengerAfterAuth();
                     return;
                 }
-                showAccountMode(liveUser);
+                signedInPublicDestination();
                 return;
             }
 
@@ -2204,17 +2237,8 @@ function authCallbackMessage(){
                   )
                 : "";
 
-            if (nextPath) {
-                const target =
-                    window.HAVKAR_CANONICAL &&
-                    typeof window.HAVKAR_CANONICAL.sameOriginPathUrl === "function"
-                        ? window.HAVKAR_CANONICAL.sameOriginPathUrl(nextPath)
-                        : new URL(nextPath, window.location.origin).href;
-                window.location.replace(target);
-                return;
-            }
-
-            showAccountMode(data.session.user);
+            signedInPublicDestination();
+            return;
 
         }
 

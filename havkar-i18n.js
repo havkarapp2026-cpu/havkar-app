@@ -278,7 +278,12 @@
     const IGNORE_SELECTOR = [
         "[data-i18n-ignore]",
         "[translate='no']",
-        ".notranslate"
+        ".notranslate",
+        ".chat-item .name",
+        "#chatPerson",
+        "#hmActionPeerName",
+        "#hmSettingsName",
+        ".hm-person-meta strong"
     ].join(",");
 
 

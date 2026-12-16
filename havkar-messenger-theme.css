@@ -353,7 +353,16 @@ body[data-hm-theme="light"] .bottom-nav.hm-main-nav .hm-nav-item:not(.active){
 }
 html[data-hm-theme="light"] .bottom-nav.hm-main-nav .hm-nav-item.active,
 body[data-hm-theme="light"] .bottom-nav.hm-main-nav .hm-nav-item.active{
-  color:var(--hm-accent) !important;
+  color:#0b5c26 !important;
+  font-weight:800;
+}
+html[data-hm-theme="light"] #hmNavMarket.active,
+body[data-hm-theme="light"] #hmNavMarket.active,
+html[data-hm-theme="light"] .hm-nav-item[data-hm-nav="market"].active,
+body[data-hm-theme="light"] .hm-nav-item[data-hm-nav="market"].active{
+  color:#084d20 !important;
+  font-weight:800;
+  text-shadow:none;
 }
 
 .nav-item{
@@ -1534,8 +1543,9 @@ body.hm-chat-open .hm-fab,
 #messageList[hidden] ~ .hm-fab{ display:none; }
 #hmNavMarket.active,
 .hm-nav-item[data-hm-nav="market"].active{
-  color:#a5ffb4 !important;
+  color:#d9ffe3 !important;
   text-shadow:0 0 14px rgba(46,229,77,.55);
+  font-weight:800;
 }
 .hm-market-banner{
   margin:0 14px 10px; padding:10px 12px; border-radius:14px;
@@ -2374,8 +2384,10 @@ body.messenger-theme .message-row[data-call-history="1"]{
 .hm-cat-unread[hidden]{ display:none !important; }
 .hm-screen-header{ padding-inline-end:8px; }
 .header-messenger-logo{
-  overflow:hidden;
-  border-radius:12px;
+  overflow:visible !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  transform:none !important;
 }
 
 /* Dark-mode call detail legibility */
