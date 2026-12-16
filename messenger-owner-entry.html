@@ -5,12 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
 <title>HAVKAR Messenger · ورود Production release</title>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-tablet-dec16f"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-polish-dec16a"></script>
 <script>
 (function () {
   var host = String(location.hostname || "").toLowerCase();
   if (host === "havkar.online" || host === "www.havkar.online" || host === "havkar-app.vercel.app") {
-    location.replace("https://havkar.online/login.html?next=" + encodeURIComponent("/chat.html"));
+    var auth = window.HAVKAR_MESSENGER_AUTH;
+    if (auth && typeof auth.hasStoredMessengerSession === "function" && auth.hasStoredMessengerSession()) {
+      location.replace("https://havkar.online/chat.html");
+    } else {
+      location.replace("https://havkar.online/login.html?next=" + encodeURIComponent("/chat.html"));
+    }
   }
 })();
 </script>

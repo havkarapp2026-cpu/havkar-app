@@ -362,6 +362,27 @@
     return publicProductionLoginUrl("/chat.html");
   }
 
+  function hasStoredMessengerSession() {
+    try {
+      var i;
+      for (i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (/^sb-.*-auth-token$/i.test(String(key || "")) && localStorage.getItem(key)) {
+          return true;
+        }
+      }
+    } catch (_e) {}
+    return false;
+  }
+
+  function officialMessengerChatUrl() {
+    var host = String(location.hostname || "").toLowerCase();
+    if (isProductionHost(host)) {
+      return PRODUCTION_ORIGIN + "/chat.html";
+    }
+    return location.origin + defaultMessengerPath();
+  }
+
   function bouncePublicPreviewPagesIfNeeded() {
     var host = String(location.hostname || "").toLowerCase();
     if (!isProductionHost(host)) return false;
@@ -371,6 +392,10 @@
         path
       )
     ) {
+      if (hasStoredMessengerSession()) {
+        location.replace(officialMessengerChatUrl());
+        return true;
+      }
       location.replace(publicProductionLoginUrl("/chat.html"));
       return true;
     }
@@ -391,6 +416,8 @@
     previewLoginUrl: previewLoginUrl,
     publicProductionLoginUrl: publicProductionLoginUrl,
     bouncePublicPreviewPagesIfNeeded: bouncePublicPreviewPagesIfNeeded,
+    hasStoredMessengerSession: hasStoredMessengerSession,
+    officialMessengerChatUrl: officialMessengerChatUrl,
     wantsStagingDb: wantsStagingDb,
     isProductionHost: isProductionHost,
     PREVIEW_ALIAS: PREVIEW_ALIAS,
