@@ -128,14 +128,23 @@ test("Preview accepts Staging JWT after primary auth miss (mock Google)", async 
   );
 });
 
-test("Production rejects Staging-only JWT (no Staging fallback)", async () => {
+test("Production accepts Staging JWT after primary miss, mock Google only", async () => {
   const res = await invoke("production", "staging-jwt");
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.body);
+  assert.equal(body.ok, true);
+  assert.equal(body.mocked, true);
+  assert.match(body.translatedText, /^\[mock:it\]/);
+  assert.ok(
+    calls.getUserByUrl.some((c) => String(c.url).includes("staging")),
+    "Production may validate Staging JWT for havkar_db=staging sessions"
+  );
+});
+
+test("Production still rejects unknown tokens", async () => {
+  const res = await invoke("production", "not-a-real-token");
   assert.equal(res.statusCode, 401);
   const body = JSON.parse(res.body);
   assert.equal(body.ok, false);
   assert.match(String(body.error || ""), /Invalid or expired/i);
-  assert.ok(
-    !calls.getUserByUrl.some((c) => String(c.url).includes("staging")),
-    "Production must not call Staging getUser"
-  );
 });

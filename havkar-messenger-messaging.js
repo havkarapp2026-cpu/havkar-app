@@ -1264,23 +1264,27 @@
     }
     if (sizeSel && !sizeSel.dataset.hmBound) {
       sizeSel.dataset.hmBound = "1";
-      sizeSel.addEventListener("change", function () {
+      var onSize = function () {
         var size = sizeSel.value || "md";
         applyTextSize(size);
         var next = loadSettings();
         next.textSize = size;
         saveSettings(next);
-      });
+      };
+      sizeSel.addEventListener("change", onSize);
+      sizeSel.addEventListener("input", onSize);
     }
     if (bgSel && !bgSel.dataset.hmBound) {
       bgSel.dataset.hmBound = "1";
-      bgSel.addEventListener("change", function () {
+      var onBg = function () {
         var bg = bgSel.value || "default";
         applyChatBg(bg);
         var nextBg = loadSettings();
         nextBg.chatBg = bg;
         saveSettings(nextBg);
-      });
+      };
+      bgSel.addEventListener("change", onBg);
+      bgSel.addEventListener("input", onBg);
     }
     /* Direct binds: settings card innerHTML is rewritten, so delegated-only
        clicks were not reliably opening notes or starred. */
@@ -1859,6 +1863,12 @@
     try {
       applySavedChatAppearance();
       watchChatAppearance();
+      try {
+        window.addEventListener("pageshow", applySavedChatAppearance);
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") applySavedChatAppearance();
+        });
+      } catch (_appearResume) {}
       enableMultiFile();
       ensureInChatSearch();
       wireAdvancedSearch();
@@ -1891,6 +1901,8 @@
         expandLanguageSwitch: expandLanguageSwitch,
         applyMessengerLanguage: applyMessengerLanguage,
         applyTextSize: applyTextSize,
+        applyChatBg: applyChatBg,
+        applySavedChatAppearance: applySavedChatAppearance,
         STICKERS: STICKERS
       };
       // Expose pickAndSendMedia if defined later

@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=hm-messages-text-bg-live-dec16o";
+  var SW_URL = "/sw.js?v=hm-messages-four-live-dec16p";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker
