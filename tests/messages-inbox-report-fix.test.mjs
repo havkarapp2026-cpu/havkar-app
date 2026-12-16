@@ -24,6 +24,12 @@ assert.match(chat, /isPdf/);
 assert.match(chat, /application\/pdf/);
 assert.match(chat, /bumpInboxFromMessage\(\s*message\s*\)/);
 assert.match(chat, /renderConversationList\(\);/);
+assert.match(chat, /havkar-inbox-conversations-/);
+assert.match(chat, /startInboxPreviewPoll/);
+assert.doesNotMatch(
+  chat,
+  /table:"messages"[\s\S]{0,900}table:"conversations"/
+);
 
 assert.match(chat, /id="hmActionReasonKind"/);
 assert.match(chat, /needReasonKind: true/);
@@ -52,8 +58,8 @@ assert.equal((index.match(/class="menu-item"/g) || []).length, 12);
 assert.match(index, /href="wallet.html"/);
 assert.match(index, /href="delivery.html"/);
 
-assert.match(sw, /havkar-sw-20261216-inbox-report-i/);
-assert.match(chat, /hm-messages-inbox-report-dec16i/);
+assert.match(sw, /havkar-sw-20261216-inbox-report-j/);
+assert.match(chat, /hm-messages-inbox-report-dec16j/);
 assert.doesNotMatch(chat, /googleapis\.com\/language\/translate/);
 
 console.log("messages-inbox-report-fix.test.mjs ok");
