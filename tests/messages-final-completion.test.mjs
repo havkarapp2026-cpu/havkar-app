@@ -15,8 +15,8 @@ const notify = read("lib/havkar-chat-notify-api.cjs");
 const index = read("index.html");
 const translate = read("api/translate.js");
 
-assert.match(chat, /hm-messages-final-complete-dec16q/);
-assert.match(sw, /havkar-sw-20261216-final-q/);
+assert.match(chat, /hm-messages-final-complete-dec16r/);
+assert.match(sw, /havkar-sw-20261216-final-r/);
 assert.match(index, /owner-logo-final-20261215\.png/);
 assert.match(chat, /owner-logo-final-20261215\.png/);
 assert.equal(fs.existsSync(path.join(root, "assets/messages/owner-logo-final-20261215.png")), true);

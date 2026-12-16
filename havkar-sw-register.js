@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=hm-messages-final-complete-dec16q";
+  var SW_URL = "/sw.js?v=hm-messages-final-complete-dec16r";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker
