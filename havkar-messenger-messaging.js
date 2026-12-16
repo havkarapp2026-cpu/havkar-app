@@ -1405,13 +1405,13 @@
       { code: "nl", name: "Nederlands", dir: "ltr" },
       { code: "pl", name: "Polski", dir: "ltr" },
       { code: "id", name: "Bahasa Indonesia", dir: "ltr" },
-      { code: "ckb", name: "کوردی — سۆرانی", dir: "rtl" },
-      { code: "kmr", name: "Kurdî — Kurmancî", dir: "ltr" },
+      { code: "ckb", name: "کوردی — سۆرانی (Kurdish)", dir: "rtl" },
+      { code: "kmr", name: "Kurdî — Kurmancî (Kurdish)", dir: "ltr" },
       { code: "tr", name: "Türkçe", dir: "ltr" },
       { code: "ar", name: "العربية", dir: "rtl" },
       { code: "fa", name: "فارسی", dir: "rtl" },
       { code: "ur", name: "اردو", dir: "rtl" },
-      { code: "hi", name: "हिन्दी", dir: "ltr" },
+      { code: "hi", name: "हिन्दी (Hindi)", dir: "ltr" },
       { code: "ru", name: "Русский", dir: "ltr" },
       { code: "zh", name: "中文", dir: "ltr" },
       { code: "ja", name: "日本語", dir: "ltr" },
@@ -1554,7 +1554,22 @@
         host.querySelectorAll(".hm-lang-dd-option").forEach(function (opt) {
           var name = String(opt.getAttribute("data-hm-lang-name") || "").toLowerCase();
           var code = String(opt.getAttribute("data-hm-lang") || "").toLowerCase();
-          var show = !q || name.indexOf(q) !== -1 || code.indexOf(q) !== -1;
+          var aliases = {
+            ckb: "kurdish kurdi kurdî sorani ckb کوردی سۆرانی",
+            kmr: "kurdish kurdi kurdî kurmanji kurmancî kmr ku",
+            ku: "kurdish kurdi kurdî",
+            hi: "hindi hindī हिन्दी हिंदी hi",
+            fa: "persian farsi فارسی",
+            en: "english",
+            it: "italian italiano",
+            ar: "arabic العربية"
+          };
+          var extra = String(aliases[code] || "").toLowerCase();
+          var show =
+            !q ||
+            name.indexOf(q) !== -1 ||
+            code.indexOf(q) !== -1 ||
+            extra.indexOf(q) !== -1;
           opt.hidden = !show;
         });
       });

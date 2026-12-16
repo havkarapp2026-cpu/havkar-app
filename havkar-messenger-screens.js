@@ -1071,6 +1071,10 @@
     if (el) {
       el.hidden = false;
       if (panelId === "messageList") el.style.display = "";
+      try {
+        el.scrollTop = 0;
+        window.scrollTo(0, 0);
+      } catch (_sc) {}
     }
     var nav = $(navId);
     if (nav) {
@@ -1098,8 +1102,11 @@
       banner = document.createElement("div");
       banner.id = "hmMarketBanner";
       banner.className = "hm-market-banner";
+      var packB = HM_I18N[currentUiLang()] || HM_I18N.en || HM_I18N.fa;
       banner.textContent =
-        "بازار · گفت‌وگوهای خرید/فروش و کار از آگهی‌ها (جدا از شخصی)";
+        packB.marketBanner ||
+        packB.marketHint ||
+        "Market · buy/sell, jobs and listing chats — separate from Personal";
       var switchEl = list.querySelector(".inbox-switch");
       if (switchEl && switchEl.parentNode) {
         switchEl.parentNode.insertBefore(banner, switchEl.nextSibling);
@@ -1131,6 +1138,10 @@
       else if (typeof loadConversations === "function") loadConversations();
     }
     ensureMarketBanner(inbox === "market");
+    try {
+      window.scrollTo(0, 0);
+      if (list) list.scrollTop = 0;
+    } catch (_sc2) {}
     var navId = inbox === "market" ? "hmNavMarket" : "hmNavChats";
     var nav = $(navId);
     if (nav) {
@@ -1143,9 +1154,6 @@
 
   function goMarket() {
     goChats({ inbox: "market" });
-    if (typeof showToast === "function") {
-      showToast("بازار فعال شد · inbox=market (داده واقعی Dual-Inbox)", "success");
-    }
   }
 
   async function getClient() {
@@ -1276,7 +1284,8 @@
     var empty = $("hmContactsEmpty");
     if (!list) return;
     var seq = ++contactsLoadSeq;
-    list.innerHTML = '<div class="hm-loading"><i class="fas fa-circle-notch fa-spin"></i> در حال بارگذاری مخاطبان…</div>';
+    var contactsPack = HM_I18N[currentUiLang()] || HM_I18N.en || HM_I18N.fa;
+    list.innerHTML = '<div class="hm-loading"><i class="fas fa-circle-notch fa-spin"></i> ' + escapeHtml(contactsPack.contactsLoading || "Loading contacts…") + "</div>";
     if (empty) empty.hidden = true;
     var user = await currentUser();
     if (seq !== contactsLoadSeq) return;
@@ -1284,7 +1293,7 @@
       list.innerHTML = "";
       if (empty) {
         empty.hidden = false;
-        empty.querySelector("p").textContent = "برای دیدن مخاطبان وارد شوید.";
+        empty.querySelector("p").textContent = contactsPack.contactsNeedLogin || "Sign in to see contacts.";
       }
       return;
     }
@@ -1312,7 +1321,7 @@
       list.innerHTML = "";
       if (empty) {
         empty.hidden = false;
-        empty.querySelector("p").textContent = "بارگذاری مخاطبان ممکن نشد. دوباره تلاش کنید.";
+        empty.querySelector("p").textContent = contactsPack.contactsLoadFail || "Could not load contacts. Try again.";
       }
       return;
     }
@@ -1331,8 +1340,8 @@
           stored.data.forEach(function (row) {
             addPeer({
               id: row.contact_user_id,
-              name: row.display_name || "کاربر HAVKAR",
-              subtitle: "مخاطب ذخیره‌شده",
+              name: row.display_name || contactsPack.contactsHavkarUser || "HAVKAR user",
+              subtitle: contactsPack.contactsSaved || "Saved contact",
               online: false
             });
           });
@@ -1362,8 +1371,8 @@
             c._peerName ||
             c.peer_full_name ||
             (c.inbox_kind === "personal" ? "" : c.title) ||
-            "مخاطب",
-          subtitle: "گفت‌وگوی اخیر · شخصی/بازار",
+            contactsPack.contactsFallback || "Contact",
+          subtitle: contactsPack.contactsRecent || "Recent chat · Personal/Market",
           online: false
         });
       });
@@ -1371,7 +1380,7 @@
 
     try {
       var missing = peers.filter(function (p) {
-        return !p.name || p.name === "مخاطب" || p.name === "کاربر HAVKAR";
+        return !p.name || p.name === "مخاطب" || p.name === "کاربر HAVKAR" || p.name === (contactsPack.contactsFallback || "Contact") || p.name === (contactsPack.contactsHavkarUser || "HAVKAR user");
       });
       if (missing.length) {
         var nameClient = await getClient();
@@ -1389,8 +1398,8 @@
               if (next && !/@/.test(next) && !/^\+?\d[\d\s-]{6,}$/.test(next)) p.name = next;
             });
             peers.forEach(function (p) {
-              if (!p.name || p.name === "مخاطب" || /@/.test(p.name)) {
-                p.name = "کاربر HAVKAR";
+              if (!p.name || p.name === "مخاطب" || p.name === (contactsPack.contactsFallback || "Contact") || /@/.test(p.name)) {
+                p.name = contactsPack.contactsHavkarUser || "HAVKAR user";
               }
             });
           }
@@ -1409,8 +1418,8 @@
             rpc.data.forEach(function (u) {
               addPeer({
                 id: u.id || u.user_id,
-                name: u.display_name || u.full_name || "کاربر HAVKAR",
-                subtitle: [u.city, u.country].filter(Boolean).join(" · ") || "نام عمومی · نتیجه جست‌وجو",
+                name: u.display_name || u.full_name || contactsPack.contactsHavkarUser || "HAVKAR user",
+                subtitle: [u.city, u.country].filter(Boolean).join(" · ") || (contactsPack.contactsSearchHit || "Public name · search result"),
                 online: !!u.is_online
               });
             });
@@ -1421,7 +1430,7 @@
         list.innerHTML = "";
         if (empty) {
           empty.hidden = false;
-          empty.querySelector("p").textContent = "جست‌وجوی مخاطب ممکن نشد. دوباره تلاش کنید.";
+          empty.querySelector("p").textContent = contactsPack.contactsSearchFail || "Contact search failed. Try again.";
         }
         return;
       }
@@ -1435,8 +1444,8 @@
         empty.hidden = false;
         empty.querySelector("p").textContent =
           q.length >= 2
-            ? "نتیجه‌ای برای این جست‌وجو نیست."
-            : "مخاطبی نیست. جست‌وجو کنید یا دوستان را دعوت کنید.";
+            ? (contactsPack.contactsSearchEmpty || "No results for this search.")
+            : (contactsPack.contactsEmptyHint || "No contacts yet. Search or invite friends.");
       }
       return;
     }
@@ -1604,7 +1613,8 @@
       sessionsRevoked: "جلسه قطع شد",
       sessionsAutomated: "نشست خودکار / آزمایشی",
       sessionsBrowser: "مرورگر / دستگاه",
-      sessionsUnknown: "کلاینت نامشخص"
+      sessionsUnknown: "کلاینت نامشخص",
+      sessionsMore: "نشست‌های بیشتر"
     },
     it: {
       messengerTitle: "Messaggi",
@@ -1698,7 +1708,8 @@
       sessionsRevoked: "Session revoked",
       sessionsAutomated: "Automated / test session",
       sessionsBrowser: "Browser / device",
-      sessionsUnknown: "Unknown client"
+      sessionsUnknown: "Unknown client",
+      sessionsMore: "More sessions"
     },
     sv: {
       messengerTitle: "Meddelanden",
@@ -1884,6 +1895,7 @@
       sessionsAutomated: "स्वचालित / परीक्षण सत्र",
       sessionsBrowser: "ब्राउज़र / डिवाइस",
       sessionsUnknown: "अज्ञात क्लाइंट",
+      sessionsMore: "और सत्र",
       notifSection: "सूचनाएँ",
       notifMessage: "नया संदेश सूचित करें",
       notifGroup: "समूह सूचना",
@@ -1932,7 +1944,33 @@
         welcomePage: "Welcome page",
         welcomePageHint: "Sign in / create account",
         logout: "Sign out",
-        logoutHint: "Sign out on this device"
+        logoutHint: "Sign out on this device",
+        marketBanner: "Market · buy/sell, jobs and listing chats — separate from Personal",
+        privacyTitle: "Privacy",
+        privacyLastSeen: "Last seen / online",
+        privacyPhoto: "Profile photo for contacts",
+        privacyReceipts: "Read receipts (for the other person)",
+        blockedUsers: "Blocked users",
+        blockedEmpty: "No blocked users",
+        contactsTitle: "Contacts",
+        searchMessages: "Search conversations…",
+        contactsSearch: "Search HAVKAR contacts…",
+        contactsConsentText: "Phonebook sync needs explicit consent. The web usually has no contacts API — search registered HAVKAR users.",
+        contactsConsentAllow: "Allow",
+        contactsConsentDeny: "Not now",
+        inviteFriends: "Invite friends",
+        contactsEmpty: "No contacts yet",
+        contactsLoading: "Loading contacts…",
+        contactsNeedLogin: "Sign in to see contacts.",
+        contactsLoadFail: "Could not load contacts. Try again.",
+        contactsSaved: "Saved contact",
+        contactsRecent: "Recent chat · Personal/Market",
+        contactsHavkarUser: "HAVKAR user",
+        contactsFallback: "Contact",
+        contactsSearchHit: "Public name · search result",
+        contactsSearchFail: "Contact search failed. Try again.",
+        contactsSearchEmpty: "No results for this search.",
+        contactsEmptyHint: "No contacts yet. Search or invite friends."
       },
       fa: {
         themeDarkShort: "تیره",
@@ -1959,7 +1997,33 @@
         welcomePage: "صفحه خوشامد",
         welcomePageHint: "ورود / ساخت حساب",
         logout: "خروج از حساب",
-        logoutHint: "از این دستگاه خارج می‌شوید"
+        logoutHint: "از این دستگاه خارج می‌شوید",
+        marketBanner: "بازار · گفت‌وگوهای خرید/فروش و کار از آگهی‌ها (جدا از شخصی)",
+        privacyTitle: "حریم خصوصی",
+        privacyLastSeen: "آخرین بازدید / آنلاین",
+        privacyPhoto: "عکس پروفایل برای مخاطبان",
+        privacyReceipts: "تیک خوانده‌شدن (برای طرف مقابل)",
+        blockedUsers: "کاربران مسدود",
+        blockedEmpty: "مسدودی ثبت نشده",
+        contactsTitle: "مخاطبان",
+        searchMessages: "جست‌وجوی گفت‌وگوها…",
+        contactsSearch: "جست‌وجوی مخاطب HAVKAR…",
+        contactsConsentText: "همگام‌سازی دفترچه تلفن فقط با رضایت صریح. در وب معمولاً API مخاطبان نیست — کاربران ثبت‌نام‌شده HAVKAR را جست‌وجو کنید.",
+        contactsConsentAllow: "اجازه",
+        contactsConsentDeny: "الان نه",
+        inviteFriends: "دعوت دوستان",
+        contactsEmpty: "مخاطبی نیست",
+        contactsLoading: "در حال بارگذاری مخاطبان…",
+        contactsNeedLogin: "برای دیدن مخاطبان وارد شوید.",
+        contactsLoadFail: "بارگذاری مخاطبان ممکن نشد. دوباره تلاش کنید.",
+        contactsSaved: "مخاطب ذخیره‌شده",
+        contactsRecent: "گفت‌وگوی اخیر · شخصی/بازار",
+        contactsHavkarUser: "کاربر HAVKAR",
+        contactsFallback: "مخاطب",
+        contactsSearchHit: "نام عمومی · نتیجه جست‌وجو",
+        contactsSearchFail: "جست‌وجوی مخاطب ممکن نشد. دوباره تلاش کنید.",
+        contactsSearchEmpty: "نتیجه‌ای برای این جست‌وجو نیست.",
+        contactsEmptyHint: "مخاطبی نیست. جست‌وجو کنید یا دوستان را دعوت کنید."
       }
     };
     Object.keys(shared).forEach(function (code) {
@@ -1974,14 +2038,53 @@
         notifEmpty: "Nessuna notifica",
         notifLoading: "Caricamento notifiche…",
         notifNeedLogin: "Accedi per vedere le notifiche",
-        notifReadFail: "Impossibile leggere le notifiche"
+        notifReadFail: "Impossibile leggere le notifiche",
+        marketBanner: "Mercato · chat di acquisto/vendita, lavoro e annunci — separate dal Personale",
+        privacyTitle: "Privacy",
+        privacyLastSeen: "Ultimo accesso / online",
+        privacyPhoto: "Foto profilo per i contatti",
+        privacyReceipts: "Conferme di lettura (per l'altra persona)",
+        blockedUsers: "Utenti bloccati",
+        blockedEmpty: "Nessun utente bloccato",
+        contactsTitle: "Contatti",
+        searchMessages: "Cerca conversazioni…"
       },
       hi: {
         notifScreenTitle: "सूचनाएँ",
         notifEmpty: "कोई सूचना नहीं",
         notifLoading: "सूचनाएँ लोड हो रही हैं…",
         notifNeedLogin: "सूचनाएँ देखने के लिए साइन इन करें",
-        notifReadFail: "सूचनाएँ पढ़ी नहीं जा सकीं"
+        notifReadFail: "सूचनाएँ पढ़ी नहीं जा सकीं",
+        marketBanner: "बाज़ार · खरीद-बिक्री, काम और लिस्टिंग चैट — व्यक्तिगत से अलग",
+        privacyTitle: "गोपनीयता",
+        privacyLastSeen: "अंतिम बार देखा / ऑनलाइन",
+        privacyPhoto: "संपर्कों के लिए प्रोफ़ाइल फ़ोटो",
+        privacyReceipts: "पढ़ने की रसीद (दूसरे व्यक्ति के लिए)",
+        blockedUsers: "अवरुद्ध उपयोगकर्ता",
+        blockedEmpty: "कोई अवरुद्ध उपयोगकर्ता नहीं",
+        contactsTitle: "संपर्क",
+        searchMessages: "बातचीत खोजें…",
+        contactsSearch: "HAVKAR संपर्क खोजें…",
+        contactsConsentText: "फ़ोनबुक सिंक के लिए स्पष्ट सहमति चाहिए। वेब पर आमतौर पर संपर्क API नहीं होता — पंजीकृत HAVKAR उपयोगकर्ता खोजें।",
+        contactsConsentAllow: "अनुमति दें",
+        contactsConsentDeny: "अभी नहीं",
+        inviteFriends: "मित्रों को आमंत्रित करें",
+        contactsEmpty: "अभी कोई संपर्क नहीं",
+        contactsLoading: "संपर्क लोड हो रहे हैं…",
+        contactsNeedLogin: "संपर्क देखने के लिए साइन इन करें।",
+        contactsLoadFail: "संपर्क लोड नहीं हो सके। फिर कोशिश करें।",
+        contactsSaved: "सहेजा गया संपर्क",
+        contactsRecent: "हाल की चैट · व्यक्तिगत/बाज़ार",
+        contactsHavkarUser: "HAVKAR उपयोगकर्ता",
+        contactsFallback: "संपर्क",
+        contactsSearchHit: "सार्वजनिक नाम · खोज परिणाम",
+        contactsSearchFail: "संपर्क खोज असफल रही। फिर कोशिश करें।",
+        contactsSearchEmpty: "इस खोज के लिए कोई परिणाम नहीं।",
+        contactsEmptyHint: "अभी कोई संपर्क नहीं। खोजें या मित्रों को आमंत्रित करें।",
+        themeDarkShort: "गहरा",
+        themeLightShort: "हल्का",
+        language: "भाषा",
+        logout: "साइन आउट"
       }
     };
     Object.keys(extra).forEach(function (code) {
@@ -2031,6 +2134,10 @@
       var ph = resolveHmChromeKey(key, code);
       if (ph) el.setAttribute("placeholder", ph);
     });
+    document.querySelectorAll("[data-hm-i18n-placeholder]").forEach(function (el) {
+      var key = el.getAttribute("data-hm-i18n-placeholder");
+      if (key && pack[key]) el.setAttribute("placeholder", pack[key]);
+    });
     var filterMap = {
       all: pack.all,
       unread: pack.unread,
@@ -2079,6 +2186,14 @@
       var mEl = $("marketInboxCount");
       if (pEl) pEl.hidden = !(Number(pEl.textContent) > 0);
       if (mEl) mEl.hidden = !(Number(mEl.textContent) > 0);
+    }
+    var searchBox = $("searchInput");
+    if (searchBox) {
+      var searchPh = pack.searchMessages || resolveHmChromeKey("searchMessages", code);
+      if (searchPh) {
+        searchBox.setAttribute("placeholder", searchPh);
+        searchBox.setAttribute("aria-label", searchPh);
+      }
     }
   }
 
@@ -7480,6 +7595,8 @@
     if (raw.indexOf("it") === 0) return "it";
     if (raw.indexOf("hi") === 0) return "hi";
     if (raw.indexOf("en") === 0) return "en";
+    if (raw.indexOf("ckb") === 0) return "ckb";
+    if (raw.indexOf("kmr") === 0 || raw.indexOf("ku") === 0) return "kmr";
     if (raw.indexOf("fa") === 0 || raw.indexOf("per") === 0) return "fa";
     return raw.slice(0, 2) || "fa";
   }
@@ -7491,6 +7608,20 @@
       notification: "اعلان",
       group: "اعلان گروه",
       market: "اعلان بازار"
+    },
+    ckb: {
+      newMessage: "پەیامی نوێ",
+      serviceBooking: "حیجزکردنی خزمەت",
+      notification: "ئاگاداری",
+      group: "ئاگاداری گرووپ",
+      market: "ئاگاداری بازاڕ"
+    },
+    kmr: {
+      newMessage: "Peyama nû",
+      serviceBooking: "Rezervasyona xizmetê",
+      notification: "Agahdarî",
+      group: "Agahdariya komê",
+      market: "Agahdariya bazarê"
     },
     it: {
       newMessage: "Nuovo messaggio",
@@ -7529,9 +7660,17 @@
         return pack.newMessage;
       }
     }
-    if (/^service booking$/i.test(raw) || raw === "رزرو خدمت") return pack.serviceBooking;
+    if (
+      /service booking/i.test(raw) ||
+      raw === "رزرو خدمت" ||
+      /service.?book/i.test(kind)
+    ) {
+      return pack.serviceBooking;
+    }
     if (/group/i.test(kind) && (!raw || /^group/i.test(raw))) return pack.group;
-    if (/market|listing|job|booking/i.test(kind) && /^service booking$/i.test(raw)) return pack.serviceBooking;
+    if (/market|listing|job|booking/i.test(kind) && /service booking/i.test(raw)) {
+      return pack.serviceBooking;
+    }
     if (!raw) return pack.notification;
     return raw;
   }
@@ -7596,13 +7735,17 @@
           try {
             var dt = whenRaw ? new Date(whenRaw) : null;
             if (dt && !isNaN(dt.getTime())) {
-              when = dt.toLocaleString(undefined, {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-                hour: "2-digit",
-                minute: "2-digit"
-              });
+              when = dt.toLocaleString(
+                (typeof global.hmDateLocale === "function" && global.hmDateLocale()) ||
+                  undefined,
+                {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                  hour: "2-digit",
+                  minute: "2-digit"
+                }
+              );
             }
           } catch (_w) {
             when = "";
@@ -7644,16 +7787,46 @@
           );
       }
       var realRows = rows.filter(function (r) { return sessionKindOf(r) !== "automated"; });
+      realRows.sort(function (a, b) {
+        return (b && b.is_current ? 1 : 0) - (a && a.is_current ? 1 : 0);
+      });
       var testRows = rows.filter(function (r) { return sessionKindOf(r) === "automated"; });
+      var realPreview = realRows.slice(0, 4);
+      var realRest = realRows.slice(4);
+      var testPreview = testRows.slice(0, 6);
       host.innerHTML =
         '<h3 class="hm-session-group" data-hm-session-group="real">' +
         escapeHtml(pack.sessionsReal || "Real sessions") +
         "</h3>" +
-        (realRows.length ? realRows.map(sessionRowHtml).join("") : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>") +
-        '<h3 class="hm-session-group" data-hm-session-group="test">' +
+        (realPreview.length ? realPreview.map(sessionRowHtml).join("") : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>") +
+        (realRest.length
+          ? '<details class="hm-session-more-wrap"><summary class="hm-session-group">' +
+            escapeHtml(pack.sessionsMore || "More sessions") +
+            " · " +
+            String(realRest.length) +
+            "</summary>" +
+            realRest.map(sessionRowHtml).join("") +
+            "</details>"
+          : "") +
+        '<details class="hm-session-test-wrap"' +
+        (testRows.length && !realRows.length ? " open" : "") +
+        ">" +
+        '<summary class="hm-session-group" data-hm-session-group="test">' +
         escapeHtml(pack.sessionsTest || "Test sessions") +
-        "</h3>" +
-        (testRows.length ? testRows.map(sessionRowHtml).join("") : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>");
+        " · " +
+        String(testRows.length) +
+        "</summary>" +
+        (testPreview.length
+          ? testPreview.map(sessionRowHtml).join("")
+          : "<p class='hint'>" + escapeHtml(pack.sessionsEmpty || "—") + "</p>") +
+        (testRows.length > testPreview.length
+          ? "<p class='hint'>" +
+            escapeHtml(String(testRows.length - testPreview.length)) +
+            " " +
+            escapeHtml(pack.sessionsTest || "Test sessions") +
+            "</p>"
+          : "") +
+        "</details>";
       host.querySelectorAll("[data-hm-revoke-session]").forEach(function (btn) {
         btn.addEventListener("click", async function (ev) {
           ev.preventDefault();
@@ -7939,7 +8112,7 @@
         var tab = t.getAttribute("data-hm-nav");
         if (tab === "chats") goChats({ inbox: "personal" });
         else if (tab === "market") goMarket();
-        else if (tab === "calls") showPanel("hmCallsScreen", "hmNavCalls");
+        else if (tab === "calls") goChats({ inbox: "personal" });
         else if (tab === "contacts") showPanel("hmContactsScreen", "hmNavContacts");
         else if (tab === "channels") showPanel("hmChannelsScreen", "hmNavChannels");
         else if (tab === "communities") showPanel("hmCommunitiesScreen", "hmNavCommunities");
@@ -7951,9 +8124,35 @@
 
       if (ev.target.closest && ev.target.closest("#hmLogoutBtn")) {
         (async function () {
-          var next = "/chat.html?havkar_db=staging";
-          var login =
-            "login.html?havkar_db=staging&next=" + encodeURIComponent(next);
+          var host = String(location.hostname || "").toLowerCase();
+          var production =
+            host === "havkar.online" ||
+            host === "www.havkar.online" ||
+            host === "havkar-app.vercel.app";
+          var stagingExplicit =
+            /(?:^|[?&])havkar_db=staging(?:&|$)/.test(String(location.search || ""));
+          var next;
+          var login;
+          if (production && !stagingExplicit) {
+            next = "/chat.html";
+            login =
+              "https://havkar.online/login.html?next=" + encodeURIComponent(next);
+            try {
+              sessionStorage.removeItem("havkar_db");
+              localStorage.removeItem("havkar_db");
+            } catch (_db) {}
+          } else if (production && stagingExplicit) {
+            next = "/chat.html?havkar_db=staging";
+            login =
+              "https://havkar.online/login.html?havkar_db=staging&next=" +
+              encodeURIComponent(next);
+          } else {
+            next = "/chat.html?havkar_db=staging";
+            login =
+              location.origin +
+              "/login.html?havkar_db=staging&next=" +
+              encodeURIComponent(next);
+          }
           try {
             var client = await getClient();
             try {
@@ -8788,6 +8987,7 @@
   global.HAVKAR_MESSENGER_SCREENS = {
     goChats: goChats,
     goMarket: goMarket,
+    ensureMarketBanner: ensureMarketBanner,
     showPanel: showPanel,
     isChannelConversation: isChannelConversation,
     markChannelConversation: markChannelConversation,
@@ -8901,7 +9101,7 @@
       if (panel === "contacts") showPanel("hmContactsScreen", "hmNavContacts");
       else if (panel === "channels") showPanel("hmChannelsScreen", "hmNavChannels");
       else if (panel === "settings") showPanel("hmSettingsScreen", "hmNavSettings");
-      else if (panel === "calls") showPanel("hmCallsScreen", "hmNavCalls");
+      else if (panel === "calls") goChats({ inbox: "personal" });
       else if (panel === "market") goMarket();
       else if (panel === "communities") showPanel("hmCommunitiesScreen", "hmNavCommunities");
       else if (panel === "notifications") showPanel("hmNotificationsScreen", "hmNavSettings");
@@ -9373,6 +9573,12 @@
     setTimeout(refreshCallChromeLang, 400);
     setTimeout(refreshCallChromeLang, 1200);
     setTimeout(refreshCallChromeLang, 2500);
+    setTimeout(function () {
+      try { applyHmI18n(currentUiLang()); } catch (_ph) {}
+    }, 600);
+    setTimeout(function () {
+      try { applyHmI18n(currentUiLang()); } catch (_ph2) {}
+    }, 1600);
     setTimeout(function () {
       ensureIncomingListener(true)
         .then(function (ok) {

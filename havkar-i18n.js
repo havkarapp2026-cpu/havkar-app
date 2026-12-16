@@ -2490,6 +2490,23 @@
                     ) === "string"
                 ) {
 
+                    /* Messenger owns these placeholders; the HTML source is
+                       Persian, and English restore must not put it back. */
+                    if (
+                        item.attribute === "placeholder" &&
+                        item.element &&
+                        item.element.hasAttribute &&
+                        (
+                            item.element.hasAttribute(
+                                "data-hm-i18n-placeholder"
+                            ) ||
+                            item.element.id === "searchInput" ||
+                            item.element.id === "messageInput"
+                        )
+                    ) {
+                        return;
+                    }
+
                     item.element
                         .setAttribute(
                             item.attribute,

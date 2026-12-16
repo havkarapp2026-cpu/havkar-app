@@ -53,11 +53,32 @@
 
   function messengerOrigin() {
     var host = String(location.hostname || "").toLowerCase();
-    if (isProductionHost(host)) return location.origin;
-    if (isPinnedPreviewHost(host)) return PREVIEW_ALIAS;
+    if (isProductionHost(host)) return PRODUCTION_ORIGIN;
     if (isPreviewHost(host)) return location.origin;
     if (host === "staging.havkar.online") return PRODUCTION_ORIGIN;
     return PRODUCTION_ORIGIN;
+  }
+
+  function publicProductionLoginUrl(nextPath) {
+    var next = String(nextPath || "/chat.html");
+    if (next.charAt(0) !== "/") next = "/" + next.replace(/^\.\//, "");
+    return (
+      PRODUCTION_ORIGIN +
+      "/login.html?next=" +
+      encodeURIComponent(next)
+    );
+  }
+
+  function isStalePreviewUrl(url) {
+    var text = String(url || "");
+    if (STALE_PREVIEW_RE.test(text)) return true;
+    try {
+      var parsed = new URL(text, PRODUCTION_ORIGIN);
+      if (isPreviewHost(parsed.hostname) && isProductionHost(location.hostname)) {
+        return true;
+      }
+    } catch (_e) {}
+    return false;
   }
 
   function defaultMessengerPath() {
@@ -86,9 +107,9 @@
         if (path.charAt(0) !== "/") path = "/" + path;
         url = messengerOrigin() + path;
       }
-      if (STALE_PREVIEW_RE.test(url) && isProductionHost(location.hostname)) {
-        url = location.origin + defaultMessengerPath();
-      } else if (STALE_PREVIEW_RE.test(url)) {
+      if (isStalePreviewUrl(url) && isProductionHost(location.hostname)) {
+        url = PRODUCTION_ORIGIN + defaultMessengerPath();
+      } else if (isStalePreviewUrl(url) || STALE_PREVIEW_RE.test(url)) {
         url = messengerOrigin() + defaultMessengerPath();
       }
       localStorage.setItem(RETURN_KEY, url);
@@ -178,7 +199,10 @@
     if (remembered) {
       try {
         var u = new URL(remembered);
-        if (STALE_PREVIEW_RE.test(u.href)) {
+        if (isStalePreviewUrl(u.href) || STALE_PREVIEW_RE.test(u.href)) {
+          return defaultMessengerPath();
+        }
+        if (isProductionHost(location.hostname) && isPreviewHost(u.hostname)) {
           return defaultMessengerPath();
         }
         if (
@@ -316,16 +340,41 @@
       return financeLogin;
     }
 
-    var origin = isProductionHost(location.hostname)
-      ? location.origin
-      : PRODUCTION_ORIGIN;
-    return (
-      origin +
-      "/login.html?next=" +
-      encodeURIComponent(defaultMessengerPath()) +
-      "&hm_deliv=" +
-      encodeURIComponent(BUILD_DELIVERY)
-    );
+    if (isPreviewHost(location.hostname)) {
+      return (
+        location.origin +
+        "/login.html?next=" +
+        encodeURIComponent(defaultMessengerPath()) +
+        "&hm_deliv=" +
+        encodeURIComponent(BUILD_DELIVERY)
+      );
+    }
+    try {
+      var params = new URLSearchParams(location.search || "");
+      if (params.get("havkar_db") === "staging") {
+        return (
+          PRODUCTION_ORIGIN +
+          "/login.html?havkar_db=staging&next=" +
+          encodeURIComponent("/chat.html?havkar_db=staging")
+        );
+      }
+    } catch (_st) {}
+    return publicProductionLoginUrl("/chat.html");
+  }
+
+  function bouncePublicPreviewPagesIfNeeded() {
+    var host = String(location.hostname || "").toLowerCase();
+    if (!isProductionHost(host)) return false;
+    var path = String(location.pathname || "");
+    if (
+      /\/(?:messenger-welcome|messenger-preview-login|messenger-owner-entry)\.html$/i.test(
+        path
+      )
+    ) {
+      location.replace(publicProductionLoginUrl("/chat.html"));
+      return true;
+    }
+    return false;
   }
 
   root.HAVKAR_MESSENGER_AUTH = {
@@ -340,6 +389,8 @@
     defaultMessengerPath: defaultMessengerPath,
     pinnedMessengerUrl: pinnedMessengerUrl,
     previewLoginUrl: previewLoginUrl,
+    publicProductionLoginUrl: publicProductionLoginUrl,
+    bouncePublicPreviewPagesIfNeeded: bouncePublicPreviewPagesIfNeeded,
     wantsStagingDb: wantsStagingDb,
     isProductionHost: isProductionHost,
     PREVIEW_ALIAS: PREVIEW_ALIAS,

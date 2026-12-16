@@ -421,6 +421,13 @@
             background:#edf7e8;
         }
 
+        .language-item[hidden],
+        .language-group[hidden],
+        .language-variant[hidden],
+        .language-group-header[hidden]{
+            display:none !important;
+        }
+
         .language-variant-name{
             flex:1;
 
@@ -1265,6 +1272,10 @@ html[data-theme="dark"] .status.loading{
 
         title.textContent =
             language.name;
+        group.setAttribute(
+            "data-language-search",
+            "kurdish kurdi kurdî ckb kmr کوردی سۆرانی kurmanji kurmancî"
+        );
 
 
         title.setAttribute(
@@ -1469,7 +1480,15 @@ html[data-theme="dark"] .status.loading{
                                     el.hidden = false;
                                     return;
                                 }
+                                const groupText =
+                                    String(el.textContent || "").toLowerCase();
+                                const kurdishHit =
+                                    /kurdish|kurdi|kurdî|کوردی|سۆرانی|kurmanji|kurmanc/.test(q) &&
+                                    /kurd|کوردی|سۆرانی|kurman/.test(groupText);
                                 const match =
+                                    kurdishHit ||
+                                    groupText.indexOf(q) !== -1 ||
+                                    (
                                     el.querySelector(
                                         ".language-variant"
                                     ) &&
@@ -1483,7 +1502,8 @@ html[data-theme="dark"] .status.loading{
                                         )
                                         .toLowerCase()
                                         .indexOf(q) !== -1;
-                                    });
+                                    })
+                                    );
                                 el.hidden = !match;
                                 if(match){
                                     el.classList.add(
@@ -1497,10 +1517,29 @@ html[data-theme="dark"] .status.loading{
                                     el.textContent || ""
                                 )
                                 .toLowerCase();
+                            const parentGroup =
+                                el.closest &&
+                                el.closest(".language-group");
+                            const parentSearch =
+                                parentGroup
+                                    ? String(
+                                        parentGroup.getAttribute(
+                                            "data-language-search"
+                                        ) || ""
+                                      ).toLowerCase()
+                                    : "";
+                            const hindiHit =
+                                /hindi|हिन्दी|हिंदी/.test(q) &&
+                                /हिन्दी|हिंदी|hindi/.test(name);
+                            const kurdishVariantHit =
+                                parentSearch &&
+                                parentSearch.indexOf(q) !== -1;
                             el.hidden =
                                 !!(
                                     q &&
-                                    name.indexOf(q) === -1
+                                    name.indexOf(q) === -1 &&
+                                    !hindiHit &&
+                                    !kurdishVariantHit
                                 );
                         });
                 }

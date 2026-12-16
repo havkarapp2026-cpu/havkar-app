@@ -88,9 +88,50 @@
     }
   }
 
+  function resetFreshScroll() {
+    try {
+      if (root.location && root.location.hash) return;
+    } catch (_h) {}
+    try {
+      root.scrollTo(0, 0);
+    } catch (_s) {}
+    try {
+      if (root.document.documentElement) root.document.documentElement.scrollTop = 0;
+      if (root.document.body) root.document.body.scrollTop = 0;
+    } catch (_b) {}
+  }
+
+  function installScrollRestore() {
+    try {
+      if (root.history && "scrollRestoration" in root.history) {
+        root.history.scrollRestoration = "manual";
+      }
+    } catch (_hr) {}
+    var navType = "navigate";
+    try {
+      var nav =
+        root.performance &&
+        root.performance.getEntriesByType &&
+        root.performance.getEntriesByType("navigation")[0];
+      if (nav && nav.type) navType = nav.type;
+    } catch (_n) {}
+    if (navType === "back_forward") return;
+    resetFreshScroll();
+    if (root.document && root.document.addEventListener) {
+      root.document.addEventListener("DOMContentLoaded", resetFreshScroll);
+    }
+    if (root.addEventListener) {
+      root.addEventListener("pageshow", function (ev) {
+        if (ev && ev.persisted && navType === "back_forward") return;
+        if (navType !== "back_forward") resetFreshScroll();
+      });
+    }
+  }
+
   function boot() {
     var pref = readPreference();
     applyResolved(resolveTheme(pref));
+    installScrollRestore();
     /* Body may be missing when this runs in <head>; re-apply for body.dark-mode sync. */
     if (!root.document.body && root.document.addEventListener) {
       root.document.addEventListener("DOMContentLoaded", function () {
