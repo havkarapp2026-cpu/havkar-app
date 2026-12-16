@@ -75,12 +75,12 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-inbox-report-dec16j">
-<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-inbox-report-dec16j"></script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-inbox-report-dec16k">
+<script src="/havkar-messenger-auth-bridge.js?v=hm-messages-inbox-report-dec16k"></script>
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
-<script src="/havkar-messages-simple.js?v=hm-messages-inbox-report-dec16j"></script>
+<script src="/havkar-messages-simple.js?v=hm-messages-inbox-report-dec16k"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-messages-inbox-report-dec16j"></script>
+<script src="/havkar-smart-translate.js?v=hm-messages-inbox-report-dec16k"></script>
 <script>
 (function () {
   try {
@@ -95,7 +95,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-messages-inbox-report-dec16j";
+    var SW_URL = "/sw.js?v=hm-messages-inbox-report-dec16k";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -121,9 +121,9 @@
   } catch (_sw) {}
 })();
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-inbox-report-dec16j">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-inbox-report-dec16j">
-<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-inbox-report-dec16j">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-inbox-report-dec16k">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-inbox-report-dec16k">
+<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-inbox-report-dec16k">
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -2476,7 +2476,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-inbox-report-dec16j"
+                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-inbox-report-dec16k"
                 alt="HAVKAR"
                 width="1024"
                 height="1024"
@@ -2534,8 +2534,8 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-inbox-report-dec16j" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-messages-inbox-report-dec16j</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-inbox-report-dec16k" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-messages-inbox-report-dec16k</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2655,7 +2655,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
     <div id="noResults" class="no-results">
 
-        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-inbox-report-dec16j" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-inbox-report-dec16k" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
         <h3 data-i18n="noConversationsFound">گفت‌وگویی پیدا نشد</h3>
 
@@ -3208,7 +3208,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
-<script src="/havkar-messenger-rich.js?v=hm-messages-inbox-report-dec16j"></script>
+<script src="/havkar-messenger-rich.js?v=hm-messages-inbox-report-dec16k"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3236,7 +3236,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-messages-inbox-report-dec16j";
+    "hm-messages-inbox-report-dec16k";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "messages-settings-hindi";
 const HAVKAR_MESSENGER_PR =
@@ -6249,7 +6249,7 @@ function showLoginGate(title, text){
 
     list.innerHTML = `
         <div class="empty-state">
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-inbox-report-dec16j" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-inbox-report-dec16k" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(text)}</p>
             <div class="messenger-cta-row">
@@ -7388,7 +7388,9 @@ function renderConversationList(){
         state.loadingConversations ||
         !state.conversationsLoadedOnce
     ){
-        setConversationCountLabel(null, false);
+        if(!state.conversationsLoadedOnce){
+            setConversationCountLabel(null, false);
+        }
         return;
     }
 
@@ -7531,7 +7533,7 @@ function showEmptyState(
     list.innerHTML = `
         <div class="empty-state">
 
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-inbox-report-dec16j" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-inbox-report-dec16k" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
             <h3>${escapeHtml(title)}</h3>
 
@@ -12783,7 +12785,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-messages-inbox-report-dec16j",
+                "/sw.js?v=hm-messages-inbox-report-dec16k",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -16489,7 +16491,7 @@ window.addEventListener(
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
-<script src="/havkar-i18n.js?v=hm-messages-inbox-report-dec16j"></script>
+<script src="/havkar-i18n.js?v=hm-messages-inbox-report-dec16k"></script>
 <!-- havkar-smart-translate.js loaded early in <head> for recipient auto-translate -->
 
 <script>
@@ -16832,18 +16834,18 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-messages-inbox-report-dec16j"></script>
+<script src="/havkar-messenger-calls.js?v=hm-messages-inbox-report-dec16k"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
-<script src="/havkar-messenger-messaging.js?v=hm-messages-inbox-report-dec16j"></script>
-<script src="/havkar-messenger-data-media.js?v=hm-messages-inbox-report-dec16j"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-messages-inbox-report-dec16k"></script>
+<script src="/havkar-messenger-data-media.js?v=hm-messages-inbox-report-dec16k"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-mesh-group.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-e2ee-wire.bundle.js?v=hm-final-20261213g"></script>
 <script src="/havkar-messenger-e2ee-staging.js?v=hm-final-20261213g"></script>
-<script src="/havkar-messenger-screens.js?v=hm-messages-inbox-report-dec16j"></script>
-<script src="/havkar-messenger-social.js?v=hm-messages-inbox-report-dec16j"></script>
+<script src="/havkar-messenger-screens.js?v=hm-messages-inbox-report-dec16k"></script>
+<script src="/havkar-messenger-social.js?v=hm-messages-inbox-report-dec16k"></script>
 <script src="/havkar-theme.js"></script>
 <script>
 (function(){
@@ -16971,7 +16973,7 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
     <p id="hmActionBody"></p>
     <label id="hmActionReasonKindWrap" class="hm-action-reason-kind" hidden>
       <span id="hmActionReasonKindLabel">دلیل گزارش</span>
-      <select id="hmActionReasonKind"></select>
+      <select id="hmActionReasonKind" size="6"></select>
     </label>
     <textarea id="hmActionReason" hidden maxlength="2000"></textarea>
     <div class="hm-action-actions">

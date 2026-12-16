@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=hm-messages-inbox-report-dec16j";
+  var SW_URL = "/sw.js?v=hm-messages-inbox-report-dec16k";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker

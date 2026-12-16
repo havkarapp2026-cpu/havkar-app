@@ -674,6 +674,10 @@ html[data-hm-theme="light"] .hm-action-peer strong{ color:#0d3b2e; }
   width:100%; border-radius:12px; border:1px solid #1f6b34;
   background:#07140b; color:#e8f8ec; padding:10px;
 }
+.hm-action-reason-kind select[size]{
+  min-height:168px; padding:6px;
+}
+.hm-action-reason-kind option{ padding:6px 8px; }
 .hm-action-card textarea{
   width:100%; min-height:96px; border-radius:12px; border:1px solid #1f6b34;
   background:#07140b; color:#e8f8ec; padding:10px; resize:vertical; margin-bottom:12px;
