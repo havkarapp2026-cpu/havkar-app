@@ -673,9 +673,23 @@
 
   var INVITE_CACHE_KEY = "hm_app_invite_cache_v1";
 
+  function inviteCacheKey() {
+    var uid = "";
+    try {
+      uid = String(
+        (global.state && global.state.currentUser && global.state.currentUser.id) || ""
+      );
+    } catch (_e) {}
+    return INVITE_CACHE_KEY + (uid ? ":" + uid : "");
+  }
+
   function readInviteCache() {
     try {
-      return JSON.parse(sessionStorage.getItem(INVITE_CACHE_KEY) || "null");
+      var raw =
+        localStorage.getItem(inviteCacheKey()) ||
+        sessionStorage.getItem(INVITE_CACHE_KEY) ||
+        "null";
+      return JSON.parse(raw);
     } catch (_e) {
       return null;
     }
@@ -683,8 +697,13 @@
 
   function writeInviteCache(row) {
     try {
-      if (!row) sessionStorage.removeItem(INVITE_CACHE_KEY);
-      else sessionStorage.setItem(INVITE_CACHE_KEY, JSON.stringify(row));
+      var key = inviteCacheKey();
+      if (!row) {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(INVITE_CACHE_KEY);
+      } else {
+        localStorage.setItem(key, JSON.stringify(row));
+      }
     } catch (_e) {}
   }
 
@@ -716,11 +735,13 @@
         '<p class="hint">' +
         escapeHtml(t("inviteLink")) +
         "</p>" +
-        '<input type="text" id="hmInviteUrl" readonly dir="ltr" autocomplete="off" value="' +
+        '<textarea id="hmInviteUrl" readonly dir="ltr" rows="3" autocomplete="off">' +
         escapeHtml(url) +
-        '" />' +
+        "</textarea>" +
         '<div class="row">' +
-        '<button type="button" class="messenger-cta" id="hmInviteCopy">Copy</button>' +
+        '<button type="button" class="messenger-cta" id="hmInviteCopy">' +
+        escapeHtml(t("copyLink")) +
+        "</button>" +
         '<button type="button" class="messenger-cta secondary" id="hmInviteShare">' +
         escapeHtml(t("inviteFriends")) +
         "</button>" +

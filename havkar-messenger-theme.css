@@ -623,6 +623,7 @@ body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
   padding:max(12px,env(safe-area-inset-top)) 14px calc(96px + env(safe-area-inset-bottom));
   color:var(--hm-text);
 }
+.hm-screen[hidden]{ display:none !important; }
 .hm-screen-header{
   display:flex; align-items:center; justify-content:space-between; gap:10px;
   margin-bottom:14px;
@@ -1333,6 +1334,16 @@ body[data-hm-theme="dark"] .chat-screen .chat-screen-header{
 }
 .chat-screen-header > button,
 .chat-screen-header .chat-header-action,
+.chat-screen-header .chat-title-area{
+  min-width:0;
+  flex:1 1 auto;
+}
+.chat-screen-header .chat-person{
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
 .chat-screen-header .chat-person,
 .chat-screen-header .chat-subtitle,
 .chat-screen-header i{
@@ -1452,7 +1463,17 @@ body.hm-chat-open .hm-fab,
 .hm-inchat-search[hidden]{ display:none !important; }
 .hm-inchat-search input{ background:var(--hm-bg-elev) !important; color:var(--hm-text) !important; max-height:40px; }
 .header-messenger-logo{ background:transparent !important; }
-#hmInviteUrl{ direction:ltr; unicode-bidi:isolate; text-align:left; width:100%; }
+#hmInviteUrl{
+  direction:ltr;
+  unicode-bidi:isolate;
+  text-align:left;
+  width:100%;
+  min-height:72px;
+  white-space:pre-wrap;
+  word-break:break-all;
+  overflow-wrap:anywhere;
+  resize:none;
+}
 .hm-fab{ bottom:calc(84px + env(safe-area-inset-bottom)) !important; }
 .hm-nav-item.active, .hm-nav-item[aria-current="page"]{ color:var(--hm-accent) !important; opacity:1 !important; }
 .hm-call-live-note{ color:#a5ffb4; font-size:.8rem; margin-top:8px; text-align:center; }

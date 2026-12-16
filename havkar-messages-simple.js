@@ -196,7 +196,8 @@
       "hmVoiceRecorder",
       "voiceCallButton",
       "videoCallButton",
-      "hmMicButton"
+      "hmMicButton",
+      "hmStickerButton"
     ];
     hideIds.forEach(function (id) {
       var el = document.getElementById(id);

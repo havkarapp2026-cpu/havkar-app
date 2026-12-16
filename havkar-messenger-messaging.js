@@ -1017,17 +1017,21 @@
         },
         true
       );
-      var stickBtn = document.createElement("button");
-      stickBtn.type = "button";
-      stickBtn.id = "hmStickerButton";
-      stickBtn.className = "emoji-btn";
-      stickBtn.setAttribute("aria-label", mt("stickerBtn"));
-      stickBtn.title = mt("stickerBtn");
-      stickBtn.textContent = "🎀";
-      stickBtn.addEventListener("click", function () {
-        panel.hidden = !panel.hidden;
-      });
-      emojiBtn.parentNode.insertBefore(stickBtn, emojiBtn.nextSibling);
+      /* Owner Dec 16: pink ribbon / sticker-GIF composer is not required.
+         Text emoji stays on the existing emoji picker. */
+      if (!(global.HAVKAR_MESSAGES_SIMPLE || global.HAVKAR_MESSAGES_ONLY)) {
+        var stickBtn = document.createElement("button");
+        stickBtn.type = "button";
+        stickBtn.id = "hmStickerButton";
+        stickBtn.className = "emoji-btn";
+        stickBtn.setAttribute("aria-label", mt("stickerBtn"));
+        stickBtn.title = mt("stickerBtn");
+        stickBtn.textContent = "🎀";
+        stickBtn.addEventListener("click", function () {
+          panel.hidden = !panel.hidden;
+        });
+        emojiBtn.parentNode.insertBefore(stickBtn, emojiBtn.nextSibling);
+      }
     }
   }
 

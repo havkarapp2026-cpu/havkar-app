@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=hm-messages-final-dec16";
+  var SW_URL = "/sw.js?v=hm-messages-final-dec16d";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker

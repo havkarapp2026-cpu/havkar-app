@@ -181,6 +181,25 @@
       var initial = media.url || "";
       if (initial) applyMediaSrc(el, initial);
     }
+    if (el.tagName === "A") {
+      el.addEventListener("click", function (ev) {
+        ev.preventDefault();
+        applyFresh()
+          .then(function (fresh) {
+            var url = fresh || el.getAttribute("href") || "";
+            if (!url) throw new Error("missing");
+            window.open(url, "_blank", "noopener,noreferrer");
+          })
+          .catch(function () {
+            var fail = document.createElement("div");
+            fail.className = "havkar-media-fail";
+            fail.textContent =
+              (global.hmUiText && hmUiText("mediaOpenFailed", "This file could not be opened.")) ||
+              "This file could not be opened.";
+            if (el.parentNode) el.parentNode.appendChild(fail);
+          });
+      });
+    }
     el.addEventListener("error", function onMediaErr() {
       applyFresh()
         .then(function (fresh) {
@@ -855,7 +874,7 @@
       } else if (kind === "image" || isGifLoop || /^image\//.test(mime)) {
         var img = document.createElement("img");
         img.alt = media.name || (isGifLoop ? "GIF" : "عکس");
-        img.loading = "lazy";
+        img.loading = "eager";
         img.decoding = "async";
         img.style.cursor = "zoom-in";
         img.setAttribute("data-hm-openable", "1");
@@ -885,20 +904,13 @@
         pdfLabel.style.fontWeight = "800";
         pdfLabel.style.color = "#1b5e20";
         pdfLabel.style.marginBottom = "6px";
-        pdfLabel.textContent = "📄 PDF";
+        pdfLabel.textContent =
+          (global.hmUiText && hmUiText("previewPdf", "PDF")) || "PDF";
         card.appendChild(pdfLabel);
-        var pdfFrame = document.createElement("iframe");
-        pdfFrame.title = media.name || "PDF";
-        pdfFrame.setAttribute("data-hm-pdf-preview", "1");
-        pdfFrame.style.width = "100%";
-        pdfFrame.style.minHeight = "220px";
-        pdfFrame.style.maxHeight = "420px";
-        pdfFrame.style.border = "1px solid rgba(26,127,75,.25)";
-        pdfFrame.style.borderRadius = "10px";
-        pdfFrame.style.background = "#fff";
-        pdfFrame.loading = "lazy";
-        bindRefreshableMedia(pdfFrame, media);
-        card.appendChild(pdfFrame);
+        var pdfName = document.createElement("div");
+        pdfName.style.fontSize = ".86rem";
+        pdfName.textContent = media.name || "PDF";
+        card.appendChild(pdfName);
       }
       if (!(kind === "audio" || /^audio\//.test(mime))) {
         var link = document.createElement("a");
@@ -907,14 +919,14 @@
         bindRefreshableMedia(link, media);
         link.textContent =
           isPdf
-            ? "باز کردن PDF"
+            ? ((global.hmUiText && hmUiText("openPdf", "Open PDF")) || "Open PDF")
             : kind === "image"
-              ? "باز کردن عکس"
+              ? ((global.hmUiText && hmUiText("openPhoto", "Open photo")) || "Open photo")
               : kind === "video"
-                ? "باز کردن ویدیو"
+                ? "Open video"
                 : media.name && !/\.(webm|ogg|mp3|m4a|wav)(?:$|\?)/i.test(media.name)
                   ? media.name
-                  : "باز کردن فایل";
+                  : ((global.hmUiText && hmUiText("openFile", "Open file")) || "Open file");
         card.appendChild(link);
       }
       textEl.appendChild(card);

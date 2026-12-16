@@ -75,12 +75,12 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-final-dec16">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-messages-final-dec16d">
 <script src="/havkar-messenger-auth-bridge.js?v=hm-wa-20261213v"></script>
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
-<script src="/havkar-messages-simple.js?v=hm-messages-final-dec16"></script>
+<script src="/havkar-messages-simple.js?v=hm-messages-final-dec16d"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-messages-final-dec16"></script>
+<script src="/havkar-smart-translate.js?v=hm-messages-final-dec16d"></script>
 <script>
 (function () {
   try {
@@ -95,7 +95,7 @@
   // Previous blanket unregister() killed Android background notifications when the
   // second phone closed the tab — Owner physical dual-device report.
   try {
-    var SW_URL = "/sw.js?v=hm-messages-final-dec16";
+    var SW_URL = "/sw.js?v=hm-messages-final-dec16d";
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.getRegistrations().then(function (regs) {
         regs.forEach(function (r) {
@@ -121,9 +121,9 @@
   } catch (_sw) {}
 })();
 </script>
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-final-dec16">
-<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-final-dec16">
-<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-final-dec16">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png?v=hm-messages-final-dec16d">
+<link rel="icon" type="image/png" sizes="48x48" href="/assets/icons/havkar-icon-48-20261022-v3.png?v=hm-messages-final-dec16d">
+<link rel="apple-touch-icon" sizes="256x256" href="/assets/icons/havkar-icon-180-20261022-v3.png?v=hm-messages-final-dec16d">
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -493,6 +493,9 @@ select:focus-visible{
     font-size:12px;
     line-height:20px;
     font-weight:800;
+}
+.inbox-tab .count[hidden]{
+    display:none !important;
 }
 
 .inbox-hint{
@@ -2438,7 +2441,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-final-dec16"
+                src="/assets/messages/owner-logo-final-20261215.jpg?v=hm-messages-final-dec16d"
                 alt="HAVKAR"
                 width="1024"
                 height="1024"
@@ -2496,8 +2499,8 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         Dual-Inbox · Personal | Market
     </div>
     <!-- Visible Owner build marker — must match Preview deploy, not havkar.online production -->
-    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-final-dec16" hidden aria-hidden="true">
-        <span id="hmBuildBadgeText">hm-messages-final-dec16</span>
+    <div id="hmBuildBadge" class="hm-build-badge" role="status" data-hm-build="hm-messages-final-dec16d" hidden aria-hidden="true">
+        <span id="hmBuildBadgeText">hm-messages-final-dec16d</span>
     </div>
     <!-- Owner: no Staging banners on chat UI (login may still show Staging). -->
     <div id="stagingBanner" class="staging-banner" role="status" hidden aria-hidden="true"></div>
@@ -2615,7 +2618,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
     <div id="noResults" class="no-results">
 
-        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+        <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16d" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
         <h3 data-i18n="noConversationsFound">گفت‌وگویی پیدا نشد</h3>
 
@@ -2986,7 +2989,6 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         <button type="button" id="attachLiveLocationBtn">مکان زنده</button>
         <button type="button" id="attachImageBtn">عکس</button>
         <button type="button" id="attachFileBtn">فایل</button>
-        <button type="button" id="attachAudioBtn" hidden aria-hidden="true" style="display:none">پیام صوتی</button>
     </div>
     <!--
       Android Chrome: file inputs MUST NOT live inside display:none trays.
@@ -3030,15 +3032,6 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
             aria-label="Open emoji picker"
             aria-expanded="false">
             🙂
-        </button>
-
-        <button
-            id="shareContentButton"
-            class="emoji-btn"
-            type="button"
-            aria-label="Share HAVKAR content"
-            title="Share">
-            <i class="fas fa-share-nodes" aria-hidden="true"></i>
         </button>
 
         <button
@@ -3158,7 +3151,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
-<script src="/havkar-messenger-rich.js?v=hm-messages-final-dec16"></script>
+<script src="/havkar-messenger-rich.js?v=hm-messages-final-dec16d"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3186,7 +3179,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-messages-final-dec16";
+    "hm-messages-final-dec16d";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "messages-settings-hindi";
 const HAVKAR_MESSENGER_PR =
@@ -3539,6 +3532,11 @@ const HM_CHAT_UI_I18N = {
         emptyPersonalHint: "دوستان، خانواده و کاربران HAVKAR اینجا می‌مانند — هرگز با بازار قاطی نمی‌شوند.",
         notifVibrate: "لرزش اعلان",
         listingLabel: "آگهی",
+        langNameHi: "هندی",
+        openPhoto: "باز کردن عکس",
+        openPdf: "باز کردن PDF",
+        openFile: "باز کردن فایل",
+        havkarConversation: "گفت‌وگوی HAVKAR",
 
     },
     it: {
@@ -3619,6 +3617,11 @@ const HM_CHAT_UI_I18N = {
         emptyPersonalHint: "Amici, famiglia e utenti HAVKAR restano qui — mai mescolati con il Mercato.",
         notifVibrate: "Vibrazione notifiche",
         listingLabel: "Annuncio",
+        langNameHi: "Hindi",
+        openPhoto: "Apri foto",
+        openPdf: "Apri PDF",
+        openFile: "Apri file",
+        havkarConversation: "Conversazione HAVKAR",
 
     },
     en: {
@@ -3699,6 +3702,11 @@ const HM_CHAT_UI_I18N = {
         emptyPersonalHint: "Friends, family and HAVKAR users stay here — never mixed with Market.",
         notifVibrate: "Notification vibration",
         listingLabel: "Listing",
+        langNameHi: "Hindi",
+        openPhoto: "Open photo",
+        openPdf: "Open PDF",
+        openFile: "Open file",
+        havkarConversation: "HAVKAR Conversation",
 
     },
     ckb: {
@@ -3722,11 +3730,62 @@ const HM_CHAT_UI_I18N = {
         loadMessagesTimeout: "संदेश लोड होने में समय समाप्त।",
         loadMessagesFailed: "संदेश लोड नहीं हो सके।",
         tryAgain: "फिर कोशिश करें",
+        sendTimeout: "संदेश भेजने का समय समाप्त।",
+        sendTimeoutRetry: "समय समाप्त। फिर कोशिश करें।",
+        sendBlocked: "संदेश अवरुद्ध: उपयोगकर्ता ब्लॉक भेजने से रोकता है।",
+        sendFailed: "संदेश नहीं भेजा गया",
+        sendNotSavedRetry: "संदेश सहेजा नहीं गया। फिर कोशिश करें।",
+        sentOriginalAfterTranslateFail: "मूल संदेश सहेजा गया (अनुवाद छोड़ दिया गया)।",
+        translatedSent: "अनुवादित संदेश भेजा गया।",
+        messageCopied: "संदेश कॉपी हो गया।",
         placeholderCompose: "संदेश लिखें…",
+        deletedMessage: "यह संदेश हटा दिया गया",
+        replyQuote: "↩ संदेश का उत्तर",
+        editedTag: "संपादित",
+        translationLabel: "अनुवाद",
+        recipientTranslateHint: "संदेश प्राप्तकर्ता के डिवाइस पर उसकी भाषा में अनुवाद होते हैं।",
+        translationSettings: "अनुवाद सेटिंग्स",
+        messageTranslation: "संदेश अनुवाद",
+        sendMessage: "संदेश भेजें",
+        attachments: "संलग्नक",
+        voiceMessage: "वॉइस संदेश",
+        loadingMessages: "संदेश लोड हो रहे हैं…",
+        sendFailedShort: "संदेश नहीं भेजा गया।",
+        offlineQueued: "ऑफ़लाइन — संदेश इस डिवाइस पर कतार में है।",
+        notifMessage: "नए संदेश की सूचना",
+        notifCall: "कॉल सूचना",
+        notifGroup: "समूह सूचना",
+        notifChannel: "चैनल सूचना",
+        previewText: "संदेश पाठ पूर्वावलोकन",
+        personal: "व्यक्तिगत",
+        market: "बाज़ार",
+        unread: "अपठित",
+        groups: "समूह",
+        channels: "चैनल",
+        all: "सभी",
         personalInbox: "व्यक्तिगत इनबॉक्स",
         marketInbox: "बाज़ार इनबॉक्स",
         personalHint: "मित्र, परिवार और HAVKAR उपयोगकर्ता — बाज़ार से अलग।",
         marketHint: "खरीद-बिक्री, काम, सेवाएँ, ठहराव और अन्य व्यावसायिक चैट — व्यक्तिगत से अलग।",
+        personalMessage: "व्यक्तिगत संदेश",
+        marketChat: "बाज़ार चैट",
+        typing: "लिख रहे हैं…",
+        recording: "रिकॉर्डिंग…",
+        receiptRead: "पढ़ा गया",
+        receiptDelivered: "प्राप्तकर्ता तक पहुँचा",
+        receiptSending: "भेजा जा रहा है",
+        viewOriginal: "मूल देखें",
+        showTranslation: "अनुवाद दिखाएँ",
+        online: "ऑनलाइन",
+        autoTranslateOn: "स्वतः अनुवाद: चालू",
+        autoTranslateOff: "स्वतः अनुवाद: बंद",
+        autoTranslateIncoming: "आने वाले संदेशों का इस डिवाइस की भाषा में स्वतः अनुवाद",
+        autoTranslateBarOn: "स्वतः अनुवाद →",
+        autoTranslateBarOff: "स्वतः अनुवाद",
+        langNameFa: "फ़ारसी",
+        langNameIt: "इतालवी",
+        langNameEn: "अंग्रेज़ी",
+        langNameHi: "हिन्दी",
         previewYou: "आप: ",
         noMessagesYet: "अभी कोई संदेश नहीं",
         startConversation: "बातचीत शुरू करें",
@@ -3740,8 +3799,14 @@ const HM_CHAT_UI_I18N = {
         emptyMarket: "अभी कोई बाज़ार बातचीत नहीं",
         emptyPersonal: "अभी कोई व्यक्तिगत बातचीत नहीं",
         emptyMarketCategory: "इस श्रेणी में कोई बातचीत नहीं",
+        emptyMarketHint: "खरीद-बिक्री, काम, सेवाएँ, ठहराव, स्वास्थ्य, डिलीवरी, इवेंट, विज्ञापन, परिवहन, टिकट और अन्य व्यावसायिक चैट बाज़ार में रहती हैं।",
+        emptyPersonalHint: "मित्र, परिवार और HAVKAR उपयोगकर्ता यहाँ रहते हैं — बाज़ार से कभी नहीं मिलते।",
         listingLabel: "लिस्टिंग",
-        notifVibrate: "सूचना कंपन"
+        notifVibrate: "सूचना कंपन",
+        openPhoto: "फ़ोटो खोलें",
+        openPdf: "PDF खोलें",
+        openFile: "फ़ाइल खोलें",
+        havkarConversation: "HAVKAR बातचीत"
     },
 };
 
@@ -3749,7 +3814,13 @@ function hmUiLangDisplayName(code){
     const lang = hmNormalizeLang(code || hmUiLang()) || "fa";
     if(lang === "it") return hmUiText("langNameIt", "Italian");
     if(lang === "en") return hmUiText("langNameEn", "English");
-    return hmUiText("langNameFa", "Persian");
+    if(lang === "hi") return hmUiText("langNameHi", "हिन्दी");
+    if(lang === "sv") return "Svenska";
+    if(lang === "ckb") return "کوردی";
+    if(lang === "kmr" || lang === "ku") return "Kurmancî";
+    if(lang === "ar") return "العربية";
+    if(lang === "fa") return hmUiText("langNameFa", "فارسی");
+    return lang;
 }
 
 /** Recipient translate target = UI language only (never a separate English default). */
@@ -5918,7 +5989,7 @@ function showLoginGate(title, text){
 
     list.innerHTML = `
         <div class="empty-state">
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16d" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
             <h3>${escapeHtml(title)}</h3>
             <p>${escapeHtml(text)}</p>
             <div class="messenger-cta-row">
@@ -6112,6 +6183,7 @@ function syncInboxChrome(){
         chip.setAttribute("aria-hidden", "true");
     }
 }
+window.syncInboxChrome = syncInboxChrome;
 
 function conversationsForActiveInbox(){
     const source = Array.isArray(state.allConversations)
@@ -7167,7 +7239,7 @@ function showEmptyState(
     list.innerHTML = `
         <div class="empty-state">
 
-            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
+            <img src="/assets/icons/havkar-icon-192-20261022-v3.png?v=hm-messages-final-dec16d" alt="" width="72" height="72" style="margin:0 auto 10px;display:block;border-radius:16px;background:#FFFFFF">
 
             <h3>${escapeHtml(title)}</h3>
 
@@ -8511,15 +8583,12 @@ async function openConversationFromUrl(){
         // Keep URL canonical with listing identity so Android bfcache cannot
         // restore an unrelated recent thread for the same seller.
         try{
-            const canonical =
-                "chat.html?conversation_id=" +
-                encodeURIComponent(String(row.id)) +
-                "&ad_id=" +
-                encodeURIComponent(String(row.ad_id || "")) +
-                "&seller_id=" +
-                encodeURIComponent(String(row.seller_id || "")) +
-                "&v=msgroute1";
-            history.replaceState({}, "", canonical);
+            const keep = new URLSearchParams(location.search);
+            keep.set("conversation_id", String(row.id));
+            keep.set("ad_id", String(row.ad_id || ""));
+            keep.set("seller_id", String(row.seller_id || ""));
+            keep.set("v", "msgroute1");
+            history.replaceState({}, "", "chat.html?" + keep.toString());
         }catch(_e){}
 
         enrichSingleConversation(
@@ -8536,7 +8605,7 @@ async function openConversationFromUrl(){
                     $("chatSubtitle")
                         .textContent =
                         (row.ad && row.ad.title) ||
-                        "HAVKAR Conversation";
+                        hmUiText("havkarConversation", "HAVKAR Conversation");
 
                     $("chatPerson")
                         .textContent =
@@ -12200,7 +12269,7 @@ async function ensurePushRegistration(opts){
         let registration = null;
         try{
             registration = await navigator.serviceWorker.register(
-                "/sw.js?v=hm-messages-final-dec16",
+                "/sw.js?v=hm-messages-final-dec16d",
                 { scope: "/" }
             );
             if(registration && registration.update){
@@ -12666,10 +12735,15 @@ function closeChat(){
         "block";
 
     try{
+        const keep = new URLSearchParams(location.search);
+        keep.delete("conversation_id");
+        keep.delete("ad_id");
+        keep.delete("seller_id");
+        const qs = keep.toString();
         history.replaceState(
             {hmLayer:"chats"},
             "",
-            "chat.html"
+            "chat.html" + (qs ? "?" + qs : "")
         );
     }catch(_hist){}
 
@@ -14655,18 +14729,6 @@ function setupEvents(){
             }
         );
 
-    $("attachAudioBtn")
-        ?.addEventListener(
-            "click",
-            function(){
-                const input = $("attachAudioInput");
-                if(input){
-                    try{ input.value = ""; }catch(_e){}
-                    input.click();
-                }
-            }
-        );
-
     function bindMediaInput(id, kindHint){
         const el = $(id);
         if(!el) return;
@@ -15621,6 +15683,11 @@ window.addEventListener(
 <script src="/havkar-i18n.js"></script>
 <!-- havkar-smart-translate.js loaded early in <head> for recipient auto-translate -->
 
+<script>
+/* Messages owns stepwise / Android back. The global page-back trap would
+   send the first system Back to index.html and skip in-app layers. */
+document.documentElement.setAttribute("data-havkar-android-back", "off");
+</script>
 <script src="/havkar-page-back.js"></script>
 
 <!-- HAVKAR contextual help -->
@@ -15956,18 +16023,18 @@ window.addEventListener(
 })();
 </script>
 
-<script src="/havkar-messenger-calls.js?v=hm-messages-final-dec16"></script>
+<script src="/havkar-messenger-calls.js?v=hm-messages-final-dec16d"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
-<script src="/havkar-messenger-messaging.js?v=hm-messages-final-dec16"></script>
-<script src="/havkar-messenger-data-media.js?v=hm-messages-final-dec16"></script>
+<script src="/havkar-messenger-messaging.js?v=hm-messages-final-dec16d"></script>
+<script src="/havkar-messenger-data-media.js?v=hm-messages-final-dec16d"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-mesh-group.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-e2ee-wire.bundle.js?v=hm-final-20261213g"></script>
 <script src="/havkar-messenger-e2ee-staging.js?v=hm-final-20261213g"></script>
-<script src="/havkar-messenger-screens.js?v=hm-messages-final-dec16"></script>
-<script src="/havkar-messenger-social.js?v=hm-messages-final-dec16"></script>
+<script src="/havkar-messenger-screens.js?v=hm-messages-final-dec16d"></script>
+<script src="/havkar-messenger-social.js?v=hm-messages-final-dec16d"></script>
 <script src="/havkar-theme.js"></script>
 <script>
 (function(){

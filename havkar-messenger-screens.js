@@ -1048,7 +1048,9 @@
   function hideAllPanels() {
     panels.forEach(function (id) {
       var el = $(id);
-      if (el) el.hidden = true;
+      if (!el) return;
+      el.hidden = true;
+      if (id === "messageList") el.style.display = "none";
     });
     var chat = $("chatScreen");
     if (chat) {
@@ -1066,7 +1068,10 @@
   function showPanel(panelId, navId) {
     hideAllPanels();
     var el = $(panelId);
-    if (el) el.hidden = false;
+    if (el) {
+      el.hidden = false;
+      if (panelId === "messageList") el.style.display = "";
+    }
     var nav = $(navId);
     if (nav) {
       nav.classList.add("active");
@@ -1295,7 +1300,12 @@
 
     try {
       if (typeof global.loadConversations === "function") {
-        await global.loadConversations();
+        await Promise.race([
+          global.loadConversations(),
+          new Promise(function (resolve) {
+            setTimeout(resolve, 6000);
+          })
+        ]);
       }
     } catch (_load) {
       if (seq !== contactsLoadSeq) return;
@@ -1970,6 +1980,14 @@
       var mCount = mc ? mc.textContent : "0";
       marketTab.innerHTML =
         pack.market + ' <span class="count" id="marketInboxCount">' + mCount + "</span>";
+    }
+    if (typeof global.syncInboxChrome === "function") {
+      global.syncInboxChrome();
+    } else {
+      var pEl = $("personalInboxCount");
+      var mEl = $("marketInboxCount");
+      if (pEl) pEl.hidden = !(Number(pEl.textContent) > 0);
+      if (mEl) mEl.hidden = !(Number(mEl.textContent) > 0);
     }
   }
 
@@ -8315,8 +8333,14 @@
         closeAttachSheet();
       });
     }
+    var sheetFile = $("hmSheetFile");
+    if (sheetFile) {
+      sheetFile.addEventListener("click", function () {
+        openAndroidPicker("attachFileInput");
+        closeAttachSheet();
+      });
+    }
     var map = [
-      ["hmSheetFile", "attachFileBtn"],
       ["hmSheetAudio", "attachAudioBtn"],
       ["hmSheetLoc", "attachLocationBtn"],
       ["hmSheetLive", "attachLiveLocationBtn"]
