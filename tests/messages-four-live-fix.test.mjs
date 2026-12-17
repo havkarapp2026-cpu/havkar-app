@@ -25,9 +25,9 @@ assert.match(js, /applySavedChatAppearance: applySavedChatAppearance/);
 assert.match(js, /sizeSel\.addEventListener\("input"/);
 assert.match(api, /authProject \|\| ""\) === "staging"/);
 assert.match(api, /keglioewbkgdabsizvys\.supabase\.co/);
-assert.match(sw, /havkar-sw-20261216-final-r/);
-assert.match(chat, /hm-messages-final-complete-dec16r/);
-assert.match(index, /chat\.html\?v=hm-messages-final-complete-dec16r/);
+assert.match(sw, /havkar-sw-20261217-text-s/);
+assert.match(chat, /hm-chat-text-sizes-dec17s/);
+assert.match(index, /chat\.html\?v=hm-chat-text-sizes-dec17s/);
 assert.match(chat, /گفت‌وگوهای شخصی/);
 assert.match(chat, /گفت‌وگوهای بازار/);
 

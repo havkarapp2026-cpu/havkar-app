@@ -58,8 +58,8 @@ assert.equal((index.match(/class="menu-item"/g) || []).length, 12);
 assert.match(index, /href="wallet.html"/);
 assert.match(index, /href="delivery.html"/);
 
-assert.match(sw, /havkar-sw-20261216-final-r/);
-assert.match(chat, /hm-messages-final-complete-dec16r/);
+assert.match(sw, /havkar-sw-20261217-text-s/);
+assert.match(chat, /hm-chat-text-sizes-dec17s/);
 assert.doesNotMatch(chat, /googleapis\.com\/language\/translate/);
 
 console.log("messages-inbox-report-fix.test.mjs ok");
