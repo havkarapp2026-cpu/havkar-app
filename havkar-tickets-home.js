@@ -98,7 +98,24 @@
 
   function dateLocale() {
     var lang = uiLang().toLowerCase();
-    return DATE_LOCALE[lang] || lang || "en-GB";
+    var requested = DATE_LOCALE[lang] || lang || "en-GB";
+    try {
+      var resolved = String(
+        new Intl.DateTimeFormat(requested).resolvedOptions().locale || ""
+      ).toLowerCase();
+      if (lang === "ckb" && resolved.indexOf("ckb") !== 0) return "ar-IQ";
+      if (
+        lang === "kmr" &&
+        resolved.indexOf("ku") !== 0 &&
+        resolved.indexOf("kmr") !== 0
+      ) {
+        return "tr-TR";
+      }
+      if (lang !== "en" && (resolved === "en-us" || resolved === "en")) {
+        return "en-GB";
+      }
+    } catch (_e) {}
+    return requested;
   }
 
   function formatTicketDate(iso) {
@@ -129,7 +146,7 @@
         calendar: "gregory",
         timeZone: "UTC"
       }).formatToParts(new Date(Date.UTC(2026, 11, 20)));
-      return parts
+      var pattern = parts
         .map(function (part) {
           if (part.type === "year") return "yyyy";
           if (part.type === "month") return "mm";
@@ -137,6 +154,10 @@
           return part.value;
         })
         .join("");
+      if (uiLang().toLowerCase() !== "en" && /mm\/dd\/yyyy/i.test(pattern)) {
+        return "dd/mm/yyyy";
+      }
+      return pattern;
     } catch (_e) {
       return "yyyy-mm-dd";
     }
@@ -163,6 +184,25 @@
     });
   }
 
+  function translatedPlaceholder(english) {
+    var translated = english;
+    try {
+      if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.phrase === "function") {
+        translated = window.HAVKAR_I18N.phrase(english) || english;
+      }
+    } catch (_e) {}
+    if (!translated || translated === english) {
+      try {
+        var pack =
+          window.HAVKAR_UI_I18N21 && typeof window.HAVKAR_UI_I18N21.pack === "function"
+            ? window.HAVKAR_UI_I18N21.pack(uiLang())
+            : null;
+        if (pack && pack[english]) translated = pack[english];
+      } catch (_e2) {}
+    }
+    return translated || english;
+  }
+
   function applyCityPlaceholders() {
     var cities = {
       ticketsOriginCity: "Milan",
@@ -171,23 +211,22 @@
     Object.keys(cities).forEach(function (id) {
       var el = $(id);
       if (!el) return;
-      var english = cities[id];
-      var translated = english;
-      try {
-        if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.phrase === "function") {
-          translated = window.HAVKAR_I18N.phrase(english) || english;
-        }
-      } catch (_e) {}
-      if (!translated || translated === english) {
-        try {
-          var pack =
-            window.HAVKAR_UI_I18N21 && typeof window.HAVKAR_UI_I18N21.pack === "function"
-              ? window.HAVKAR_UI_I18N21.pack(uiLang())
-              : null;
-          if (pack && pack[english]) translated = pack[english];
-        } catch (_e2) {}
-      }
-      el.setAttribute("placeholder", translated || english);
+      el.setAttribute("placeholder", translatedPlaceholder(cities[id]));
+    });
+    var originCode = $("flightOrigin");
+    var destCode = $("flightDestination");
+    if (originCode) originCode.setAttribute("placeholder", "MXP");
+    if (destCode) destCode.setAttribute("placeholder", "FCO");
+    [
+      ["cameraCatalogQuery", "Country, city, road, beach…"],
+      ["myTripsQuery", "Title, city, country"],
+      ["ticketsCurSearch", "EUR, Yen, Sweden…"]
+    ].forEach(function (pair) {
+      var el = $(pair[0]);
+      if (el) el.setAttribute("placeholder", translatedPlaceholder(pair[1]));
+    });
+    document.querySelectorAll('input[data-cam="q"]').forEach(function (el) {
+      el.setAttribute("placeholder", translatedPlaceholder("Search name / city / country"));
     });
   }
 
@@ -879,6 +918,7 @@
       applyDateLocale();
       applyCityPlaceholders();
     });
+    window.setTimeout(applyCityPlaceholders, 1200);
     document.querySelectorAll("#ticketsPrimaryModes [data-ticket-type]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         applyModeUi(btn.getAttribute("data-ticket-type"));
