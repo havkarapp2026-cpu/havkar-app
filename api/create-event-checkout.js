@@ -479,6 +479,7 @@ function isCurrencyMatrixRequest(req) {
       action === "currency_matrix" ||
       action === "currency_quote" ||
       action === "currency_rails_status" ||
+      action === "tickets_sales_readiness" ||
       action === "currency_payment_completion" ||
       action === "tile_final_close" ||
       action === "events_payment_methods" ||
@@ -3225,6 +3226,12 @@ export default async function handler(req, res) {
           buildCurrencyRailsStatus
         } = require("../lib/payment-currency-rails.cjs");
         return res.status(200).json(buildCurrencyRailsStatus(process.env));
+      }
+      if (action === "tickets_sales_readiness") {
+        const {
+          buildTicketsSalesReadiness
+        } = require("../lib/tickets-sales-readiness.cjs");
+        return res.status(200).json(buildTicketsSalesReadiness(process.env));
       }
       if (action === "events_payment_methods") {
         const {

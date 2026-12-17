@@ -241,6 +241,7 @@
 
     function paintRails() {
       var meta = byCode(selectedCode);
+      var ticketsModule = String(opts.module || "") === "tickets";
       var label =
         selectedMethod === "xlm_mainnet"
           ? "XLM (display preference)"
@@ -248,18 +249,32 @@
             (meta && meta.symbol ? " · " + meta.symbol : "");
       if (displayEl) displayEl.textContent = label;
       if (paymentEl) {
-        paymentEl.textContent =
-          selectedMethod === "xlm_mainnet"
-            ? "XLM on Stellar (Owner-gated live)"
-            : "Stripe presentment " +
-              String((meta && meta.code) || selectedCode).toUpperCase() +
-              " when live charging is armed";
+        if (ticketsModule) {
+          paymentEl.textContent =
+            selectedMethod === "xlm_mainnet"
+              ? "XLM ticket payment unavailable"
+              : "Ticket payment unavailable";
+        } else {
+          paymentEl.textContent =
+            selectedMethod === "xlm_mainnet"
+              ? "XLM on Stellar (Owner-gated live)"
+              : "Stripe presentment " +
+                String((meta && meta.code) || selectedCode).toUpperCase() +
+                " when live charging is armed";
+        }
       }
       if (settlementEl) {
-        settlementEl.textContent =
-          selectedMethod === "xlm_mainnet"
-            ? "On-ledger XLM (never via Stripe)"
-            : "EUR to HAVKAR Stripe/Revolut account";
+        if (ticketsModule) {
+          settlementEl.textContent =
+            selectedMethod === "xlm_mainnet"
+              ? "XLM stays separate from ticket checkout"
+              : "Confirmed on the partner checkout";
+        } else {
+          settlementEl.textContent =
+            selectedMethod === "xlm_mainnet"
+              ? "On-ledger XLM (never via Stripe)"
+              : "EUR to HAVKAR Stripe/Revolut account";
+        }
       }
     }
 
@@ -287,7 +302,11 @@
         bits.push(missing + " codes refuse conversion (no invented rate)");
       }
       if (fxState.live_collection) {
-        bits.push("card live collection: " + fxState.live_collection);
+        if (String(opts.module || "") === "tickets") {
+          bits.push("Tickets card collection: off");
+        } else {
+          bits.push("card live collection: " + fxState.live_collection);
+        }
       }
       if (selectedMethod === "xlm_mainnet") {
         bits.push("XLM is not converted through banking FX");
@@ -316,18 +335,31 @@
       paintRails();
       paintFx();
       persist();
+      var ticketsModule = String(opts.module || "") === "tickets";
       if (statusEl) {
-        statusEl.textContent =
-          selectedMethod === "xlm_mainnet"
-            ? "Selected: XLM crypto rail (not banking fiat). Partner travel checkouts do not take XLM — they keep their own fiat. Live Stellar payments stay Owner-gated."
-            : "Selected display: " +
-              String(meta.code || "").toUpperCase() +
-              " — " +
-              (meta.name || "") +
-              (meta.region ? " · " + meta.region : "") +
-              " · " +
-              currencies.length +
-              " presentment currencies available for display. Showing 133 ≠ live charge for all.";
+        if (ticketsModule) {
+          statusEl.textContent =
+            selectedMethod === "xlm_mainnet"
+              ? "XLM is a display preference only. Ticket checkout does not take XLM."
+              : "Selected display: " +
+                String(meta.code || "").toUpperCase() +
+                " — " +
+                (meta.name || "") +
+                (meta.region ? " · " + meta.region : "") +
+                ". Showing a currency does not mean tickets can be paid in it.";
+        } else {
+          statusEl.textContent =
+            selectedMethod === "xlm_mainnet"
+              ? "Selected: XLM crypto rail (not banking fiat). Partner travel checkouts do not take XLM — they keep their own fiat. Live Stellar payments stay Owner-gated."
+              : "Selected display: " +
+                String(meta.code || "").toUpperCase() +
+                " — " +
+                (meta.name || "") +
+                (meta.region ? " · " + meta.region : "") +
+                " · " +
+                currencies.length +
+                " presentment currencies available for display. Showing 133 ≠ live charge for all.";
+        }
       }
       if (onChange) {
         onChange({
