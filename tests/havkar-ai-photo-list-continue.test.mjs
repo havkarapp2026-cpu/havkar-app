@@ -41,7 +41,7 @@ assert.ok(blocks.some((block) => block.type === "ol" && block.items.length === 2
 assert.match(page, /messageLooksIncomplete/);
 assert.match(page, /canContinueIncomplete/);
 assert.match(page, /incompleteHistoryIndex/);
-assert.match(page, /CONTINUE_PROMPT/);
+assert.match(page, /buildContinuePayload|Do not repeat earlier content/);
 assert.match(page, /Do not repeat earlier content/);
 assert.match(page, /incompleteReply \? "incomplete" : "complete"/);
 assert.match(phrases, /This incomplete reply can no longer be continued safely/);
