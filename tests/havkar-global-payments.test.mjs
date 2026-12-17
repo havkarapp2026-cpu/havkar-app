@@ -116,8 +116,11 @@ const vercel = fs.readFileSync("vercel.json", "utf8");
 assert.match(vercel, /\/api\/global-payments/);
 
 const aiHtml = fs.readFileSync("havkar-ai.html", "utf8");
-assert.match(aiHtml, /ai_credits_plus/);
-assert.match(aiHtml, /\/api\/global-payments/);
+assert.doesNotMatch(aiHtml, /ai_credits_plus/);
+assert.doesNotMatch(aiHtml, /\/api\/global-payments/);
+assert.match(aiHtml, /€7\.99/);
+assert.match(aiHtml, /€14\.99/);
+assert.match(aiHtml, /€29\.99/);
 
 assert.equal(JOB_LISTING_PLANS.length >= 1, true);
 
