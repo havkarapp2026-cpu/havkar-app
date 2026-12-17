@@ -47,8 +47,10 @@ assert.equal(missing.payable, false);
 
 assert.equal(extractRememberedFact("Please remember that I prefer Persian replies."), "I prefer Persian replies");
 assert.equal(extractRememberedFact("hello"), "");
+assert.equal(extractRememberedFact("Save to my memory: restaurant budget is €25,000."), "restaurant budget is €25,000");
 assert.match(memoryInstruction(["Prefers Persian"]), /Prefers Persian/);
 assert.equal(memoryInstruction([]), "");
+assert.match(edge, /Updated your HAVKAR AI memory|action: "replaced"/);
 
 const renewed = subscriptionChange({
   eventType: "invoice.paid",

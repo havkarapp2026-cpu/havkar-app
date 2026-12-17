@@ -58,7 +58,9 @@ assert.match(edge, /applyChatMemory/);
 assert.match(edge, /inspectAttachmentBytes/);
 assert.match(edge, /memory_notice/);
 assert.match(edge, /Saved to your HAVKAR AI memory/);
+assert.match(edge, /Updated your HAVKAR AI memory/);
 assert.match(edge, /blocked_sensitive/);
+assert.match(edge, /memoriesConflict|action: "replaced"/);
 
 assert.match(phrases, /Create two design options/);
 assert.match(phrases, /PDF document/);

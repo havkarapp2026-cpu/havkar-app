@@ -2,8 +2,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   IMAGE_1K_OUTPUT_TOKENS,
   assistantInstruction,
+  cleanMemoryText,
   extractRememberedFact,
   extractForgetRequest,
+  memoriesConflict,
   memoryLooksSensitive,
   memoryInstruction,
   geminiImageUsage,
@@ -409,7 +411,7 @@ async function applyChatMemory(admin, userId, userText) {
       if (removed.error) return { ok: false, action: "forget_failed" };
       return { ok: true, action: "forgot", count: ids.length };
     }
-    if (memoryLooksSensitive(userText) && /remember|به خاطر بسپار|یادت باشد|فراموش نکن/iu.test(String(userText || ""))) {
+    if (memoryLooksSensitive(userText) && /remember|save|store|update|memory|به خاطر بسپار|یادت باشد|فراموش نکن|ذخیره کن|حافظه/iu.test(String(userText || ""))) {
       return { ok: true, action: "blocked_sensitive" };
     }
     const fact = extractRememberedFact(userText);
@@ -419,9 +421,28 @@ async function applyChatMemory(admin, userId, userText) {
       .from("ai_memories")
       .select("id, content")
       .eq("user_id", userId)
-      .eq("content", fact)
-      .maybeSingle();
-    if (existing.data && existing.data.id) return { ok: true, action: "already" };
+      .order("updated_at", { ascending: false })
+      .limit(40);
+    if (existing.error) return { ok: false, action: "save_failed" };
+    const rows = Array.isArray(existing.data) ? existing.data : [];
+    const exact = rows.find((row) => cleanMemoryText(row && row.content) === fact);
+    if (exact && exact.id) return { ok: true, action: "already" };
+    const conflicts = rows.filter((row) => memoriesConflict(row && row.content, fact));
+    if (conflicts.length) {
+      const keep = conflicts[0];
+      const updated = await admin
+        .from("ai_memories")
+        .update({ content: fact, source: "chat" })
+        .eq("id", keep.id)
+        .eq("user_id", userId);
+      if (updated.error) return { ok: false, action: "save_failed" };
+      const extraIds = conflicts.slice(1).map((row) => row.id).filter(Boolean);
+      if (extraIds.length) {
+        const removed = await admin.from("ai_memories").delete().eq("user_id", userId).in("id", extraIds);
+        if (removed.error) return { ok: false, action: "save_failed" };
+      }
+      return { ok: true, action: "replaced" };
+    }
     const inserted = await admin.from("ai_memories").insert({
       user_id: userId,
       content: fact,
@@ -441,6 +462,7 @@ function memoryNotice(result) {
     return "";
   }
   if (result.action === "saved") return "Saved to your HAVKAR AI memory.";
+  if (result.action === "replaced") return "Updated your HAVKAR AI memory.";
   if (result.action === "already") return "That memory was already saved.";
   if (result.action === "forgot_all") return "Your HAVKAR AI memories were cleared.";
   if (result.action === "forgot") return "Matching memories were removed.";
