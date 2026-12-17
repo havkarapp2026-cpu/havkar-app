@@ -579,11 +579,14 @@ html[data-theme="dark"] .ticket-type.active{
 }
 html[data-theme="dark"] .lead,
 html[data-theme="dark"] .tickets-customer-note,
-html[data-theme="dark"] .kicker,
 html[data-theme="dark"] .flight-form label,
 html[data-theme="dark"] .hcs-status,
 html[data-theme="dark"] .hcs-fx{
     color:var(--hk-text-secondary, #cddad0);
+}
+html[data-theme="dark"] .kicker{
+    background:#1b5e20;
+    color:#e8f5e9;
 }
 html[data-theme="dark"] .pending-note{
     background:#12382c;
@@ -692,7 +695,7 @@ html[dir="rtl"] .havkar-map-layers{
     <section id="ticketsSearchHome" class="panel" aria-labelledby="ticketsSearchTitle">
         <div class="kicker"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> Search and buy</div>
         <h2 id="ticketsSearchTitle">Search tickets</h2>
-        <p id="ticketsModeHonesty" class="tickets-customer-note">Sign in to search flights. Trains, buses and ships open official partner results. In-app purchase is not available yet.</p>
+        <div id="ticketsModeHonesty" class="tickets-customer-note">Sign in to search flights. Trains, buses and ships open official partner results. In-app purchase is not available yet.</div>
         <div id="ticketsSupplierStatus" hidden></div>
         <form id="ticketsHomeSearchForm" class="flight-form" novalidate onsubmit="return false;">
             <label>Origin country
@@ -1378,10 +1381,16 @@ html[dir="rtl"] .havkar-map-layers{
         if (flightStatus) flightStatus.textContent = message;
         var homeStatus = document.getElementById("ticketsSearchStatus");
         if (homeStatus) homeStatus.textContent = message;
+        if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+            window.HAVKAR_I18N.translatePage();
+        }
     }
 
     function setBookStatus(message) {
         if (flightBookStatus) flightBookStatus.textContent = message;
+        if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+            window.HAVKAR_I18N.translatePage();
+        }
     }
 
     function hideBookPanel() {
@@ -1622,6 +1631,17 @@ html[dir="rtl"] .havkar-map-layers{
 <script src="/havkar-currency-regions.js"></script>
 <script src="/havkar-currency-select.js"></script>
 <script src="/havkar-map.js"></script>
+<script src="/havkar-module-map.js"></script>
+<script src="/havkar-map-i18n.js"></script>
+<script src="/havkar-map-live-layers.js"></script>
+<script src="/havkar-map-pro-toolbar.js"></script>
+<script src="/havkar-trip-planner.js"></script>
+<script src="/havkar-hotel-surroundings.js"></script>
+<script src="/havkar-i18n-key-map.js"></script>
+<script src="/havkar-ui-i18n21.js"></script>
+<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-i18n.js"></script>
+<script src="/havkar-tickets-public-i18n.js"></script>
 <script>
 (function(){
   var mount = document.getElementById('ticketsCurrencyMount');
@@ -1649,6 +1669,7 @@ html[dir="rtl"] .havkar-map-layers{
         if(searchCur) searchCur.value = 'XLM';
         if(honesty){
           honesty.textContent = 'XLM is a separate crypto rail. Travel partners do not accept XLM, so partner checkout stays in the partner currency. Ticket payment in XLM is not available yet.';
+          if(window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === 'function') window.HAVKAR_I18N.translatePage();
         }
         return;
       }
@@ -1662,6 +1683,7 @@ html[dir="rtl"] .havkar-map-layers{
           'Display ' + hidden.value +
           (region ? ' (' + region + ')' : '') +
           '. Partner payment currency is confirmed before redirect. Converted amounts appear only with a valid dated rate.';
+        if(window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === 'function') window.HAVKAR_I18N.translatePage();
       }
     }
   });
@@ -1669,18 +1691,7 @@ html[dir="rtl"] .havkar-map-layers{
   if(searchCurInit) searchCurInit.value = hidden.value;
 })();
 </script>
-<script src="/havkar-module-map.js"></script>
-<script src="/havkar-map-i18n.js"></script>
-<script src="/havkar-map-live-layers.js"></script>
-<script src="/havkar-map-pro-toolbar.js"></script>
-<script src="/havkar-trip-planner.js"></script>
-<script src="/havkar-hotel-surroundings.js"></script>
-<script src="/havkar-i18n-key-map.js"></script>
-<script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
-<script src="/havkar-i18n.js"></script>
 <script src="/havkar-tickets-home.js"></script>
-<script src="/havkar-tickets-public-i18n.js"></script>
 
 <script>
 (function(){
@@ -2910,6 +2921,11 @@ html[dir="rtl"] .havkar-map-layers{
 <p class="havkar-contextual-help" style="margin:10px 0;font-size:.85rem">
   <a href="support.html?tile=tickets#tile-tickets">Help for this section</a>
 </p>
+<script>
+if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+  window.HAVKAR_I18N.translatePage();
+}
+</script>
 <script src="/havkar-theme.js"></script>
 </body>
 </html>

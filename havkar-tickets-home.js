@@ -20,9 +20,16 @@
     return el ? String(el.value || "").trim() : "";
   }
 
+  function retranslate() {
+    if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+      window.HAVKAR_I18N.translatePage();
+    }
+  }
+
   function setText(id, text) {
     var el = $(id);
     if (el) el.textContent = text;
+    retranslate();
   }
 
   function setStatusLines(id, lines) {
@@ -35,6 +42,7 @@
       p.textContent = line;
       el.appendChild(p);
     });
+    retranslate();
   }
 
   function countryName(code) {
@@ -435,7 +443,7 @@
     setText(
       "ticketsMapPlacesNote",
       markers.length > 2
-        ? "Map shows origin, destination, and real nearby " + cats.join("/") + " from the existing HAVKAR map service. Empty means no licensed match — nothing was invented."
+        ? "Map shows origin, destination, and real nearby airport/station/port from the existing HAVKAR map service. Empty means no licensed match — nothing was invented."
         : "Origin and destination placed. Nearby airports/stations/ports appear only when the existing map service returns a real match."
     );
   }
@@ -593,6 +601,9 @@
       body.appendChild(ev);
     }
     panel.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+      window.HAVKAR_I18N.translatePage();
+    }
   }
 
   function redirectRetiredRideHashes() {
@@ -625,7 +636,7 @@
         var omioLine = omio.live_search
           ? "Train, bus and ship search is available in HAVKAR."
           : "Train, bus and ship search opens official partner results. In-app purchase is not available yet.";
-        setText("ticketsModeHonesty", duffelLine + " " + omioLine);
+        setStatusLines("ticketsModeHonesty", [duffelLine, omioLine]);
         setStatusLines("ticketsSupplierStatus", [duffelLine, omioLine]);
         if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
           window.HAVKAR_I18N.translatePage();

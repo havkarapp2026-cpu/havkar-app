@@ -8,6 +8,7 @@ const { PRESENTMENT_COUNT } = require("../lib/stripe-supported-currencies-60.cjs
 
 const tickets = fs.readFileSync("tickets.html", "utf8");
 const home = fs.readFileSync("havkar-tickets-home.js", "utf8");
+const i18n = fs.readFileSync("havkar-tickets-public-i18n.js", "utf8");
 const admin = fs.readFileSync("admin.html", "utf8");
 const selectSrc = fs.readFileSync("havkar-currency-select.js", "utf8");
 const order = fs.readFileSync("api/flight-order.js", "utf8");
@@ -25,6 +26,10 @@ assert.doesNotMatch(tickets, /Ticket commissions follow/);
 assert.match(tickets, /133 currencies \+ XLM/);
 assert.match(tickets, /id="ticketsSearchCurrency"/);
 assert.match(tickets, /havkar-tickets-public-i18n\.js/);
+assert.match(i18n, /جستجوی پرواز پس از ورود در دسترس است/);
+assert.match(i18n, /Sign in so HAVKAR can look up a real airport/);
+assert.match(home, /setStatusLines\("ticketsModeHonesty"/);
+assert.match(tickets, /havkar-tickets-public-i18n\.js"><\/script>[\s\S]*HAVKAR_CURRENCY_SELECT\.mount[\s\S]*<script src="\/havkar-tickets-home\.js"/);
 assert.match(home, /ticketsFilterCarrier/);
 assert.match(selectSrc, /Tickets card collection: off/);
 assert.match(selectSrc, /Confirmed on the partner checkout/);
