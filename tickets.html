@@ -628,7 +628,9 @@ html[data-theme="dark"] .camera-honesty{
     .tickets-pax-picker{grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px}
 }
 @media (max-width:420px){
-    .tickets-pax-picker{grid-template-columns:1fr}
+    .tickets-pax-picker{grid-template-columns:repeat(3, minmax(0, 1fr));gap:6px;padding:6px}
+    .tickets-pax-picker label{font-size:12px}
+    .tickets-pax-picker input{min-height:36px}
 }
 .more-title{
     margin:22px 0 10px;
