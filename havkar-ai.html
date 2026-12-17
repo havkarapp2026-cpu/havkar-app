@@ -778,7 +778,9 @@ const logout = document.getElementById("logout");
 const menuToggle = document.getElementById("menuToggle");
 const clock = document.getElementById("clock");
 const langShort = document.getElementById("langShort");
-const config = window.HAVKAR_SUPABASE_CONFIG;
+const config = (typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+  ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+  : null) || window.HAVKAR_SUPABASE_CONFIG;
 const REQUEST_CHARACTERS = 6000;
 const limits = {
   general: { messages: 12, characters: REQUEST_CHARACTERS, total: REQUEST_CHARACTERS },
@@ -2052,6 +2054,7 @@ async function askAssistant(content, reuse, draft) {
       if (event.type === "image" && event.path) imagePath = event.path;
       if (event.type === "notice" && event.message) {
         setStatus(event.message);
+        setMemoryStatus(event.message);
         loadMemories();
       }
       if (event.type === "done" && event.message) {
@@ -2090,7 +2093,10 @@ async function askAssistant(content, reuse, draft) {
     if (!imageTool) clearAttachmentView();
     updateCount();
     lastPayload = null;
-    if (!failed) setStatus(imagePath ? "The image is ready." : "");
+    if (!failed) {
+      const keepMemoryNotice = /HAVKAR AI memory|memories were|memory was|Memory could not|not saved to memory/i.test(String(status.textContent || ""));
+      if (!keepMemoryNotice) setStatus(imagePath ? "The image is ready." : "");
+    }
     saveThread();
   } catch (error) {
     if (error && error.name === "AbortError") {

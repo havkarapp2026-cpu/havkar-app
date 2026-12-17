@@ -68,7 +68,12 @@ assert.ok(page.includes("ensureLatestChatVisible"));
 assert.ok(page.includes("keepChatViewportStable"));
 assert.ok(page.includes("loadMemories()"));
 assert.ok(page.includes('event.type === "notice"'));
+assert.ok(page.includes("HAVKAR_RESOLVE_SUPABASE_CONFIG"));
+assert.ok(page.includes("setMemoryStatus(event.message)"));
+assert.ok(page.includes("keepMemoryNotice"));
 assert.ok(!page.includes("status.scrollIntoView"));
 assert.ok(page.includes('transcript.addEventListener("scroll"'));
+assert.ok(edge.includes("confirmedMemoryNotice") || edge.includes("System notice for this turn"));
+assert.ok(edge.includes("originAllowed"));
 
 console.log("HAVKAR_AI_MEMORY_SCROLL_FIX_TEST_OK");
