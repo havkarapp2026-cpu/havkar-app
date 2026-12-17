@@ -89,6 +89,43 @@ function listItem(line) {
   return null;
 }
 
+/** First strong directional character: rtl / ltr / auto. Used for list marker side. */
+export function textDirection(text) {
+  const sample = String(text || "");
+  for (const ch of sample) {
+    const code = ch.codePointAt(0);
+    if (
+      (code >= 0x0590 && code <= 0x08FF) ||
+      (code >= 0xFB1D && code <= 0xFDFF) ||
+      (code >= 0xFE70 && code <= 0xFEFF)
+    ) {
+      return "rtl";
+    }
+    if (
+      (code >= 0x0041 && code <= 0x005A) ||
+      (code >= 0x0061 && code <= 0x007A) ||
+      (code >= 0x00C0 && code <= 0x024F) ||
+      (code >= 0x0400 && code <= 0x04FF)
+    ) {
+      return "ltr";
+    }
+  }
+  return "auto";
+}
+
+export function listDirection(items) {
+  let rtl = 0;
+  let ltr = 0;
+  for (const item of items || []) {
+    const direction = textDirection(item);
+    if (direction === "rtl") rtl += 1;
+    else if (direction === "ltr") ltr += 1;
+  }
+  if (rtl > ltr) return "rtl";
+  if (ltr > rtl) return "ltr";
+  return textDirection((items && items[0]) || "") || "auto";
+}
+
 function isHorizontalRule(line) {
   return /^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/.test(String(line || ""));
 }
@@ -171,10 +208,11 @@ function appendTextBlocks(container, text) {
     }
     if (block.type === "ul" || block.type === "ol") {
       const list = document.createElement(block.type);
-      list.dir = "auto";
+      // One list direction keeps markers on one side; plaintext on items handles mixed scripts.
+      list.dir = listDirection(block.items);
       block.items.forEach((item) => {
         const li = document.createElement("li");
-        li.dir = "auto";
+        // Direction comes from the list; CSS applies unicode-bidi: plaintext for mixed scripts.
         appendMarkdownText(li, item);
         list.appendChild(li);
       });

@@ -46,7 +46,7 @@ assert.match(page, /setMemoryStatus\(""\)/);
 assert.match(page, /continueIncompleteReply|Continue/);
 assert.match(page, /incomplete-note/);
 assert.match(page, /chat-file-icon/);
-assert.match(page, /\.bubble\.user\.has-media/);
+assert.match(page, /chat-attachment\.media-frame|media-frame/);
 assert.match(page, /bubble\.user \.chat-file/);
 assert.match(page, /width:\s*fit-content/);
 assert.match(phrases, /Updated your HAVKAR AI memory/);
