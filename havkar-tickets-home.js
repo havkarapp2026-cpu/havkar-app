@@ -68,6 +68,11 @@
     if (childWrap) childWrap.hidden = !flightOnly;
     if (infantWrap) infantWrap.hidden = !flightOnly;
     if (iataWrap) iataWrap.hidden = !flightOnly;
+    var googleBtn = $("flightGoogleBtn");
+    if (googleBtn) googleBtn.hidden = !flightOnly;
+    var ageBox = $("ticketsAgeFields");
+    if (ageBox && !flightOnly) ageBox.hidden = true;
+    else syncAgeFields();
     var searchBtn = $("ticketsSearchBtn");
     if (searchBtn) {
       searchBtn.textContent =
@@ -78,6 +83,9 @@
             : selectedMode === "bus"
               ? "Search buses"
               : "Search ships";
+    }
+    if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+      window.HAVKAR_I18N.translatePage();
     }
     setText(
       "ticketsModeHonesty",
@@ -97,6 +105,46 @@
     var children = Math.max(0, Number(val("ticketsChildren") || 0));
     var infants = Math.max(0, Number(val("ticketsInfants") || 0));
     return { adults: adults, children: children, infants: infants, total: adults + children + infants };
+  }
+
+  function syncAgeFields() {
+    var box = $("ticketsAgeFields");
+    if (!box) return;
+    if (selectedMode !== "flight") {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    var pax = passengerTotal();
+    var html = "";
+    var i;
+    for (i = 0; i < pax.children; i++) {
+      html +=
+        '<label>Child ' +
+        (i + 1) +
+        ' age<input data-child-age type="number" min="2" max="17" required></label>';
+    }
+    for (i = 0; i < pax.infants; i++) {
+      html +=
+        '<label>Infant ' +
+        (i + 1) +
+        ' age<input data-infant-age type="number" min="0" max="1" required></label>';
+    }
+    box.innerHTML = html;
+    box.hidden = !html;
+  }
+
+  function readAges(selector, min, max, label) {
+    var nodes = document.querySelectorAll(selector);
+    var ages = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var age = Number(nodes[i].value);
+      if (!Number.isInteger(age) || age < min || age > max) {
+        return { ok: false, error: "Enter each " + label + " age. HAVKAR does not invent passenger ages." };
+      }
+      ages.push(age);
+    }
+    return { ok: true, ages: ages };
   }
 
   async function accessToken() {
@@ -261,7 +309,7 @@
     var to = placeQuery("ticketsDestCity", "ticketsDestCountry");
     if (!from || !to) return;
     if (typeof window.__havkarTicketsDrawRoute === "function") {
-      window.__havkarTicketsDrawRoute(from, to, selectedMode === "flight" ? "flight" : selectedMode);
+      window.__havkarTicketsDrawRoute(from, to, selectedMode);
     }
     await plotTicketPlaces(from, to);
   }
@@ -354,6 +402,18 @@
     }
     drawMapForSearch();
     if (selectedMode === "flight") {
+      var childAges = readAges("[data-child-age]", 2, 17, "child");
+      var infantAges = readAges("[data-infant-age]", 0, 1, "infant");
+      if (pax.children && (!childAges.ok || childAges.ages.length !== pax.children)) {
+        setText("ticketsSearchStatus", childAges.error || "Enter each child age. HAVKAR does not invent passenger ages.");
+        return;
+      }
+      if (pax.infants && (!infantAges.ok || infantAges.ages.length !== pax.infants)) {
+        setText("ticketsSearchStatus", infantAges.error || "Enter each infant age. HAVKAR does not invent passenger ages.");
+        return;
+      }
+      window.__havkarFlightChildAges = pax.children ? childAges.ages : [];
+      window.__havkarFlightInfantAges = pax.infants ? infantAges.ages : [];
       var originIata = await resolveIata(val("ticketsOriginCity"), val("ticketsOriginCountry"), val("ticketsOriginIata"));
       var destIata = await resolveIata(val("ticketsDestCity"), val("ticketsDestCountry"), val("ticketsDestIata"));
       if (!originIata.ok || !destIata.ok) {
@@ -368,8 +428,6 @@
       if ($("flightReturn")) $("flightReturn").value = ret;
       if ($("flightAdults")) $("flightAdults").value = String(pax.adults);
       if ($("flightCabin")) $("flightCabin").value = val("ticketsCabin") || "economy";
-      window.__havkarFlightChildAges = Array.from({ length: pax.children }, function () { return 8; });
-      window.__havkarFlightInfantAges = Array.from({ length: pax.infants }, function () { return 1; });
       setText(
         "ticketsSearchStatus",
         "Searching Duffel with " + originIata.iata + " → " + destIata.iata + ". Live booking stays Owner-gated."
@@ -508,8 +566,7 @@
           (duffel.token_mode || "unknown") +
           ". Live orders " +
           (duffel.live_orders_possible ? "possible" : "awaiting Owner activation") +
-          ". " +
-          (duffel.blocker || "");
+          ".";
         var omioLine =
           "Omio: API key " +
           (omio.credential_present ? "present" : "missing") +
@@ -544,6 +601,11 @@
     if (tripOne) tripOne.addEventListener("change", syncReturn);
     if (tripRound) tripRound.addEventListener("change", syncReturn);
     syncReturn();
+    ["ticketsChildren", "ticketsInfants"].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener("change", syncAgeFields);
+    });
+    syncAgeFields();
     var searchBtn = $("ticketsSearchBtn");
     if (searchBtn) searchBtn.addEventListener("click", function () { runSearch(); });
     ["ticketsFilterPrice", "ticketsFilterDepart", "ticketsFilterDuration", "ticketsFilterStops"].forEach(function (id) {

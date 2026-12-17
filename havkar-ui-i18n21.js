@@ -158,6 +158,185 @@
           zh:"筛选与分类", ja:"フィルターとカテゴリ", ko:"필터 및 카테고리", hi:"फ़िल्टर और श्रेणियाँ",
           ru:"Фильтры и категории", ckb:"فلتەر و پۆلەکان", kmr:"Parzûn û kategorî",
           tr:"Filtreler ve kategoriler", ar:" عوامل التصفية والفئات", fa:"فیلترها و دسته‌ها", ur:"فلٹرز اور اقسام"
+        },
+        "Search tickets": {
+          it:"Cerca biglietti", de:"Tickets suchen", fr:"Rechercher des billets", es:"Buscar billetes",
+          pt:"Pesquisar bilhetes", nl:"Tickets zoeken", sv:"Sök biljetter", pl:"Szukaj biletów",
+          id:"Cari tiket", zh:"搜索车票", ja:"チケットを検索", ko:"티켓 검색", hi:"टिकट खोजें",
+          ru:"Найти билеты", ckb:"بلیت بگەڕێ", kmr:"Bilêtan bigere", tr:"Bilet ara",
+          ar:"ابحث عن التذاكر", fa:"جستجوی بلیت", ur:"ٹکٹ تلاش کریں"
+        },
+        "Origin country": {
+          it:"Paese di origine", de:"Abreiseland", fr:"Pays d’origine", es:"País de origen",
+          pt:"País de origem", nl:"Land van vertrek", sv:"Avreseland", pl:"Kraj wyjazdu",
+          id:"Negara asal", zh:"出发国家", ja:"出発国", ko:"출발 국가", hi:"प्रस्थान देश",
+          ru:"Страна отправления", ckb:"وڵاتی سەرچاوە", kmr:"Welatê destpêkê", tr:"Kalkış ülkesi",
+          ar:"بلد المغادرة", fa:"کشور مبدأ", ur:"روانگی کا ملک"
+        },
+        "Origin city": {
+          it:"Città di origine", de:"Abreisestadt", fr:"Ville d’origine", es:"Ciudad de origen",
+          pt:"Cidade de origem", nl:"Vertrekstad", sv:"Avresestad", pl:"Miasto wyjazdu",
+          id:"Kota asal", zh:"出发城市", ja:"出発都市", ko:"출발 도시", hi:"प्रस्थान शहर",
+          ru:"Город отправления", ckb:"شاری سەرچاوە", kmr:"Bajarê destpêkê", tr:"Kalkış şehri",
+          ar:"مدينة المغادرة", fa:"شهر مبدأ", ur:"روانگی کا شہر"
+        },
+        "Destination country": {
+          it:"Paese di destinazione", de:"Zielland", fr:"Pays de destination", es:"País de destino",
+          pt:"País de destino", nl:"Land van bestemming", sv:"Destinationsland", pl:"Kraj docelowy",
+          id:"Negara tujuan", zh:"目的国家", ja:"目的国", ko:"도착 국가", hi:"गंतव्य देश",
+          ru:"Страна назначения", ckb:"وڵاتی مەبەست", kmr:"Welatê armancê", tr:"Varış ülkesi",
+          ar:"بلد الوصول", fa:"کشور مقصد", ur:"منزل کا ملک"
+        },
+        "Destination city": {
+          it:"Città di destinazione", de:"Zielstadt", fr:"Ville de destination", es:"Ciudad de destino",
+          pt:"Cidade de destino", nl:"Bestemmingsstad", sv:"Destinationsstad", pl:"Miasto docelowe",
+          id:"Kota tujuan", zh:"目的城市", ja:"目的都市", ko:"도착 도시", hi:"गंतव्य शहर",
+          ru:"Город назначения", ckb:"شاری مەبەست", kmr:"Bajarê armancê", tr:"Varış şehri",
+          ar:"مدينة الوصول", fa:"شهر مقصد", ur:"منزل کا شہر"
+        },
+        "One-way": {
+          it:"Solo andata", de:"Einfach", fr:"Aller simple", es:"Solo ida", pt:"Só ida", nl:"Enkele reis",
+          sv:"Enkelresa", pl:"W jedną stronę", id:"Sekali jalan", zh:"单程", ja:"片道", ko:"편도",
+          hi:"एक तरफ़ा", ru:"В одну сторону", ckb:"یەک ئاراستە", kmr:"Yek alî", tr:"Tek yön",
+          ar:"ذهاب فقط", fa:"یک‌طرفه", ur:"یک طرفہ"
+        },
+        "Round-trip": {
+          it:"Andata e ritorno", de:"Hin und zurück", fr:"Aller-retour", es:"Ida y vuelta",
+          pt:"Ida e volta", nl:"Retour", sv:"Tur och retur", pl:"W obie strony", id:"Pulang pergi",
+          zh:"往返", ja:"往復", ko:"왕복", hi:"आना-जाना", ru:"Туда и обратно",
+          ckb:"چوون و هاتنەوە", kmr:"Çûn û veger", tr:"Gidiş dönüş", ar:"ذهاب وعودة",
+          fa:"رفت‌وبرگشت", ur:"آمد و رفت"
+        },
+        "Departure date": {
+          it:"Data di partenza", de:"Abreisedatum", fr:"Date de départ", es:"Fecha de salida",
+          pt:"Data de partida", nl:"Vertrekdatum", sv:"Avresedatum", pl:"Data wyjazdu",
+          id:"Tanggal berangkat", zh:"出发日期", ja:"出発日", ko:"출발일", hi:"प्रस्थान तिथि",
+          ru:"Дата отправления", ckb:"بەرواری ڕۆیشتن", kmr:"Dîroka çûnê", tr:"Kalkış tarihi",
+          ar:"تاريخ المغادرة", fa:"تاریخ حرکت", ur:"روانگی کی تاریخ"
+        },
+        "Return date (optional)": {
+          it:"Data di ritorno (facoltativa)", de:"Rückreisedatum (optional)", fr:"Date de retour (facultatif)",
+          es:"Fecha de regreso (opcional)", pt:"Data de regresso (opcional)", nl:"Retourdatum (optioneel)",
+          sv:"Returdatum (valfritt)", pl:"Data powrotu (opcjonalnie)", id:"Tanggal pulang (opsional)",
+          zh:"返程日期（可选）", ja:"復路日（任意）", ko:"귀국일(선택)", hi:"वापसी तिथि (वैकल्पिक)",
+          ru:"Дата возвращения (необязательно)", ckb:"بەرواری گەڕانەوە (ئارەزوومەندانە)",
+          kmr:"Dîroka vegerê (bijarte)", tr:"Dönüş tarihi (isteğe bağlı)", ar:"تاريخ العودة (اختياري)",
+          fa:"تاریخ بازگشت (اختیاری)", ur:"واپسی کی تاریخ (اختیاری)"
+        },
+        "Adults": {
+          it:"Adulti", de:"Erwachsene", fr:"Adultes", es:"Adultos", pt:"Adultos", nl:"Volwassenen",
+          sv:"Vuxna", pl:"Dorośli", id:"Dewasa", zh:"成人", ja:"大人", ko:"성인", hi:"वयस्क",
+          ru:"Взрослые", ckb:"گەورەکان", kmr:"Mezin", tr:"Yetişkinler", ar:"بالغون", fa:"بزرگسال", ur:"بالغ"
+        },
+        "Children": {
+          it:"Bambini", de:"Kinder", fr:"Enfants", es:"Niños", pt:"Crianças", nl:"Kinderen",
+          sv:"Barn", pl:"Dzieci", id:"Anak", zh:"儿童", ja:"子供", ko:"어린이", hi:"बच्चे",
+          ru:"Дети", ckb:"منداڵان", kmr:"Zarok", tr:"Çocuklar", ar:"أطفال", fa:"کودک", ur:"بچے"
+        },
+        "Infants": {
+          it:"Neonati", de:"Kleinkinder", fr:"Bébés", es:"Bebés", pt:"Bebés", nl:"Baby’s",
+          sv:"Spädbarn", pl:"Niemowlęta", id:"Bayi", zh:"婴儿", ja:"乳児", ko:"유아", hi:"शिशु",
+          ru:"Младенцы", ckb:"ساوا", kmr:"Pitik", tr:"Bebekler", ar:"رضّع", fa:"نوزاد", ur:"شیرخوار"
+        },
+        "Travel class": {
+          it:"Classe di viaggio", de:"Reiseklasse", fr:"Classe de voyage", es:"Clase de viaje",
+          pt:"Classe de viagem", nl:"Reisklasse", sv:"Reseklass", pl:"Klasa podróży",
+          id:"Kelas perjalanan", zh:"舱位等级", ja:"旅行クラス", ko:"여행 등급", hi:"यात्रा श्रेणी",
+          ru:"Класс поездки", ckb:"پۆلی گەشت", kmr:"Pola rêwîtiyê", tr:"Seyahat sınıfı",
+          ar:"درجة السفر", fa:"کلاس سفر", ur:"سفر کا درجہ"
+        },
+        "Search flights": {
+          it:"Cerca voli", de:"Flüge suchen", fr:"Rechercher des vols", es:"Buscar vuelos",
+          pt:"Pesquisar voos", nl:"Vluchten zoeken", sv:"Sök flyg", pl:"Szukaj lotów",
+          id:"Cari penerbangan", zh:"搜索航班", ja:"航空券を検索", ko:"항공편 검색", hi:"उड़ान खोजें",
+          ru:"Найти рейсы", ckb:"فڕین بگەڕێ", kmr:"Firînan bigere", tr:"Uçuş ara",
+          ar:"ابحث عن الرحلات", fa:"جستجوی پرواز", ur:"پروازیں تلاش کریں"
+        },
+        "Search trains": {
+          it:"Cerca treni", de:"Züge suchen", fr:"Rechercher des trains", es:"Buscar trenes",
+          pt:"Pesquisar comboios", nl:"Treinen zoeken", sv:"Sök tåg", pl:"Szukaj pociągów",
+          id:"Cari kereta", zh:"搜索火车", ja:"列車を検索", ko:"기차 검색", hi:"ट्रेन खोजें",
+          ru:"Найти поезда", ckb:"شەمەندەفەر بگەڕێ", kmr:"Trênan bigere", tr:"Tren ara",
+          ar:"ابحث عن القطارات", fa:"جستجوی قطار", ur:"ٹرینیں تلاش کریں"
+        },
+        "Search buses": {
+          it:"Cerca autobus", de:"Busse suchen", fr:"Rechercher des bus", es:"Buscar autobuses",
+          pt:"Pesquisar autocarros", nl:"Bussen zoeken", sv:"Sök bussar", pl:"Szukaj autobusów",
+          id:"Cari bus", zh:"搜索巴士", ja:"バスを検索", ko:"버스 검색", hi:"बस खोजें",
+          ru:"Найти автобусы", ckb:"پاس بگەڕێ", kmr:"Otobusan bigere", tr:"Otobüs ara",
+          ar:"ابحث عن الحافلات", fa:"جستجوی اتوبوس", ur:"بسیں تلاش کریں"
+        },
+        "Search ships": {
+          it:"Cerca navi", de:"Schiffe suchen", fr:"Rechercher des navires", es:"Buscar barcos",
+          pt:"Pesquisar navios", nl:"Schepen zoeken", sv:"Sök fartyg", pl:"Szukaj statków",
+          id:"Cari kapal", zh:"搜索轮船", ja:"船を検索", ko:"선박 검색", hi:"जहाज़ खोजें",
+          ru:"Найти суда", ckb:"کەشتی بگەڕێ", kmr:"Keştiyan bigere", tr:"Gemi ara",
+          ar:"ابحث عن السفن", fa:"جستجوی کشتی", ur:"جہاز تلاش کریں"
+        },
+        "E-tickets": {
+          it:"Biglietti elettronici", de:"E-Tickets", fr:"Billets électroniques", es:"Billetes electrónicos",
+          pt:"Bilhetes eletrónicos", nl:"E-tickets", sv:"E-biljetter", pl:"E-bilety",
+          id:"E-tiket", zh:"电子票", ja:"電子チケット", ko:"전자 티켓", hi:"ई-टिकट",
+          ru:"Электронные билеты", ckb:"بلیتی ئەلیکترۆنی", kmr:"Bilêtên elektronîk", tr:"E-biletler",
+          ar:"تذاكر إلكترونية", fa:"بلیت الکترونیکی", ur:"ای ٹکٹ"
+        },
+        "Purchase history": {
+          it:"Cronologia acquisti", de:"Kaufverlauf", fr:"Historique d’achats", es:"Historial de compras",
+          pt:"Histórico de compras", nl:"Aankoopgeschiedenis", sv:"Köphistorik", pl:"Historia zakupów",
+          id:"Riwayat pembelian", zh:"购买记录", ja:"購入履歴", ko:"구매 내역", hi:"खरीद इतिहास",
+          ru:"История покупок", ckb:"مێژووی کڕین", kmr:"Dîroka kirînan", tr:"Satın alma geçmişi",
+          ar:"سجل المشتريات", fa:"تاریخچه خرید", ur:"خریداری کی تاریخ"
+        },
+        "Booking status": {
+          it:"Stato prenotazione", de:"Buchungsstatus", fr:"Statut de réservation", es:"Estado de la reserva",
+          pt:"Estado da reserva", nl:"Boekingsstatus", sv:"Bokningsstatus", pl:"Status rezerwacji",
+          id:"Status pemesanan", zh:"预订状态", ja:"予約状況", ko:"예약 상태", hi:"बुकिंग स्थिति",
+          ru:"Статус бронирования", ckb:"دۆخی حجز", kmr:"Rewşa rezervasyonê", tr:"Rezervasyon durumu",
+          ar:"حالة الحجز", fa:"وضعیت رزرو", ur:"بکنگ کی حیثیت"
+        },
+        "Change/cancel terms": {
+          it:"Condizioni di modifica/cancellazione", de:"Änderungs-/Stornobedingungen",
+          fr:"Conditions de modification/annulation", es:"Condiciones de cambio/cancelación",
+          pt:"Condições de alteração/cancelamento", nl:"Wijzigings-/annuleringsvoorwaarden",
+          sv:"Villkor för ändring/avbokning", pl:"Warunki zmiany/anulowania",
+          id:"Syarat ubah/batal", zh:"改签/取消条款", ja:"変更・取消条件", ko:"변경/취소 조건",
+          hi:"बदलाव/रद्द शर्तें", ru:"Условия изменения/отмены", ckb:"مەرجەکانی گۆڕین/هەڵوەشاندنەوە",
+          kmr:"Şertên guhertin/betalê", tr:"Değişiklik/iptal koşulları", ar:"شروط التغيير/الإلغاء",
+          fa:"شرایط تغییر/لغو", ur:"تبدیلی/منسوخی کی شرائط"
+        },
+        "Refund request": {
+          it:"Richiesta di rimborso", de:"Erstattungsantrag", fr:"Demande de remboursement",
+          es:"Solicitud de reembolso", pt:"Pedido de reembolso", nl:"Terugbetalingsverzoek",
+          sv:"Återbetalningsbegäran", pl:"Wniosek o zwrot", id:"Permintaan pengembalian dana",
+          zh:"退款申请", ja:"返金リクエスト", ko:"환불 요청", hi:"धनवापसी अनुरोध",
+          ru:"Запрос на возврат", ckb:"داواکاری گەڕاندنەوەی پارە", kmr:"Daxwaza vegerandina drav",
+          tr:"İade talebi", ar:"طلب استرداد", fa:"درخواست بازپرداخت", ur:"رقم واپسی کی درخواست"
+        },
+        "Buying guide": {
+          it:"Guida all’acquisto", de:"Kaufanleitung", fr:"Guide d’achat", es:"Guía de compra",
+          pt:"Guia de compra", nl:"Koopgids", sv:"Köpguide", pl:"Przewodnik zakupu",
+          id:"Panduan pembelian", zh:"购买指南", ja:"購入ガイド", ko:"구매 안내", hi:"खरीद गाइड",
+          ru:"Руководство по покупке", ckb:"ڕێنمایی کڕین", kmr:"Rêbera kirînê", tr:"Satın alma rehberi",
+          ar:"دليل الشراء", fa:"راهنمای خرید", ur:"خریداری گائیڈ"
+        },
+        "My tickets and booking help": {
+          it:"I miei biglietti e assistenza prenotazioni", de:"Meine Tickets und Buchungshilfe",
+          fr:"Mes billets et aide à la réservation", es:"Mis billetes y ayuda de reserva",
+          pt:"Os meus bilhetes e ajuda de reserva", nl:"Mijn tickets en boekingshulp",
+          sv:"Mina biljetter och bokningshjälp", pl:"Moje bilety i pomoc przy rezerwacji",
+          id:"Tiket saya dan bantuan pemesanan", zh:"我的车票与预订帮助", ja:"マイチケットと予約ヘルプ",
+          ko:"내 티켓 및 예약 도움", hi:"मेरे टिकट और बुकिंग सहायता", ru:"Мои билеты и помощь с бронированием",
+          ckb:"بلیتەکانم و یارمەتی حجز", kmr:"Bilêtên min û alîkariya rezervasyonê",
+          tr:"Biletlerim ve rezervasyon yardımı", ar:"تذاكري ومساعدة الحجز",
+          fa:"بلیت‌های من و راهنمای رزرو", ur:"میرے ٹکٹ اور بکنگ مدد"
+        },
+        "More travel tools": {
+          it:"Altri strumenti di viaggio", de:"Weitere Reisewerkzeuge", fr:"Autres outils de voyage",
+          es:"Más herramientas de viaje", pt:"Mais ferramentas de viagem", nl:"Meer reistools",
+          sv:"Fler reseverktyg", pl:"Więcej narzędzi podróży", id:"Alat perjalanan lainnya",
+          zh:"更多出行工具", ja:"その他の旅行ツール", ko:"추가 여행 도구", hi:"अन्य यात्रा उपकरण",
+          ru:"Другие инструменты поездки", ckb:"ئامرازەکانی تری گەشت", kmr:"Amûrên rêwîtiyê yên din",
+          tr:"Diğer seyahat araçları", ar:"أدوات سفر أخرى", fa:"ابزارهای بیشتر سفر", ur:"مزید سفری اوزار"
         }
       };
       var api = root.HAVKAR_UI_I18N21;
