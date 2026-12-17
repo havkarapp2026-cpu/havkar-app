@@ -11,10 +11,6 @@
 // A verified HAVKAR user is required before Duffel is called.
 
 import { createClient } from "@supabase/supabase-js";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-const { buildDuffelDeviceHeaders } = require("../lib/duffel-device-headers.cjs");
 
 const DUFFEL_API_BASE = "https://api.duffel.com";
 
@@ -405,6 +401,7 @@ function mapOffer(offer) {
 }
 
 async function fetchDuffelOffer(accessToken, offerId, req) {
+  const { buildDuffelDeviceHeaders } = await import("../lib/duffel-device-headers.cjs");
   const url =
     `${DUFFEL_API_BASE}/air/offers/` +
     `${encodeURIComponent(offerId)}` +

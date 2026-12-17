@@ -37,9 +37,6 @@ import {
   applyVerifiedAdsPackageCheckout,
   applyVerifiedAdsPackageBillingEvent
 } from "../lib/havkar-ads-billing.cjs";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
 
 export const config = {
   api: {

@@ -1,8 +1,4 @@
 import { createClient } from "@supabase/supabase-js";
-import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
-const { buildDuffelDeviceHeaders } = require("../lib/duffel-device-headers.cjs");
 
 function bearerToken(req) {
     const header = req.headers?.authorization;
@@ -72,6 +68,7 @@ async function requireHavkarUser(req) {
 }
 
 export default async function handler(req, res) {
+    const { buildDuffelDeviceHeaders } = await import("../lib/duffel-device-headers.cjs");
     // =========================================================
     // HAVKAR GLOBAL FLIGHT SEARCH API
     // Provider: Duffel
