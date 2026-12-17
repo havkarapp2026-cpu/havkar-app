@@ -174,8 +174,8 @@ h1 { margin: 0; max-width: 460px; font-size: clamp(1.85rem, 2.35vw, 2.45rem); li
 .bubble { max-width: min(78%, 520px); padding: 10px 12px; border-radius: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bubble.assistant { background: rgba(247,251,248,.92); border: 1px solid #e3f0e6; border-end-start-radius: 5px; white-space: normal; }
 .bubble.assistant p, .bubble.assistant li { white-space: pre-wrap; }
-.bubble.assistant h3, .bubble.assistant h4, .bubble.assistant h5 { margin: 8px 0 4px; font-size: 1rem; line-height: 1.3; }
-.bubble.assistant h3:first-child, .bubble.assistant h4:first-child, .bubble.assistant h5:first-child, .bubble.assistant p:first-child { margin-top: 0; }
+.bubble.assistant h3, .bubble.assistant h4, .bubble.assistant h5, .bubble.assistant h6 { margin: 8px 0 4px; font-size: 1rem; line-height: 1.3; }
+.bubble.assistant h3:first-child, .bubble.assistant h4:first-child, .bubble.assistant h5:first-child, .bubble.assistant h6:first-child, .bubble.assistant p:first-child { margin-top: 0; }
 .bubble.assistant p { margin: 0 0 8px; }
 .bubble.assistant ul, .bubble.assistant ol {
   margin: 6px 0 10px; padding-inline-start: 1.4em; padding-inline-end: 0;
@@ -1445,6 +1445,20 @@ function renderHistory() {
   fitHistoryPanel();
 }
 
+function statusForDatabase(status) {
+  // DB check allows complete | interrupted | error (+ incomplete after migration).
+  // Map UI "incomplete" to interrupted so truncated replies survive logout/login.
+  if (status === "incomplete") return "interrupted";
+  if (status === "interrupted" || status === "error") return status;
+  return "complete";
+}
+
+function statusFromDatabase(status) {
+  if (status === "interrupted" || status === "incomplete") return "incomplete";
+  if (status === "error") return "error";
+  return "complete";
+}
+
 function saveThread() {
   if (!currentUserId || !history.length) return;
   if (!activeThreadId) activeThreadId = crypto.randomUUID();
@@ -1506,8 +1520,8 @@ async function syncThread(thread) {
       user_id: currentUserId,
       client_id: message.clientId,
       role: message.role,
-      content: message.content,
-      status: message.status || "complete",
+      content: String(message.content || "").slice(0, 12000),
+      status: statusForDatabase(message.status),
       task: message.task || "general",
       image_path: message.imagePath || null,
       attachment_path: message.attachmentPath || null
@@ -1597,7 +1611,7 @@ async function openThread(id) {
       clientId: item.client_id || "",
       role: item.role,
       content: item.content,
-      status: item.status,
+      status: statusFromDatabase(item.status),
       imagePath: item.image_path || "",
       attachmentPath: item.attachment_path || "",
       attachmentMeta: item.attachment_path ? {
@@ -2041,8 +2055,6 @@ function refreshActionLabels() {
   }
 }
 
-const CONTINUE_PROMPT = "Continue from exactly where you stopped. Do not repeat earlier content.";
-
 function messageLooksIncomplete(item) {
   if (!item || item.role !== "assistant") return false;
   if (item.status === "incomplete") return true;
@@ -2074,8 +2086,70 @@ function markIncompleteBubble(bubble, truncated) {
   if (bubble.querySelector(".incomplete-note")) return;
   const note = document.createElement("p");
   note.className = "incomplete-note";
+  note.setAttribute("data-i18n-label", "This reply was cut short and is not complete.");
   note.textContent = interfaceText("This reply was cut short and is not complete.");
   bubble.appendChild(note);
+}
+
+function originalUserForIncomplete(index) {
+  for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+    if (history[cursor] && history[cursor].role === "user") return history[cursor];
+  }
+  return null;
+}
+
+function ownedAttachmentPath(path) {
+  const clean = String(path || "").trim();
+  if (!clean || !currentUserId) return "";
+  const owner = clean.split("/")[0] || "";
+  return owner.toLowerCase() === String(currentUserId).toLowerCase() ? clean : "";
+}
+
+function buildContinuePayload(incompleteIndex) {
+  const incomplete = history[incompleteIndex];
+  const original = originalUserForIncomplete(incompleteIndex);
+  const incompleteText = String(incomplete && incomplete.content || "");
+  const stopPoint = incompleteText.replace(/\s+$/u, "");
+  const stopTail = stopPoint.slice(Math.max(0, stopPoint.length - 240));
+  const originalFull = String(original && original.content || "");
+  // Keep the continue turn under the assistant character budget. Re-attach the owned
+  // document separately so the model still has the full multi-page source.
+  const continueUser = [
+    "Continue from exactly where you stopped.",
+    "Do not repeat earlier content.",
+    "Do not re-ask for the original request or the attached document.",
+    originalFull ? ("Original user request:\n" + originalFull.slice(0, 700)) : "",
+    "Resume after this stop point only:",
+    "«" + stopTail + "»"
+  ].filter(Boolean).join("\n");
+  const limit = limits[(incomplete && incomplete.task) || currentTool] || limits.general;
+  const budget = Math.max(900, Number(limit.total) || REQUEST_CHARACTERS);
+  let continueContent = continueUser;
+  if (continueContent.length > Math.floor(budget * 0.35)) {
+    continueContent = continueContent.slice(0, Math.floor(budget * 0.35));
+  }
+  let originalContent = originalFull.slice(0, Math.min(700, Math.floor(budget * 0.2)));
+  let incompleteContent = incompleteText;
+  const remaining = budget - continueContent.length - originalContent.length - 8;
+  if (incompleteContent.length > remaining) {
+    // Keep the end (stop point) so the model resumes without repeating the opening.
+    incompleteContent = "…\n" + incompleteContent.slice(-(Math.max(200, remaining - 2)));
+  }
+  const messages = [];
+  if (originalContent) messages.push({ role: "user", content: originalContent });
+  if (incompleteContent) messages.push({ role: "assistant", content: incompleteContent });
+  messages.push({ role: "user", content: continueContent });
+  const rawPath = original
+    ? (original.attachmentPath || (original.attachmentMeta && original.attachmentMeta.path) || "")
+    : "";
+  return {
+    language: languageCode(),
+    task: (incomplete && incomplete.task && limits[incomplete.task]) ? incomplete.task : currentTool,
+    messages,
+    attachmentPath: ownedAttachmentPath(rawPath) || undefined,
+    silentContinue: true,
+    continueOfClientId: incomplete && incomplete.clientId ? incomplete.clientId : ""
+  };
 }
 
 function continueIncompleteReply(clientId) {
@@ -2085,9 +2159,9 @@ function continueIncompleteReply(clientId) {
     setStatus(interfaceText("This incomplete reply can no longer be continued safely."));
     return;
   }
-  question.value = CONTINUE_PROMPT;
-  updateCount();
-  beginSend(false);
+  const payload = buildContinuePayload(index);
+  if (payload.task && payload.task !== currentTool) selectTool(payload.task);
+  askAssistant("", payload, "");
 }
 
 function addAssistantActions(bubble, text, taskOverride, truncated, clientId) {
@@ -2158,6 +2232,9 @@ async function askAssistant(content, reuse, draft) {
       attachmentMeta: imageTool ? null : (attachmentInfo || null)
     });
     optimisticUser = true;
+  } else if (reuse && reuse.silentContinue) {
+    // Continue resumes from owned prior turn; do not add a visible re-ask bubble.
+    optimisticUser = false;
   } else if (reuse.messages && reuse.messages.length) {
     const last = reuse.messages[reuse.messages.length - 1];
     const tail = history.length ? history[history.length - 1] : null;
@@ -2176,7 +2253,8 @@ async function askAssistant(content, reuse, draft) {
     }
   }
   const payload = reuse || payloadFromHistory();
-  if (!reuse && attachmentPath && !imageTool) payload.attachmentPath = attachmentPath;
+  if (reuse && reuse.attachmentPath && !imageTool) payload.attachmentPath = reuse.attachmentPath;
+  else if (!reuse && attachmentPath && !imageTool) payload.attachmentPath = attachmentPath;
   if (!imageTool && !payload.messages.length) {
     if (optimisticUser) {
       if (history.length && history[history.length - 1].role === "user") history.pop();

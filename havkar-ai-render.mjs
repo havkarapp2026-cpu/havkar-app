@@ -76,9 +76,12 @@ function splitTableRow(line) {
 }
 
 function headingLevel(line) {
-  const match = /^(#{1,3})\s+(.+)$/.exec(line);
+  // Accept ATX headings through ######. Extra hashes must not remain visible as text.
+  const match = /^(#{1,6})\s*(.+)$/.exec(String(line || "").trim());
   if (!match) return null;
-  return { level: match[1].length, text: match[2].trim() };
+  const text = match[2].trim().replace(/^#+\s*/, "");
+  if (!text) return null;
+  return { level: match[1].length, text };
 }
 
 function listItem(line) {
@@ -200,7 +203,12 @@ function appendTextBlocks(container, text) {
       return;
     }
     if (block.type === "heading") {
-      const heading = document.createElement(block.level === 1 ? "h3" : block.level === 2 ? "h4" : "h5");
+      const tag =
+        block.level <= 1 ? "h3" :
+        block.level === 2 ? "h4" :
+        block.level === 3 ? "h5" :
+        "h6";
+      const heading = document.createElement(tag);
       heading.dir = "auto";
       appendMarkdownText(heading, block.text);
       container.appendChild(heading);
