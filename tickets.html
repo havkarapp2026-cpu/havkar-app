@@ -593,6 +593,30 @@ html[data-theme="dark"] .pending-note{
     border-color:#2f7a5c;
     color:#e8f5e9;
 }
+html[data-theme="dark"] body{
+    background:#0d3b2e;
+    color:#e8f5e9;
+}
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .journey-hud,
+html[data-theme="dark"] .journey-metric{
+    background:#114a39;
+    border-color:#2f7a5c;
+    color:#e8f5e9;
+}
+html[data-theme="dark"] .events-split-note,
+html[data-theme="dark"] .geo-consent,
+html[data-theme="dark"] .camera-honesty{
+    background:#12382c;
+    border-color:#2f7a5c;
+    color:#e8f5e9;
+}
+#travelMapPanel .havkar-map-pro-badge[data-kind="plus"],
+#travelMapPanel .havkar-map-fab-zoom,
+#travelMapPanel .havkar-map-pro-status:not([data-user="1"]),
+#havkarTripPlanner .havkar-trip-plus{
+    display:none;
+}
 @media (max-width:700px){
     .tickets-account-grid,
     .tickets-filter-row{grid-template-columns:1fr 1fr}
@@ -752,11 +776,11 @@ html[dir="rtl"] .havkar-map-layers{
             <summary>More filters</summary>
             <div class="tickets-filter-row" aria-label="Result filters">
             <label>Price max
-                <input id="ticketsFilterPrice" type="number" min="0" step="1" placeholder="Any">
+                <input id="ticketsFilterPrice" type="number" min="0" step="1" placeholder="No limit">
             </label>
             <label>Departure time
                 <select id="ticketsFilterDepart">
-                    <option value="">Any</option>
+                    <option value="">No limit</option>
                     <option value="morning">Morning</option>
                     <option value="afternoon">Afternoon</option>
                     <option value="evening">Evening</option>
@@ -764,28 +788,28 @@ html[dir="rtl"] .havkar-map-layers{
                 </select>
             </label>
             <label>Duration max (min)
-                <input id="ticketsFilterDuration" type="number" min="0" step="15" placeholder="Any">
+                <input id="ticketsFilterDuration" type="number" min="0" step="15" placeholder="No limit">
             </label>
             <label>Stops
                 <select id="ticketsFilterStops">
-                    <option value="any">Any</option>
+                    <option value="any">No limit</option>
                     <option value="0">Direct only</option>
                     <option value="1">Max 1 stop</option>
                     <option value="2">Max 2 stops</option>
                 </select>
             </label>
             <label>Airline or carrier
-                <input id="ticketsFilterCarrier" placeholder="Any" autocomplete="off">
+                <input id="ticketsFilterCarrier" placeholder="No limit" autocomplete="off">
             </label>
             <label>Baggage
                 <select id="ticketsFilterBaggage">
-                    <option value="any">Any</option>
+                    <option value="any">No limit</option>
                     <option value="included">Included when the supplier says so</option>
                 </select>
             </label>
             <label>Change or cancel
                 <select id="ticketsFilterChange">
-                    <option value="any">Any</option>
+                    <option value="any">No limit</option>
                     <option value="flexible">Changeable or refundable when the supplier says so</option>
                 </select>
             </label>
@@ -871,7 +895,7 @@ html[dir="rtl"] .havkar-map-layers{
             </label>
             <label>Max stops (hint)
                 <select id="travelPrefStops">
-                    <option value="any">Any</option>
+                    <option value="any">No limit</option>
                     <option value="0">Direct only</option>
                     <option value="1">Max 1 stop</option>
                     <option value="2">Max 2 stops</option>
@@ -887,6 +911,7 @@ html[dir="rtl"] .havkar-map-layers{
                 </select>
             </label>
         </div>
+        <p class="tickets-customer-note">Street, satellite and hybrid views stay available. Traffic, cameras and rain layers appear only from licensed sources. Map tools on this page are free.</p>
         <div class="camera-honesty" id="ticketsCameraHonesty">
             <strong><i class="fas fa-video" aria-hidden="true"></i> Public cameras</strong>
             <p style="margin:6px 0 0">Open the cameras or live layers on the map toolbar. Sources currently wired include Singapore LTA, Finland Digitraffic, Calgary traffic, and TfL JamCams. Periodic JPEG ≠ LIVE. JPEG snapshots are never labeled LIVE. Only licensed public cameras are shown. A still image is never labeled live.</p>

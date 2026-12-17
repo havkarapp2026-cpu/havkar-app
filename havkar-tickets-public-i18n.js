@@ -1052,6 +1052,56 @@
       fa: "گزینه‌های خرید به تأمین‌کننده بستگی دارد. خرید پرواز داخل برنامه هنوز فعال نیست. سایت‌های شریک قیمت خود را نشان می‌دهند.",
       ur: "خریداری کے اختیارات سپلائر پر منحصر ہیں۔ ایپ میں پرواز خریداری ابھی دستیاب نہیں۔ پارٹنر سائٹس اپنی قیمتیں دکھاتی ہیں۔"
     },
+    "No limit": {
+      it: "Nessun limite", de: "Keine Begrenzung", fr: "Sans limite", es: "Sin límite",
+      pt: "Sem limite", nl: "Geen limiet", sv: "Ingen gräns", pl: "Bez limitu",
+      id: "Tanpa batas", zh: "不限", ja: "制限なし", ko: "제한 없음",
+      hi: "कोई सीमा नहीं", ru: "Без ограничения", ckb: "بێ سنوور", kmr: "Bê sînor",
+      tr: "Sınır yok", ar: "بلا حد", fa: "بدون محدودیت", ur: "کوئی حد نہیں"
+    },
+    "Prefer shorter duration": {
+      it: "Durata più breve", de: "Kürzere Dauer", fr: "Durée plus courte", es: "Duración más corta",
+      pt: "Duração mais curta", nl: "Kortere duur", sv: "Kortare restid", pl: "Krótszy czas",
+      id: "Durasi lebih singkat", zh: "较短时长", ja: "所要時間が短い順", ko: "더 짧은 소요 시간",
+      hi: "कम अवधि", ru: "Меньшая длительность", ckb: "ماوەی کورتتر", kmr: "Demjimêra kurttir",
+      tr: "Daha kısa süre", ar: "مدة أقصر", fa: "مدت کوتاه‌تر", ur: "کم دورانیہ"
+    },
+    "Prefer lower price": {
+      it: "Prezzo più basso", de: "Niedrigerer Preis", fr: "Prix plus bas", es: "Precio más bajo",
+      pt: "Preço mais baixo", nl: "Lagere prijs", sv: "Lägre pris", pl: "Niższa cena",
+      id: "Harga lebih rendah", zh: "较低价格", ja: "料金が安い順", ko: "더 낮은 가격",
+      hi: "कम कीमत", ru: "Более низкая цена", ckb: "نرخی کەمتر", kmr: "Bihayê kêmtir",
+      tr: "Daha düşük fiyat", ar: "سعر أقل", fa: "قیمت پایین‌تر", ur: "کم قیمت"
+    },
+    "Prefer fewer stops": {
+      it: "Meno fermate", de: "Weniger Stopps", fr: "Moins d’arrêts", es: "Menos paradas",
+      pt: "Menos paragens", nl: "Minder stops", sv: "Färre stopp", pl: "Mniej przesiadek",
+      id: "Lebih sedikit pemberhentian", zh: "更少停靠", ja: "乗り換えが少ない順", ko: "더 적은 경유",
+      hi: "कम ठहराव", ru: "Меньше остановок", ckb: "وەستانی کەمتر", kmr: "Rawestgehên kêmtir",
+      tr: "Daha az durak", ar: "توقفات أقل", fa: "توقف کمتر", ur: "کم اسٹاپ"
+    },
+    "Street, satellite and hybrid views stay available. Traffic, cameras and rain layers appear only from licensed sources. Map tools on this page are free.": {
+      it: "Restano disponibili le viste strada, satellite e ibrida. Traffico, telecamere e pioggia compaiono solo da fonti autorizzate. Gli strumenti mappa di questa pagina sono gratuiti.",
+      de: "Straßen-, Satelliten- und Hybridansicht bleiben verfügbar. Verkehr, Kameras und Regen erscheinen nur aus lizenzierten Quellen. Die Kartenwerkzeuge auf dieser Seite sind kostenlos.",
+      fr: "Les vues rue, satellite et hybride restent disponibles. Trafic, caméras et pluie n’apparaissent que depuis des sources autorisées. Les outils carte de cette page sont gratuits.",
+      es: "Siguen disponibles las vistas de calle, satélite e híbrida. El tráfico, las cámaras y la lluvia solo aparecen desde fuentes con licencia. Las herramientas del mapa de esta página son gratuitas.",
+      pt: "As vistas de rua, satélite e híbrida continuam disponíveis. Trânsito, câmaras e chuva só aparecem de fontes licenciadas. As ferramentas de mapa desta página são gratuitas.",
+      nl: "Straat-, satelliet- en hybrideweergave blijven beschikbaar. Verkeer, camera’s en regen verschijnen alleen uit gelicentieerde bronnen. De kaarthulpmiddelen op deze pagina zijn gratis.",
+      sv: "Gatu-, satellit- och hybridvyer finns kvar. Trafik, kameror och regn visas bara från licensierade källor. Kartverktygen på den här sidan är gratis.",
+      pl: "Widoki ulicy, satelity i hybrydy pozostają dostępne. Ruch, kamery i deszcz pojawiają się tylko z licencjonowanych źródeł. Narzędzia mapy na tej stronie są darmowe.",
+      id: "Tampilan jalan, satelit, dan hibrida tetap tersedia. Lalu lintas, kamera, dan hujan hanya muncul dari sumber berlisensi. Alat peta di halaman ini gratis.",
+      zh: "街道、卫星和混合视图仍然可用。交通、摄像头和降雨仅来自授权来源。本页地图工具免费。",
+      ja: "道路・衛星・ハイブリッド表示は引き続き使えます。交通、カメラ、雨は認可された情報源からのみ表示されます。このページの地図ツールは無料です。",
+      ko: "거리, 위성, 하이브리드 보기는 계속 사용할 수 있습니다. 교통, 카메라, 강수는 허가된 출처에서만 표시됩니다. 이 페이지의 지도 도구는 무료입니다.",
+      hi: "सड़क, उपग्रह और हाइब्रिड दृश्य उपलब्ध रहते हैं। यातायात, कैमरे और बारिश केवल लाइसेंस स्रोतों से दिखते हैं। इस पृष्ठ के मानचित्र उपकरण मुफ़्त हैं।",
+      ru: "Виды улиц, спутника и гибрида остаются доступны. Трафик, камеры и дождь показываются только из лицензированных источников. Инструменты карты на этой странице бесплатны.",
+      ckb: "دیمەنی شەقام، مانگی دەستکرد و تێکەڵ بەردەستن. هاتوچۆ، کامێرا و باران تەنها لە سەرچاوەی مۆڵەتدار دەردەکەون. ئامرازەکانی نەخشە لەم پەڕەیەدا خۆڕایین.",
+      kmr: "Dîmenên kolan, satelît û hybrid berdewam in. Trafîk, kamera û baran tenê ji çavkaniyên pejirandî xuya dibin. Amûrên nexşeyê yên vê rûpelê belaş in.",
+      tr: "Sokak, uydu ve karma görünümler kullanılabilir kalır. Trafik, kameralar ve yağmur yalnızca lisanslı kaynaklardan görünür. Bu sayfadaki harita araçları ücretsizdir.",
+      ar: "تبقى عروض الشارع والقمر الصناعي والهجين متاحة. تظهر حركة المرور والكاميرات والمطر من مصادر مرخّصة فقط. أدوات الخريطة في هذه الصفحة مجانية.",
+      fa: "نمای خیابان، ماهواره و ترکیبی همچنان در دسترس است. ترافیک، دوربین و باران فقط از منابع دارای مجوز نشان داده می‌شود. ابزارهای نقشه در این صفحه رایگان‌اند.",
+      ur: "سڑک، سیٹلائٹ اور ہائبرڈ مناظر دستیاب رہتے ہیں۔ ٹریفک، کیمرے اور بارش صرف لائسنس یافتہ ذرائع سے دکھتے ہیں۔ اس صفحے کے نقشہ ٹولز مفت ہیں۔"
+    },
     "Street, satellite, traffic, places, GPS with your consent, routing, trip stops and public cameras. Schedules and fares are never invented.": {
       it: "Strada, satellite, traffico, luoghi, GPS con il tuo consenso, percorsi, tappe e telecamere pubbliche. Orari e tariffe non vengono mai inventati.",
       de: "Straße, Satellit, Verkehr, Orte, GPS mit Ihrer Zustimmung, Routen, Zwischenstopps und öffentliche Kameras. Fahrpläne und Preise werden nie erfunden.",
