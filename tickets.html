@@ -1899,6 +1899,13 @@ html[dir="rtl"] .havkar-map-layers{
         window.__havkarTicketsJourney.dest = { latitude:b.latitude, longitude:b.longitude, label:b.label||toQuery };
         api.clearPins && api.clearPins();
         api.clearRoute && api.clearRoute();
+        if(window.__havkarTicketsFlightLine){
+          try {
+            if(api.map && api.map.removeLayer) api.map.removeLayer(window.__havkarTicketsFlightLine);
+            else if(window.__havkarTicketsFlightLine.remove) window.__havkarTicketsFlightLine.remove();
+          } catch(_flightLine){}
+          window.__havkarTicketsFlightLine = null;
+        }
         api.setMarkers([
           { id:'origin', latitude:a.latitude, longitude:a.longitude, label:'Origin: '+(a.label||fromQuery) },
           { id:'dest', latitude:b.latitude, longitude:b.longitude, label:'Destination: '+(b.label||toQuery) }
@@ -1919,6 +1926,7 @@ html[dir="rtl"] .havkar-map-layers{
           var line = api.L.polyline([[a.latitude,a.longitude],[b.latitude,b.longitude]], {
             color:'#1565c0', weight:3, dashArray:'8 8', opacity:0.85
           }).bindPopup('Illustrative geographic connection — not a verified flight path');
+          window.__havkarTicketsFlightLine = line;
           api.map.addLayer(line);
           try { api.map.fitBounds(line.getBounds(), { padding:[36,36] }); } catch(_e){}
           var great = haversineKm(a.latitude,a.longitude,b.latitude,b.longitude).toFixed(0);
