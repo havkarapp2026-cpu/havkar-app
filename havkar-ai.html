@@ -778,7 +778,9 @@ const logout = document.getElementById("logout");
 const menuToggle = document.getElementById("menuToggle");
 const clock = document.getElementById("clock");
 const langShort = document.getElementById("langShort");
-const config = window.HAVKAR_SUPABASE_CONFIG;
+const config = (typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+  ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+  : null) || window.HAVKAR_SUPABASE_CONFIG;
 const REQUEST_CHARACTERS = 6000;
 const limits = {
   general: { messages: 12, characters: REQUEST_CHARACTERS, total: REQUEST_CHARACTERS },
@@ -807,6 +809,8 @@ let activeController = null;
   let serverHistoryHasMore = false;
 let signedIn = false;
 let lastPayload = null;
+let transcriptStickToBottom = true;
+const TRANSCRIPT_SCROLL_SLACK = 96;
 let supabase = null;
 let currentUserId = "";
 let activeThreadId = "";
@@ -1081,11 +1085,44 @@ function updateCount() {
   growQuestion();
 }
 
+function transcriptNearBottom() {
+  if (!transcript) return true;
+  return transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight <= TRANSCRIPT_SCROLL_SLACK;
+}
+
+function stickTranscript(force) {
+  if (!transcript) return;
+  if (!force && !transcriptStickToBottom) return;
+  transcript.scrollTop = transcript.scrollHeight;
+  transcriptStickToBottom = true;
+}
+
+function keepChatViewportStable(beforeTop) {
+  const chatEl = document.querySelector(".chat");
+  if (!chatEl || beforeTop == null || !Number.isFinite(beforeTop)) return;
+  const afterTop = chatEl.getBoundingClientRect().top;
+  const delta = afterTop - beforeTop;
+  if (Math.abs(delta) > 1) window.scrollBy(0, delta);
+}
+
+function ensureLatestChatVisible() {
+  const chatEl = document.querySelector(".chat");
+  if (!chatEl) return;
+  const rect = chatEl.getBoundingClientRect();
+  const topBar = 72;
+  if (rect.top < topBar) {
+    window.scrollBy({ top: rect.top - topBar, left: 0, behavior: "auto" });
+  }
+}
+
 function hideIntro() {
+  const chatEl = document.querySelector(".chat");
+  const beforeTop = chatEl ? chatEl.getBoundingClientRect().top : null;
   empty.hidden = true;
   suggestions.hidden = true;
   document.body.classList.add("chat-active");
   document.getElementById("toggleIntro").hidden = false;
+  keepChatViewportStable(beforeTop);
 }
 
 function selectTool(name) {
@@ -1191,8 +1228,9 @@ function addBubble(role, text, pending) {
   } else renderAssistant(bubble, text);
   turn.appendChild(bubble);
   transcript.appendChild(turn);
-  transcript.scrollTop = transcript.scrollHeight;
+  stickTranscript(role === "user" || pending === true || transcriptStickToBottom);
   hideIntro();
+  if (role === "user" || pending === true) ensureLatestChatVisible();
   refreshRegen();
   return bubble;
 }
@@ -1834,10 +1872,13 @@ function beginSend(sendPart) {
     updateCount();
   }
   const draft = question.value;
+  transcriptStickToBottom = true;
   const bubble = addBubble("user", content, false);
   if (attachmentInfo && attachmentInfo.path) {
     showUserAttachment(bubble, attachmentInfo);
   }
+  stickTranscript(true);
+  ensureLatestChatVisible();
   askAssistant(content, null, draft);
 }
 
@@ -2007,12 +2048,20 @@ async function askAssistant(content, reuse, draft) {
         partial += event.text;
         pending.classList.remove("pending");
         renderAssistant(pending, partial);
-        transcript.scrollTop = transcript.scrollHeight;
+        stickTranscript(false);
       }
       if (event.type === "status" && event.status === "provider") setStatus("Generating image.");
       if (event.type === "image" && event.path) imagePath = event.path;
-      if (event.type === "notice" && event.message) setStatus(event.message);
-      if (event.type === "done" && event.message) partial = event.message;
+      if (event.type === "notice" && event.message) {
+        setStatus(event.message);
+        setMemoryStatus(event.message);
+        loadMemories();
+      }
+      if (event.type === "done" && event.message) {
+        partial = event.message;
+        stickTranscript(false);
+        if (transcriptStickToBottom) ensureLatestChatVisible();
+      }
       if (event.type === "error") failed = event.error || "The image could not be generated.";
       if (event.type === "interrupted") {
         stopped = true;
@@ -2044,7 +2093,10 @@ async function askAssistant(content, reuse, draft) {
     if (!imageTool) clearAttachmentView();
     updateCount();
     lastPayload = null;
-    if (!failed) setStatus(imagePath ? "The image is ready." : "");
+    if (!failed) {
+      const keepMemoryNotice = /HAVKAR AI memory|memories were|memory was|Memory could not|not saved to memory/i.test(String(status.textContent || ""));
+      if (!keepMemoryNotice) setStatus(imagePath ? "The image is ready." : "");
+    }
     saveThread();
   } catch (error) {
     if (error && error.name === "AbortError") {
@@ -2081,7 +2133,7 @@ async function askAssistant(content, reuse, draft) {
     lastPayload = payload;
     retry.hidden = false;
     setStatus(localizedLimitMessage(error));
-    status.scrollIntoView({ block: "center" });
+    ensureLatestChatVisible();
   } finally {
     requestInFlight = false;
     activeController = null;
@@ -2340,6 +2392,11 @@ document.addEventListener("keydown", (event) => {
   }
 });
 question.addEventListener("input", updateCount);
+if (transcript) {
+  transcript.addEventListener("scroll", () => {
+    transcriptStickToBottom = transcriptNearBottom();
+  }, { passive: true });
+}
 askForm.addEventListener("submit", (event) => {
   event.preventDefault();
   beginSend(false);
