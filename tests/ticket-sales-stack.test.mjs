@@ -35,6 +35,7 @@ const admin = fs.readFileSync("admin.html", "utf8");
 const privacy = fs.readFileSync("privacy.html", "utf8");
 const delivery = fs.readFileSync("delivery.html", "utf8");
 const home = fs.readFileSync("havkar-tickets-home.js", "utf8");
+const i18n = fs.readFileSync("havkar-tickets-public-i18n.js", "utf8");
 const migration = fs.readFileSync("supabase/migrations/20261217090000_ticket_sales_stack.sql", "utf8");
 
 assert.equal(PRESENTMENT_COUNT, 133);
@@ -67,6 +68,8 @@ assert.match(admin, /tickets_sales_readiness/);
 assert.match(privacy, /device IP address and browser User-Agent/);
 assert.match(privacy, /generic message/);
 assert.match(home, /\/api\/tickets-flight-orders/);
+assert.match(i18n, /In-app paid booking stays unavailable\. No payment is taken on this form\./);
+assert.match(i18n, /fa: "رزرو پولی داخل برنامه همچنان غیرفعال است/);
 assert.match(delivery, /panel-taxi-airport/);
 assert.match(migration, /ticket_flight_orders_own_select/);
 assert.match(migration, /ENABLE ROW LEVEL SECURITY/);
