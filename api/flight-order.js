@@ -271,7 +271,34 @@ function safeOrderSummary(order) {
   };
 }
 
+function ticketSalesRoute(req) {
+  const query = (req && req.query) || {};
+  const url = String((req && req.url) || "");
+  const action = String(query.havkarAction || "");
+  if (action === "flightCheckout" || url.indexOf("/api/flight-checkout") !== -1) {
+    return "checkout";
+  }
+  if (action === "ticketsFlightOrders" || url.indexOf("/api/tickets-flight-orders") !== -1) {
+    return "orders";
+  }
+  if (action === "ticketsOwner" || url.indexOf("/api/tickets-owner") !== -1) {
+    return "owner";
+  }
+  return "order";
+}
+
 module.exports = async function handler(req, res) {
+  const route = ticketSalesRoute(req);
+  if (route === "checkout") {
+    return require("../lib/tickets-flight-checkout-api.cjs")(req, res);
+  }
+  if (route === "orders") {
+    return require("../lib/tickets-flight-orders-api.cjs")(req, res);
+  }
+  if (route === "owner") {
+    return require("../lib/tickets-owner-api.cjs")(req, res);
+  }
+
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return send(res, 405, { ok: false, error: "Method not allowed. Use POST." });

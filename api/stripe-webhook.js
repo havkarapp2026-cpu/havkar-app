@@ -686,10 +686,24 @@ function createWebhookStore(supabase, stripe) {
   };
 }
 
+function isDuffelWebhookRequest(req) {
+  const query = (req && req.query) || {};
+  const url = String((req && req.url) || "");
+  return (
+    String(query.havkarAction || "") === "duffelWebhook" ||
+    url.indexOf("/api/duffel-webhook") !== -1
+  );
+}
+
 export default async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
+  }
+
+  if (isDuffelWebhookRequest(req)) {
+    const duffelWebhook = require("../lib/duffel-webhook-api.cjs");
+    return duffelWebhook(req, res);
   }
 
   const isolation = stagingIsolationFailure(process.env);

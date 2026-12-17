@@ -27,8 +27,10 @@ const { PRESENTMENT_COUNT } = require("../lib/stripe-supported-currencies-60.cjs
 
 const tickets = fs.readFileSync("tickets.html", "utf8");
 const order = fs.readFileSync("api/flight-order.js", "utf8");
-const checkout = fs.readFileSync("api/flight-checkout.js", "utf8");
-const webhook = fs.readFileSync("api/duffel-webhook.js", "utf8");
+const checkout = fs.readFileSync("lib/tickets-flight-checkout-api.cjs", "utf8");
+const webhook = fs.readFileSync("lib/duffel-webhook-api.cjs", "utf8");
+const vercel = fs.readFileSync("vercel.json", "utf8");
+const apiFiles = fs.readdirSync("api").filter((name) => name.endsWith(".js"));
 const admin = fs.readFileSync("admin.html", "utf8");
 const privacy = fs.readFileSync("privacy.html", "utf8");
 const delivery = fs.readFileSync("delivery.html", "utf8");
@@ -55,6 +57,10 @@ assert.match(checkout, /customer_sales_possible !== true/);
 assert.match(checkout, /No charge was made/);
 assert.match(webhook, /DUFFEL_WEBHOOK_SECRET/);
 assert.match(webhook, /Invalid webhook signature/);
+assert.equal(apiFiles.length, 12);
+assert.match(vercel, /\/api\/flight-checkout/);
+assert.match(vercel, /havkarAction=duffelWebhook/);
+assert.match(order, /ticketsFlightOrders/);
 assert.match(admin, /duffelFraudBadge/);
 assert.match(admin, /info@havkar.online/);
 assert.match(admin, /tickets_sales_readiness/);
