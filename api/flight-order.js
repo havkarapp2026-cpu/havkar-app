@@ -26,6 +26,7 @@ const {
   logDuffelFailureSafely,
   normalizeIdempotencyKey,
   claimOrderAttempt,
+  reopenFailedOrderAttempt,
   finalizeOrderAttempt
 } = require("../lib/duffel-fraud.cjs");
 const {
@@ -358,7 +359,33 @@ module.exports = async function handler(req, res) {
       if (claimed.attempt.status === "succeeded") {
         return send(res, 200, claimed.attempt.response_json || { ok: true, replayed: true });
       }
+      if (claimed.attempt.status === "failed") {
+        const reopened = await reopenFailedOrderAttempt(
+          auth.supabaseAdmin,
+          auth.user.id,
+          idempotencyKey
+        );
+        if (!reopened.reopened) {
+          return send(res, 409, {
+            ok: false,
+            error: "This booking request is already being processed."
+          });
+        }
+      } else {
+        return send(res, 409, {
+          ok: false,
+          error: "This booking request is already being processed."
+        });
+      }
     }
+
+    const failClaimedAttempt = async (status, bodyOut) => {
+      await finalizeOrderAttempt(auth.supabaseAdmin, auth.user.id, idempotencyKey, {
+        status: "failed",
+        response_json: bodyOut
+      });
+      return send(res, status, bodyOut);
+    };
 
     /*
       Safety guard:
@@ -366,14 +393,14 @@ module.exports = async function handler(req, res) {
       Test-mode ordering still requires test_mode: true.
     */
     if (!salesArmed && body.test_mode !== true) {
-      return send(res, 400, {
+      return failClaimedAttempt(400, {
         ok: false,
         error: "HAVKAR flight ordering is currently restricted to test mode."
       });
     }
 
     if (readiness.emergency_stop === true) {
-      return send(res, 403, {
+      return failClaimedAttempt(403, {
         ok: false,
         error: "Ticket sales are stopped. No booking was created."
       });
@@ -381,14 +408,14 @@ module.exports = async function handler(req, res) {
 
     const offer = await getOffer(token, offerId, req);
     if (!offer?.id) {
-      return send(res, 404, {
+      return failClaimedAttempt(404, {
         ok: false,
         error: "The selected Duffel offer could not be found."
       });
     }
 
     if (offer.live_mode === true && !salesArmed) {
-      return send(res, 403, {
+      return failClaimedAttempt(403, {
         ok: false,
         error: "Live Duffel offers are blocked by this HAVKAR test endpoint."
       });
@@ -396,7 +423,7 @@ module.exports = async function handler(req, res) {
 
     const expiresAt = offer?.expires_at ? new Date(offer.expires_at) : null;
     if (expiresAt && !Number.isNaN(expiresAt.getTime()) && expiresAt.getTime() <= Date.now()) {
-      return send(res, 409, {
+      return failClaimedAttempt(409, {
         ok: false,
         error: "This Duffel offer has expired. Search for the flight again."
       });
@@ -405,13 +432,13 @@ module.exports = async function handler(req, res) {
     const totalAmount = cleanString(offer.total_amount);
     const totalCurrency = cleanString(offer.total_currency).toUpperCase();
     if (!totalAmount || !/^\d+(?:\.\d+)?$/.test(totalAmount)) {
-      return send(res, 409, {
+      return failClaimedAttempt(409, {
         ok: false,
         error: "Duffel did not return a valid total amount for this offer."
       });
     }
     if (!/^[A-Z]{3}$/.test(totalCurrency)) {
-      return send(res, 409, {
+      return failClaimedAttempt(409, {
         ok: false,
         error: "Duffel did not return a valid currency for this offer."
       });
@@ -421,7 +448,7 @@ module.exports = async function handler(req, res) {
       body.expected_total_amount &&
       cleanString(body.expected_total_amount) !== totalAmount
     ) {
-      return send(res, 409, {
+      return failClaimedAttempt(409, {
         ok: false,
         error: "The supplier price changed. Search again before paying.",
         price_changed: true,
@@ -433,12 +460,12 @@ module.exports = async function handler(req, res) {
     try {
       passengers = mapPassengers(body.passengers, offer.passengers);
     } catch (error) {
-      return send(res, 400, { ok: false, error: error.message });
+      return failClaimedAttempt(400, { ok: false, error: error.message });
     }
 
     if (salesArmed && offer.live_mode === true) {
       if (body.payment_confirmed !== true) {
-        return send(res, 402, {
+        return failClaimedAttempt(402, {
           ok: false,
           error: "Customer payment must be confirmed before a live airline order.",
           payment_required: true
@@ -535,14 +562,14 @@ module.exports = async function handler(req, res) {
 
     const order = payload?.data || null;
     if (!order?.id) {
-      return send(res, 502, {
+      return failClaimedAttempt(502, {
         ok: false,
         error: "Duffel returned an unexpected order response."
       });
     }
 
     if (order.live_mode === true && !salesArmed) {
-      return send(res, 500, {
+      return failClaimedAttempt(500, {
         ok: false,
         error: "Safety check failed: Duffel returned a live order."
       });
@@ -606,6 +633,16 @@ module.exports = async function handler(req, res) {
       Number.isInteger(error?.status) && error.status >= 400 && error.status <= 599
         ? error.status
         : 500;
+    try {
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+      const idempotencyKey = normalizeIdempotencyKey(readIdempotencyKey(req, body));
+      if (auth.user && idempotencyKey) {
+        await finalizeOrderAttempt(auth.supabaseAdmin, auth.user.id, idempotencyKey, {
+          status: "failed",
+          response_json: { ok: false }
+        });
+      }
+    } catch (_finalize) {}
     return send(res, status, {
       ok: false,
       error: error?.message || "Unexpected HAVKAR flight order error."
