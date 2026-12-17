@@ -163,7 +163,8 @@ h1 { margin: 0; max-width: 460px; font-size: clamp(1.85rem, 2.35vw, 2.45rem); li
 .transcript { max-height: 280px; overflow: auto; }
 .transcript:empty { display: none; }
 .turn { display: flex; gap: 8px; align-items: flex-end; margin: 8px 0; }
-.turn.user { justify-content: flex-end; }
+.turn.user { justify-content: flex-end; flex-direction: column; align-items: flex-end; gap: 6px; }
+.turn.user > .bubble.user { align-self: flex-end; }
 .avatar { width: 36px; height: 38px; border-radius: 0; overflow: visible; background: transparent; }
 .avatar img {
   position: static; left: auto; top: auto; transform: none;
@@ -176,20 +177,22 @@ h1 { margin: 0; max-width: 460px; font-size: clamp(1.85rem, 2.35vw, 2.45rem); li
 .bubble.assistant h3, .bubble.assistant h4, .bubble.assistant h5 { margin: 8px 0 4px; font-size: 1rem; line-height: 1.3; }
 .bubble.assistant h3:first-child, .bubble.assistant h4:first-child, .bubble.assistant h5:first-child, .bubble.assistant p:first-child { margin-top: 0; }
 .bubble.assistant p { margin: 0 0 8px; }
-.bubble.assistant ul, .bubble.assistant ol { margin: 4px 0 8px; padding-inline-start: 1.25em; }
+.bubble.assistant ul, .bubble.assistant ol {
+  margin: 6px 0 10px; padding-inline-start: 1.4em; padding-inline-end: 0;
+  list-style-position: outside; list-style-type: disc;
+}
+.bubble.assistant ol { list-style-type: decimal; }
+.bubble.assistant li {
+  margin: 0.28em 0; padding-inline-start: 0.2em;
+  unicode-bidi: plaintext; text-align: start; line-height: 1.45;
+}
+.bubble.assistant li + li { margin-top: 0.35em; }
 .bubble.assistant .md-table { overflow-x: auto; max-width: 100%; margin: 6px 0 8px; }
 .bubble.assistant table { border-collapse: collapse; width: 100%; font-size: .9rem; }
 .bubble.assistant th, .bubble.assistant td { border: 1px solid #d7ebdd; padding: 4px 6px; text-align: start; vertical-align: top; }
 .bubble.assistant pre { margin: 6px 0 8px; padding: 8px; overflow: auto; background: #f4fbf6; border-radius: 8px; white-space: pre; }
 .bubble.assistant code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; }
 .bubble.user { background: linear-gradient(180deg, #2f9d4a, #17652a); color: #fff; border-end-end-radius: 5px; box-shadow: 0 8px 18px rgba(18,110,42,.16); width: fit-content; max-width: min(78%, 520px); }
-.bubble.user.has-media { padding: 6px; background: linear-gradient(180deg, #2f9d4a, #17652a); }
-.bubble.user.has-media .chat-attachment { margin-top: 4px; }
-.bubble.user.has-media .chat-attachment img {
-  display: block; width: auto; height: auto;
-  max-width: min(280px, 72vw); max-height: min(360px, 50vh);
-  object-fit: contain; background: #0f3d1c; border: 0; border-radius: 10px;
-}
 .bubble.incomplete { outline: 2px dashed #c47a12; }
 .incomplete-note { margin: 6px 0 0; font-size: .78rem; color: #8a5a10; font-weight: 700; }
 .turn { animation: rise .28s ease; }
@@ -275,8 +278,20 @@ body.lang-open { overflow: hidden; }
 .attach-pdf { color: #b42318; border-color: #f0c2bc; background: #fff1ef; }
 .attach-word { color: #175cd3; border-color: #b2ccff; background: #eff4ff; }
 body.dark-mode .attach-panel { background: #173222; border-color: #3d8f58; }
-.chat-attachment { margin-top: 8px; display: grid; gap: 6px; width: fit-content; max-width: 100%; }
-.chat-attachment img { max-width: min(280px, 100%); height: auto; border-radius: 12px; cursor: zoom-in; border: 1px solid var(--line); }
+.chat-attachment { display: grid; gap: 6px; width: fit-content; max-width: min(420px, 92vw); }
+.turn.user > .chat-attachment { margin: 0; }
+.chat-attachment.media-frame {
+  width: fit-content; max-width: min(280px, 72vw); padding: 3px; line-height: 0;
+  border-radius: 12px; background: linear-gradient(180deg, #2f9d4a, #17652a);
+  box-shadow: 0 8px 18px rgba(18,110,42,.16);
+}
+.chat-attachment.media-frame img {
+  display: block; width: auto; height: auto;
+  max-width: min(274px, calc(72vw - 6px)); max-height: min(360px, 50vh);
+  object-fit: contain; background: transparent; border: 0; border-radius: 9px; cursor: zoom-in;
+}
+.chat-attachment:not(.media-frame) img { max-width: min(280px, 100%); height: auto; border-radius: 12px; cursor: zoom-in; border: 1px solid var(--line); }
+.bubble.user .chat-attachment { margin-top: 8px; }
 .chat-file {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 10px 12px; border-radius: 12px; border: 1px solid #c9d9ce; background: #ffffff;
@@ -1226,7 +1241,7 @@ function readableAttachmentName(meta, kindInfo) {
 
 async function showUserAttachment(bubble, meta) {
   if (!bubble || !meta || !meta.path || !supabase) return;
-  bubble.classList.add("has-media");
+  const turn = bubble.parentElement;
   const wrap = document.createElement("div");
   wrap.className = "chat-attachment";
   const downloaded = await supabase.storage.from("ai-attachments").download(meta.path);
@@ -1235,13 +1250,16 @@ async function showUserAttachment(bubble, meta) {
     missing.className = "status";
     missing.textContent = interfaceText("Attachment could not be restored.");
     wrap.appendChild(missing);
-    bubble.appendChild(wrap);
+    if (turn) turn.appendChild(wrap);
+    else bubble.appendChild(wrap);
     return;
   }
   const blob = downloaded.data;
   const url = URL.createObjectURL(blob);
   const kindInfo = attachmentKindFromMeta(meta, blob);
   if (kindInfo.kind === "image") {
+    // Photo frame is independent of the text bubble so green chrome hugs natural image size.
+    wrap.classList.add("media-frame");
     const image = document.createElement("img");
     image.src = url;
     image.alt = readableAttachmentName(meta, kindInfo);
@@ -1249,35 +1267,39 @@ async function showUserAttachment(bubble, meta) {
     image.addEventListener("load", () => {
       image.style.width = "auto";
       image.style.height = "auto";
+      wrap.style.width = "fit-content";
     });
     wrap.appendChild(image);
-  } else {
-    const row = document.createElement("div");
-    row.className = "chat-file";
-    const main = document.createElement("div");
-    main.className = "chat-file-main";
-    const icon = document.createElement("span");
-    icon.className = "chat-file-icon " + kindInfo.kind;
-    icon.textContent = kindInfo.icon;
-    icon.setAttribute("aria-hidden", "true");
-    const label = document.createElement("div");
-    label.className = "chat-file-copy";
-    const title = document.createElement("strong");
-    title.textContent = readableAttachmentName(meta, kindInfo);
-    const details = document.createElement("small");
-    details.textContent = [kindInfo.typeLabel, formatBytes(meta.size || blob.size)].filter(Boolean).join(" · ");
-    label.append(title, details);
-    main.append(icon, label);
-    const open = document.createElement("a");
-    open.href = url;
-    open.download = readableAttachmentName(meta, kindInfo);
-    open.target = "_blank";
-    open.rel = "noopener";
-    open.textContent = interfaceText("Open / download");
-    row.append(main, open);
-    wrap.appendChild(row);
+    if (turn) turn.appendChild(wrap);
+    else bubble.appendChild(wrap);
+    return;
   }
-  bubble.appendChild(wrap);
+  const row = document.createElement("div");
+  row.className = "chat-file";
+  const main = document.createElement("div");
+  main.className = "chat-file-main";
+  const icon = document.createElement("span");
+  icon.className = "chat-file-icon " + kindInfo.kind;
+  icon.textContent = kindInfo.icon;
+  icon.setAttribute("aria-hidden", "true");
+  const label = document.createElement("div");
+  label.className = "chat-file-copy";
+  const title = document.createElement("strong");
+  title.textContent = readableAttachmentName(meta, kindInfo);
+  const details = document.createElement("small");
+  details.textContent = [kindInfo.typeLabel, formatBytes(meta.size || blob.size)].filter(Boolean).join(" · ");
+  label.append(title, details);
+  main.append(icon, label);
+  const open = document.createElement("a");
+  open.href = url;
+  open.download = readableAttachmentName(meta, kindInfo);
+  open.target = "_blank";
+  open.rel = "noopener";
+  open.textContent = interfaceText("Open / download");
+  row.append(main, open);
+  wrap.appendChild(row);
+  if (turn) turn.appendChild(wrap);
+  else bubble.appendChild(wrap);
 }
 
 function addBubble(role, text, pending) {
@@ -1596,8 +1618,9 @@ async function openThread(id) {
   transcript.replaceChildren();
   for (const item of history) {
     const bubble = addBubble(item.role, item.content, false);
+    if (item.clientId) bubble.dataset.clientId = item.clientId;
     if (item.role === "assistant") {
-      addAssistantActions(bubble, item.content, item.task || restoredTask, item.status === "incomplete");
+      addAssistantActions(bubble, item.content, item.task || restoredTask, messageLooksIncomplete(item), item.clientId || "");
     }
     if (item.imagePath) await showGeneratedImage(bubble, item.imagePath);
     if (item.attachmentPath || (item.attachmentMeta && item.attachmentMeta.path)) {
@@ -2018,6 +2041,33 @@ function refreshActionLabels() {
   }
 }
 
+const CONTINUE_PROMPT = "Continue from exactly where you stopped. Do not repeat earlier content.";
+
+function messageLooksIncomplete(item) {
+  if (!item || item.role !== "assistant") return false;
+  if (item.status === "incomplete") return true;
+  if (item.status === "complete") return false;
+  return /\n\n…\s*$/u.test(String(item.content || ""));
+}
+
+function incompleteHistoryIndex(clientId) {
+  if (clientId) {
+    const byId = history.findIndex((item) => item && item.clientId === clientId && item.role === "assistant");
+    if (byId >= 0) return byId;
+  }
+  for (let index = history.length - 1; index >= 0; index -= 1) {
+    if (messageLooksIncomplete(history[index])) return index;
+  }
+  return -1;
+}
+
+function canContinueIncomplete(index) {
+  if (index < 0 || index >= history.length) return false;
+  const target = history[index];
+  if (!messageLooksIncomplete(target)) return false;
+  return !history.slice(index + 1).some((item) => item && item.role === "assistant");
+}
+
 function markIncompleteBubble(bubble, truncated) {
   if (!bubble || !truncated) return;
   bubble.classList.add("incomplete");
@@ -2028,18 +2078,22 @@ function markIncompleteBubble(bubble, truncated) {
   bubble.appendChild(note);
 }
 
-function continueIncompleteReply() {
+function continueIncompleteReply(clientId) {
   if (requestInFlight || !signedIn) return;
-  const last = history.length ? history[history.length - 1] : null;
-  if (!last || last.role !== "assistant" || last.status !== "incomplete") return;
-  question.value = "Continue from exactly where you stopped. Do not repeat earlier content.";
+  const index = incompleteHistoryIndex(clientId);
+  if (!canContinueIncomplete(index)) {
+    setStatus(interfaceText("This incomplete reply can no longer be continued safely."));
+    return;
+  }
+  question.value = CONTINUE_PROMPT;
   updateCount();
   beginSend(false);
 }
 
-function addAssistantActions(bubble, text, taskOverride, truncated) {
+function addAssistantActions(bubble, text, taskOverride, truncated, clientId) {
   if (!bubble || bubble.querySelector(".bubble-actions")) return;
   const tool = taskOverride && limits[taskOverride] ? taskOverride : currentTool;
+  if (clientId) bubble.dataset.clientId = clientId;
   const actions = document.createElement("div");
   actions.className = "bubble-actions";
   const copy = labeledAction("Copy");
@@ -2059,7 +2113,8 @@ function addAssistantActions(bubble, text, taskOverride, truncated) {
     markIncompleteBubble(bubble, true);
     const cont = labeledAction("Continue");
     cont.classList.add("continue-reply");
-    cont.addEventListener("click", () => continueIncompleteReply());
+    cont.dataset.clientId = clientId || "";
+    cont.addEventListener("click", () => continueIncompleteReply(clientId || bubble.dataset.clientId || ""));
     actions.append(cont);
   }
   if (tool === "new_idea") {
@@ -2211,8 +2266,9 @@ async function askAssistant(content, reuse, draft) {
       pending.classList.remove("pending");
       if (partial) renderAssistant(pending, partial);
       if (imagePath) await showGeneratedImage(pending, imagePath);
-      addAssistantActions(pending, partial || "The image is ready.", currentTool, true);
-      if (partial || imagePath) history.push({ role: "assistant", content: partial || "The image is ready.", status: "incomplete", imagePath, task: currentTool, clientId: crypto.randomUUID() });
+      const stoppedId = crypto.randomUUID();
+      addAssistantActions(pending, partial || "The image is ready.", currentTool, true, stoppedId);
+      if (partial || imagePath) history.push({ role: "assistant", content: partial || "The image is ready.", status: "incomplete", imagePath, task: currentTool, clientId: stoppedId });
       else pending.parentElement.remove();
       setStatus(interfaceText("Stopped on this device. The provider may still finish the request that was already sent."));
       saveThread();
@@ -2223,16 +2279,18 @@ async function askAssistant(content, reuse, draft) {
     if (failed) setStatus(interfaceText(failed));
     pending.classList.remove("pending");
     const answer = partial || "The image is ready.";
+    const replyId = crypto.randomUUID();
+    const incompleteReply = truncated === true || /\n\n…\s*$/u.test(answer);
     renderAssistant(pending, answer);
     if (imagePath) await showGeneratedImage(pending, imagePath);
-    addAssistantActions(pending, answer, currentTool, truncated);
+    addAssistantActions(pending, answer, currentTool, incompleteReply, replyId);
     history.push({
       role: "assistant",
       content: answer,
-      status: truncated ? "incomplete" : "complete",
+      status: incompleteReply ? "incomplete" : "complete",
       imagePath,
       task: currentTool,
-      clientId: crypto.randomUUID()
+      clientId: replyId
     });
     if (!reuse && !preserveComposer) question.value = "";
     preserveComposer = false;
@@ -2242,7 +2300,7 @@ async function askAssistant(content, reuse, draft) {
     if (!failed) {
       const keepMemoryNotice = /HAVKAR AI memory|memories were|memory was|Memory could not|not saved to memory|need your permission|Document contents are not saved/i.test(String(status.textContent || ""));
       if (!keepMemoryNotice) {
-        if (truncated) setStatus(interfaceText("This reply was cut short and is not complete."));
+        if (incompleteReply) setStatus(interfaceText("This reply was cut short and is not complete."));
         else setStatus(imagePath ? interfaceText("The image is ready.") : "");
       }
     }
@@ -2252,8 +2310,9 @@ async function askAssistant(content, reuse, draft) {
       pending.classList.remove("pending");
       if (partial) renderAssistant(pending, partial);
       if (imagePath) await showGeneratedImage(pending, imagePath);
-      addAssistantActions(pending, partial || "The image is ready.", currentTool, true);
-      if (partial || imagePath) history.push({ role: "assistant", content: partial || "The image is ready.", status: "incomplete", imagePath, task: currentTool, clientId: crypto.randomUUID() });
+      const abortedId = crypto.randomUUID();
+      addAssistantActions(pending, partial || "The image is ready.", currentTool, true, abortedId);
+      if (partial || imagePath) history.push({ role: "assistant", content: partial || "The image is ready.", status: "incomplete", imagePath, task: currentTool, clientId: abortedId });
       else pending.parentElement.remove();
       setStatus(interfaceText("Stopped on this device. The provider may still finish the request that was already sent."));
       if (partial || imagePath) saveThread();
