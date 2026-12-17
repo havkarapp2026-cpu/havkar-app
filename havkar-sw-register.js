@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=hm-messages-final-complete-dec16r";
+  var SW_URL = "/sw.js?v=hm-chat-text-sizes-dec17s";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker

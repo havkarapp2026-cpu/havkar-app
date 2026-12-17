@@ -71,8 +71,8 @@ assert.match(chat, /Inactive — not enabled yet/);
 assert.match(profile, /Confirmation required/);
 assert.doesNotMatch(profile, /const confirmToken =\s*target === ownerId/);
 
-assert.match(sw, /havkar-sw-20261216-final-r/);
-assert.match(chat, /hm-messages-final-complete-dec16r/);
+assert.match(sw, /havkar-sw-20261217-text-s/);
+assert.match(chat, /hm-chat-text-sizes-dec17s/);
 assert.equal((index.match(/class="menu-item"/g) || []).length, 12);
 assert.match(chat, /notesToSelf/);
 assert.match(index, /href="wallet.html"/);

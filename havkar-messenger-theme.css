@@ -1847,7 +1847,7 @@ html[data-hm-text-size="sm"] .hm-text-size-preview-bubble,
 #chatMessages[data-hm-text-size="sm"] .message,
 #chatMessages[data-hm-text-size="sm"] .message-text,
 #chatMessages[data-hm-text-size="sm"] .message-text-translated,
-#chatMessages[data-hm-text-size="sm"] .hk-chat-auto-body{ font-size:14.08px !important; }
+#chatMessages[data-hm-text-size="sm"] .hk-chat-auto-body{ font-size:14px !important; }
 html[data-hm-text-size="md"] #chatMessages .message,
 html[data-hm-text-size="md"] #chatMessages .message-text,
 html[data-hm-text-size="md"] #chatMessages .message-text-translated,
@@ -1858,7 +1858,7 @@ html[data-hm-text-size="md"] .hm-text-size-preview-bubble,
 #chatMessages[data-hm-text-size="md"] .message,
 #chatMessages[data-hm-text-size="md"] .message-text,
 #chatMessages[data-hm-text-size="md"] .message-text-translated,
-#chatMessages[data-hm-text-size="md"] .hk-chat-auto-body{ font-size:16px !important; }
+#chatMessages[data-hm-text-size="md"] .hk-chat-auto-body{ font-size:18px !important; }
 html[data-hm-text-size="lg"] #chatMessages .message,
 html[data-hm-text-size="lg"] #chatMessages .message-text,
 html[data-hm-text-size="lg"] #chatMessages .message-text-translated,
@@ -1869,7 +1869,7 @@ html[data-hm-text-size="lg"] .hm-text-size-preview-bubble,
 #chatMessages[data-hm-text-size="lg"] .message,
 #chatMessages[data-hm-text-size="lg"] .message-text,
 #chatMessages[data-hm-text-size="lg"] .message-text-translated,
-#chatMessages[data-hm-text-size="lg"] .hk-chat-auto-body{ font-size:18.88px !important; }
+#chatMessages[data-hm-text-size="lg"] .hk-chat-auto-body{ font-size:24px !important; }
 html[data-hm-text-size="xl"] #chatMessages .message,
 html[data-hm-text-size="xl"] #chatMessages .message-text,
 html[data-hm-text-size="xl"] #chatMessages .message-text-translated,
@@ -1880,7 +1880,7 @@ html[data-hm-text-size="xl"] .hm-text-size-preview-bubble,
 #chatMessages[data-hm-text-size="xl"] .message,
 #chatMessages[data-hm-text-size="xl"] .message-text,
 #chatMessages[data-hm-text-size="xl"] .message-text-translated,
-#chatMessages[data-hm-text-size="xl"] .hk-chat-auto-body{ font-size:21.76px !important; }
+#chatMessages[data-hm-text-size="xl"] .hk-chat-auto-body{ font-size:30px !important; }
 #chatMessages .message,
 #chatMessages .message-text,
 #chatMessages .message-text-translated,
@@ -1888,9 +1888,12 @@ html[data-hm-text-size="xl"] .hm-text-size-preview-bubble,
 .chat-messages .message,
 .chat-messages .message-text,
 .hm-text-size-preview-bubble{
-  font-size:var(--hm-chat-font-size, 16px) !important;
+  font-size:var(--hm-chat-font-size, 18px) !important;
+  line-height:1.35 !important;
   -webkit-text-size-adjust:100%;
   text-size-adjust:100%;
+  overflow-wrap:anywhere;
+  word-break:break-word;
 }
 #chatMessages .message-meta,
 #chatMessages .message-time,
@@ -2002,6 +2005,7 @@ html[data-hm-theme="dark"] #hmSettingsScreen .hm-text-size-preview{
   background:var(--hm-accent,#1a7f4b);
   color:#fff;
   line-height:1.35;
+  overflow-wrap:anywhere;
   word-break:break-word;
 }
 #hmSettingsScreen .hm-text-size-switch{

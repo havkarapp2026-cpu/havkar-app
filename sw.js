@@ -1,5 +1,5 @@
 /* HAVKAR service worker — versioned install + web push display. */
-var HAVKAR_SW_VERSION = "havkar-sw-20261216-final-r";
+var HAVKAR_SW_VERSION = "havkar-sw-20261217-text-s";
 var HAVKAR_SW_VIBRATE = true;
 var HAVKAR_SW_PREFS_CACHE = "hm-device-prefs";
 

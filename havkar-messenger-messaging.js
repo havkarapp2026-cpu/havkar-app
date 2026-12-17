@@ -1353,7 +1353,7 @@
     }
   }
 
-  var TEXT_SIZE_PX = { sm: "14.08px", md: "16px", lg: "18.88px", xl: "21.76px" };
+  var TEXT_SIZE_PX = { sm: "14px", md: "18px", lg: "24px", xl: "30px" };
   var CHAT_BG_PAINT = {
     dark: {
       default:
@@ -1390,6 +1390,7 @@
     }
     document.querySelectorAll("#chatMessages .message, #chatMessages .message-text, #chatMessages .message-text-translated, #chatMessages .hk-chat-auto-body").forEach(function (el) {
       el.style.setProperty("font-size", px, "important");
+      el.style.setProperty("line-height", "1.35", "important");
     });
   }
 
@@ -1419,6 +1420,7 @@
       if (bubble) {
         bubble.textContent = settingsExtraT("preview");
         bubble.style.setProperty("font-size", TEXT_SIZE_PX[s], "important");
+        bubble.style.setProperty("line-height", "1.35", "important");
       }
     }
     paintChatTextSize(s);
