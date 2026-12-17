@@ -3,6 +3,8 @@ import {
   IMAGE_1K_OUTPUT_TOKENS,
   assistantInstruction,
   extractRememberedFact,
+  extractForgetRequest,
+  memoryLooksSensitive,
   memoryInstruction,
   geminiImageUsage,
   geminiTextUsage,
@@ -17,7 +19,7 @@ import {
   spendLimitMicros,
   streamPayloads,
   attachmentReadyForModel,
-  inspectImageBytes,
+  inspectAttachmentBytes,
   imageGenerationRequested,
   logoEntitlementDecision,
   paidAiServicesEnabled,
@@ -96,18 +98,24 @@ function modelName() {
     : DEFAULT_MODEL;
 }
 
-function providerContents(messages, image) {
+function providerContents(messages, attachment) {
   return messages.map((message, index) => {
     const parts: Array<Record<string, unknown>> = [{ text: message.content }];
     const lastUser = index === messages.length - 1 && message.role === "user";
 
-    if (lastUser && image) {
-      parts.push({
-        inlineData: {
-          mimeType: image.mime,
-          data: image.data
-        }
-      });
+    if (lastUser && attachment) {
+      if (attachment.mode === "text" && attachment.text) {
+        parts.push({
+          text: "Attached file (" + String(attachment.kind || "file") + "):\n" + String(attachment.text)
+        });
+      } else if (attachment.mime && attachment.data) {
+        parts.push({
+          inlineData: {
+            mimeType: attachment.mime,
+            data: attachment.data
+          }
+        });
+      }
     }
 
     return {
@@ -153,11 +161,11 @@ async function loadInspectedAttachment(admin, userId, path) {
   const downloaded = await admin.storage.from("ai-attachments").download(path);
 
   if (downloaded.error || !downloaded.data) {
-    return { ok: false, error: "The image could not be read." };
+    return { ok: false, error: "The attachment could not be read." };
   }
 
   const bytes = new Uint8Array(await downloaded.data.arrayBuffer());
-  const inspection = inspectImageBytes(bytes, path);
+  const inspection = await inspectAttachmentBytes(bytes, path);
   const status = inspection.ok && attachmentReadyForModel("clean") ? "clean" : "rejected";
   const marked = await admin.rpc("record_ai_attachment_inspection", {
     p_user_id: userId,
@@ -171,11 +179,31 @@ async function loadInspectedAttachment(admin, userId, path) {
       ok: false,
       error: inspection.ok
         ? "This file has not been scanned for malware."
-        : "Only JPEG, PNG, and WebP images can be attached."
+        : (inspection.error || "Only JPEG, PNG, WebP, PDF, DOCX, and TXT files can be attached.")
     };
   }
 
-  return { ok: true, image: { mime: inspection.mime, data: bytesToBase64(bytes) } };
+  if (inspection.mode === "text") {
+    return {
+      ok: true,
+      attachment: {
+        mode: "text",
+        kind: inspection.kind,
+        mime: inspection.mime,
+        text: inspection.text
+      }
+    };
+  }
+
+  return {
+    ok: true,
+    attachment: {
+      mode: "inline",
+      kind: inspection.kind,
+      mime: inspection.mime,
+      data: bytesToBase64(bytes)
+    }
+  };
 }
 
 function bytesToBase64(bytes: Uint8Array) {
@@ -347,31 +375,80 @@ async function loadUserMemory(admin, userId) {
   }
 }
 
-async function saveChatMemory(admin, userId, userText) {
-  const fact = extractRememberedFact(userText);
-  if (!fact) return;
+async function applyChatMemory(admin, userId, userText) {
+  const forget = extractForgetRequest(userText);
   try {
     const settings = await admin
       .from("ai_memory_settings")
       .select("enabled")
       .eq("user_id", userId)
       .maybeSingle();
-    if (settings.data && settings.data.enabled === false) return;
+    if (settings.data && settings.data.enabled === false) {
+      return { ok: true, action: "disabled" };
+    }
+    if (forget.kind === "all") {
+      const removed = await admin.from("ai_memories").delete().eq("user_id", userId);
+      if (removed.error) return { ok: false, action: "forget_failed" };
+      return { ok: true, action: "forgot_all" };
+    }
+    if (forget.kind === "match" && forget.query) {
+      const rows = await admin
+        .from("ai_memories")
+        .select("id, content")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .limit(40);
+      if (rows.error) return { ok: false, action: "forget_failed" };
+      const needle = forget.query.toLowerCase();
+      const ids = (Array.isArray(rows.data) ? rows.data : [])
+        .filter((row) => String(row && row.content || "").toLowerCase().includes(needle))
+        .map((row) => row.id)
+        .filter(Boolean);
+      if (!ids.length) return { ok: true, action: "forget_none" };
+      const removed = await admin.from("ai_memories").delete().eq("user_id", userId).in("id", ids);
+      if (removed.error) return { ok: false, action: "forget_failed" };
+      return { ok: true, action: "forgot", count: ids.length };
+    }
+    if (memoryLooksSensitive(userText) && /remember|به خاطر بسپار|یادت باشد|فراموش نکن/iu.test(String(userText || ""))) {
+      return { ok: true, action: "blocked_sensitive" };
+    }
+    const fact = extractRememberedFact(userText);
+    if (!fact) return { ok: true, action: "none" };
+    if (memoryLooksSensitive(fact)) return { ok: true, action: "blocked_sensitive" };
     const existing = await admin
       .from("ai_memories")
       .select("id, content")
       .eq("user_id", userId)
       .eq("content", fact)
       .maybeSingle();
-    if (existing.data && existing.data.id) return;
-    await admin.from("ai_memories").insert({
+    if (existing.data && existing.data.id) return { ok: true, action: "already" };
+    const inserted = await admin.from("ai_memories").insert({
       user_id: userId,
       content: fact,
       source: "chat"
     });
+    if (inserted.error) return { ok: false, action: "save_failed" };
+    return { ok: true, action: "saved" };
   } catch {
-    /* Memory save must not fail the chat reply. */
+    return { ok: false, action: "save_failed" };
   }
+}
+
+function memoryNotice(result) {
+  if (!result || !result.ok) {
+    if (result && result.action === "forget_failed") return "Memory could not be updated.";
+    if (result && result.action === "save_failed") return "Memory could not be saved.";
+    return "";
+  }
+  if (result.action === "saved") return "Saved to your HAVKAR AI memory.";
+  if (result.action === "already") return "That memory was already saved.";
+  if (result.action === "forgot_all") return "Your HAVKAR AI memories were cleared.";
+  if (result.action === "forgot") return "Matching memories were removed.";
+  if (result.action === "forget_none") return "No matching memory was found.";
+  if (result.action === "blocked_sensitive") {
+    return "Passwords, secret keys, and sensitive financial data are not saved to memory.";
+  }
+  return "";
 }
 
 function usageLog(prefix, usage) {
@@ -953,14 +1030,14 @@ async function streamTextResponse(request, headers, admin, userId, validation, p
         if (safeMessage.startsWith(sentSafe) && safeMessage.length > sentSafe.length) {
           send({ type: "delta", text: safeMessage.slice(sentSafe.length) });
         }
+        const lastUser = [...validation.messages].reverse().find((message) => message.role === "user");
+        const memoryResult = await applyChatMemory(admin, userId, lastUser && lastUser.content);
+        const notice = memoryNotice(memoryResult);
+        if (notice) send({ type: "notice", message: notice });
         send({ type: "done", message: safeMessage });
         answered = true;
       }
     } finally {
-      if (answered) {
-        const lastUser = [...validation.messages].reverse().find((message) => message.role === "user");
-        await saveChatMemory(admin, userId, lastUser && lastUser.content);
-      }
       await record();
     }
   });
@@ -1101,7 +1178,7 @@ Deno.serve(async (request) => {
     return json(400, { ok: false, error: attachment.error }, headers);
   }
 
-  let image = null;
+  let loadedAttachment = null;
 
   if (attachment.path) {
     const inspected = await loadInspectedAttachment(admin, userId, attachment.path);
@@ -1111,13 +1188,13 @@ Deno.serve(async (request) => {
       return json(400, { ok: false, error: inspected.error }, headers);
     }
 
-    image = inspected.image;
+    loadedAttachment = inspected.attachment;
   }
 
   const memory = await loadUserMemory(admin, userId);
   const memoryText = memory.enabled ? memoryInstruction(memory.items) : "";
   const model = modelName();
-  const providerBody = textProviderBody(model, validation, image, memoryText);
+  const providerBody = textProviderBody(model, validation, loadedAttachment, memoryText);
   let inputTokens = null;
   if (!(await globalSpendProtectionReady(admin))) {
     console.error("ai_spend_denied=unconfigured");
@@ -1218,12 +1295,14 @@ Deno.serve(async (request) => {
     }
 
     const lastUser = [...validation.messages].reverse().find((message) => message.role === "user");
-    await saveChatMemory(admin, userId, lastUser && lastUser.content);
+    const memoryResult = await applyChatMemory(admin, userId, lastUser && lastUser.content);
+    const notice = memoryNotice(memoryResult);
 
     return json(200, {
       ok: true,
       language: validation.language,
-      message
+      message,
+      ...(notice ? { memory_notice: notice } : {})
     }, headers);
   } finally {
     if (called || spend.holdId) {

@@ -45,7 +45,7 @@ const missing = classifyFiat("usd", { EUR: 1 });
 assert.equal(missing.displayable, true);
 assert.equal(missing.payable, false);
 
-assert.equal(extractRememberedFact("Please remember that I prefer Persian replies."), "I prefer Persian replies.");
+assert.equal(extractRememberedFact("Please remember that I prefer Persian replies."), "I prefer Persian replies");
 assert.equal(extractRememberedFact("hello"), "");
 assert.match(memoryInstruction(["Prefers Persian"]), /Prefers Persian/);
 assert.equal(memoryInstruction([]), "");
@@ -83,7 +83,7 @@ assert.match(page, /header-ai-footer\.png\?v=ai-footer-clear-2/);
 assert.match(page, /header-ai-footer\.png\?v=ai-reply-logo-1/);
 
 assert.match(edge, /loadUserMemory/);
-assert.match(edge, /saveChatMemory/);
+assert.match(edge, /applyChatMemory/);
 assert.match(edge, /memoryInstruction/);
 assert.match(edge, /\.eq\("user_id", userId\)/);
 assert.match(migration, /ai_memories_select_own/);
