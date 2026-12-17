@@ -72,6 +72,53 @@
   (function augmentActivationPhrases(){
     try {
       var extra = {
+        "Plane": {
+          it:"Aereo", de:"Flugzeug", fr:"Avion", es:"Avión", pt:"Avião", nl:"Vliegtuig",
+          sv:"Flyg", pl:"Samolot", id:"Pesawat", zh:"飞机", ja:"飛行機", ko:"비행기",
+          hi:"विमान", ru:"Самолёт", ckb:"فڕۆکە", kmr:"Balafir", tr:"Uçak", ar:"طائرة",
+          fa:"هواپیما", ur:"ہوائی جہاز"
+        },
+        "Train": {
+          it:"Treno", de:"Zug", fr:"Train", es:"Tren", pt:"Comboio", nl:"Trein",
+          sv:"Tåg", pl:"Pociąg", id:"Kereta", zh:"火车", ja:"列車", ko:"기차",
+          hi:"ट्रेन", ru:"Поезд", ckb:"شەمەندەفەر", kmr:"Trên", tr:"Tren", ar:"قطار",
+          fa:"قطار", ur:"ٹرین"
+        },
+        "Bus": {
+          it:"Autobus", de:"Bus", fr:"Bus", es:"Autobús", pt:"Autocarro", nl:"Bus",
+          sv:"Buss", pl:"Autobus", id:"Bus", zh:"巴士", ja:"バス", ko:"버스",
+          hi:"बस", ru:"Автобус", ckb:"پاس", kmr:"Otobus", tr:"Otobüs", ar:"حافلة",
+          fa:"اتوبوس", ur:"بس"
+        },
+        "Ship": {
+          it:"Nave", de:"Schiff", fr:"Navire", es:"Barco", pt:"Navio", nl:"Schip",
+          sv:"Fartyg", pl:"Statek", id:"Kapal", zh:"轮船", ja:"船", ko:"선박",
+          hi:"जहाज़", ru:"Корабль", ckb:"کەشتی", kmr:"Keştî", tr:"Gemi", ar:"سفينة",
+          fa:"کشتی", ur:"جہاز"
+        },
+        "Search and buy": {
+          it:"Cerca e acquista", de:"Suchen und kaufen", fr:"Rechercher et acheter",
+          es:"Buscar y comprar", pt:"Pesquisar e comprar", nl:"Zoeken en kopen",
+          sv:"Sök och köp", pl:"Szukaj i kup", id:"Cari dan beli", zh:"搜索并购买",
+          ja:"検索して購入", ko:"검색 및 구매", hi:"खोजें और खरीदें", ru:"Найти и купить",
+          ckb:"بگەڕێ و بکڕە", kmr:"Bigere û bikire", tr:"Ara ve satın al", ar:"ابحث واشترِ",
+          fa:"جستجو و خرید", ur:"تلاش اور خرید"
+        },
+        "My tickets": {
+          it:"I miei biglietti", de:"Meine Tickets", fr:"Mes billets", es:"Mis billetes",
+          pt:"Os meus bilhetes", nl:"Mijn tickets", sv:"Mina biljetter", pl:"Moje bilety",
+          id:"Tiket saya", zh:"我的车票", ja:"マイチケット", ko:"내 티켓", hi:"मेरे टिकट",
+          ru:"Мои билеты", ckb:"بلیتەکانم", kmr:"Bilêtên min", tr:"Biletlerim",
+          ar:"تذاكري", fa:"بلیت‌های من", ur:"میرے ٹکٹ"
+        },
+        "My bookings": {
+          it:"Le mie prenotazioni", de:"Meine Buchungen", fr:"Mes réservations",
+          es:"Mis reservas", pt:"As minhas reservas", nl:"Mijn boekingen",
+          sv:"Mina bokningar", pl:"Moje rezerwacje", id:"Pemesanan saya", zh:"我的预订",
+          ja:"マイ予約", ko:"내 예약", hi:"मेरी बुकिंग", ru:"Мои бронирования",
+          ckb:"حجزەکانم", kmr:"Rezervasyonên min", tr:"Rezervasyonlarım",
+          ar:"حجوزاتي", fa:"رزروهای من", ur:"میری بکنگز"
+        },
         "Choose a travel category": {
           it:"Scegli una categoria di viaggio", de:"Reisekategorie wählen", fr:"Choisissez une catégorie de voyage",
           es:"Elige una categoría de viaje", pt:"Escolha uma categoria de viagem", nl:"Kies een reiscategorie",

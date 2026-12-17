@@ -22,16 +22,18 @@ test("home restores Support and About within 15 tiles", () => {
 test("tickets categories precede map panel and taxi shortcut removed from bottom nav", () => {
   const typesIdx = ticketsHtml.indexOf('class="ticket-types"');
   const mapIdx = ticketsHtml.indexOf('id="travelMapPanel"');
-  const introDetailsIdx = ticketsHtml.indexOf('aria-label="About travel search"');
-  assert.ok(typesIdx > 0 && mapIdx > typesIdx);
-  assert.ok(introDetailsIdx > typesIdx, "category strip must appear before collapsible intro");
+  const formIdx = ticketsHtml.indexOf('id="ticketsSearchHome"');
+  const accountIdx = ticketsHtml.indexOf('id="ticketsAccountHome"');
+  assert.ok(typesIdx > 0 && formIdx > typesIdx && mapIdx > formIdx && accountIdx > mapIdx);
   assert.ok(/Choose a travel category/.test(ticketsHtml));
   assert.ok(/data-ticket-type="flight"/.test(ticketsHtml));
   assert.ok(/data-ticket-type="bus"/.test(ticketsHtml));
   assert.ok(/data-ticket-type="train"/.test(ticketsHtml));
   assert.ok(/data-ticket-type="ferry"/.test(ticketsHtml));
-  assert.ok(/data-ticket-type="taxi"/.test(ticketsHtml));
-  assert.ok(/data-ticket-type="transfer"/.test(ticketsHtml));
+  assert.ok(!/data-ticket-type="taxi"/.test(ticketsHtml));
+  assert.ok(!/data-ticket-type="transfer"/.test(ticketsHtml));
+  assert.ok(/id="ticketsSearchHome"/.test(ticketsHtml));
+  assert.ok(/id="ticketsAccountHome"/.test(ticketsHtml));
   assert.ok(!/id="navTransfer"/.test(ticketsHtml));
   assert.ok(/id="navChat"/.test(ticketsHtml));
 });

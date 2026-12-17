@@ -137,6 +137,70 @@ export default async function handler(req, res) {
                 ? req.body
                 : {};
 
+        if (String(body.action || "") === "suggest_places") {
+            const query = String(body.query || "").trim();
+            if (query.length < 2) {
+                return res.status(400).json({
+                    ok: false,
+                    error: "Enter at least 2 characters to look up airports or cities.",
+                    places: []
+                });
+            }
+
+            const suggestUrl =
+                "https://api.duffel.com/places/suggestions?query=" +
+                encodeURIComponent(query);
+
+            const suggestResponse = await fetch(suggestUrl, {
+                method: "GET",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                    "Duffel-Version": "v2",
+                    Accept: "application/json"
+                }
+            });
+
+            const suggestPayload = await suggestResponse.json().catch(function () {
+                return null;
+            });
+
+            if (!suggestResponse.ok) {
+                return res.status(suggestResponse.status === 401 ? 502 : suggestResponse.status).json({
+                    ok: false,
+                    error: "Airport lookup is unavailable from the flight supplier right now.",
+                    places: []
+                });
+            }
+
+            const rows = Array.isArray(suggestPayload && suggestPayload.data)
+                ? suggestPayload.data
+                : [];
+            const places = [];
+            rows.forEach(function (row) {
+                if (!row || typeof row !== "object") return;
+                const iata = String(row.iata_code || "").trim().toUpperCase();
+                if (!/^[A-Z]{3}$/.test(iata)) return;
+                places.push({
+                    iata_code: iata,
+                    name: row.name || null,
+                    city_name: row.city_name || (row.city && row.city.name) || null,
+                    type: row.type || null,
+                    country_code: row.iata_country_code || row.country_code || null
+                });
+            });
+
+            return res.status(200).json({
+                ok: true,
+                action: "suggest_places",
+                query: query,
+                places: places.slice(0, 8),
+                honesty:
+                    places.length > 0
+                        ? "Airport and city codes come from the flight supplier. HAVKAR does not invent IATA codes."
+                        : "No supplier airport or city match for that query. Nothing was invented."
+            });
+        }
+
         const {
             origin,
             destination,

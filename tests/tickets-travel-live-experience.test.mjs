@@ -35,11 +35,11 @@ assert.match(cameras, /UNKNOWN is never labeled LIVE/);
 assert.match(tickets, /Not available without licensed feed|licensed operator feed/);
 
 // Fee separation
-assert.match(tickets, /Marketplace 5%[\s\S]*never mixed|5% fees are not applied to taxi/i);
+assert.match(tickets, /Marketplace 5%[\s\S]*never mixed/i);
 assert.match(tickets, /About HAVKAR/);
 assert.match(
   tickets,
-  /never mixed into flight\/train\/bus\/ferry\/event ticket pricing|not applied to taxi\/transfer partner redirects/i
+  /never mixed into flight\/train\/bus\/ferry\/event ticket pricing|never mixed into travel ticket pricing/i
 );
 assert.doesNotMatch(tickets, /application_fee.*0\.05|buyerPays.*flight/i);
 
