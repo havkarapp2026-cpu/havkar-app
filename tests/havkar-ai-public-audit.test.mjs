@@ -7,13 +7,18 @@ const phrases = fs.readFileSync("havkar-ai-phrases.js", "utf8");
 const migration = fs.readFileSync("supabase/migrations/20261217120000_ai_free_image_block.sql", "utf8");
 const edge = fs.readFileSync("supabase/functions/havkar-ai-assistant/index.ts", "utf8");
 
-assert.match(page, /src="\/assets\/home\/header\.png\?v=has-header-final-e21f4ee"/);
-assert.match(page, /width="1582" height="888"/);
+assert.match(page, /src="\/assets\/home\/header-ai-footer\.png\?v=ai-footer-clear-2"/);
+assert.match(page, /width="775" height="804"/);
+assert.doesNotMatch(page, /class="foot-logo"[^>]*header\.png/);
 const footLogoRule = page.match(/\.foot-logo \{[^}]+\}/);
 assert.ok(footLogoRule, "footer logo rule");
 assert.match(footLogoRule[0], /object-fit: contain/);
+assert.match(footLogoRule[0], /background: transparent/);
 assert.doesNotMatch(footLogoRule[0], /object-fit:\s*(cover|fill)/);
 assert.doesNotMatch(page, /class="foot-mark"/);
+assert.doesNotMatch(page, /<h4 translate="no">FREE<\/h4>/);
+assert.match(page, /data-i18n-label="Free plan"/);
+assert.match(page, /data-i18n-label="Help for this section"/);
 assert.doesNotMatch(page, /Google Speech-to-Text/);
 assert.doesNotMatch(page, /\/api\/global-payments/);
 assert.doesNotMatch(page, /staging has no speech credential/);
@@ -43,5 +48,13 @@ for (const code of ["ar", "de", "es", "nl", "sv", "pl", "id", "zh", "ja", "ko", 
 }
 assert.match(dictionary.fa["View Plus"], /مشاهده/);
 assert.match(dictionary.fa["Paid plans cannot be purchased yet."], /طرح پولی/);
+assert.equal(dictionary.fa["Free plan"], "طرح رایگان");
+assert.equal(dictionary.fa["Plus plan"], "طرح پلاس");
+assert.equal(dictionary.fa["Pro plan"], "طرح پرو");
+assert.equal(dictionary.fa["Business plan"], "طرح تجاری");
+assert.match(dictionary.fa["Plus: €7.99 a month. 20 requests a day, 240 a month, and 20 images a month."], /^پلاس:/);
+assert.match(dictionary.sv["Free plan"], /Gratis/);
+assert.match(dictionary.it["Business plan"], /Business/);
+assert.equal(dictionary.fa["Help for this section"], "راهنمای این بخش");
 
 console.log("HAVKAR_AI_PUBLIC_AUDIT_TEST_OK");

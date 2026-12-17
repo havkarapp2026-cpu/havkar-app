@@ -658,10 +658,10 @@
     },
     "Plus: €7.99 a month. 20 requests a day, 240 a month, and 20 images a month.": {
       it: "Plus: €7,99 al mese. 20 richieste al giorno, 240 al mese e 20 immagini al mese.",
-      fa: "Plus: ماهانه €7.99. روزانه ۲۰ درخواست، ماهانه ۲۴۰ درخواست و ماهانه ۲۰ تصویر.",
-      ckb: "Plus: مانگانە €7.99. ڕۆژانە ٢٠ داواکاری، مانگانە ٢٤٠ داواکاری و مانگانە ٢٠ وێنە.",
+      fa: "پلاس: ماهانه €7.99. روزانه ۲۰ درخواست، ماهانه ۲۴۰ درخواست و ماهانه ۲۰ تصویر.",
+      ckb: "پڵەس: مانگانە €7.99. ڕۆژانە ٢٠ داواکاری، مانگانە ٢٤٠ داواکاری و مانگانە ٢٠ وێنە.",
       kmr: "Plus: mehê €7.99. Rojê 20 daxwaz, mehê 240 daxwaz û mehê 20 wêne.",
-      ar: "Plus: €7.99 شهريًا. 20 طلبًا في اليوم، و240 في الشهر، و20 صورة في الشهر.",
+      ar: "بلس: €7.99 شهريًا. 20 طلبًا في اليوم، و240 في الشهر، و20 صورة في الشهر.",
       de: "Plus: €7,99 pro Monat. 20 Anfragen am Tag, 240 im Monat und 20 Bilder im Monat.",
       fr: "Plus : €7,99 par mois. 20 demandes par jour, 240 par mois et 20 images par mois.",
       es: "Plus: €7,99 al mes. 20 solicitudes al día, 240 al mes y 20 imágenes al mes.",
@@ -673,17 +673,17 @@
       zh: "Plus：每月 €7.99。每天 20 次请求、每月 240 次请求、每月 20 张图像。",
       ja: "Plus: 月額 €7.99。1日20件、月240件、画像は月20枚。",
       ko: "Plus: 월 €7.99. 하루 20회 요청, 한 달 240회 요청, 한 달 20개 이미지.",
-      hi: "Plus: €7.99 प्रति माह। प्रति दिन 20 अनुरोध, प्रति माह 240 अनुरोध और प्रति माह 20 चित्र।",
-      ru: "Plus: €7,99 в месяц. 20 запросов в день, 240 в месяц и 20 изображений в месяц.",
+      hi: "प्लस: €7.99 प्रति माह। प्रति दिन 20 अनुरोध, प्रति माह 240 अनुरोध और प्रति माह 20 चित्र।",
+      ru: "Плюс: €7,99 в месяц. 20 запросов в день, 240 в месяц и 20 изображений в месяц.",
       tr: "Plus: ayda €7,99. Günde 20 istek, ayda 240 istek ve ayda 20 görsel.",
-      ur: "Plus: ماہانہ €7.99۔ روزانہ 20 درخواستیں، ماہانہ 240 درخواستیں اور ماہانہ 20 تصاویر۔"
+      ur: "پلس: ماہانہ €7.99۔ روزانہ 20 درخواستیں، ماہانہ 240 درخواستیں اور ماہانہ 20 تصاویر۔"
     },
     "Pro: €14.99 a month. 32 requests a day, 480 a month, and 40 images a month.": {
       it: "Pro: €14,99 al mese. 32 richieste al giorno, 480 al mese e 40 immagini al mese.",
-      fa: "Pro: ماهانه €14.99. روزانه ۳۲ درخواست، ماهانه ۴۸۰ درخواست و ماهانه ۴۰ تصویر.",
-      ckb: "Pro: مانگانە €14.99. ڕۆژانە ٣٢ داواکاری، مانگانە ٤٨٠ داواکاری و مانگانە ٤٠ وێنە.",
+      fa: "پرو: ماهانه €14.99. روزانه ۳۲ درخواست، ماهانه ۴۸۰ درخواست و ماهانه ۴۰ تصویر.",
+      ckb: "پرۆ: مانگانە €14.99. ڕۆژانە ٣٢ داواکاری، مانگانە ٤٨٠ داواکاری و مانگانە ٤٠ وێنە.",
       kmr: "Pro: mehê €14.99. Rojê 32 daxwaz, mehê 480 daxwaz û mehê 40 wêne.",
-      ar: "Pro: €14.99 شهريًا. 32 طلبًا في اليوم، و480 في الشهر، و40 صورة في الشهر.",
+      ar: "برو: €14.99 شهريًا. 32 طلبًا في اليوم، و480 في الشهر، و40 صورة في الشهر.",
       de: "Pro: €14,99 pro Monat. 32 Anfragen am Tag, 480 im Monat und 40 Bilder im Monat.",
       fr: "Pro : €14,99 par mois. 32 demandes par jour, 480 par mois et 40 images par mois.",
       es: "Pro: €14,99 al mes. 32 solicitudes al día, 480 al mes y 40 imágenes al mes.",
@@ -695,17 +695,17 @@
       zh: "Pro：每月 €14.99。每天 32 次请求、每月 480 次请求、每月 40 张图像。",
       ja: "Pro: 月額 €14.99。1日32件、月480件、画像は月40枚。",
       ko: "Pro: 월 €14.99. 하루 32회 요청, 한 달 480회 요청, 한 달 40개 이미지.",
-      hi: "Pro: €14.99 प्रति माह। प्रति दिन 32 अनुरोध, प्रति माह 480 अनुरोध और प्रति माह 40 चित्र।",
-      ru: "Pro: €14,99 в месяц. 32 запроса в день, 480 в месяц и 40 изображений в месяц.",
+      hi: "प्रो: €14.99 प्रति माह। प्रति दिन 32 अनुरोध, प्रति माह 480 अनुरोध और प्रति माह 40 चित्र।",
+      ru: "Про: €14,99 в месяц. 32 запроса в день, 480 в месяц и 40 изображений в месяц.",
       tr: "Pro: ayda €14,99. Günde 32 istek, ayda 480 istek ve ayda 40 görsel.",
-      ur: "Pro: ماہانہ €14.99۔ روزانہ 32 درخواستیں، ماہانہ 480 درخواستیں اور ماہانہ 40 تصاویر۔"
+      ur: "پرو: ماہانہ €14.99۔ روزانہ 32 درخواستیں، ماہانہ 480 درخواستیں اور ماہانہ 40 تصاویر۔"
     },
     "Business: €29.99 a month. 60 requests a day, 900 a month, and 80 images a month.": {
       it: "Business: €29,99 al mese. 60 richieste al giorno, 900 al mese e 80 immagini al mese.",
-      fa: "Business: ماهانه €29.99. روزانه ۶۰ درخواست، ماهانه ۹۰۰ درخواست و ماهانه ۸۰ تصویر.",
-      ckb: "Business: مانگانە €29.99. ڕۆژانە ٦٠ داواکاری، مانگانە ٩٠٠ داواکاری و مانگانە ٨٠ وێنە.",
-      kmr: "Business: mehê €29.99. Rojê 60 daxwaz, mehê 900 daxwaz û mehê 80 wêne.",
-      ar: "Business: €29.99 شهريًا. 60 طلبًا في اليوم، و900 في الشهر، و80 صورة في الشهر.",
+      fa: "تجاری: ماهانه €29.99. روزانه ۶۰ درخواست، ماهانه ۹۰۰ درخواست و ماهانه ۸۰ تصویر.",
+      ckb: "بازرگانی: مانگانە €29.99. ڕۆژانە ٦٠ داواکاری، مانگانە ٩٠٠ داواکاری و مانگانە ٨٠ وێنە.",
+      kmr: "Bazirganî: mehê €29.99. Rojê 60 daxwaz, mehê 900 daxwaz û mehê 80 wêne.",
+      ar: "الأعمال: €29.99 شهريًا. 60 طلبًا في اليوم، و900 في الشهر، و80 صورة في الشهر.",
       de: "Business: €29,99 pro Monat. 60 Anfragen am Tag, 900 im Monat und 80 Bilder im Monat.",
       fr: "Business : €29,99 par mois. 60 demandes par jour, 900 par mois et 80 images par mois.",
       es: "Business: €29,99 al mes. 60 solicitudes al día, 900 al mes y 80 imágenes al mes.",
@@ -713,29 +713,74 @@
       nl: "Business: €29,99 per maand. 60 verzoeken per dag, 900 per maand en 80 afbeeldingen per maand.",
       sv: "Business: €29,99 per månad. 60 förfrågningar per dag, 900 per månad och 80 bilder per månad.",
       pl: "Business: €29,99 miesięcznie. 60 żądań dziennie, 900 miesięcznie i 80 obrazów miesięcznie.",
-      id: "Business: €29,99 sebulan. 60 permintaan sehari, 900 sebulan, dan 80 gambar sebulan.",
-      zh: "Business：每月 €29.99。每天 60 次请求、每月 900 次请求、每月 80 张图像。",
-      ja: "Business: 月額 €29.99。1日60件、月900件、画像は月80枚。",
-      ko: "Business: 월 €29.99. 하루 60회 요청, 한 달 900회 요청, 한 달 80개 이미지.",
-      hi: "Business: €29.99 प्रति माह। प्रति दिन 60 अनुरोध, प्रति माह 900 अनुरोध और प्रति माह 80 चित्र।",
-      ru: "Business: €29,99 в месяц. 60 запросов в день, 900 в месяц и 80 изображений в месяц.",
+      id: "Bisnis: €29,99 sebulan. 60 permintaan sehari, 900 sebulan, dan 80 gambar sebulan.",
+      zh: "商务：每月 €29.99。每天 60 次请求、每月 900 次请求、每月 80 张图像。",
+      ja: "ビジネス: 月額 €29.99。1日60件、月900件、画像は月80枚。",
+      ko: "비즈니스: 월 €29.99. 하루 60회 요청, 한 달 900회 요청, 한 달 80개 이미지.",
+      hi: "बिज़नेस: €29.99 प्रति माह। प्रति दिन 60 अनुरोध, प्रति माह 900 अनुरोध और प्रति माह 80 चित्र।",
+      ru: "Бизнес: €29,99 в месяц. 60 запросов в день, 900 в месяц и 80 изображений в месяц.",
       tr: "Business: ayda €29,99. Günde 60 istek, ayda 900 istek ve ayda 80 görsel.",
-      ur: "Business: ماہانہ €29.99۔ روزانہ 60 درخواستیں، ماہانہ 900 درخواستیں اور ماہانہ 80 تصاویر۔"
+      ur: "کاروبار: ماہانہ €29.99۔ روزانہ 60 درخواستیں، ماہانہ 900 درخواستیں اور ماہانہ 80 تصاویر۔"
     },
     "View Plus": {
-      it: "Vedi Plus", fa: "مشاهده Plus", ckb: "بینینی Plus", kmr: "Plus bibîne", ar: "عرض Plus", de: "Plus ansehen",
+      it: "Vedi Plus", fa: "مشاهده پلاس", ckb: "بینینی پڵەس", kmr: "Plus bibîne", ar: "عرض بلس", de: "Plus ansehen",
       fr: "Voir Plus", es: "Ver Plus", pt: "Ver Plus", nl: "Plus bekijken", sv: "Visa Plus", pl: "Zobacz Plus",
-      id: "Lihat Plus", zh: "查看 Plus", ja: "Plus を見る", ko: "Plus 보기", hi: "Plus देखें", ru: "Смотреть Plus", tr: "Plus'ı gör", ur: "Plus دیکھیں"
+      id: "Lihat Plus", zh: "查看 Plus", ja: "Plus を見る", ko: "Plus 보기", hi: "प्लस देखें", ru: "Смотреть Плюс", tr: "Plus'ı gör", ur: "پلس دیکھیں"
     },
     "View Pro": {
-      it: "Vedi Pro", fa: "مشاهده Pro", ckb: "بینینی Pro", kmr: "Pro bibîne", ar: "عرض Pro", de: "Pro ansehen",
+      it: "Vedi Pro", fa: "مشاهده پرو", ckb: "بینینی پرۆ", kmr: "Pro bibîne", ar: "عرض برو", de: "Pro ansehen",
       fr: "Voir Pro", es: "Ver Pro", pt: "Ver Pro", nl: "Pro bekijken", sv: "Visa Pro", pl: "Zobacz Pro",
-      id: "Lihat Pro", zh: "查看 Pro", ja: "Pro を見る", ko: "Pro 보기", hi: "Pro देखें", ru: "Смотреть Pro", tr: "Pro'yu gör", ur: "Pro دیکھیں"
+      id: "Lihat Pro", zh: "查看 Pro", ja: "Pro を見る", ko: "Pro 보기", hi: "प्रो देखें", ru: "Смотреть Про", tr: "Pro'yu gör", ur: "پرو دیکھیں"
     },
     "View Business": {
-      it: "Vedi Business", fa: "مشاهده Business", ckb: "بینینی Business", kmr: "Business bibîne", ar: "عرض Business", de: "Business ansehen",
+      it: "Vedi Business", fa: "مشاهده تجاری", ckb: "بینینی بازرگانی", kmr: "Bazirganî bibîne", ar: "عرض الأعمال", de: "Business ansehen",
       fr: "Voir Business", es: "Ver Business", pt: "Ver Business", nl: "Business bekijken", sv: "Visa Business", pl: "Zobacz Business",
-      id: "Lihat Business", zh: "查看 Business", ja: "Business を見る", ko: "Business 보기", hi: "Business देखें", ru: "Смотреть Business", tr: "Business'ı gör", ur: "Business دیکھیں"
+      id: "Lihat Bisnis", zh: "查看商务", ja: "ビジネスを見る", ko: "비즈니스 보기", hi: "बिज़नेस देखें", ru: "Смотреть Бизнес", tr: "Business'ı gör", ur: "کاروبار دیکھیں"
+    },
+    "Free plan": {
+      it: "Piano gratuito", fa: "طرح رایگان", ckb: "پلانی خۆڕایی", kmr: "Plana belaş", ar: "الخطة المجانية", de: "Kostenloser Tarif",
+      fr: "Forfait gratuit", es: "Plan gratuito", pt: "Plano gratuito", nl: "Gratis abonnement", sv: "Gratisplan", pl: "Plan darmowy",
+      id: "Paket gratis", zh: "免费方案", ja: "無料プラン", ko: "무료 요금제", hi: "निःशुल्क योजना", ru: "Бесплатный план", tr: "Ücretsiz plan", ur: "مفت منصوبہ"
+    },
+    "Plus plan": {
+      it: "Piano Plus", fa: "طرح پلاس", ckb: "پلانی پڵەس", kmr: "Plana Plus", ar: "خطة بلس", de: "Plus-Tarif",
+      fr: "Forfait Plus", es: "Plan Plus", pt: "Plano Plus", nl: "Plus-abonnement", sv: "Plus-plan", pl: "Plan Plus",
+      id: "Paket Plus", zh: "Plus 方案", ja: "Plusプラン", ko: "Plus 요금제", hi: "प्लस योजना", ru: "План Плюс", tr: "Plus planı", ur: "پلس منصوبہ"
+    },
+    "Pro plan": {
+      it: "Piano Pro", fa: "طرح پرو", ckb: "پلانی پرۆ", kmr: "Plana Pro", ar: "خطة برو", de: "Pro-Tarif",
+      fr: "Forfait Pro", es: "Plan Pro", pt: "Plano Pro", nl: "Pro-abonnement", sv: "Pro-plan", pl: "Plan Pro",
+      id: "Paket Pro", zh: "Pro 方案", ja: "Proプラン", ko: "Pro 요금제", hi: "प्रो योजना", ru: "План Про", tr: "Pro planı", ur: "پرو منصوبہ"
+    },
+    "Business plan": {
+      it: "Piano Business", fa: "طرح تجاری", ckb: "پلانی بازرگانی", kmr: "Plana bazirganî", ar: "خطة الأعمال", de: "Business-Tarif",
+      fr: "Forfait Business", es: "Plan Business", pt: "Plano Business", nl: "Business-abonnement", sv: "Business-plan", pl: "Plan Business",
+      id: "Paket Bisnis", zh: "商务方案", ja: "ビジネスプラン", ko: "비즈니스 요금제", hi: "बिज़नेस योजना", ru: "Бизнес-план", tr: "Business planı", ur: "کاروباری منصوبہ"
+    },
+    "© 2026 HAVKAR. All rights reserved.": {
+      it: "© 2026 HAVKAR. Tutti i diritti riservati.", fa: "© ۲۰۲۶ هاوکار. همه حقوق محفوظ است.", ckb: "© ٢٠٢٦ هاوکار. هەموو مافەکان پارێزراون.", kmr: "© 2026 HAVKAR. Hemû maf parastî ne.", ar: "© 2026 هافكار. جميع الحقوق محفوظة.", de: "© 2026 HAVKAR. Alle Rechte vorbehalten.",
+      fr: "© 2026 HAVKAR. Tous droits réservés.", es: "© 2026 HAVKAR. Todos los derechos reservados.", pt: "© 2026 HAVKAR. Todos os direitos reservados.", nl: "© 2026 HAVKAR. Alle rechten voorbehouden.", sv: "© 2026 HAVKAR. Alla rättigheter förbehållna.", pl: "© 2026 HAVKAR. Wszelkie prawa zastrzeżone.",
+      id: "© 2026 HAVKAR. Hak cipta dilindungi.", zh: "© 2026 HAVKAR。保留所有权利。", ja: "© 2026 HAVKAR. 無断転載を禁じます。", ko: "© 2026 HAVKAR. 모든 권리 보유.", hi: "© 2026 HAVKAR. सर्वाधिकार सुरक्षित।", ru: "© 2026 HAVKAR. Все права защищены.", tr: "© 2026 HAVKAR. Tüm hakları saklıdır.", ur: "© 2026 ہاوکار۔ جملہ حقوق محفوظ ہیں۔"
+    },
+    "Safe & Secure": {
+      it: "Sicuro e protetto", fa: "ایمن و مطمئن", ckb: "سەلامەت و پارێزراو", kmr: "Ewle û parastî", ar: "آمن ومحمي", de: "Sicher und geschützt",
+      fr: "Sûr et sécurisé", es: "Seguro y protegido", pt: "Seguro e protegido", nl: "Veilig en beschermd", sv: "Säker och trygg", pl: "Bezpieczne i chronione",
+      id: "Aman dan terlindungi", zh: "安全可靠", ja: "安全で安心", ko: "안전하고 보안됨", hi: "सुरक्षित और संरक्षित", ru: "Безопасно и надёжно", tr: "Güvenli ve korumalı", ur: "محفوظ اور محفوظ شدہ"
+    },
+    "Safe &amp; Secure": {
+      it: "Sicuro e protetto", fa: "ایمن و مطمئن", ckb: "سەلامەت و پارێزراو", kmr: "Ewle û parastî", ar: "آمن ومحمي", de: "Sicher und geschützt",
+      fr: "Sûr et sécurisé", es: "Seguro y protegido", pt: "Seguro e protegido", nl: "Veilig en beschermd", sv: "Säker och trygg", pl: "Bezpieczne i chronione",
+      id: "Aman dan terlindungi", zh: "安全可靠", ja: "安全で安心", ko: "안전하고 보안됨", hi: "सुरक्षित और संरक्षित", ru: "Безопасно и надёжно", tr: "Güvenli ve korumalı", ur: "محفوظ اور محفوظ شدہ"
+    },
+    "Powered by AI": {
+      it: "Basato sull'IA", fa: "قدرت‌گرفته از هوش مصنوعی", ckb: "بە زیرەکی دەستکرد", kmr: "Bi AI-ê dixebite", ar: "مدعوم بالذكاء الاصطناعي", de: "Mit KI betrieben",
+      fr: "Propulsé par l'IA", es: "Impulsado por IA", pt: "Com tecnologia de IA", nl: "Aangedreven door AI", sv: "Drivs av AI", pl: "Napędzane przez AI",
+      id: "Didukung AI", zh: "由人工智能驱动", ja: "AI搭載", ko: "AI 기반", hi: "एआई द्वारा संचालित", ru: "На базе ИИ", tr: "Yapay zekâ ile çalışır", ur: "مصنوعی ذہانت سے چلتا ہے"
+    },
+    "Help for this section": {
+      it: "Aiuto per questa sezione", fa: "راهنمای این بخش", ckb: "یارمەتی بۆ ئەم بەشە", kmr: "Alîkarî ji bo vê beşê", ar: "مساعدة لهذا القسم", de: "Hilfe zu diesem Bereich",
+      fr: "Aide pour cette section", es: "Ayuda para esta sección", pt: "Ajuda para esta secção", nl: "Help voor dit onderdeel", sv: "Hjälp för det här avsnittet", pl: "Pomoc dla tej sekcji",
+      id: "Bantuan untuk bagian ini", zh: "本部分帮助", ja: "このセクションのヘルプ", ko: "이 섹션 도움말", hi: "इस खंड के लिए सहायता", ru: "Справка по этому разделу", tr: "Bu bölüm için yardım", ur: "اس حصے کے لیے مدد"
     },
     "Voice input is not available for this language.": {
       it: "L'input vocale non è disponibile per questa lingua.",
@@ -758,6 +803,27 @@
       ru: "Голосовой ввод для этого языка недоступен.",
       tr: "Bu dil için sesli giriş kullanılamıyor.",
       ur: "اس زبان کے لیے صوتی ان پٹ دستیاب نہیں۔"
+    },
+    "Checking your HAVKAR session...": {
+      it: "Controllo della sessione HAVKAR...", fa: "در حال بررسی نشست HAVKAR...", ckb: "پشکنینی دانیشتنی HAVKAR...", kmr: "Danişîna HAVKAR tê kontrolkirin...",
+      ar: "جارٍ التحقق من جلسة HAVKAR...", de: "HAVKAR-Sitzung wird geprüft...", fr: "Vérification de la session HAVKAR...", es: "Comprobando la sesión de HAVKAR...",
+      pt: "A verificar a sessão HAVKAR...", nl: "HAVKAR-sessie wordt gecontroleerd...", sv: "Kontrollerar HAVKAR-sessionen...", pl: "Sprawdzanie sesji HAVKAR...",
+      id: "Memeriksa sesi HAVKAR...", zh: "正在检查 HAVKAR 会话...", ja: "HAVKARセッションを確認しています...", ko: "HAVKAR 세션을 확인하는 중...",
+      hi: "HAVKAR सत्र जाँचा जा रहा है...", ru: "Проверка сеанса HAVKAR...", tr: "HAVKAR oturumu denetleniyor...", ur: "HAVKAR سیشن چیک ہو رہا ہے..."
+    },
+    "Sign in before using HAVKAR AI.": {
+      it: "Accedi prima di usare HAVKAR AI.", fa: "پیش از استفاده از HAVKAR AI وارد شوید.", ckb: "پێش بەکارهێنانی HAVKAR AI بچۆ ژوورەوە.", kmr: "Berî bikaranîna HAVKAR AI têkeve.",
+      ar: "سجّل الدخول قبل استخدام HAVKAR AI.", de: "Melden Sie sich an, bevor Sie HAVKAR AI nutzen.", fr: "Connectez-vous avant d'utiliser HAVKAR AI.", es: "Inicia sesión antes de usar HAVKAR AI.",
+      pt: "Inicie sessão antes de usar o HAVKAR AI.", nl: "Meld u aan voordat u HAVKAR AI gebruikt.", sv: "Logga in innan du använder HAVKAR AI.", pl: "Zaloguj się przed użyciem HAVKAR AI.",
+      id: "Masuk sebelum memakai HAVKAR AI.", zh: "使用 HAVKAR AI 前请先登录。", ja: "HAVKAR AIを使う前にサインインしてください。", ko: "HAVKAR AI를 사용하기 전에 로그인하세요.",
+      hi: "HAVKAR AI उपयोग करने से पहले साइन इन करें।", ru: "Войдите, прежде чем пользоваться HAVKAR AI.", tr: "HAVKAR AI kullanmadan önce giriş yapın.", ur: "HAVKAR AI استعمال کرنے سے پہلے سائن ان کریں۔"
+    },
+    "No saved conversations on this browser.": {
+      it: "Nessuna conversazione salvata su questo browser.", fa: "در این مرورگر گفتگوی ذخیره‌شده‌ای نیست.", ckb: "لەم وێبگەڕەدا هیچ گفتوگۆیەکی پاشەکەوتکراو نییە.", kmr: "Di vê gerokê de ti gotûbêjek tomarkirî tune.",
+      ar: "لا توجد محادثات محفوظة في هذا المتصفح.", de: "Keine gespeicherten Gespräche in diesem Browser.", fr: "Aucune conversation enregistrée dans ce navigateur.", es: "No hay conversaciones guardadas en este navegador.",
+      pt: "Não há conversas guardadas neste navegador.", nl: "Geen opgeslagen gesprekken in deze browser.", sv: "Inga sparade samtal i den här webbläsaren.", pl: "Brak zapisanych rozmów w tej przeglądarce.",
+      id: "Tidak ada percakapan tersimpan di peramban ini.", zh: "此浏览器中没有已保存的对话。", ja: "このブラウザに保存された会話はありません。", ko: "이 브라우저에 저장된 대화가 없습니다.",
+      hi: "इस ब्राउज़र में कोई सहेजी गई बातचीत नहीं है।", ru: "В этом браузере нет сохранённых разговоров.", tr: "Bu tarayıcıda kayıtlı konuşma yok.", ur: "اس براؤزر میں کوئی محفوظ گفتگو نہیں۔"
     },
     "Image attached.": {
       it: "Immagine allegata.", fa: "تصویر پیوست شد.", ckb: "وێنە هاوپێچ کرا.", kmr: "Wêne hate pêvekirin.",

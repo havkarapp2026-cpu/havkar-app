@@ -304,9 +304,12 @@ body.dark-mode .plan-actions .ghost { color: #d9f5e3; border-color: #2e7d32; }
 }
 .foot-brand { display: flex; align-items: center; gap: 8px; color: var(--deep); font-weight: 800; text-decoration: none; }
 .foot-logo {
-  display: block; height: 72px; width: auto; max-width: min(240px, 62vw);
-  aspect-ratio: 1582 / 888; object-fit: contain; object-position: center;
+  display: block; height: 148px; width: auto; max-width: min(320px, 82vw);
+  aspect-ratio: 775 / 804; object-fit: contain; object-position: center;
   background: transparent; flex: none;
+}
+body.dark-mode .foot-brand {
+  background: #f7fbf8; border-radius: 18px; padding: 8px 12px;
 }
 .foot-meta { justify-self: end; display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
 .foot-meta span { display: inline-flex; align-items: center; gap: 6px; }
@@ -348,6 +351,9 @@ body.chat-active .transcript { max-height: min(62vh, 720px); }
 body.dark-mode .bubble.assistant, body.dark-mode .empty p { background: #173222; color: #e7f6ec; border-color: #245236; }
 body.dark-mode .tips { background: #241c10; border-color: #4a3a1c; }
 body.dark-mode .foot { color: #b7d0c0; }
+.havkar-contextual-help { margin: 10px 18px 16px; font-size: .9rem; }
+.havkar-contextual-help a { color: #0f7a34; font-weight: 700; }
+body.dark-mode .havkar-contextual-help a { color: #8ee0a8; }
 a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible {
   outline: 3px solid rgba(22,131,60,.45); outline-offset: 2px;
 }
@@ -400,6 +406,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
   textarea { flex: 1 1 100%; }
   .bubble { max-width: 88%; }
   .foot-meta { margin-inline-start: 0; }
+  .foot-logo { height: 132px; max-width: min(280px, 84vw); }
 }
 @media (max-width: 359px) {
   .topbar { gap: 4px; padding-inline: 6px; min-width: 0; flex-wrap: wrap; }
@@ -503,7 +510,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 <time id="clock" class="clock" data-i18n-ignore translate="no"></time>
 </div>
 </div>
-<p id="sessionState" class="status">Checking your HAVKAR session...</p>
+<p id="sessionState" class="status" data-i18n-label="Checking your HAVKAR session...">Checking your HAVKAR session...</p>
 <div id="empty" class="empty"><span class="bot" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M8 10h2v2H8Zm6 0h2v2h-2ZM12 3a8 8 0 0 0-8 8v6h4v-4h8v4h4v-6a8 8 0 0 0-8-8Z"/></svg></span><p>Hello, I am HAVKAR AI. How can I help you?</p></div>
 <div id="transcript" class="transcript" aria-live="polite" dir="auto" data-i18n-ignore translate="no"></div>
 <div id="suggestions" class="suggestions">
@@ -608,19 +615,19 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 <li>Use examples for better results.</li>
 </ul>
 <section class="panel" id="plans">
-<h3>HAVKAR AI plans</h3>
-<p>Paid plans cannot be purchased yet.</p>
+<h3 data-i18n-label="HAVKAR AI plans">HAVKAR AI plans</h3>
+<p data-i18n-label="Paid plans cannot be purchased yet.">Paid plans cannot be purchased yet.</p>
 <div class="plan-grid">
-<article class="plan-card"><h4 translate="no">FREE</h4><p><bdi dir="ltr">Free: €0 a month. 8 requests a day, 40 a month, and 0 downloadable images. Logo and image generation require a paid plan.</bdi></p></article>
-<article class="plan-card"><h4 translate="no">PLUS</h4><p><bdi dir="ltr">Plus: €7.99 a month. 20 requests a day, 240 a month, and 20 images a month.</bdi></p></article>
-<article class="plan-card"><h4 translate="no">PRO</h4><p><bdi dir="ltr">Pro: €14.99 a month. 32 requests a day, 480 a month, and 40 images a month.</bdi></p></article>
-<article class="plan-card"><h4 translate="no">BUSINESS</h4><p><bdi dir="ltr">Business: €29.99 a month. 60 requests a day, 900 a month, and 80 images a month.</bdi></p></article>
+<article class="plan-card"><h4 data-i18n-label="Free plan">Free plan</h4><p><bdi dir="ltr" data-i18n-label="Free: €0 a month. 8 requests a day, 40 a month, and 0 downloadable images. Logo and image generation require a paid plan.">Free: €0 a month. 8 requests a day, 40 a month, and 0 downloadable images. Logo and image generation require a paid plan.</bdi></p></article>
+<article class="plan-card"><h4 data-i18n-label="Plus plan">Plus plan</h4><p><bdi dir="ltr" data-i18n-label="Plus: €7.99 a month. 20 requests a day, 240 a month, and 20 images a month.">Plus: €7.99 a month. 20 requests a day, 240 a month, and 20 images a month.</bdi></p></article>
+<article class="plan-card"><h4 data-i18n-label="Pro plan">Pro plan</h4><p><bdi dir="ltr" data-i18n-label="Pro: €14.99 a month. 32 requests a day, 480 a month, and 40 images a month.">Pro: €14.99 a month. 32 requests a day, 480 a month, and 40 images a month.</bdi></p></article>
+<article class="plan-card"><h4 data-i18n-label="Business plan">Business plan</h4><p><bdi dir="ltr" data-i18n-label="Business: €29.99 a month. 60 requests a day, 900 a month, and 80 images a month.">Business: €29.99 a month. 60 requests a day, 900 a month, and 80 images a month.</bdi></p></article>
 </div>
 <div class="plan-actions">
-<button id="reviewPlus" class="ghost" type="button">View Plus</button>
-<button id="reviewPro" class="ghost" type="button">View Pro</button>
-<button id="reviewBusiness" class="ghost" type="button">View Business</button>
-<button id="manageBilling" class="ghost" type="button">Manage billing</button>
+<button id="reviewPlus" class="ghost" type="button" data-i18n-label="View Plus">View Plus</button>
+<button id="reviewPro" class="ghost" type="button" data-i18n-label="View Pro">View Pro</button>
+<button id="reviewBusiness" class="ghost" type="button" data-i18n-label="View Business">View Business</button>
+<button id="manageBilling" class="ghost" type="button" data-i18n-label="Manage billing">Manage billing</button>
 </div>
 </section>
 </section>
@@ -629,9 +636,9 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 </div>
 </div>
 <footer class="foot">
-<a class="foot-brand" href="index.html"><img class="foot-logo" src="/assets/home/header.png?v=has-header-final-e21f4ee" alt="HAVKAR. Connect • Trade • Work • Help" width="1582" height="888"></a>
-<span>© 2026 HAVKAR. All rights reserved.</span>
-<span class="foot-meta"><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#1c9a43" d="M12 3 5 6v6c0 4.2 2.8 7.2 7 9 4.2-1.8 7-4.8 7-9V6Z"/></svg>Safe &amp; Secure</span><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#1c9a43" d="M12 3a9 9 0 1 0 .1 18.1A9 9 0 0 0 12 3Z"/></svg>Multilingual</span><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#1c9a43" d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg>Powered by AI</span></span>
+<a class="foot-brand" href="index.html"><img class="foot-logo" src="/assets/home/header-ai-footer.png?v=ai-footer-clear-2" alt="HAVKAR. Connect • Trade • Work • Help" width="775" height="804"></a>
+<span data-i18n-label="© 2026 HAVKAR. All rights reserved.">© 2026 HAVKAR. All rights reserved.</span>
+<span class="foot-meta"><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#1c9a43" d="M12 3 5 6v6c0 4.2 2.8 7.2 7 9 4.2-1.8 7-4.8 7-9V6Z"/></svg><span data-i18n-label="Safe &amp; Secure">Safe &amp; Secure</span></span><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#1c9a43" d="M12 3a9 9 0 1 0 .1 18.1A9 9 0 0 0 12 3Z"/></svg><span data-i18n-label="Multilingual">Multilingual</span></span><span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="#1c9a43" d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg><span data-i18n-label="Powered by AI">Powered by AI</span></span></span>
 </footer>
 </div>
 <script src="/havkar-supabase-config.js"></script>
@@ -1013,7 +1020,7 @@ function renderHistory() {
   if (!stored.length) {
     const note = document.createElement("p");
     note.className = "status";
-    note.textContent = "No saved conversations on this browser.";
+    note.textContent = interfaceText("No saved conversations on this browser.");
     list.appendChild(note);
     return;
   }
@@ -1302,6 +1309,8 @@ async function chooseLanguage(code) {
   if (i18n && typeof i18n.setLanguage === "function") i18n.setLanguage(code);
   applyInterfaceDirection();
   refreshActionLabels();
+  if (!signedIn && sessionState) sessionState.textContent = interfaceText("Sign in before using HAVKAR AI.");
+  renderHistory();
   syncVoiceAvailability(code);
   const blocked = kurdishSpeechBlock(code);
   if (blocked) setStatus(blocked);
@@ -1328,7 +1337,7 @@ async function accessTokenOrThrow() {
   if (current.error || !accessToken) {
     signedIn = false;
     ask.disabled = true;
-    sessionState.textContent = "Sign in before using HAVKAR AI.";
+    sessionState.textContent = interfaceText("Sign in before using HAVKAR AI.");
     throw new Error("Sign in before using HAVKAR AI.");
   }
   return accessToken;
@@ -1407,7 +1416,7 @@ async function removeStoredAttachment() {
 async function uploadImage(file) {
   if (!file) return;
   if (!signedIn || !currentUserId || !supabase) {
-    setStatus("Sign in before using HAVKAR AI.");
+    setStatus(interfaceText("Sign in before using HAVKAR AI."));
     return;
   }
   if (file.size > 4 * 1024 * 1024) {
@@ -1423,7 +1432,7 @@ async function uploadImage(file) {
   const session = await supabase.auth.getSession();
   const token = session.data && session.data.session && session.data.session.access_token;
   if (!token) {
-    setStatus("Sign in before using HAVKAR AI.");
+    setStatus(interfaceText("Sign in before using HAVKAR AI."));
     return;
   }
   if (attachmentPath) await removeStoredAttachment();
@@ -1720,6 +1729,7 @@ function showAccount(email) {
 applyInterfaceDirection();
 applyTheme();
 fillLanguages();
+refreshActionLabels();
 syncVoiceAvailability();
 const initialSpeechBlock = kurdishSpeechBlock();
 if (initialSpeechBlock) setStatus(initialSpeechBlock);
@@ -1861,7 +1871,7 @@ if (!config || !config.url || !config.publishableKey) {
   const sessionResult = await supabase.auth.getSession();
   const session = sessionResult.data && sessionResult.data.session;
   if (sessionResult.error || !session || !session.access_token) {
-    sessionState.textContent = "Sign in before using HAVKAR AI.";
+    sessionState.textContent = interfaceText("Sign in before using HAVKAR AI.");
   } else {
     signedIn = true;
     currentUserId = session.user && session.user.id ? session.user.id : "";
@@ -1882,8 +1892,8 @@ if (!config || !config.url || !config.publishableKey) {
 </script>
 
 <!-- HAVKAR contextual help -->
-<p class="havkar-contextual-help" style="margin:10px 0;font-size:.85rem">
-  <a href="support.html?tile=havkar-ai#tile-havkar-ai">Help for this section</a>
+<p class="havkar-contextual-help">
+  <a href="support.html?tile=havkar-ai#tile-havkar-ai" data-i18n-label="Help for this section">Help for this section</a>
 </p>
 <script src="/havkar-theme.js"></script>
 </body>
