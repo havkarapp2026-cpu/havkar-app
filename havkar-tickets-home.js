@@ -72,6 +72,164 @@
     }
   }
 
+  var DATE_LOCALE = {
+    en: "en-GB",
+    it: "it-IT",
+    sv: "sv-SE",
+    de: "de-DE",
+    fr: "fr-FR",
+    es: "es-ES",
+    pt: "pt-PT",
+    nl: "nl-NL",
+    pl: "pl-PL",
+    id: "id-ID",
+    ckb: "ckb-IQ",
+    kmr: "kmr-TR",
+    tr: "tr-TR",
+    ar: "ar",
+    fa: "fa-IR",
+    ur: "ur-PK",
+    hi: "hi-IN",
+    ru: "ru-RU",
+    zh: "zh-CN",
+    ja: "ja-JP",
+    ko: "ko-KR"
+  };
+
+  function dateLocale() {
+    var lang = uiLang().toLowerCase();
+    var requested = DATE_LOCALE[lang] || lang || "en-GB";
+    try {
+      var resolved = String(
+        new Intl.DateTimeFormat(requested).resolvedOptions().locale || ""
+      ).toLowerCase();
+      if (lang === "ckb" && resolved.indexOf("ckb") !== 0) return "ar-IQ";
+      if (
+        lang === "kmr" &&
+        resolved.indexOf("ku") !== 0 &&
+        resolved.indexOf("kmr") !== 0
+      ) {
+        return "tr-TR";
+      }
+      if (lang !== "en" && (resolved === "en-us" || resolved === "en")) {
+        return "en-GB";
+      }
+    } catch (_e) {}
+    return requested;
+  }
+
+  function formatTicketDate(iso) {
+    if (!iso) return "";
+    var parts = String(iso).split("-");
+    if (parts.length !== 3) return iso;
+    var date = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+    if (Number.isNaN(date.getTime())) return iso;
+    try {
+      return new Intl.DateTimeFormat(dateLocale(), {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        calendar: "gregory",
+        timeZone: "UTC"
+      }).format(date);
+    } catch (_e) {
+      return iso;
+    }
+  }
+
+  function emptyDatePattern() {
+    try {
+      var parts = new Intl.DateTimeFormat(dateLocale(), {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        calendar: "gregory",
+        timeZone: "UTC"
+      }).formatToParts(new Date(Date.UTC(2026, 11, 20)));
+      var pattern = parts
+        .map(function (part) {
+          if (part.type === "year") return "yyyy";
+          if (part.type === "month") return "mm";
+          if (part.type === "day") return "dd";
+          return part.value;
+        })
+        .join("");
+      if (uiLang().toLowerCase() !== "en" && /mm\/dd\/yyyy/i.test(pattern)) {
+        return "dd/mm/yyyy";
+      }
+      return pattern;
+    } catch (_e) {
+      return "yyyy-mm-dd";
+    }
+  }
+
+  function applyDateLocale() {
+    var locale = dateLocale();
+    document.querySelectorAll('input[type="date"]').forEach(function (input) {
+      input.setAttribute("lang", locale);
+      var label = input.parentNode;
+      if (label && label.classList) label.classList.add("tickets-date-field");
+      var face = label && label.querySelector ? label.querySelector(".tickets-date-face") : null;
+      if (!face && label) {
+        face = document.createElement("span");
+        face.className = "tickets-date-face";
+        face.setAttribute("aria-hidden", "true");
+        label.appendChild(face);
+      }
+      if (face) face.textContent = input.value ? formatTicketDate(input.value) : emptyDatePattern();
+      var hint = input.id
+        ? document.querySelector('.tickets-date-hint[data-date-for="' + input.id + '"]')
+        : null;
+      if (hint) hint.textContent = formatTicketDate(input.value);
+    });
+  }
+
+  function translatedPlaceholder(english) {
+    var translated = english;
+    try {
+      if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.phrase === "function") {
+        translated = window.HAVKAR_I18N.phrase(english) || english;
+      }
+    } catch (_e) {}
+    if (!translated || translated === english) {
+      try {
+        var pack =
+          window.HAVKAR_UI_I18N21 && typeof window.HAVKAR_UI_I18N21.pack === "function"
+            ? window.HAVKAR_UI_I18N21.pack(uiLang())
+            : null;
+        if (pack && pack[english]) translated = pack[english];
+      } catch (_e2) {}
+    }
+    return translated || english;
+  }
+
+  function applyCityPlaceholders() {
+    var cities = {
+      ticketsOriginCity: "Milan",
+      ticketsDestCity: "Rome"
+    };
+    Object.keys(cities).forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      el.setAttribute("placeholder", translatedPlaceholder(cities[id]));
+    });
+    var originCode = $("flightOrigin");
+    var destCode = $("flightDestination");
+    if (originCode) originCode.setAttribute("placeholder", "MXP");
+    if (destCode) destCode.setAttribute("placeholder", "FCO");
+    [
+      ["cameraCatalogQuery", "Country, city, road, beach…"],
+      ["myTripsQuery", "Title, city, country"],
+      ["ticketsCurSearch", "EUR, Yen, Sweden…"]
+    ].forEach(function (pair) {
+      var el = $(pair[0]);
+      if (el) el.setAttribute("placeholder", translatedPlaceholder(pair[1]));
+    });
+    document.querySelectorAll('input[data-cam="q"]').forEach(function (el) {
+      el.setAttribute("placeholder", translatedPlaceholder("Search name / city / country"));
+    });
+  }
+
   function localizedCountryLabel(code, fallback) {
     var lang = uiLang();
     if (!code || !lang || lang.toLowerCase() === "en") return fallback;
@@ -142,6 +300,8 @@
     if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
       window.HAVKAR_I18N.translatePage();
     }
+    applyCityPlaceholders();
+    applyDateLocale();
   }
 
   function tripIsRound() {
@@ -743,7 +903,22 @@
 
   function bind() {
     fillCountries();
+    applyDateLocale();
+    applyCityPlaceholders();
     applyModeUi("flight");
+    document.querySelectorAll('input[type="date"]').forEach(function (input) {
+      input.addEventListener("change", applyDateLocale);
+      input.addEventListener("input", applyDateLocale);
+    });
+    document.addEventListener("havkar:language-changed", function () {
+      applyDateLocale();
+      applyCityPlaceholders();
+    });
+    document.addEventListener("havkar:i18n-ready", function () {
+      applyDateLocale();
+      applyCityPlaceholders();
+    });
+    window.setTimeout(applyCityPlaceholders, 1200);
     document.querySelectorAll("#ticketsPrimaryModes [data-ticket-type]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         applyModeUi(btn.getAttribute("data-ticket-type"));
@@ -752,6 +927,7 @@
     var tripOne = $("ticketsTripOne");
     var tripRound = $("ticketsTripRound");
     function syncReturn() {
+      applyDateLocale();
       var ret = $("ticketsReturn");
       var wrap = $("ticketsReturnWrap");
       var round = tripIsRound();

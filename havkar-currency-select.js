@@ -355,13 +355,23 @@
         fxState.covered && Number.isFinite(fxState.covered.missing_count)
           ? fxState.covered.missing_count
           : null;
-      var bits = [
-        "FX source: " + (fxState.source || "provider"),
-        "updated " + (fxState.date || fxState.fetched_at || "unknown"),
-        "rates for " + covered + "/" + (currencies.length || 133) + " presentment codes"
-      ];
+      var ticketsFx = String(opts.module || "") === "tickets";
+      var bits = ticketsFx
+        ? [
+            t("Rates updated") + " " + (fxState.date || fxState.fetched_at || "unknown"),
+            covered + "/" + (currencies.length || 133)
+          ]
+        : [
+            "FX source: " + (fxState.source || "provider"),
+            "updated " + (fxState.date || fxState.fetched_at || "unknown"),
+            "rates for " + covered + "/" + (currencies.length || 133) + " presentment codes"
+          ];
       if (missing != null && missing > 0) {
-        bits.push(missing + " codes refuse conversion (no invented rate)");
+        bits.push(
+          ticketsFx
+            ? missing + " " + t("codes refuse conversion")
+            : missing + " codes refuse conversion (no invented rate)"
+        );
       }
       if (fxState.live_collection) {
         if (String(opts.module || "") === "tickets") {
@@ -371,7 +381,11 @@
         }
       }
       if (selectedMethod === "xlm_mainnet") {
-        bits.push("XLM is not converted through banking FX");
+        bits.push(
+          ticketsFx
+            ? t("XLM is not converted through banking FX")
+            : "XLM is not converted through banking FX"
+        );
       } else if (selectedCode !== "eur") {
         var rate = fxState.rates[String(selectedCode).toUpperCase()];
         if (rate && Number(rate) > 0) {
@@ -380,8 +394,10 @@
           );
         } else {
           bits.push(
-            String(selectedCode).toUpperCase() +
-              " has no valid rate — converted amounts will not be shown"
+            ticketsFx
+              ? String(selectedCode).toUpperCase() + " " + t("has no valid rate")
+              : String(selectedCode).toUpperCase() +
+                  " has no valid rate — converted amounts will not be shown"
           );
         }
       }

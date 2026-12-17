@@ -616,6 +616,11 @@ html[data-theme="dark"] .camera-honesty{
     border-color:#2f7a5c;
     color:#e8f5e9;
 }
+html[data-theme="dark"] .tickets-date-face{
+    background:#12382c;
+    border-color:#2f7a5c;
+    color:#e8f5e9;
+}
 #travelMapPanel .havkar-map-pro-badge[data-kind="plus"],
 #travelMapPanel .havkar-map-fab-zoom,
 #travelMapPanel .havkar-map-pro-status:not([data-user="1"]),
@@ -684,6 +689,53 @@ html[dir="rtl"] .ticket-types,
 html[dir="rtl"] .havkar-map-layers{
     direction:rtl;
 }
+.header-right .hk-theme-toggle{
+    width:42px;
+    height:42px;
+    min-width:42px;
+    min-height:42px;
+    border-radius:12px;
+    background:rgba(255,255,255,.18);
+    color:#fff;
+    border-color:transparent;
+    box-shadow:none;
+}
+.tickets-date-field{position:relative}
+.tickets-date-face{
+    display:block;
+    margin-top:6px;
+    min-height:42px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:10px 12px;
+    background:#fff;
+    color:var(--text);
+    font-weight:650;
+    pointer-events:none;
+}
+.tickets-date-input{
+    position:absolute;
+    inset-inline:0;
+    bottom:0;
+    height:42px;
+    opacity:0.02;
+    cursor:pointer;
+}
+.tickets-date-hint{display:none}
+#travelMapPanel .havkar-map-pro{gap:8px;margin:0 0 8px}
+#travelMapPanel .havkar-map-pro button,
+#travelMapPanel .havkar-map-layers button{
+    min-height:40px;
+    padding:0 10px;
+    font-size:.84rem;
+    border-radius:10px;
+}
+#travelMapPanel .havkar-map-pro-badges{gap:6px}
+#travelMapPanel .journey-hud{padding:10px;margin-top:8px}
+#travelMapPanel .journey-grid{grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:8px}
+#travelMapPanel .tickets-map-help{margin-top:8px}
+.tickets-extra-modes{margin:0 0 16px;padding:12px}
+.tickets-extra-modes .ticket-types-secondary{margin:0}
 .omio-results .partner-link{
     margin-inline-end:8px;
 }
@@ -702,6 +754,7 @@ html[dir="rtl"] .havkar-map-layers{
         <h1 class="header-title">Travel Tickets</h1>
     </div>
     <div class="header-right">
+        <span data-hk-theme-slot></span>
         <a class="icon-button" href="notifications.html" aria-label="Notifications">
             <i class="fas fa-bell"></i>
         </a>
@@ -749,11 +802,13 @@ html[dir="rtl"] .havkar-map-layers{
                 <label><input id="ticketsTripOne" type="radio" name="ticketsTripType" value="oneway" checked> One-way</label>
                 <label><input id="ticketsTripRound" type="radio" name="ticketsTripType" value="round"> Round-trip</label>
             </div>
-            <label>Departure date
-                <input id="ticketsDepart" type="date" required>
+            <label class="tickets-date-field">Departure date
+                <input id="ticketsDepart" class="tickets-date-input" type="date" required>
+                <span class="tickets-date-hint" data-date-for="ticketsDepart"></span>
             </label>
-            <label class="tickets-return-wrap" id="ticketsReturnWrap" hidden>Return date
-                <input id="ticketsReturn" type="date">
+            <label class="tickets-return-wrap tickets-date-field" id="ticketsReturnWrap" hidden>Return date
+                <input id="ticketsReturn" class="tickets-date-input" type="date">
+                <span class="tickets-date-hint" data-date-for="ticketsReturn"></span>
             </label>
             <div class="tickets-pax-picker" aria-label="Passengers">
                 <label>Adults
@@ -851,8 +906,9 @@ html[dir="rtl"] .havkar-map-layers{
                     <label>Family name
                         <input id="paxFamily" required autocomplete="family-name">
                     </label>
-                    <label>Date of birth
-                        <input id="paxBorn" type="date" required>
+                    <label class="tickets-date-field">Date of birth
+                        <input id="paxBorn" class="tickets-date-input" type="date" required>
+                        <span class="tickets-date-hint" data-date-for="paxBorn"></span>
                     </label>
                     <label>Gender
                         <select id="paxGender" required>
@@ -878,10 +934,10 @@ html[dir="rtl"] .havkar-map-layers{
         <summary class="kicker" style="cursor:pointer;list-style:none"><i class="fas fa-map-location-dot" aria-hidden="true"></i> Live HAVKAR travel map</summary>
         <link rel="stylesheet" href="/havkar-map-platform.css">
         <link rel="stylesheet" href="/havkar-map-pro.css">
-        <p class="tickets-customer-note">Street, satellite, traffic, places, GPS with your consent, routing, trip stops and public cameras. Schedules and fares are never invented.</p>
+        <p class="tickets-customer-note">Map, GPS with your consent, and route tools. Schedules and fares are never invented.</p>
         <div id="ticketsGeoConsent" class="geo-consent" role="region" aria-label="Location permission">
             <strong>Your location</strong>
-            <p style="margin:6px 0 0">HAVKAR can show your live position on this device only after you accept. The default map center is not your real location. Coordinates stay in the browser and are never uploaded to HAVKAR servers. Background tracking without consent is disabled.</p>
+            <p style="margin:6px 0 0">Live position appears on this device only after you accept. Coordinates stay in the browser and are not uploaded without consent.</p>
             <div class="geo-consent-actions">
                 <button type="button" class="accept" id="ticketsGeoAccept">Allow GPS on this device</button>
                 <button type="button" class="deny" id="ticketsGeoDeny">Not now</button>
@@ -890,11 +946,11 @@ html[dir="rtl"] .havkar-map-layers{
             <p id="ticketsGeoStatus" class="pending-note" style="margin:10px 0 0" role="status">GPS waiting for your choice.</p>
         </div>
         <div id="ticketsMapShell" class="havkar-map-shell">
-          <div id="ticketsMapHost" class="havkar-map-host" style="height:min(62vh,520px);min-height:340px;border-radius:16px;border:0"></div>
+          <div id="ticketsMapHost" class="havkar-map-host" style="height:min(48vh,420px);min-height:280px;border-radius:16px;border:0"></div>
         </div>
         <div id="ticketsProToolbarHost"></div>
         <div id="ticketsLayerMenuHost" style="margin:0 0 10px"></div>
-        <details class="tickets-filters-panel">
+        <details class="tickets-filters-panel tickets-map-help">
             <summary>Map tools and help</summary>
         <div class="travel-prefs" aria-label="Travel search preferences">
             <label>Sort preference
@@ -923,10 +979,10 @@ html[dir="rtl"] .havkar-map-layers{
                 </select>
             </label>
         </div>
-        <p class="tickets-customer-note">Street, satellite and hybrid views stay available. Traffic, cameras and rain layers appear only from licensed sources. Map tools on this page are free.</p>
+        <p class="tickets-customer-note">Street, satellite, traffic, rain and camera layers stay available from licensed sources.</p>
         <div class="camera-honesty" id="ticketsCameraHonesty">
             <strong><i class="fas fa-video" aria-hidden="true"></i> Public cameras</strong>
-            <p style="margin:6px 0 0">Open the cameras or live layers on the map toolbar. Sources currently wired include Singapore LTA, Finland Digitraffic, Calgary traffic, and TfL JamCams. Periodic JPEG ≠ LIVE. JPEG snapshots are never labeled LIVE. Only licensed public cameras are shown. A still image is never labeled live.</p>
+            <p style="margin:6px 0 0">Licensed sources include Singapore LTA, Finland Digitraffic, Calgary traffic, and TfL JamCams. Periodic JPEG ≠ LIVE. A still image is never labeled live.</p>
         </div>
         </details>
         <div id="ticketsJourneyHud" class="journey-hud" aria-live="polite">
@@ -986,10 +1042,8 @@ html[dir="rtl"] .havkar-map-layers{
         </p>
     </details>
 
-    <details class="panel" id="ticketsMoreTools" style="margin:0 0 16px">
-        <summary class="kicker" style="cursor:pointer;list-style:none"><i class="fas fa-ellipsis" aria-hidden="true"></i> More travel tools</summary>
-        <p class="lead" style="margin:10px 0 8px">Hotels, personal trips, cameras, memories, reminders and Events stay available here so existing Tickets tools are preserved. They are not taxi or transfer booking.</p>
-        <div class="ticket-types ticket-types-secondary" role="group" aria-label="More travel tools">
+    <section class="panel tickets-extra-modes" id="ticketsMoreTools" aria-label="Travel extras">
+        <div class="ticket-types ticket-types-secondary" role="group" aria-label="Travel extras">
             <button class="ticket-type" type="button" data-ticket-type="combined" aria-pressed="false"><i class="fas fa-route" aria-hidden="true"></i><span>Combined</span></button>
             <button class="ticket-type" type="button" data-ticket-type="hotel" aria-pressed="false"><i class="fas fa-hotel" aria-hidden="true"></i><span>Hotels</span></button>
             <button class="ticket-type" type="button" data-ticket-type="personal" aria-pressed="false"><i class="fas fa-car" aria-hidden="true"></i><span>Personal drive</span></button>
@@ -999,7 +1053,7 @@ html[dir="rtl"] .havkar-map-layers{
             <button class="ticket-type" type="button" data-ticket-type="reminders" aria-pressed="false"><i class="fas fa-bell" aria-hidden="true"></i><span>Reminders</span></button>
             <button class="ticket-type" type="button" data-ticket-type="events" aria-pressed="false"><i class="fas fa-ticket" aria-hidden="true"></i><span>Events (separate)</span></button>
         </div>
-    </details>
+    </section>
 
     <section id="ticket-flight" class="panel tickets-legacy-search" data-ticket-panel="flight" aria-labelledby="flightTitle">
         <div class="kicker"><i class="fas fa-plane" aria-hidden="true"></i> Flights</div>
@@ -1151,7 +1205,7 @@ html[dir="rtl"] .havkar-map-layers{
         <h2 id="personalTitle">Personal car trip</h2>
         <details class="panel" style="margin:0 0 12px;padding:10px 12px" open>
             <summary class="kicker" style="cursor:pointer;list-style:none">Consent &amp; honesty</summary>
-            <p class="lead" style="margin:8px 0 0">GPS recording starts only after you accept location consent on this page. Default private. In the HAVKAR Android/iOS apps, a native background GPS bridge (Android foreground service / iOS Always location) continues sampling when the screen is off after you start a cloud trip. Mobile browsers alone cannot guarantee screen-off GPS. No silent tracking. Offline samples + stops queue on-device and sync when online.</p>
+            <p class="lead" style="margin:8px 0 0">GPS recording starts only after you accept location consent. Trips stay private by default. Background tracking without consent is disabled.</p>
         </details>
         <form id="personalTripForm" class="flight-form" onsubmit="return false;">
             <label data-travel-i18n="tripName">Trip name <input id="personalTripTitle" maxlength="120" placeholder="Weekend drive" value="Personal drive"></label>
@@ -1166,7 +1220,7 @@ html[dir="rtl"] .havkar-map-layers{
         </form>
         <div id="personalTripHud" class="pending-note" role="status" aria-live="polite">Idle — accept geo consent, then start.</div>
         <p id="personalTripHonesty" class="pending-note" style="margin-top:8px"></p>
-        <p class="pending-note" data-travel-i18n="offlineMapNote">Offline: recorded points stay in IndexedDB and sync when online. Full offline map tiles are not bundled (cost control).</p>
+        <p class="pending-note" data-travel-i18n="offlineMapNote">Saved trip points stay on this device until they can sync.</p>
         <button type="button" id="travelOfflineSyncBtn" class="partner-link" style="background:#fff;color:#1b5e20;margin-top:8px">Sync offline + native GPS queue</button>
         <div id="travelOfflineSyncStatus" class="pending-note" role="status" style="margin-top:6px"></div>
     </section>
@@ -1174,7 +1228,7 @@ html[dir="rtl"] .havkar-map-layers{
     <section id="ticket-mytrips" class="panel" data-ticket-panel="mytrips" hidden aria-labelledby="mytripsTitle">
         <div class="kicker"><i class="fas fa-book" aria-hidden="true"></i> My trips</div>
         <h2 id="mytripsTitle">My trips</h2>
-        <p class="lead">Account-backed history (after Owner-approved migration). Search and filter stay private to your signed-in account.</p>
+        <p class="lead">Search and filter stay private to your signed-in account.</p>
         <form id="myTripsFilterForm" class="flight-form" onsubmit="return false;">
             <label>Search <input id="myTripsQuery" autocomplete="off" placeholder="Title, city, country"></label>
             <label>Type
@@ -1202,7 +1256,7 @@ html[dir="rtl"] .havkar-map-layers{
         <h2 id="camerasTitle">Licensed public cameras</h2>
         <details class="panel" style="margin:0 0 12px;padding:10px 12px" open>
             <summary class="kicker" style="cursor:pointer;list-style:none">Source policy</summary>
-            <p class="lead" style="margin:8px 0 0">Only licensed public registries already wired in HAVKAR. Periodic JPEG ≠ LIVE video. Private, unauthorized, or fake cameras are refused. New sources need Owner review of license, ToS, and geo limits before addition.</p>
+            <p class="lead" style="margin:8px 0 0">Only licensed public cameras are shown. Periodic JPEG ≠ LIVE. A still image is never labeled live.</p>
         </details>
         <form id="cameraCatalogForm" class="flight-form" onsubmit="return false;">
             <label>Search <input id="cameraCatalogQuery" autocomplete="off" placeholder="Country, city, road, beach…"></label>
@@ -1239,7 +1293,7 @@ html[dir="rtl"] .havkar-map-layers{
         <h2 id="memoriesTitle">Photos &amp; videos</h2>
         <details class="panel" style="margin:0 0 12px;padding:10px 12px" open>
             <summary class="kicker" style="cursor:pointer;list-style:none">Privacy defaults</summary>
-            <p class="lead" style="margin:8px 0 0">Private by default. Exact GPS and EXIF are not published without separate share consent. While driving, capture stays one-tap and non-distracting — park before reviewing albums. Max 50&nbsp;MB per file after Owner migration enables cloud storage.</p>
+            <p class="lead" style="margin:8px 0 0">Private by default. Exact location is not published without separate share consent. Park before reviewing albums.</p>
         </details>
         <form id="memoriesForm" class="flight-form" onsubmit="return false;">
             <label>Trip id (from My trips) <input id="memoriesTripId" autocomplete="off" placeholder="uuid from cloud trip" translate="no" class="notranslate"></label>
@@ -1256,14 +1310,14 @@ html[dir="rtl"] .havkar-map-layers{
     <section id="ticket-reminders" class="panel" data-ticket-panel="reminders" hidden aria-labelledby="remindersTitle">
         <div class="kicker"><i class="fas fa-bell" aria-hidden="true"></i> Smart reminders</div>
         <h2 id="remindersTitle">Memory reminders</h2>
-        <p class="lead">Opt-in controls. Email off by default. Daily server cron + Resend deliver opted-in anniversary / album / yearly recap notices. No duplicate year/channel spam.</p>
+        <p class="lead">Reminder notices stay optional. Email is off unless you turn it on.</p>
         <form id="reminderPrefsForm" class="flight-form" onsubmit="return false;">
             <label><input type="checkbox" id="remAnniversary" checked> Trip anniversaries</label>
             <label><input type="checkbox" id="remYearly" checked> Yearly travel recap</label>
             <label><input type="checkbox" id="remAlbum" checked> Old album memories</label>
             <label><input type="checkbox" id="remBirthday"> Birthday memories (explicit opt-in)</label>
             <label><input type="checkbox" id="remInApp" checked> In-app notices</label>
-            <label><input type="checkbox" id="remPush" checked> Device notifications (prefs only until FCM armed)</label>
+            <label><input type="checkbox" id="remPush" checked> Device notifications</label>
             <label><input type="checkbox" id="remEmail"> Email (optional)</label>
             <button type="button" id="remSaveBtn" class="partner-link">Save reminder prefs</button>
         </form>
