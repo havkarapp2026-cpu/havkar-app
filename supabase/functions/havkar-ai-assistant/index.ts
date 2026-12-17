@@ -2,6 +2,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   IMAGE_1K_OUTPUT_TOKENS,
   assistantInstruction,
+  extractRememberedFact,
+  memoryInstruction,
   geminiImageUsage,
   geminiTextUsage,
   imageBytesFromProvider,
@@ -310,14 +312,66 @@ async function countProviderInputTokens(model, body, providerKey) {
   }
 }
 
-function textProviderBody(model, validation, image) {
+function textProviderBody(model, validation, image, memoryText) {
   return JSON.stringify({
     systemInstruction: {
-      parts: [{ text: assistantInstruction(validation.languageName, validation.task) }]
+      parts: [{ text: assistantInstruction(validation.languageName, validation.task) + (memoryText || "") }]
     },
     contents: providerContents(validation.messages, image),
     generationConfig: generationConfig(model, validation.maxOutputTokens)
   });
+}
+
+async function loadUserMemory(admin, userId) {
+  try {
+    const settings = await admin
+      .from("ai_memory_settings")
+      .select("enabled")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (settings.data && settings.data.enabled === false) {
+      return { enabled: false, items: [] };
+    }
+    const rows = await admin
+      .from("ai_memories")
+      .select("content")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      .limit(40);
+    const items = Array.isArray(rows.data)
+      ? rows.data.map((row) => String(row && row.content || "")).filter(Boolean)
+      : [];
+    return { enabled: true, items };
+  } catch {
+    return { enabled: true, items: [] };
+  }
+}
+
+async function saveChatMemory(admin, userId, userText) {
+  const fact = extractRememberedFact(userText);
+  if (!fact) return;
+  try {
+    const settings = await admin
+      .from("ai_memory_settings")
+      .select("enabled")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (settings.data && settings.data.enabled === false) return;
+    const existing = await admin
+      .from("ai_memories")
+      .select("id, content")
+      .eq("user_id", userId)
+      .eq("content", fact)
+      .maybeSingle();
+    if (existing.data && existing.data.id) return;
+    await admin.from("ai_memories").insert({
+      user_id: userId,
+      content: fact,
+      source: "chat"
+    });
+  } catch {
+    /* Memory save must not fail the chat reply. */
+  }
 }
 
 function usageLog(prefix, usage) {
@@ -807,6 +861,7 @@ async function streamTextResponse(request, headers, admin, userId, validation, p
     let called = false;
     let httpStatus = 0;
     let usage = null;
+    let answered = false;
     const record = () => recordProviderUsage(admin, userId, holdId, "text", model, called, httpStatus, usage);
     let providerResponse;
     try {
@@ -899,8 +954,13 @@ async function streamTextResponse(request, headers, admin, userId, validation, p
           send({ type: "delta", text: safeMessage.slice(sentSafe.length) });
         }
         send({ type: "done", message: safeMessage });
+        answered = true;
       }
     } finally {
+      if (answered) {
+        const lastUser = [...validation.messages].reverse().find((message) => message.role === "user");
+        await saveChatMemory(admin, userId, lastUser && lastUser.content);
+      }
       await record();
     }
   });
@@ -1054,8 +1114,10 @@ Deno.serve(async (request) => {
     image = inspected.image;
   }
 
+  const memory = await loadUserMemory(admin, userId);
+  const memoryText = memory.enabled ? memoryInstruction(memory.items) : "";
   const model = modelName();
-  const providerBody = textProviderBody(model, validation, image);
+  const providerBody = textProviderBody(model, validation, image, memoryText);
   let inputTokens = null;
   if (!(await globalSpendProtectionReady(admin))) {
     console.error("ai_spend_denied=unconfigured");
@@ -1154,6 +1216,9 @@ Deno.serve(async (request) => {
       logProviderFailure(providerResult.status, payload);
       return json(502, { ok: false, error: providerFailureMessage(0) }, headers);
     }
+
+    const lastUser = [...validation.messages].reverse().find((message) => message.role === "user");
+    await saveChatMemory(admin, userId, lastUser && lastUser.content);
 
     return json(200, {
       ok: true,

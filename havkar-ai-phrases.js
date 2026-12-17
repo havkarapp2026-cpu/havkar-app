@@ -988,6 +988,25 @@
       extra[code][english] = ownerFixes[english][code];
     });
   });
+  const memoryCopy = {
+    "Memory": { it: "Memoria", fa: "حافظه", ckb: "بیرگە", kmr: "Bîr", ar: "الذاكرة", de: "Gedächtnis", fr: "Mémoire", es: "Memoria", pt: "Memória", nl: "Geheugen", sv: "Minne", pl: "Pamięć", id: "Memori", zh: "记忆", ja: "記憶", ko: "기억", hi: "स्मृति", ru: "Память", tr: "Bellek", ur: "یادداشت" },
+    "Saved memories are used across chats for this account only.": { it: "Le memorie salvate valgono per tutte le chat di questo account.", fa: "حافظه‌های ذخیره‌شده فقط برای گفتگوهای همین حساب استفاده می‌شوند.", ar: "تُستخدم الذكريات المحفوظة عبر المحادثات لهذا الحساب فقط.", de: "Gespeicherte Erinnerungen gelten für alle Chats dieses Kontos.", fr: "Les souvenirs enregistrés servent à toutes les discussions de ce compte.", es: "Los recuerdos guardados se usan en todos los chats de esta cuenta.", sv: "Sparade minnen används i alla chattar för detta konto." },
+    "Use saved memory": { it: "Usa la memoria salvata", fa: "استفاده از حافظه ذخیره‌شده", ar: "استخدام الذاكرة المحفوظة", de: "Gespeichertes Gedächtnis verwenden", fr: "Utiliser la mémoire enregistrée", es: "Usar la memoria guardada", sv: "Använd sparat minne" },
+    "No saved memories yet.": { it: "Nessuna memoria salvata.", fa: "هنوز حافظه‌ای ذخیره نشده است.", ar: "لا توجد ذكريات محفوظة بعد.", de: "Noch keine gespeicherten Erinnerungen.", fr: "Aucun souvenir enregistré.", es: "Aún no hay recuerdos guardados.", sv: "Inga sparade minnen ännu." },
+    "Add a memory": { it: "Aggiungi una memoria", fa: "افزودن حافظه", ar: "إضافة ذكرى", de: "Erinnerung hinzufügen", fr: "Ajouter un souvenir", es: "Añadir un recuerdo", sv: "Lägg till ett minne" },
+    "Save memory": { it: "Salva memoria", fa: "ذخیره حافظه", ar: "حفظ الذكرى", de: "Erinnerung speichern", fr: "Enregistrer le souvenir", es: "Guardar recuerdo", sv: "Spara minne" },
+    "Delete memory": { it: "Elimina memoria", fa: "حذف حافظه", ar: "حذف الذكرى", de: "Erinnerung löschen", fr: "Supprimer le souvenir", es: "Eliminar recuerdo", sv: "Ta bort minne" },
+    "Edit memory": { it: "Modifica memoria", fa: "ویرایش حافظه", ar: "تعديل الذكرى", de: "Erinnerung bearbeiten", fr: "Modifier le souvenir", es: "Editar recuerdo", sv: "Redigera minne" },
+    "Memory could not be loaded.": { it: "Impossibile caricare la memoria.", fa: "حافظه بارگذاری نشد.", ar: "تعذر تحميل الذاكرة.", de: "Gedächtnis konnte nicht geladen werden.", fr: "La mémoire n'a pas pu être chargée.", es: "No se pudo cargar la memoria.", sv: "Minnet kunde inte laddas." },
+    "Memory could not be saved.": { it: "Impossibile salvare la memoria.", fa: "حافظه ذخیره نشد.", ar: "تعذر حفظ الذكرى.", de: "Erinnerung konnte nicht gespeichert werden.", fr: "Le souvenir n'a pas pu être enregistré.", es: "No se pudo guardar el recuerdo.", sv: "Minnet kunde inte sparas." },
+    "Sign in to manage memory.": { it: "Accedi per gestire la memoria.", fa: "برای مدیریت حافظه وارد شوید.", ar: "سجّل الدخول لإدارة الذاكرة.", de: "Melden Sie sich an, um das Gedächtnis zu verwalten.", fr: "Connectez-vous pour gérer la mémoire.", es: "Inicia sesión para gestionar la memoria.", sv: "Logga in för att hantera minnet." }
+  };
+  Object.keys(memoryCopy).forEach((english) => {
+    Object.keys(memoryCopy[english]).forEach((code) => {
+      extra[code] = extra[code] || {};
+      extra[code][english] = memoryCopy[english][code];
+    });
+  });
   const base = window.HAVKAR_UI_DICTIONARY || {};
   Object.keys(extra).forEach((code) => {
     base[code] = Object.assign({}, base[code], extra[code]);

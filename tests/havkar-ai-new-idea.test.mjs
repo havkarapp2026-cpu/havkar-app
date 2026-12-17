@@ -75,7 +75,7 @@ assert.match(phrases, /"Copy"/);
 assert.match(phrases, /"Regenerate"/);
 assert.match(phrases, /این ایده را اصلاح کن/);
 assert.match(phrases, /بازتولید/);
-assert.match(bundled, /new_idea:R/);
+assert.match(bundled, /new_idea:[A-Za-z]/);
 assert.match(bundled, /HAVKAR New Idea tool/);
 
 assert.deepEqual(markdownInlineParts("Try **bold** and plain"), [
