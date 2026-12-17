@@ -318,6 +318,15 @@ body.dark-mode .extra-fields input, body.dark-mode .extra-fields select { backgr
 body.dark-mode .plan-card { background: #12261a; border-color: #2e7d32; }
 body.dark-mode .plan-card p { color: #e7f6ec; }
 body.dark-mode .plan-actions .ghost { color: #d9f5e3; border-color: #2e7d32; }
+.memory-panel { display: grid; gap: 8px; }
+.memory-list { display: grid; gap: 6px; max-height: 220px; overflow: auto; }
+.memory-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
+.memory-row p { margin: 0; font-size: .82rem; overflow-wrap: anywhere; }
+.memory-add { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.memory-add .ghost { min-height: 44px; }
+.memory-add input { width: 100%; min-width: 0; min-height: 44px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+.memory-status { margin: 0; min-height: 1.2em; font-size: .82rem; color: var(--muted); }
+body.dark-mode .memory-add input { background: #173222; color: #e7f6ec; border-color: #3d8f58; }
 @media (max-width: 720px) { .extra-fields { grid-template-columns: 1fr; } }
 .foot {
   display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
@@ -645,6 +654,19 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 <li>Get step-by-step guidance.</li>
 <li>Use examples for better results.</li>
 </ul>
+</section>
+<section class="panel memory-panel" id="memoryPanel">
+<h3 data-i18n-label="Memory">Memory</h3>
+<p data-i18n-label="Saved memories are used across chats for this account only.">Saved memories are used across chats for this account only.</p>
+<label><input id="memoryEnabled" type="checkbox" checked> <span data-i18n-label="Use saved memory">Use saved memory</span></label>
+<div id="memoryList" class="memory-list"></div>
+<p id="memoryEmpty" data-i18n-label="No saved memories yet.">No saved memories yet.</p>
+<div class="memory-add">
+<input id="memoryInput" maxlength="280" type="text" data-i18n-label="Add a memory" placeholder="Add a memory">
+<button id="memorySave" class="ghost" type="button" data-i18n-label="Save memory">Save memory</button>
+</div>
+<p id="memoryStatus" class="memory-status" role="status"></p>
+</section>
 <section class="panel" id="plans">
 <h3 data-i18n-label="HAVKAR AI plans">HAVKAR AI plans</h3>
 <p data-i18n-label="Paid plans cannot be purchased yet.">Paid plans cannot be purchased yet.</p>
@@ -1919,10 +1941,90 @@ document.getElementById("stopGeneration").addEventListener("click", () => {
 function billingUnavailable() {
   setStatus(interfaceText("Paid plans cannot be purchased yet."));
 }
+async function loadMemories() {
+  const list = document.getElementById("memoryList");
+  const emptyMemory = document.getElementById("memoryEmpty");
+  const toggle = document.getElementById("memoryEnabled");
+  if (!list || !emptyMemory || !toggle) return;
+  list.replaceChildren();
+  if (!supabase || !currentUserId) {
+    emptyMemory.hidden = false;
+    toggle.disabled = true;
+    return;
+  }
+  toggle.disabled = false;
+  const settings = await supabase.from("ai_memory_settings").select("enabled").eq("user_id", currentUserId).maybeSingle();
+  toggle.checked = !(settings.data && settings.data.enabled === false);
+  const rows = await supabase.from("ai_memories").select("id, content").eq("user_id", currentUserId).order("updated_at", { ascending: false }).limit(40);
+  const items = Array.isArray(rows.data) ? rows.data : [];
+  emptyMemory.hidden = items.length > 0;
+  if (rows.error) {
+    emptyMemory.hidden = false;
+    emptyMemory.textContent = interfaceText("Memory could not be loaded.");
+    return;
+  }
+  emptyMemory.textContent = interfaceText("No saved memories yet.");
+  items.forEach((item) => {
+    const row = document.createElement("div");
+    row.className = "memory-row";
+    const text = document.createElement("p");
+    text.textContent = item.content;
+    const edit = document.createElement("button");
+    edit.className = "ghost";
+    edit.type = "button";
+    edit.textContent = interfaceText("Edit");
+    edit.addEventListener("click", async () => {
+      const next = window.prompt(interfaceText("Edit memory"), item.content);
+      if (next == null) return;
+      const clean = String(next).trim().slice(0, 280);
+      if (!clean) return;
+      await supabase.from("ai_memories").update({ content: clean }).eq("id", item.id).eq("user_id", currentUserId);
+      await loadMemories();
+    });
+    const remove = document.createElement("button");
+    remove.className = "ghost";
+    remove.type = "button";
+    remove.textContent = interfaceText("Delete memory");
+    remove.addEventListener("click", async () => {
+      await supabase.from("ai_memories").delete().eq("id", item.id).eq("user_id", currentUserId);
+      await loadMemories();
+    });
+    row.append(text, edit, remove);
+    list.append(row);
+  });
+}
+async function saveMemorySetting() {
+  if (!supabase || !currentUserId) return;
+  const enabled = document.getElementById("memoryEnabled").checked;
+  await supabase.from("ai_memory_settings").upsert({ user_id: currentUserId, enabled, updated_at: new Date().toISOString() });
+}
+function setMemoryStatus(message) {
+  const memoryStatus = document.getElementById("memoryStatus");
+  if (memoryStatus) memoryStatus.textContent = message || "";
+}
+async function addMemory() {
+  if (!supabase || !currentUserId) {
+    setMemoryStatus(interfaceText("Sign in to manage memory."));
+    return;
+  }
+  const input = document.getElementById("memoryInput");
+  const clean = String(input.value || "").trim().slice(0, 280);
+  if (!clean) return;
+  const saved = await supabase.from("ai_memories").insert({ user_id: currentUserId, content: clean, source: "user" });
+  if (saved.error) {
+    setMemoryStatus(interfaceText("Memory could not be saved."));
+    return;
+  }
+  input.value = "";
+  setMemoryStatus("");
+  await loadMemories();
+}
 document.getElementById("reviewPlus").addEventListener("click", billingUnavailable);
 document.getElementById("reviewPro").addEventListener("click", billingUnavailable);
 document.getElementById("reviewBusiness").addEventListener("click", billingUnavailable);
 document.getElementById("manageBilling").addEventListener("click", billingUnavailable);
+document.getElementById("memoryEnabled").addEventListener("change", saveMemorySetting);
+document.getElementById("memorySave").addEventListener("click", addMemory);
 document.getElementById("themeToggle").addEventListener("click", () => {
   if (window.HAVKAR_THEME && typeof window.HAVKAR_THEME.setPreference === "function") {
     const next = window.HAVKAR_THEME.getTheme() === "dark" ? "light" : "dark";
@@ -2033,6 +2135,7 @@ if (!config || !config.url || !config.publishableKey) {
     showAccount(session.user && session.user.email);
     renderHistory();
     loadServerHistory();
+    loadMemories();
     const preferred = session.user && session.user.user_metadata && session.user.user_metadata.preferred_language;
     const i18n = window.HAVKAR_I18N;
     if (i18n && typeof i18n.hasSavedLanguage === "function" && !i18n.hasSavedLanguage() && typeof i18n.isSupportedLanguage === "function" && i18n.isSupportedLanguage(preferred)) {

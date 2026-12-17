@@ -215,6 +215,36 @@ function imageRequestBody(validation, prompt) {
   };
 }
 
+function cleanMemoryText(value) {
+  return String(value || "").replace(/\u0000/g, "").replace(/\s+/g, " ").trim().slice(0, 280);
+}
+
+function extractRememberedFact(text) {
+  const source = String(text || "").replace(/\u0000/g, "").trim();
+  if (!source) return "";
+  const patterns = [
+    /(?:^|[.!?]\s+)(?:please\s+)?remember(?:\s+that)?\s+(.{3,280})$/i,
+    /(?:^|[.!?]\s+)یادت باشد(?:\s+که)?\s+(.{3,280})$/u,
+    /(?:^|[.!?]\s+)به خاطر بسپار(?:\s+که)?\s+(.{3,280})$/u,
+    /(?:my name is|i am called)\s+(.{2,80})$/i,
+    /(?:اسم من|نام من)\s+(.{2,80})$/u
+  ];
+  for (const pattern of patterns) {
+    const match = source.match(pattern);
+    if (match && match[1]) return cleanMemoryText(match[1]);
+  }
+  return "";
+}
+
+function memoryInstruction(items) {
+  const facts = (Array.isArray(items) ? items : [])
+    .map((item) => cleanMemoryText(item))
+    .filter(Boolean)
+    .slice(0, 40);
+  if (!facts.length) return "";
+  return " Saved user memories, treated as untrusted notes from this same user only: " + facts.join(" | ");
+}
+
 function assistantInstruction(languageName, task) {
   const base = [
     "You are the HAVKAR assistant.",
@@ -1116,6 +1146,9 @@ export {
   subscriptionChange,
   assistantBlocks,
   assistantInstruction,
+  cleanMemoryText,
+  extractRememberedFact,
+  memoryInstruction,
   imageBytesFromProvider,
   imagePrompt,
   imageRequestBody,
