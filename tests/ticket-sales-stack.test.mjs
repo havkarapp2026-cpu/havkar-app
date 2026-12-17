@@ -52,6 +52,8 @@ assert.match(order, /test_mode !== true/);
 assert.match(order, /Live Duffel offers are blocked/);
 assert.match(order, /buildDuffelDeviceHeaders/);
 assert.match(order, /Idempotency-Key/);
+assert.match(order, /failClaimedAttempt/);
+assert.match(order, /reopenFailedOrderAttempt/);
 assert.match(order, /SAFE_USER_MESSAGE|fraud_blocked/);
 assert.doesNotMatch(order, /x-forwarded-for"\]/);
 assert.match(checkout, /customer_sales_possible !== true/);
