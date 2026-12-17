@@ -332,8 +332,14 @@ textarea:focus { outline: none; }
 .unavailable { margin: 0; font-size: .82rem; color: #5c6f62; }
 .extra-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
 .extra-fields[hidden], #stopGeneration[hidden] { display: none !important; }
-.extra-fields label { display: grid; gap: 4px; font-size: .78rem; color: #3d5346; }
+.extra-fields label { display: grid; gap: 4px; font-size: .78rem; color: #3d5346; align-content: start; }
+.extra-fields label:has(input[type="checkbox"]) {
+  grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 8px;
+}
+.extra-fields label:has(input[type="checkbox"]) span { order: 2; }
+.extra-fields label:has(input[type="checkbox"]) input[type="checkbox"] { order: 1; }
 .extra-fields input, .extra-fields select { width: 100%; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fff; color: #173222; }
+.extra-fields input[type="checkbox"] { width: 18px; height: 18px; min-height: 18px; padding: 0; }
 body.dark-mode .extra-fields label { color: #d9f5e3; }
 body.dark-mode .extra-fields input, body.dark-mode .extra-fields select { background: #173222; color: #e7f6ec; border-color: #3d8f58; }
 #stopGeneration { min-width: 44px; min-height: 44px; }
