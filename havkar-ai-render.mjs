@@ -25,18 +25,19 @@ export function assistantBlocks(text) {
   return blocks;
 }
 
-/** Split inline text into plain and **bold** parts without HTML injection. */
+/** Split inline text into plain, **bold**, and `code` parts without HTML injection. */
 export function markdownInlineParts(text) {
   const source = String(text || "");
   const parts = [];
-  const pattern = /\*\*([^*]+)\*\*/g;
+  const pattern = /(\*\*([^*]+)\*\*|`([^`]+)`)/g;
   let lastIndex = 0;
   let match;
   while ((match = pattern.exec(source)) !== null) {
     if (match.index > lastIndex) {
       parts.push({ type: "text", text: source.slice(lastIndex, match.index) });
     }
-    parts.push({ type: "strong", text: match[1] });
+    if (match[2] != null) parts.push({ type: "strong", text: match[2] });
+    else parts.push({ type: "code", text: match[3] });
     lastIndex = match.index + match[0].length;
   }
   if (lastIndex < source.length) {
@@ -53,7 +54,130 @@ function appendMarkdownText(parent, text) {
       parent.appendChild(strong);
       return;
     }
+    if (part.type === "code") {
+      const code = document.createElement("code");
+      code.textContent = part.text;
+      parent.appendChild(code);
+      return;
+    }
     parent.appendChild(document.createTextNode(part.text));
+  });
+}
+
+function isTableSeparator(line) {
+  return /^\s*\|?(\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/.test(line);
+}
+
+function splitTableRow(line) {
+  let source = String(line || "").trim();
+  if (source.startsWith("|")) source = source.slice(1);
+  if (source.endsWith("|")) source = source.slice(0, -1);
+  return source.split("|").map((cell) => cell.trim());
+}
+
+function headingLevel(line) {
+  const match = /^(#{1,3})\s+(.+)$/.exec(line);
+  if (!match) return null;
+  return { level: match[1].length, text: match[2].trim() };
+}
+
+function listItem(line) {
+  const unordered = /^\s*[-*+]\s+(.+)$/.exec(line);
+  if (unordered) return { ordered: false, text: unordered[1] };
+  const ordered = /^\s*\d+[.)]\s+(.+)$/.exec(line);
+  if (ordered) return { ordered: true, text: ordered[1] };
+  return null;
+}
+
+export function assistantTextBlocks(text) {
+  const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+  const blocks = [];
+  let index = 0;
+  while (index < lines.length) {
+    const line = lines[index];
+    if (!line.trim()) {
+      index += 1;
+      continue;
+    }
+    const heading = headingLevel(line.trim());
+    if (heading) {
+      blocks.push({ type: "heading", level: heading.level, text: heading.text });
+      index += 1;
+      continue;
+    }
+    if (line.includes("|") && index + 1 < lines.length && isTableSeparator(lines[index + 1])) {
+      const rows = [splitTableRow(line)];
+      index += 2;
+      while (index < lines.length && lines[index].includes("|") && lines[index].trim()) {
+        rows.push(splitTableRow(lines[index]));
+        index += 1;
+      }
+      blocks.push({ type: "table", rows });
+      continue;
+    }
+    const item = listItem(line);
+    if (item) {
+      const items = [item.text];
+      const ordered = item.ordered;
+      index += 1;
+      while (index < lines.length) {
+        const next = listItem(lines[index]);
+        if (!next || next.ordered !== ordered) break;
+        items.push(next.text);
+        index += 1;
+      }
+      blocks.push({ type: ordered ? "ol" : "ul", items });
+      continue;
+    }
+    const paragraph = [line];
+    index += 1;
+    while (index < lines.length && lines[index].trim() && !headingLevel(lines[index].trim()) && !listItem(lines[index]) && !(lines[index].includes("|") && index + 1 < lines.length && isTableSeparator(lines[index + 1]))) {
+      paragraph.push(lines[index]);
+      index += 1;
+    }
+    blocks.push({ type: "p", text: paragraph.join("\n") });
+  }
+  return blocks;
+}
+
+function appendTextBlocks(container, text) {
+  assistantTextBlocks(text).forEach((block) => {
+    if (block.type === "heading") {
+      const heading = document.createElement(block.level === 1 ? "h3" : block.level === 2 ? "h4" : "h5");
+      appendMarkdownText(heading, block.text);
+      container.appendChild(heading);
+      return;
+    }
+    if (block.type === "ul" || block.type === "ol") {
+      const list = document.createElement(block.type);
+      block.items.forEach((item) => {
+        const li = document.createElement("li");
+        appendMarkdownText(li, item);
+        list.appendChild(li);
+      });
+      container.appendChild(list);
+      return;
+    }
+    if (block.type === "table") {
+      const wrap = document.createElement("div");
+      wrap.className = "md-table";
+      const table = document.createElement("table");
+      block.rows.forEach((row, rowIndex) => {
+        const tr = document.createElement("tr");
+        row.forEach((cell) => {
+          const cellNode = document.createElement(rowIndex === 0 ? "th" : "td");
+          appendMarkdownText(cellNode, cell);
+          tr.appendChild(cellNode);
+        });
+        table.appendChild(tr);
+      });
+      wrap.appendChild(table);
+      container.appendChild(wrap);
+      return;
+    }
+    const paragraph = document.createElement("p");
+    appendMarkdownText(paragraph, block.text);
+    container.appendChild(paragraph);
   });
 }
 
@@ -68,9 +192,7 @@ export function renderAssistant(container, text) {
       pre.appendChild(code);
       container.appendChild(pre);
     } else {
-      const span = document.createElement("span");
-      appendMarkdownText(span, block.text);
-      container.appendChild(span);
+      appendTextBlocks(container, block.text);
     }
   });
   if (actions) container.appendChild(actions);

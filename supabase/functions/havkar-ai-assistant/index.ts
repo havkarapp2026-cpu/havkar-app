@@ -59,6 +59,7 @@ function corsHeaders(request) {
   const headers: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Expose-Headers": "Retry-After",
     "Vary": "Origin"
   };
 
@@ -401,7 +402,8 @@ async function recordProviderUsage(admin, userId, holdId, kind, model, called, h
 function spendDenied(headers) {
   return json(429, {
     ok: false,
-    error: "The assistant spending limit has been reached. Please wait and try again."
+    error: "The assistant spending limit has been reached. Please wait and try again.",
+    retry_after: 3600
   }, {
     ...headers,
     "Retry-After": "3600"
@@ -630,7 +632,8 @@ async function textBudgetGate(admin, userId, characters, headers) {
 
     return json(429, {
       ok: false,
-      error: "The assistant limit has been reached. Please wait and try again."
+      error: "The assistant limit has been reached. Please wait and try again.",
+      retry_after: Number(retryAfter) || 60
     }, {
       ...headers,
       "Retry-After": retryAfter
@@ -997,7 +1000,8 @@ Deno.serve(async (request) => {
   if (!reserveProviderSlot()) {
     return json(429, {
       ok: false,
-      error: providerFailureMessage(429)
+      error: providerFailureMessage(429),
+      retry_after: 2
     }, {
       ...headers,
       "Retry-After": "2"
@@ -1018,7 +1022,8 @@ Deno.serve(async (request) => {
     }
     return json(429, {
       ok: false,
-      error: providerFailureMessage(429)
+      error: providerFailureMessage(429),
+      retry_after: 2
     }, {
       ...headers,
       "Retry-After": "2"
@@ -1125,7 +1130,8 @@ Deno.serve(async (request) => {
 
       return json(status, {
         ok: false,
-        error: providerFailureMessage(providerResult.status)
+        error: providerFailureMessage(providerResult.status),
+        ...(status === 429 || status === 503 ? { retry_after: 3 } : {})
       }, status === 502 ? headers : {
         ...headers,
         "Retry-After": "3"

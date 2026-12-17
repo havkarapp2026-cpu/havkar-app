@@ -860,6 +860,134 @@
     extra[code] = extra[code] || {};
     extra[code][freePlanKey] = freePlanFix[code];
   });
+
+  const ownerFixes = {
+    "Start voice input": {
+      it: "Avvia input vocale", fa: "شروع ورودی صوتی", ckb: "دەستپێکردنی نووسینی دەنگی", kmr: "Têketina dengî dest pê bike",
+      ar: "بدء الإدخال الصوتي", de: "Spracheingabe starten", fr: "Démarrer la saisie vocale", es: "Iniciar entrada de voz",
+      pt: "Iniciar entrada de voz", nl: "Spraakinvoer starten", sv: "Starta röstinmatning", pl: "Rozpocznij wprowadzanie głosowe",
+      id: "Mulai input suara", zh: "开始语音输入", ja: "音声入力を開始", ko: "음성 입력 시작", hi: "वॉइस इनपुट शुरू करें",
+      ru: "Начать голосовой ввод", tr: "Sesli girişi başlat", ur: "صوتی ان پٹ شروع کریں"
+    },
+    "Stop voice input": {
+      it: "Interrompi input vocale", fa: "توقف ورودی صوتی", ckb: "ڕاگرتنی نووسینی دەنگی", kmr: "Têketina dengî rawestîne",
+      ar: "إيقاف الإدخال الصوتي", de: "Spracheingabe stoppen", fr: "Arrêter la saisie vocale", es: "Detener entrada de voz",
+      pt: "Parar entrada de voz", nl: "Spraakinvoer stoppen", sv: "Stoppa röstinmatning", pl: "Zatrzymaj wprowadzanie głosowe",
+      id: "Hentikan input suara", zh: "停止语音输入", ja: "音声入力を停止", ko: "음성 입력 중지", hi: "वॉइस इनपुट रोकें",
+      ru: "Остановить голосовой ввод", tr: "Sesli girişi durdur", ur: "صوتی ان پٹ روکیں"
+    },
+    "Voice input needs a secure HTTPS page.": {
+      it: "L'input vocale richiede una pagina HTTPS sicura.", fa: "ورودی صوتی به صفحه امن HTTPS نیاز دارد.", ckb: "نووسینی دەنگی پێویستی بە پەڕەی پارێزراوی HTTPS هەیە.", kmr: "Têketina dengî hewceyê rûpeleke HTTPS ya ewle ye.",
+      ar: "الإدخال الصوتي يحتاج صفحة HTTPS آمنة.", de: "Spracheingabe braucht eine sichere HTTPS-Seite.", fr: "La saisie vocale nécessite une page HTTPS sécurisée.", es: "La entrada de voz necesita una página HTTPS segura.",
+      pt: "A entrada de voz precisa de uma página HTTPS segura.", nl: "Spraakinvoer heeft een beveiligde HTTPS-pagina nodig.", sv: "Röstinmatning kräver en säker HTTPS-sida.", pl: "Wprowadzanie głosowe wymaga bezpiecznej strony HTTPS.",
+      id: "Input suara memerlukan halaman HTTPS yang aman.", zh: "语音输入需要安全的 HTTPS 页面。", ja: "音声入力には安全なHTTPSページが必要です。", ko: "음성 입력에는 보안 HTTPS 페이지가 필요합니다.", hi: "वॉइस इनपुट के लिए सुरक्षित HTTPS पेज चाहिए।",
+      ru: "Для голосового ввода нужна защищённая страница HTTPS.", tr: "Sesli giriş için güvenli bir HTTPS sayfası gerekir.", ur: "صوتی ان پٹ کے لیے محفوظ HTTPS صفحہ درکار ہے۔"
+    },
+    "This browser does not support speech recognition.": {
+      it: "Questo browser non supporta il riconoscimento vocale.", fa: "این مرورگر تشخیص گفتار را پشتیبانی نمی‌کند.", ckb: "ئەم وێبگەڕە ناسینەوەی قسە پشتگیری ناکات.", kmr: "Ev gerok naskirina axaftinê piştgirî nake.",
+      ar: "هذا المتصفح لا يدعم التعرّف على الكلام.", de: "Dieser Browser unterstützt keine Spracherkennung.", fr: "Ce navigateur ne prend pas en charge la reconnaissance vocale.", es: "Este navegador no admite el reconocimiento de voz.",
+      pt: "Este navegador não suporta o reconhecimento de voz.", nl: "Deze browser ondersteunt geen spraakherkenning.", sv: "Den här webbläsaren stöder inte taligenkänning.", pl: "Ta przeglądarka nie obsługuje rozpoznawania mowy.",
+      id: "Peramban ini tidak mendukung pengenalan ucapan.", zh: "此浏览器不支持语音识别。", ja: "このブラウザは音声認識に対応していません。", ko: "이 브라우저는 음성 인식을 지원하지 않습니다.", hi: "यह ब्राउज़र वाक् पहचान का समर्थन नहीं करता।",
+      ru: "Этот браузер не поддерживает распознавание речи.", tr: "Bu tarayıcı konuşma tanımayı desteklemiyor.", ur: "یہ براؤزر تقریر کی شناخت کی حمایت نہیں کرتا۔"
+    },
+    "This browser cannot transcribe the selected language.": {
+      it: "Questo browser non può trascrivere la lingua selezionata.", fa: "این مرورگر نمی‌تواند زبان انتخاب‌شده را پیاده کند.", ckb: "ئەم وێبگەڕە ناتوانێت زمانی هەڵبژێردراو بنووسێتەوە.", kmr: "Ev gerok nikare zimanê hilbijartî veguherîne nivîsê.",
+      ar: "لا يستطيع هذا المتصفح تفريغ اللغة المحددة.", de: "Dieser Browser kann die gewählte Sprache nicht transkribieren.", fr: "Ce navigateur ne peut pas transcrire la langue sélectionnée.", es: "Este navegador no puede transcribir el idioma seleccionado.",
+      pt: "Este navegador não consegue transcrever o idioma selecionado.", nl: "Deze browser kan de gekozen taal niet omzetten.", sv: "Den här webbläsaren kan inte transkribera det valda språket.", pl: "Ta przeglądarka nie może zapisać wybranego języka.",
+      id: "Peramban ini tidak dapat mentranskripsi bahasa yang dipilih.", zh: "此浏览器无法转写所选语言。", ja: "このブラウザは選択した言語を文字起こしできません。", ko: "이 브라우저는 선택한 언어를 받아쓸 수 없습니다.", hi: "यह ब्राउज़र चुनी गई भाषा को लिख नहीं सकता।",
+      ru: "Этот браузер не может расшифровать выбранный язык.", tr: "Bu tarayıcı seçilen dili yazıya dökemiyor.", ur: "یہ براؤزر منتخب زبان کو نہیں لکھ سکتا۔"
+    },
+    "Listening. Select the microphone to keep the text, or press Escape to cancel.": {
+      it: "In ascolto. Seleziona di nuovo il microfono per tenere il testo, oppure premi Esc per annullare.", fa: "در حال شنیدن. برای نگه داشتن متن دوباره میکروفون را انتخاب کنید، یا برای لغو Escape را بزنید.", ckb: "گوێگرتن. بۆ هێشتنەوەی دەق دووبارە مایکرۆفۆن هەڵبژێرە، یان بۆ هەڵوەشاندنەوە Escape دابگرە.", kmr: "Tê guhdarkirin. Ji bo hiştina nivîsê dîsa mîkrofonê hilbijêre, an jî ji bo betalkirinê Escape bitikîne.",
+      ar: "جارٍ الاستماع. اختر الميكروفون مرة أخرى للاحتفاظ بالنص، أو اضغط Escape للإلغاء.", de: "Hört zu. Wähle das Mikrofon erneut, um den Text zu behalten, oder drücke Escape zum Abbrechen.", fr: "Écoute en cours. Sélectionnez à nouveau le micro pour conserver le texte, ou appuyez sur Échap pour annuler.", es: "Escuchando. Vuelve a seleccionar el micrófono para conservar el texto, o pulsa Escape para cancelar.",
+      pt: "A ouvir. Selecione o microfone outra vez para manter o texto, ou prima Escape para cancelar.", nl: "Luisteren. Kies de microfoon opnieuw om de tekst te houden, of druk op Escape om te annuleren.", sv: "Lyssnar. Välj mikrofonen igen för att behålla texten, eller tryck på Escape för att avbryta.", pl: "Słucham. Wybierz mikrofon ponownie, aby zachować tekst, albo naciśnij Escape, aby anulować.",
+      id: "Sedang mendengarkan. Pilih mikrofon lagi untuk menyimpan teks, atau tekan Escape untuk membatalkan.", zh: "正在聆听。再次选择麦克风以保留文字，或按 Escape 取消。", ja: "聞いています。テキストを残すにはマイクをもう一度選び、取り消すにはEscapeを押してください。", ko: "듣는 중입니다. 텍스트를 유지하려면 마이크를 다시 선택하고, 취소하려면 Escape를 누르세요.", hi: "सुन रहा है। पाठ रखने के लिए माइक्रोफ़ोन फिर चुनें, या रद्द करने के लिए Escape दबाएँ।",
+      ru: "Слушаю. Снова выберите микрофон, чтобы сохранить текст, или нажмите Escape для отмены.", tr: "Dinleniyor. Metni tutmak için mikrofonu yeniden seçin veya iptal için Escape tuşuna basın.", ur: "سن رہا ہے۔ متن رکھنے کے لیے مائیکروفون دوبارہ منتخب کریں، یا منسوخ کے لیے Escape دبائیں۔"
+    },
+    "Microphone permission was denied.": {
+      it: "Autorizzazione al microfono negata.", fa: "اجازه میکروفون داده نشد.", ckb: "مۆڵەتی مایکرۆفۆن ڕەتکرایەوە.", kmr: "Destûra mîkrofonê hate redkirin.",
+      ar: "تم رفض إذن الميكروفون.", de: "Mikrofonberechtigung wurde verweigert.", fr: "L'autorisation du micro a été refusée.", es: "Se denegó el permiso del micrófono.",
+      pt: "A permissão do microfone foi recusada.", nl: "Microfoontoestemming is geweigerd.", sv: "Mikrofonbehörighet nekades.", pl: "Odmówiono uprawnienia do mikrofonu.",
+      id: "Izin mikrofon ditolak.", zh: "麦克风权限被拒绝。", ja: "マイクの許可が拒否されました。", ko: "마이크 권한이 거부되었습니다.", hi: "माइक्रोफ़ोन अनुमति अस्वीकार कर दी गई।",
+      ru: "Доступ к микрофону запрещён.", tr: "Mikrofon izni reddedildi.", ur: "مائیکروفون کی اجازت مسترد ہو گئی۔"
+    },
+    "No microphone was found.": {
+      it: "Nessun microfono trovato.", fa: "میکروفونی پیدا نشد.", ckb: "هیچ مایکرۆفۆنێک نەدۆزرایەوە.", kmr: "Tu mîkrofon nehat dîtin.",
+      ar: "لم يتم العثور على ميكروفون.", de: "Kein Mikrofon gefunden.", fr: "Aucun micro n'a été trouvé.", es: "No se encontró ningún micrófono.",
+      pt: "Nenhum microfone foi encontrado.", nl: "Er is geen microfoon gevonden.", sv: "Ingen mikrofon hittades.", pl: "Nie znaleziono mikrofonu.",
+      id: "Tidak ada mikrofon yang ditemukan.", zh: "未找到麦克风。", ja: "マイクが見つかりませんでした。", ko: "마이크를 찾을 수 없습니다.", hi: "कोई माइक्रोफ़ोन नहीं मिला।",
+      ru: "Микрофон не найден.", tr: "Mikrofon bulunamadı.", ur: "کوئی مائیکروفون نہیں ملا۔"
+    },
+    "No speech was heard.": {
+      it: "Nessun parlato rilevato.", fa: "گفتاری شنیده نشد.", ckb: "هیچ قسەیەک نەبیسترا.", kmr: "Tu axaftin nehat bihîstin.",
+      ar: "لم يُسمع أي كلام.", de: "Keine Sprache erkannt.", fr: "Aucune parole n'a été entendue.", es: "No se oyó ninguna voz.",
+      pt: "Nenhuma fala foi ouvida.", nl: "Er is geen spraak gehoord.", sv: "Inget tal hördes.", pl: "Nie usłyszano mowy.",
+      id: "Tidak ada ucapan yang terdengar.", zh: "没有听到语音。", ja: "音声が聞き取れませんでした。", ko: "음성이 들리지 않았습니다.", hi: "कोई वाणी नहीं सुनी गई।",
+      ru: "Речь не распознана.", tr: "Konuşma duyulmadı.", ur: "کوئی تقریر نہیں سنی گئی۔"
+    },
+    "Speech recognition stopped.": {
+      it: "Il riconoscimento vocale si è interrotto.", fa: "تشخیص گفتار متوقف شد.", ckb: "ناسینەوەی قسە ڕاگیرا.", kmr: "Naskirina axaftinê rawestiya.",
+      ar: "توقف التعرّف على الكلام.", de: "Spracherkennung wurde gestoppt.", fr: "La reconnaissance vocale s'est arrêtée.", es: "El reconocimiento de voz se detuvo.",
+      pt: "O reconhecimento de voz parou.", nl: "Spraakherkenning is gestopt.", sv: "Taligenkänningen stoppades.", pl: "Rozpoznawanie mowy zostało zatrzymane.",
+      id: "Pengenalan ucapan berhenti.", zh: "语音识别已停止。", ja: "音声認識が停止しました。", ko: "음성 인식이 중지되었습니다.", hi: "वाक् पहचान रुक गई।",
+      ru: "Распознавание речи остановилось.", tr: "Konuşma tanıma durdu.", ur: "تقریر کی شناخت رک گئی۔"
+    },
+    "Voice input cancelled.": {
+      it: "Input vocale annullato.", fa: "ورودی صوتی لغو شد.", ckb: "نووسینی دەنگی هەڵوەشایەوە.", kmr: "Têketina dengî hat betalkirin.",
+      ar: "تم إلغاء الإدخال الصوتي.", de: "Spracheingabe abgebrochen.", fr: "Saisie vocale annulée.", es: "Entrada de voz cancelada.",
+      pt: "Entrada de voz cancelada.", nl: "Spraakinvoer geannuleerd.", sv: "Röstinmatning avbröts.", pl: "Wprowadzanie głosowe anulowane.",
+      id: "Input suara dibatalkan.", zh: "语音输入已取消。", ja: "音声入力をキャンセルしました。", ko: "음성 입력이 취소되었습니다.", hi: "वॉइस इनपुट रद्द किया गया।",
+      ru: "Голосовой ввод отменён.", tr: "Sesli giriş iptal edildi.", ur: "صوتی ان پٹ منسوخ ہو گیا۔"
+    },
+    "Speech recognition could not start.": {
+      it: "Il riconoscimento vocale non è partito.", fa: "تشخیص گفتار شروع نشد.", ckb: "ناسینەوەی قسە دەستی پێنەکرد.", kmr: "Naskirina axaftinê dest pê nekir.",
+      ar: "تعذّر بدء التعرّف على الكلام.", de: "Spracherkennung konnte nicht starten.", fr: "La reconnaissance vocale n'a pas pu démarrer.", es: "No se pudo iniciar el reconocimiento de voz.",
+      pt: "O reconhecimento de voz não pôde começar.", nl: "Spraakherkenning kon niet starten.", sv: "Taligenkänningen kunde inte starta.", pl: "Nie udało się uruchomić rozpoznawania mowy.",
+      id: "Pengenalan ucapan tidak dapat dimulai.", zh: "语音识别无法启动。", ja: "音声認識を開始できませんでした。", ko: "음성 인식을 시작할 수 없습니다.", hi: "वाक् पहचान शुरू नहीं हो सकी।",
+      ru: "Не удалось запустить распознавание речи.", tr: "Konuşma tanıma başlatılamadı.", ur: "تقریر کی شناخت شروع نہیں ہو سکی۔"
+    },
+    "Stop voice input before sending.": {
+      it: "Interrompi l'input vocale prima di inviare.", fa: "پیش از ارسال، ورودی صوتی را متوقف کنید.", ckb: "پێش ناردن نووسینی دەنگی ڕابگرە.", kmr: "Berî şandinê têketina dengî rawestîne.",
+      ar: "أوقف الإدخال الصوتي قبل الإرسال.", de: "Stoppe die Spracheingabe vor dem Senden.", fr: "Arrêtez la saisie vocale avant d'envoyer.", es: "Detén la entrada de voz antes de enviar.",
+      pt: "Pare a entrada de voz antes de enviar.", nl: "Stop spraakinvoer voordat u verzendt.", sv: "Stoppa röstinmatningen innan du skickar.", pl: "Zatrzymaj wprowadzanie głosowe przed wysłaniem.",
+      id: "Hentikan input suara sebelum mengirim.", zh: "发送前请先停止语音输入。", ja: "送信する前に音声入力を停止してください。", ko: "보내기 전에 음성 입력을 중지하세요.", hi: "भेजने से पहले वॉइस इनपुट रोकें।",
+      ru: "Остановите голосовой ввод перед отправкой.", tr: "Göndermeden önce sesli girişi durdurun.", ur: "بھیجنے سے پہلے صوتی ان پٹ روکیں۔"
+    },
+    "The assistant limit has been reached. Next request is allowed at {time}.": {
+      it: "Il limite dell'assistente è stato raggiunto. La prossima richiesta è consentita alle {time}.", fa: "سقف درخواست دستیار پر شده است. درخواست بعدی در {time} مجاز است.", ckb: "سنووری یاریدەدەر پڕ بووە. داواکاری داهاتوو لە {time} ڕێگەپێدراوە.", kmr: "Sînorê alîkar hatiye dagirtin. Daxwaza din di {time} de destûr heye.",
+      ar: "تم بلوغ حد المساعد. يُسمح بالطلب التالي في {time}.", de: "Das Assistentenlimit ist erreicht. Die nächste Anfrage ist um {time} möglich.", fr: "La limite de l'assistant est atteinte. La prochaine demande est autorisée à {time}.", es: "Se alcanzó el límite del asistente. La siguiente solicitud se permite a las {time}.",
+      pt: "O limite do assistente foi atingido. O próximo pedido é permitido às {time}.", nl: "De assistentlimiet is bereikt. Het volgende verzoek is toegestaan om {time}.", sv: "Assistentgränsen är nådd. Nästa begäran tillåts {time}.", pl: "Osiągnięto limit asystenta. Następne żądanie jest dozwolone o {time}.",
+      id: "Batas asisten telah tercapai. Permintaan berikutnya diizinkan pada {time}.", zh: "已达到助手上限。下次请求允许时间为 {time}。", ja: "アシスタントの上限に達しました。次のリクエストは {time} から可能です。", ko: "도우미 한도에 도달했습니다. 다음 요청은 {time}에 가능합니다.", hi: "सहायक सीमा पूरी हो गई है। अगला अनुरोध {time} पर मान्य है।",
+      ru: "Лимит ассистента исчерпан. Следующий запрос разрешён в {time}.", tr: "Asistan sınırına ulaşıldı. Sonraki istek {time} itibarıyla yapılabilir.", ur: "اسسٹنٹ کی حد پوری ہو گئی ہے۔ اگلی درخواست {time} پر جائز ہے۔"
+    },
+    "The assistant spending limit has been reached. Next request is allowed at {time}.": {
+      it: "Il limite di spesa dell'assistente è stato raggiunto. La prossima richiesta è consentita alle {time}.", fa: "سقف هزینه دستیار پر شده است. درخواست بعدی در {time} مجاز است.", ckb: "سنووری خەرجی یاریدەدەر پڕ بووە. داواکاری داهاتوو لە {time} ڕێگەپێدراوە.", kmr: "Sînorê xerckirina alîkar hatiye dagirtin. Daxwaza din di {time} de destûr heye.",
+      ar: "تم بلوغ حد إنفاق المساعد. يُسمح بالطلب التالي في {time}.", de: "Das Ausgabenlimit des Assistenten ist erreicht. Die nächste Anfrage ist um {time} möglich.", fr: "La limite de dépense de l'assistant est atteinte. La prochaine demande est autorisée à {time}.", es: "Se alcanzó el límite de gasto del asistente. La siguiente solicitud se permite a las {time}.",
+      pt: "O limite de gasto do assistente foi atingido. O próximo pedido é permitido às {time}.", nl: "De uitgavenlimiet van de assistent is bereikt. Het volgende verzoek is toegestaan om {time}.", sv: "Assistentens utgiftsgräns är nådd. Nästa begäran tillåts {time}.", pl: "Osiągnięto limit wydatków asystenta. Następne żądanie jest dozwolone o {time}.",
+      id: "Batas pengeluaran asisten telah tercapai. Permintaan berikutnya diizinkan pada {time}.", zh: "已达到助手支出上限。下次请求允许时间为 {time}。", ja: "アシスタントの支出上限に達しました。次のリクエストは {time} から可能です。", ko: "도우미 지출 한도에 도달했습니다. 다음 요청은 {time}에 가능합니다.", hi: "सहायक खर्च सीमा पूरी हो गई है। अगला अनुरोध {time} पर मान्य है।",
+      ru: "Лимит расходов ассистента исчерпан. Следующий запрос разрешён в {time}.", tr: "Asistan harcama sınırına ulaşıldı. Sonraki istek {time} itibarıyla yapılabilir.", ur: "اسسٹنٹ خرچ کی حد پوری ہو گئی ہے۔ اگلی درخواست {time} پر جائز ہے۔"
+    },
+    "The assistant limit has been reached. Please wait and try again.": {
+      it: "Il limite dell'assistente è stato raggiunto. Attendi e riprova.", fa: "سقف درخواست دستیار پر شده است. کمی صبر کنید و دوباره تلاش کنید.", ckb: "سنووری یاریدەدەر پڕ بووە. تکایە چاوەڕێ بکە و دووبارە هەوڵ بدەرەوە.", kmr: "Sînorê alîkar hatiye dagirtin. Ji kerema xwe bisekine û dîsa biceribîne.",
+      ar: "تم بلوغ حد المساعد. يرجى الانتظار ثم المحاولة مرة أخرى.", de: "Das Assistentenlimit ist erreicht. Bitte warte und versuche es erneut.", fr: "La limite de l'assistant est atteinte. Veuillez patienter puis réessayer.", es: "Se alcanzó el límite del asistente. Espera e inténtalo de nuevo.",
+      pt: "O limite do assistente foi atingido. Aguarde e tente novamente.", nl: "De assistentlimiet is bereikt. Wacht even en probeer het opnieuw.", sv: "Assistentgränsen är nådd. Vänta och försök igen.", pl: "Osiągnięto limit asystenta. Poczekaj i spróbuj ponownie.",
+      id: "Batas asisten telah tercapai. Harap tunggu lalu coba lagi.", zh: "已达到助手上限。请稍后再试。", ja: "アシスタントの上限に達しました。しばらくしてから再試行してください。", ko: "도우미 한도에 도달했습니다. 잠시 후 다시 시도하세요.", hi: "सहायक सीमा पूरी हो गई है। कृपया प्रतीक्षा करें और फिर कोशिश करें।",
+      ru: "Лимит ассистента исчерпан. Подождите и попробуйте снова.", tr: "Asistan sınırına ulaşıldı. Lütfen bekleyip yeniden deneyin.", ur: "اسسٹنٹ کی حد پوری ہو گئی ہے۔ براہ کرم انتظار کریں اور دوبارہ کوشش کریں۔"
+    },
+    "HAVKAR AI could not be reached.": {
+      it: "Impossibile raggiungere HAVKAR AI.", fa: "دسترسی به HAVKAR AI ممکن نشد.", ckb: "نەتوانرا پەیوەندی بە HAVKAR AI بکرێت.", kmr: "Gihîştina HAVKAR AI nehat kirin.",
+      ar: "تعذّر الوصول إلى HAVKAR AI.", de: "HAVKAR AI konnte nicht erreicht werden.", fr: "Impossible de joindre HAVKAR AI.", es: "No se pudo contactar con HAVKAR AI.",
+      pt: "Não foi possível contactar o HAVKAR AI.", nl: "HAVKAR AI kon niet worden bereikt.", sv: "HAVKAR AI kunde inte nås.", pl: "Nie udało się połączyć z HAVKAR AI.",
+      id: "HAVKAR AI tidak dapat dihubungi.", zh: "无法连接 HAVKAR AI。", ja: "HAVKAR AIに接続できませんでした。", ko: "HAVKAR AI에 연결할 수 없습니다.", hi: "HAVKAR AI तक नहीं पहुँचा जा सका।",
+      ru: "Не удалось связаться с HAVKAR AI.", tr: "HAVKAR AI'ya ulaşılamadı.", ur: "HAVKAR AI تک رسائی نہیں ہو سکی۔"
+    }
+  };
+  Object.keys(ownerFixes).forEach((english) => {
+    Object.keys(ownerFixes[english]).forEach((code) => {
+      extra[code] = extra[code] || {};
+      extra[code][english] = ownerFixes[english][code];
+    });
+  });
   const base = window.HAVKAR_UI_DICTIONARY || {};
   Object.keys(extra).forEach((code) => {
     base[code] = Object.assign({}, base[code], extra[code]);
