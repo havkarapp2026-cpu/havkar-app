@@ -42,6 +42,7 @@ assert.match(instruction, /general, business, translation, coding/i);
 assert.doesNotMatch(instruction, /I searched the web/);
 
 assert.match(page, /id="attachPanel"/);
+assert.match(page, /\.attach-panel\[hidden\]\s*\{\s*display:\s*none\s*!important/);
 assert.match(page, /id="pickPhoto"/);
 assert.match(page, /id="pickPdf"/);
 assert.match(page, /id="pickWord"/);
