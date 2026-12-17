@@ -89,6 +89,10 @@ function listItem(line) {
   return null;
 }
 
+function isHorizontalRule(line) {
+  return /^\s{0,3}(?:-{3,}|\*{3,}|_{3,})\s*$/.test(String(line || ""));
+}
+
 export function assistantTextBlocks(text) {
   const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
   const blocks = [];
@@ -96,6 +100,11 @@ export function assistantTextBlocks(text) {
   while (index < lines.length) {
     const line = lines[index];
     if (!line.trim()) {
+      index += 1;
+      continue;
+    }
+    if (isHorizontalRule(line)) {
+      blocks.push({ type: "hr" });
       index += 1;
       continue;
     }
@@ -131,7 +140,14 @@ export function assistantTextBlocks(text) {
     }
     const paragraph = [line];
     index += 1;
-    while (index < lines.length && lines[index].trim() && !headingLevel(lines[index].trim()) && !listItem(lines[index]) && !(lines[index].includes("|") && index + 1 < lines.length && isTableSeparator(lines[index + 1]))) {
+    while (
+      index < lines.length &&
+      lines[index].trim() &&
+      !isHorizontalRule(lines[index]) &&
+      !headingLevel(lines[index].trim()) &&
+      !listItem(lines[index]) &&
+      !(lines[index].includes("|") && index + 1 < lines.length && isTableSeparator(lines[index + 1]))
+    ) {
       paragraph.push(lines[index]);
       index += 1;
     }
@@ -142,16 +158,23 @@ export function assistantTextBlocks(text) {
 
 function appendTextBlocks(container, text) {
   assistantTextBlocks(text).forEach((block) => {
+    if (block.type === "hr") {
+      container.appendChild(document.createElement("hr"));
+      return;
+    }
     if (block.type === "heading") {
       const heading = document.createElement(block.level === 1 ? "h3" : block.level === 2 ? "h4" : "h5");
+      heading.dir = "auto";
       appendMarkdownText(heading, block.text);
       container.appendChild(heading);
       return;
     }
     if (block.type === "ul" || block.type === "ol") {
       const list = document.createElement(block.type);
+      list.dir = "auto";
       block.items.forEach((item) => {
         const li = document.createElement("li");
+        li.dir = "auto";
         appendMarkdownText(li, item);
         list.appendChild(li);
       });
@@ -162,10 +185,12 @@ function appendTextBlocks(container, text) {
       const wrap = document.createElement("div");
       wrap.className = "md-table";
       const table = document.createElement("table");
+      table.dir = "auto";
       block.rows.forEach((row, rowIndex) => {
         const tr = document.createElement("tr");
         row.forEach((cell) => {
           const cellNode = document.createElement(rowIndex === 0 ? "th" : "td");
+          cellNode.dir = "auto";
           appendMarkdownText(cellNode, cell);
           tr.appendChild(cellNode);
         });
@@ -176,6 +201,7 @@ function appendTextBlocks(container, text) {
       return;
     }
     const paragraph = document.createElement("p");
+    paragraph.dir = "auto";
     appendMarkdownText(paragraph, block.text);
     container.appendChild(paragraph);
   });

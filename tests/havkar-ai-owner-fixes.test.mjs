@@ -36,7 +36,7 @@ assert.doesNotMatch(render, /innerHTML/);
 
 assert.match(edge, /retry_after: Number\(retryAfter\) \|\| 60/);
 assert.match(edge, /Access-Control-Expose-Headers/);
-assert.match(bundled, /retry_after:Number\(s\)\|\|60/);
+assert.match(bundled, /retry_after:Number\(\w\)\|\|60/);
 assert.match(bundled, /Access-Control-Expose-Headers/);
 
 const blocks = assistantTextBlocks("# Title\n\n- one\n- two\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\nHello **world**");

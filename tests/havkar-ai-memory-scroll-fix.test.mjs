@@ -69,7 +69,7 @@ assert.ok(page.includes("keepChatViewportStable"));
 assert.ok(page.includes("loadMemories()"));
 assert.ok(page.includes('event.type === "notice"'));
 assert.ok(page.includes("HAVKAR_RESOLVE_SUPABASE_CONFIG"));
-assert.ok(page.includes("setMemoryStatus(event.message)"));
+assert.ok(page.includes("showMemoryNotice") || page.includes("setMemoryStatus(event.message)"));
 assert.ok(page.includes("keepMemoryNotice"));
 assert.ok(!page.includes("status.scrollIntoView"));
 assert.ok(page.includes('transcript.addEventListener("scroll"'));
