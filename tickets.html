@@ -2085,7 +2085,7 @@ html[dir="rtl"] .havkar-map-layers{
             var delay = Number(route.traffic_delay_s);
             var delayTxt = Number.isFinite(delay) && delay > 0 ? (' · traffic delay ~'+Math.round(delay/60)+' min') : '';
             var updatedClock='';
-            try{ if(route.last_updated){ var ud=new Date(route.last_updated); if(!isNaN(ud.getTime())) updatedClock=ud.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); } }catch(_u){}
+            try{ if(route.last_updated){ if(window.HAVKAR_MAP_CLOCK && typeof window.HAVKAR_MAP_CLOCK.format==='function'){ updatedClock=window.HAVKAR_MAP_CLOCK.format(route.last_updated); } else { var ud=new Date(route.last_updated); if(!isNaN(ud.getTime())) updatedClock=ud.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}); } } }catch(_u){}
             setJourneyHud({
               distance: '~' + km + ' km',
               eta: '~' + mins + ' min' + delayTxt,

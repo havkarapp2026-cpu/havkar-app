@@ -23,6 +23,93 @@
     return "ltr";
   }
 
+  var CLOCK_LOCALE = {
+    en: "en-GB",
+    it: "it-IT",
+    sv: "sv-SE",
+    de: "de-DE",
+    fr: "fr-FR",
+    es: "es-ES",
+    pt: "pt-PT",
+    nl: "nl-NL",
+    pl: "pl-PL",
+    id: "id-ID",
+    ckb: "ckb-IQ",
+    kmr: "kmr-TR",
+    tr: "tr-TR",
+    ar: "ar",
+    fa: "fa-IR",
+    ur: "ur-PK",
+    hi: "hi-IN",
+    ru: "ru-RU",
+    zh: "zh-CN",
+    ja: "ja-JP",
+    ko: "ko-KR"
+  };
+
+  function mapLang() {
+    try {
+      if (root.HAVKAR_MAP_I18N && typeof root.HAVKAR_MAP_I18N.lang === "function") {
+        return String(root.HAVKAR_MAP_I18N.lang() || "en").trim().toLowerCase() || "en";
+      }
+    } catch (_lang) {}
+    try {
+      if (typeof localStorage !== "undefined") {
+        return (
+          String(
+            localStorage.getItem("havkar_language") ||
+              localStorage.getItem("selectedLanguage") ||
+              "en"
+          )
+            .trim()
+            .toLowerCase() || "en"
+        );
+      }
+    } catch (_store) {}
+    return "en";
+  }
+
+  function clockLocale() {
+    var lang = mapLang();
+    var requested = CLOCK_LOCALE[lang] || lang || "en-GB";
+    try {
+      var resolved = String(
+        new Intl.DateTimeFormat(requested).resolvedOptions().locale || ""
+      ).toLowerCase();
+      if (lang === "ckb" && resolved.indexOf("ckb") !== 0) return "ar-IQ";
+      if (
+        lang === "kmr" &&
+        resolved.indexOf("ku") !== 0 &&
+        resolved.indexOf("kmr") !== 0
+      ) {
+        return "tr-TR";
+      }
+      if (lang === "fa" && resolved.indexOf("fa") !== 0) return "fa-IR";
+      if (lang !== "en" && (resolved === "en-us" || resolved === "en")) {
+        return CLOCK_LOCALE[lang] || "en-GB";
+      }
+    } catch (_e) {}
+    return requested;
+  }
+
+  function formatPublicClock(iso) {
+    if (!iso) return "";
+    try {
+      var d = iso instanceof Date ? iso : new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      var lang = mapLang();
+      var opts = { hour: "2-digit", minute: "2-digit" };
+      /* Persian UI always uses 24-hour time, even when the device locale is English. */
+      if (lang === "fa") {
+        opts.hour12 = false;
+        opts.hourCycle = "h23";
+      }
+      return d.toLocaleTimeString(clockLocale(), opts);
+    } catch (_e) {
+      return "";
+    }
+  }
+
   function el(tag, attrs, text) {
     var node = document.createElement(tag);
     if (attrs) {
@@ -234,6 +321,7 @@
       if (fullBtn.getAttribute("data-fs") === "1") fullBtn.textContent = mt("maps.exit_fullscreen");
       else fullBtn.textContent = mt("maps.fullscreen");
       if (status.getAttribute("data-user") !== "1") status.textContent = mt("maps.status_intro");
+      refreshTrafficBadge();
     }
     if (root.HAVKAR_MAP_I18N && typeof root.HAVKAR_MAP_I18N.onChange === "function") {
       root.HAVKAR_MAP_I18N.onChange(refreshMapChrome);
@@ -662,17 +750,6 @@
       useOriginBtn.classList.add("primary");
     }
 
-    function formatPublicClock(iso) {
-      if (!iso) return "";
-      try {
-        var d = new Date(iso);
-        if (isNaN(d.getTime())) return "";
-        return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-      } catch (_e) {
-        return "";
-      }
-    }
-
     function refreshTrafficBadge() {
       return fetch("/api/map-traffic", { headers: { Accept: "application/json" }, cache: "no-store" })
         .then(function (r) {
@@ -1056,4 +1133,9 @@
   }
 
   root.HAVKAR_MAP_PRO = { attach: attach };
+  root.HAVKAR_MAP_CLOCK = {
+    lang: mapLang,
+    locale: clockLocale,
+    format: formatPublicClock
+  };
 })(typeof globalThis !== "undefined" ? globalThis : this);
