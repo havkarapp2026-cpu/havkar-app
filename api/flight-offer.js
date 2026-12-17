@@ -11,6 +11,10 @@
 // A verified HAVKAR user is required before Duffel is called.
 
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { buildDuffelDeviceHeaders } = require("../lib/duffel-device-headers.cjs");
 
 const DUFFEL_API_BASE = "https://api.duffel.com";
 
@@ -400,7 +404,7 @@ function mapOffer(offer) {
   };
 }
 
-async function fetchDuffelOffer(accessToken, offerId) {
+async function fetchDuffelOffer(accessToken, offerId, req) {
   const url =
     `${DUFFEL_API_BASE}/air/offers/` +
     `${encodeURIComponent(offerId)}` +
@@ -413,7 +417,8 @@ async function fetchDuffelOffer(accessToken, offerId) {
       Accept: "application/json",
       "Accept-Encoding": "gzip",
       "Duffel-Version": "v2",
-      Authorization: `Bearer ${accessToken}`
+      Authorization: `Bearer ${accessToken}`,
+      ...buildDuffelDeviceHeaders(req)
     }
   });
 
@@ -487,7 +492,8 @@ export default async function handler(req, res) {
       payload
     } = await fetchDuffelOffer(
       accessToken,
-      offerId
+      offerId,
+      req
     );
 
     if (!response.ok) {

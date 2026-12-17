@@ -534,6 +534,85 @@
     );
   }
 
+  async function ticketsAccessToken() {
+    try {
+      var client = window.supabaseClient;
+      if (!client && window.supabase && window.HAVKAR_SUPABASE_CONFIG) {
+        client = window.supabase.createClient(
+          window.HAVKAR_SUPABASE_CONFIG.url,
+          window.HAVKAR_SUPABASE_CONFIG.publishableKey || window.HAVKAR_SUPABASE_CONFIG.anonKey
+        );
+      }
+      if (!client || !client.auth) return "";
+      var session = await client.auth.getSession();
+      return (session && session.data && session.data.session && session.data.session.access_token) || "";
+    } catch (_e) {
+      return "";
+    }
+  }
+
+  function loadFlightLedger(kind, body) {
+    ticketsAccessToken().then(function (token) {
+      if (!token) {
+        var need = document.createElement("p");
+        need.className = "pending-note";
+        need.textContent = "Sign in to see your own flight orders. HAVKAR does not show sample tickets.";
+        body.appendChild(need);
+        retranslate();
+        return;
+      }
+      var action = kind === "etickets" ? "etickets" : kind === "refund" ? "list" : "list";
+      fetch("/api/tickets-flight-orders", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token
+        },
+        body: JSON.stringify({ action: action })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (payload) {
+          var list = document.createElement("div");
+          list.className = "tickets-ledger";
+          if (kind === "etickets") {
+            var docs = (payload && payload.documents) || [];
+            if (!docs.length) {
+              list.textContent = "No supplier e-tickets are stored for this account.";
+            } else {
+              docs.forEach(function (doc) {
+                var line = document.createElement("p");
+                line.textContent = (doc.document_type || "document") + " · " + (doc.unique_identifier || "issued");
+                list.appendChild(line);
+              });
+            }
+          } else {
+            var orders = (payload && payload.orders) || [];
+            if (!orders.length) {
+              list.textContent = "No flight orders are stored for this account.";
+            } else {
+              orders.forEach(function (order) {
+                var line = document.createElement("p");
+                line.textContent =
+                  (order.booking_reference || order.duffel_order_id || "order") +
+                  " · " +
+                  (order.status || "") +
+                  (order.total_amount ? " · " + order.total_amount + " " + (order.total_currency || "") : "");
+                list.appendChild(line);
+              });
+            }
+          }
+          body.appendChild(list);
+          retranslate();
+        })
+        .catch(function () {
+          var err = document.createElement("p");
+          err.className = "pending-note";
+          err.textContent = "Order history could not be loaded. No sample tickets were shown.";
+          body.appendChild(err);
+        });
+    });
+  }
+
   function showAccount(kind) {
     var panel = $("ticketsAccountPanel");
     var title = $("ticketsAccountTitle");
@@ -585,6 +664,16 @@
     p.className = "lead";
     p.textContent = row.text;
     body.appendChild(p);
+    if (
+      kind === "my_tickets" ||
+      kind === "my_bookings" ||
+      kind === "etickets" ||
+      kind === "history" ||
+      kind === "status" ||
+      kind === "refund"
+    ) {
+      loadFlightLedger(kind, body);
+    }
     if (kind === "support") {
       var a = document.createElement("a");
       a.className = "partner-link";

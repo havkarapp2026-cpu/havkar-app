@@ -37,6 +37,9 @@ import {
   applyVerifiedAdsPackageCheckout,
   applyVerifiedAdsPackageBillingEvent
 } from "../lib/havkar-ads-billing.cjs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
 
 export const config = {
   api: {
@@ -824,6 +827,42 @@ export default async function handler(req, res) {
     ) {
       const result = await processAdsBoostEvent(event, process.env);
       return res.status(200).json(result);
+    }
+
+    if (
+      event.data?.object?.metadata?.havkar_flow === "ticket_flight"
+    ) {
+      const { buildTicketsSalesReadiness } = require("../lib/tickets-sales-readiness.cjs");
+      const readiness = buildTicketsSalesReadiness(process.env);
+      if (readiness.customer_sales_possible !== true) {
+        return res.status(403).json({
+          ok: false,
+          code: "TICKETS_LIVE_SALES_OFF",
+          error: "Flight ticket collection is not armed.",
+          received_event: event.type
+        });
+      }
+      const session = event.data.object || {};
+      const userId = session.metadata && session.metadata.havkar_user_id;
+      if (userId && supabaseRuntime.client) {
+        await supabaseRuntime.client
+          .from("ticket_flight_payments")
+          .update({
+            status: event.type === "checkout.session.completed" ? "paid" : "updated",
+            stripe_payment_intent:
+              typeof session.payment_intent === "string"
+                ? session.payment_intent
+                : null,
+            updated_at: new Date().toISOString()
+          })
+          .eq("stripe_session_id", session.id)
+          .eq("user_id", userId);
+      }
+      return res.status(200).json({
+        ok: true,
+        fulfillment: "ticket_flight_payment_recorded",
+        issuance_follows_paid_order: true
+      });
     }
 
     /* Travel Plus subscription billing (Owner-armed Stripe Price + flags). */

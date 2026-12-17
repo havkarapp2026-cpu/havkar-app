@@ -1,4 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { buildDuffelDeviceHeaders } = require("../lib/duffel-device-headers.cjs");
 
 function bearerToken(req) {
     const header = req.headers?.authorization;
@@ -156,7 +160,8 @@ export default async function handler(req, res) {
                 headers: {
                     Authorization: `Bearer ${token}`,
                     "Duffel-Version": "v2",
-                    Accept: "application/json"
+                    Accept: "application/json",
+                    ...buildDuffelDeviceHeaders(req)
                 }
             });
 
@@ -749,7 +754,9 @@ export default async function handler(req, res) {
                             "application/json",
 
                         "Content-Type":
-                            "application/json"
+                            "application/json",
+
+                        ...buildDuffelDeviceHeaders(req)
                     },
 
                     body:

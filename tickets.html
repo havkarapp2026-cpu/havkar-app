@@ -529,9 +529,14 @@ h2{
     grid-column:1/-1;
     display:grid;
     grid-template-columns:repeat(3, minmax(0, 1fr));
-    gap:10px;
+    gap:8px;
+    padding:8px;
+    border:1px solid #d7e6cb;
+    border-radius:14px;
+    background:#f7fbf6;
 }
-.tickets-pax-picker label{margin:0}
+.tickets-pax-picker label{margin:0;font-size:13px}
+.tickets-pax-picker input{min-height:40px}
 .tickets-return-wrap[hidden]{display:none !important}
 .tickets-filters-panel{margin:12px 0 0}
 .tickets-search-btn{
@@ -620,6 +625,10 @@ html[data-theme="dark"] .camera-honesty{
 @media (max-width:700px){
     .tickets-account-grid,
     .tickets-filter-row{grid-template-columns:1fr 1fr}
+    .tickets-pax-picker{grid-template-columns:1fr 1fr 1fr;gap:6px;padding:6px}
+}
+@media (max-width:420px){
+    .tickets-pax-picker{grid-template-columns:1fr}
 }
 .more-title{
     margin:22px 0 10px;
@@ -765,7 +774,7 @@ html[dir="rtl"] .havkar-map-layers{
                 </select>
             </label>
             <label>Display currency
-                <input id="ticketsSearchCurrency" maxlength="3" value="EUR" readonly>
+                <input id="ticketsSearchCurrency" maxlength="3" value="EUR" readonly aria-label="Search display currency">
             </label>
             <input type="hidden" id="ticketsOriginIata" value="">
             <input type="hidden" id="ticketsDestIata" value="">
@@ -859,6 +868,7 @@ html[dir="rtl"] .havkar-map-layers{
                 <button class="partner-link" type="submit" id="flightBookButton" hidden>Purchase unavailable</button>
             </form>
             <p id="flightBookStatus" class="pending-note" role="status" aria-live="polite"></p>
+            <p class="tickets-customer-note">In-app paid booking stays unavailable. No payment is taken on this form.</p>
         </div>
     </section>
 
@@ -1613,6 +1623,9 @@ html[dir="rtl"] .havkar-map-layers{
             event.preventDefault();
             setBookStatus("In-app paid booking is not available yet. No charge was made.");
         });
+        flightBookForm.setAttribute("data-order-endpoint", "/api/flight-order");
+        flightBookForm.setAttribute("data-test-mode", "true");
+        /* gated order body uses test_mode: true until live sales are armed */
     }
 
     buttons.forEach(function (button) {
