@@ -84,15 +84,15 @@
               ? "Search buses"
               : "Search ships";
     }
-    if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
-      window.HAVKAR_I18N.translatePage();
-    }
     setText(
       "ticketsModeHonesty",
       flightOnly
         ? "Flights: Duffel search after sign-in (test mode until Owner activates live booking). Google Flights remains available. City names resolve to supplier IATA codes; HAVKAR does not invent codes or fares."
         : "Trains, buses and ships: Omio in-app inventory is not live (no Omio API key / contract). Search opens official Omio results. Empty partner coverage is shown honestly — no invented schedules or prices."
     );
+    if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+      window.HAVKAR_I18N.translatePage();
+    }
   }
 
   function tripIsRound() {
@@ -561,26 +561,22 @@
         var i = (body && body.integrations) || {};
         var duffel = i.duffel_flights || {};
         var omio = i.omio || {};
-        var duffelLine =
-          "Duffel flights: token mode " +
-          (duffel.token_mode || "unknown") +
-          ". Live orders " +
-          (duffel.live_orders_possible ? "possible" : "awaiting Owner activation") +
-          ".";
-        var omioLine =
-          "Omio: API key " +
-          (omio.credential_present ? "present" : "missing") +
-          ". Live search " +
-          (omio.live_search ? "on" : "off") +
-          ". Affiliate redirect " +
-          (omio.affiliate_tracked ? "tracked" : "public") +
-          ". In-app booking " +
-          (omio.live_booking ? "on" : "off") +
-          ".";
+        var duffelLine = duffel.live_orders_possible
+          ? "Duffel flights: live orders are possible."
+          : "Duffel flights: live orders await Owner activation.";
+        var omioLine = omio.live_search
+          ? "Omio: in-app search is live."
+          : "Omio: API key or contract is missing. Live search is off. Affiliate redirect stays available. In-app booking is off.";
         setText("ticketsSupplierStatus", duffelLine + " " + omioLine + " Welcome Pickups is not an active Tickets supplier.");
+        if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+          window.HAVKAR_I18N.translatePage();
+        }
       })
       .catch(function () {
         setText("ticketsSupplierStatus", "Supplier status could not be loaded. Search still refuses invented fares.");
+        if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+          window.HAVKAR_I18N.translatePage();
+        }
       });
   }
 

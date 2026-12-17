@@ -44,6 +44,8 @@ assert.match(tickets, /Refund request/);
 assert.match(tickets, /Buying guide/);
 assert.match(tickets, /havkar-tickets-home\.js/);
 assert.match(tickets, /travelMapPanel/);
+assert.match(tickets, /Travel tickets cover plane, train, bus and ship, plus the live map\./);
+assert.match(tickets, /Taxi and passenger transfer belong to Delivery\./);
 assert.match(tickets, /133 currencies \+ XLM/);
 
 assert.match(home, /suggest_places/);
