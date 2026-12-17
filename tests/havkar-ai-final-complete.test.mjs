@@ -65,6 +65,21 @@ assert.match(phrases, /PDF document/);
 assert.match(phrases, /Word document/);
 assert.match(migration, /application\/pdf/);
 assert.match(migration, /text\/plain/);
+assert.match(migration, /ai_attachments_insert_own/);
+assert.match(migration, /jpg\|jpeg\|png\|webp\|pdf\|docx\|txt/);
+const insertPolicyFix = fs.readFileSync(
+  "supabase/migrations/20261217201000_ai_attachment_documents_insert_policy.sql",
+  "utf8"
+);
+assert.match(insertPolicyFix, /ai_attachments_insert_own/);
+assert.match(insertPolicyFix, /pdf\|docx\|txt/);
+assert.match(migration, /record_ai_attachment_inspection/);
+const inspectionFix = fs.readFileSync(
+  "supabase/migrations/20261217202000_ai_attachment_inspection_docs.sql",
+  "utf8"
+);
+assert.match(inspectionFix, /record_ai_attachment_inspection/);
+assert.match(inspectionFix, /pdf\|docx\|txt/);
 assert.match(bundled, /به خاطر بسپار/);
 assert.match(bundled, /inspectAttachmentBytes|inspectDocxBytes|application\/pdf/);
 
