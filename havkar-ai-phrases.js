@@ -582,6 +582,218 @@
       extra[code][english] = newIdea[english][code];
     });
   });
+  const publicCopy = {
+    "Paid plan required": {
+      it: "Serve un piano a pagamento", fa: "نیاز به طرح پولی", ckb: "پلانی پارەدان پێویستە", kmr: "Plana dayînê pêwîst e",
+      ar: "يتطلب خطة مدفوعة", de: "Kostenpflichtiger Tarif erforderlich", fr: "Forfait payant requis", es: "Se requiere un plan de pago",
+      pt: "É necessário um plano pago", nl: "Betaald abonnement vereist", sv: "Betald plan krävs", pl: "Wymagany płatny plan",
+      id: "Perlu paket berbayar", zh: "需要付费方案", ja: "有料プランが必要です", ko: "유료 요금제가 필요합니다",
+      hi: "सशुल्क योजना चाहिए", ru: "Нужен платный план", tr: "Ücretli plan gerekli", ur: "ادائیگی والا منصوبہ درکار ہے"
+    },
+    "Logo design needs a paid plan. A transparent background is not guaranteed.": {
+      it: "Il logo richiede un piano a pagamento. Lo sfondo trasparente non è garantito.",
+      fa: "طراحی لوگو به طرح پولی نیاز دارد. پس‌زمینه شفاف تضمین نمی‌شود.",
+      ckb: "دیزاینی لۆگۆ پلانی پارەدان دەوێت. پاشبنەمای ڕوون گەرەنتی ناکرێت.",
+      kmr: "Sêwirandina logoyê plana dayînê dixwaze. Paşxaneya zelal nayê garantîkirin.",
+      ar: "تصميم الشعار يحتاج خطة مدفوعة. الخلفية الشفافة غير مضمونة.",
+      de: "Logo-Design braucht einen bezahlten Tarif. Ein transparenter Hintergrund ist nicht garantiert.",
+      fr: "La création de logo nécessite un forfait payant. Le fond transparent n'est pas garanti.",
+      es: "El diseño de logo necesita un plan de pago. El fondo transparente no está garantizado.",
+      pt: "O design de logótipo precisa de um plano pago. O fundo transparente não é garantido.",
+      nl: "Logo-ontwerp vereist een betaald abonnement. Een transparante achtergrond is niet gegarandeerd.",
+      sv: "Logotypdesign kräver en betald plan. Genomskinlig bakgrund garanteras inte.",
+      pl: "Projekt logo wymaga płatnego planu. Przezroczyste tło nie jest gwarantowane.",
+      id: "Desain logo memerlukan paket berbayar. Latar transparan tidak dijamin.",
+      zh: "设计标志需要付费方案。不保证透明背景。",
+      ja: "ロゴ作成には有料プランが必要です。透明な背景は保証されません。",
+      ko: "로고 디자인에는 유료 요금제가 필요합니다. 투명 배경은 보장되지 않습니다.",
+      hi: "लोगो डिज़ाइन के लिए सशुल्क योजना चाहिए। पारदर्शी पृष्ठभूमि की गारंटी नहीं है।",
+      ru: "Для логотипа нужен платный план. Прозрачный фон не гарантируется.",
+      tr: "Logo tasarımı ücretli plan ister. Saydam arka plan garanti edilmez.",
+      ur: "لوگو ڈیزائن کے لیے ادائیگی والا منصوبہ چاہیے۔ شفاف پس منظر کی ضمانت نہیں۔"
+    },
+    "Image generation needs a paid plan. Generated files stay private.": {
+      it: "La generazione di immagini richiede un piano a pagamento. I file restano privati.",
+      fa: "ساخت تصویر به طرح پولی نیاز دارد. فایل‌ها خصوصی می‌مانند.",
+      ckb: "دروستکردنی وێنە پلانی پارەدان دەوێت. فایلەکان تایبەت دەمێننەوە.",
+      kmr: "Çêkirina wêneyê plana dayînê dixwaze. Pel taybet dimînin.",
+      ar: "إنشاء الصور يحتاج خطة مدفوعة. تبقى الملفات خاصة.",
+      de: "Bilderzeugung braucht einen bezahlten Tarif. Die Dateien bleiben privat.",
+      fr: "La génération d'images nécessite un forfait payant. Les fichiers restent privés.",
+      es: "Generar imágenes necesita un plan de pago. Los archivos siguen siendo privados.",
+      pt: "A geração de imagens precisa de um plano pago. Os ficheiros ficam privados.",
+      nl: "Afbeeldingen maken vereist een betaald abonnement. Bestanden blijven privé.",
+      sv: "Bildskapande kräver en betald plan. Filerna förblir privata.",
+      pl: "Tworzenie obrazów wymaga płatnego planu. Pliki pozostają prywatne.",
+      id: "Pembuatan gambar memerlukan paket berbayar. Berkas tetap pribadi.",
+      zh: "生成图像需要付费方案。文件保持私密。",
+      ja: "画像生成には有料プランが必要です。ファイルは非公開のままです。",
+      ko: "이미지 생성에는 유료 요금제가 필요합니다. 파일은 비공개로 유지됩니다.",
+      hi: "चित्र बनाने के लिए सशुल्क योजना चाहिए। फ़ाइलें निजी रहती हैं।",
+      ru: "Для создания изображений нужен платный план. Файлы остаются личными.",
+      tr: "Görsel oluşturmak ücretli plan ister. Dosyalar gizli kalır.",
+      ur: "تصویر بنانے کے لیے ادائیگی والا منصوبہ چاہیے۔ فائلیں نجی رہتی ہیں۔"
+    },
+    "Paid plans cannot be purchased yet.": {
+      it: "I piani a pagamento non si possono ancora acquistare.",
+      fa: "هنوز نمی‌توان طرح پولی خرید.",
+      ckb: "هێشتا ناتوانرێت پلانی پارەدان بکڕدرێت.",
+      kmr: "Hîn nikare plana dayînê were kirîn.",
+      ar: "لا يمكن شراء الخطط المدفوعة بعد.",
+      de: "Bezahlte Tarife können noch nicht gekauft werden.",
+      fr: "Les forfaits payants ne peuvent pas encore être achetés.",
+      es: "Los planes de pago aún no se pueden comprar.",
+      pt: "Os planos pagos ainda não podem ser comprados.",
+      nl: "Betaalde abonnementen kunnen nog niet worden gekocht.",
+      sv: "Betalda planer kan inte köpas ännu.",
+      pl: "Płatnych planów nie można jeszcze kupić.",
+      id: "Paket berbayar belum dapat dibeli.",
+      zh: "付费方案暂时无法购买。",
+      ja: "有料プランはまだ購入できません。",
+      ko: "유료 요금제는 아직 구매할 수 없습니다.",
+      hi: "सशुल्क योजनाएँ अभी खरीदी नहीं जा सकतीं।",
+      ru: "Платные планы пока нельзя купить.",
+      tr: "Ücretli planlar henüz satın alınamaz.",
+      ur: "ادائیگی والے منصوبے ابھی خریدے نہیں جا سکتے۔"
+    },
+    "Plus: €7.99 a month. 20 requests a day, 240 a month, and 20 images a month.": {
+      it: "Plus: €7,99 al mese. 20 richieste al giorno, 240 al mese e 20 immagini al mese.",
+      fa: "Plus: ماهانه €7.99. روزانه ۲۰ درخواست، ماهانه ۲۴۰ درخواست و ماهانه ۲۰ تصویر.",
+      ckb: "Plus: مانگانە €7.99. ڕۆژانە ٢٠ داواکاری، مانگانە ٢٤٠ داواکاری و مانگانە ٢٠ وێنە.",
+      kmr: "Plus: mehê €7.99. Rojê 20 daxwaz, mehê 240 daxwaz û mehê 20 wêne.",
+      ar: "Plus: €7.99 شهريًا. 20 طلبًا في اليوم، و240 في الشهر، و20 صورة في الشهر.",
+      de: "Plus: €7,99 pro Monat. 20 Anfragen am Tag, 240 im Monat und 20 Bilder im Monat.",
+      fr: "Plus : €7,99 par mois. 20 demandes par jour, 240 par mois et 20 images par mois.",
+      es: "Plus: €7,99 al mes. 20 solicitudes al día, 240 al mes y 20 imágenes al mes.",
+      pt: "Plus: €7,99 por mês. 20 pedidos por dia, 240 por mês e 20 imagens por mês.",
+      nl: "Plus: €7,99 per maand. 20 verzoeken per dag, 240 per maand en 20 afbeeldingen per maand.",
+      sv: "Plus: €7,99 per månad. 20 förfrågningar per dag, 240 per månad och 20 bilder per månad.",
+      pl: "Plus: €7,99 miesięcznie. 20 żądań dziennie, 240 miesięcznie i 20 obrazów miesięcznie.",
+      id: "Plus: €7,99 sebulan. 20 permintaan sehari, 240 sebulan, dan 20 gambar sebulan.",
+      zh: "Plus：每月 €7.99。每天 20 次请求、每月 240 次请求、每月 20 张图像。",
+      ja: "Plus: 月額 €7.99。1日20件、月240件、画像は月20枚。",
+      ko: "Plus: 월 €7.99. 하루 20회 요청, 한 달 240회 요청, 한 달 20개 이미지.",
+      hi: "Plus: €7.99 प्रति माह। प्रति दिन 20 अनुरोध, प्रति माह 240 अनुरोध और प्रति माह 20 चित्र।",
+      ru: "Plus: €7,99 в месяц. 20 запросов в день, 240 в месяц и 20 изображений в месяц.",
+      tr: "Plus: ayda €7,99. Günde 20 istek, ayda 240 istek ve ayda 20 görsel.",
+      ur: "Plus: ماہانہ €7.99۔ روزانہ 20 درخواستیں، ماہانہ 240 درخواستیں اور ماہانہ 20 تصاویر۔"
+    },
+    "Pro: €14.99 a month. 32 requests a day, 480 a month, and 40 images a month.": {
+      it: "Pro: €14,99 al mese. 32 richieste al giorno, 480 al mese e 40 immagini al mese.",
+      fa: "Pro: ماهانه €14.99. روزانه ۳۲ درخواست، ماهانه ۴۸۰ درخواست و ماهانه ۴۰ تصویر.",
+      ckb: "Pro: مانگانە €14.99. ڕۆژانە ٣٢ داواکاری، مانگانە ٤٨٠ داواکاری و مانگانە ٤٠ وێنە.",
+      kmr: "Pro: mehê €14.99. Rojê 32 daxwaz, mehê 480 daxwaz û mehê 40 wêne.",
+      ar: "Pro: €14.99 شهريًا. 32 طلبًا في اليوم، و480 في الشهر، و40 صورة في الشهر.",
+      de: "Pro: €14,99 pro Monat. 32 Anfragen am Tag, 480 im Monat und 40 Bilder im Monat.",
+      fr: "Pro : €14,99 par mois. 32 demandes par jour, 480 par mois et 40 images par mois.",
+      es: "Pro: €14,99 al mes. 32 solicitudes al día, 480 al mes y 40 imágenes al mes.",
+      pt: "Pro: €14,99 por mês. 32 pedidos por dia, 480 por mês e 40 imagens por mês.",
+      nl: "Pro: €14,99 per maand. 32 verzoeken per dag, 480 per maand en 40 afbeeldingen per maand.",
+      sv: "Pro: €14,99 per månad. 32 förfrågningar per dag, 480 per månad och 40 bilder per månad.",
+      pl: "Pro: €14,99 miesięcznie. 32 żądania dziennie, 480 miesięcznie i 40 obrazów miesięcznie.",
+      id: "Pro: €14,99 sebulan. 32 permintaan sehari, 480 sebulan, dan 40 gambar sebulan.",
+      zh: "Pro：每月 €14.99。每天 32 次请求、每月 480 次请求、每月 40 张图像。",
+      ja: "Pro: 月額 €14.99。1日32件、月480件、画像は月40枚。",
+      ko: "Pro: 월 €14.99. 하루 32회 요청, 한 달 480회 요청, 한 달 40개 이미지.",
+      hi: "Pro: €14.99 प्रति माह। प्रति दिन 32 अनुरोध, प्रति माह 480 अनुरोध और प्रति माह 40 चित्र।",
+      ru: "Pro: €14,99 в месяц. 32 запроса в день, 480 в месяц и 40 изображений в месяц.",
+      tr: "Pro: ayda €14,99. Günde 32 istek, ayda 480 istek ve ayda 40 görsel.",
+      ur: "Pro: ماہانہ €14.99۔ روزانہ 32 درخواستیں، ماہانہ 480 درخواستیں اور ماہانہ 40 تصاویر۔"
+    },
+    "Business: €29.99 a month. 60 requests a day, 900 a month, and 80 images a month.": {
+      it: "Business: €29,99 al mese. 60 richieste al giorno, 900 al mese e 80 immagini al mese.",
+      fa: "Business: ماهانه €29.99. روزانه ۶۰ درخواست، ماهانه ۹۰۰ درخواست و ماهانه ۸۰ تصویر.",
+      ckb: "Business: مانگانە €29.99. ڕۆژانە ٦٠ داواکاری، مانگانە ٩٠٠ داواکاری و مانگانە ٨٠ وێنە.",
+      kmr: "Business: mehê €29.99. Rojê 60 daxwaz, mehê 900 daxwaz û mehê 80 wêne.",
+      ar: "Business: €29.99 شهريًا. 60 طلبًا في اليوم، و900 في الشهر، و80 صورة في الشهر.",
+      de: "Business: €29,99 pro Monat. 60 Anfragen am Tag, 900 im Monat und 80 Bilder im Monat.",
+      fr: "Business : €29,99 par mois. 60 demandes par jour, 900 par mois et 80 images par mois.",
+      es: "Business: €29,99 al mes. 60 solicitudes al día, 900 al mes y 80 imágenes al mes.",
+      pt: "Business: €29,99 por mês. 60 pedidos por dia, 900 por mês e 80 imagens por mês.",
+      nl: "Business: €29,99 per maand. 60 verzoeken per dag, 900 per maand en 80 afbeeldingen per maand.",
+      sv: "Business: €29,99 per månad. 60 förfrågningar per dag, 900 per månad och 80 bilder per månad.",
+      pl: "Business: €29,99 miesięcznie. 60 żądań dziennie, 900 miesięcznie i 80 obrazów miesięcznie.",
+      id: "Business: €29,99 sebulan. 60 permintaan sehari, 900 sebulan, dan 80 gambar sebulan.",
+      zh: "Business：每月 €29.99。每天 60 次请求、每月 900 次请求、每月 80 张图像。",
+      ja: "Business: 月額 €29.99。1日60件、月900件、画像は月80枚。",
+      ko: "Business: 월 €29.99. 하루 60회 요청, 한 달 900회 요청, 한 달 80개 이미지.",
+      hi: "Business: €29.99 प्रति माह। प्रति दिन 60 अनुरोध, प्रति माह 900 अनुरोध और प्रति माह 80 चित्र।",
+      ru: "Business: €29,99 в месяц. 60 запросов в день, 900 в месяц и 80 изображений в месяц.",
+      tr: "Business: ayda €29,99. Günde 60 istek, ayda 900 istek ve ayda 80 görsel.",
+      ur: "Business: ماہانہ €29.99۔ روزانہ 60 درخواستیں، ماہانہ 900 درخواستیں اور ماہانہ 80 تصاویر۔"
+    },
+    "View Plus": {
+      it: "Vedi Plus", fa: "مشاهده Plus", ckb: "بینینی Plus", kmr: "Plus bibîne", ar: "عرض Plus", de: "Plus ansehen",
+      fr: "Voir Plus", es: "Ver Plus", pt: "Ver Plus", nl: "Plus bekijken", sv: "Visa Plus", pl: "Zobacz Plus",
+      id: "Lihat Plus", zh: "查看 Plus", ja: "Plus を見る", ko: "Plus 보기", hi: "Plus देखें", ru: "Смотреть Plus", tr: "Plus'ı gör", ur: "Plus دیکھیں"
+    },
+    "View Pro": {
+      it: "Vedi Pro", fa: "مشاهده Pro", ckb: "بینینی Pro", kmr: "Pro bibîne", ar: "عرض Pro", de: "Pro ansehen",
+      fr: "Voir Pro", es: "Ver Pro", pt: "Ver Pro", nl: "Pro bekijken", sv: "Visa Pro", pl: "Zobacz Pro",
+      id: "Lihat Pro", zh: "查看 Pro", ja: "Pro を見る", ko: "Pro 보기", hi: "Pro देखें", ru: "Смотреть Pro", tr: "Pro'yu gör", ur: "Pro دیکھیں"
+    },
+    "View Business": {
+      it: "Vedi Business", fa: "مشاهده Business", ckb: "بینینی Business", kmr: "Business bibîne", ar: "عرض Business", de: "Business ansehen",
+      fr: "Voir Business", es: "Ver Business", pt: "Ver Business", nl: "Business bekijken", sv: "Visa Business", pl: "Zobacz Business",
+      id: "Lihat Business", zh: "查看 Business", ja: "Business を見る", ko: "Business 보기", hi: "Business देखें", ru: "Смотреть Business", tr: "Business'ı gör", ur: "Business دیکھیں"
+    },
+    "Voice input is not available for this language.": {
+      it: "L'input vocale non è disponibile per questa lingua.",
+      fa: "ورود صوتی برای این زبان در دسترس نیست.",
+      ckb: "نووسینی دەنگی بۆ ئەم زمانە بەردەست نییە.",
+      kmr: "Têketina dengî ji bo vê zimanê tune ye.",
+      ar: "الإدخال الصوتي غير متاح لهذه اللغة.",
+      de: "Spracheingabe ist für diese Sprache nicht verfügbar.",
+      fr: "La saisie vocale n'est pas disponible pour cette langue.",
+      es: "La entrada de voz no está disponible para este idioma.",
+      pt: "A entrada de voz não está disponível para este idioma.",
+      nl: "Spraakinvoer is niet beschikbaar voor deze taal.",
+      sv: "Röstinmatning är inte tillgänglig för det här språket.",
+      pl: "Wprowadzanie głosowe nie jest dostępne dla tego języka.",
+      id: "Input suara tidak tersedia untuk bahasa ini.",
+      zh: "此语言无法使用语音输入。",
+      ja: "この言語では音声入力を利用できません。",
+      ko: "이 언어에서는 음성 입력을 사용할 수 없습니다.",
+      hi: "इस भाषा के लिए वॉइस इनपुट उपलब्ध नहीं है।",
+      ru: "Голосовой ввод для этого языка недоступен.",
+      tr: "Bu dil için sesli giriş kullanılamıyor.",
+      ur: "اس زبان کے لیے صوتی ان پٹ دستیاب نہیں۔"
+    },
+    "Image attached.": {
+      it: "Immagine allegata.", fa: "تصویر پیوست شد.", ckb: "وێنە هاوپێچ کرا.", kmr: "Wêne hate pêvekirin.",
+      ar: "تم إرفاق الصورة.", de: "Bild angehängt.", fr: "Image jointe.", es: "Imagen adjuntada.",
+      pt: "Imagem anexada.", nl: "Afbeelding toegevoegd.", sv: "Bild bifogad.", pl: "Obraz załączony.",
+      id: "Gambar dilampirkan.", zh: "图像已附加。", ja: "画像を添付しました。", ko: "이미지를 첨부했습니다.",
+      hi: "चित्र संलग्न हो गया।", ru: "Изображение прикреплено.", tr: "Görsel eklendi.", ur: "تصویر منسلک ہو گئی۔"
+    }
+  };
+  Object.keys(publicCopy).forEach((english) => {
+    Object.keys(publicCopy[english]).forEach((code) => {
+      extra[code] = extra[code] || {};
+      extra[code][english] = publicCopy[english][code];
+    });
+  });
+  const freePlanFix = {
+    ar: "مجاني: €0 شهريًا. 8 طلبات في اليوم، و40 في الشهر، و0 صور قابلة للتنزيل. الشعار والصور يحتاجان خطة مدفوعة.",
+    de: "Kostenlos: €0 pro Monat. 8 Anfragen am Tag, 40 im Monat und 0 herunterladbare Bilder. Logo und Bilder brauchen einen bezahlten Tarif.",
+    es: "Gratis: €0 al mes. 8 solicitudes al día, 40 al mes y 0 imágenes descargables. El logo y las imágenes requieren un plan de pago.",
+    nl: "Gratis: €0 per maand. 8 verzoeken per dag, 40 per maand en 0 downloadbare afbeeldingen. Logo en afbeeldingen vereisen een betaald abonnement.",
+    sv: "Gratis: €0 per månad. 8 förfrågningar per dag, 40 per månad och 0 nedladdningsbara bilder. Logotyp och bilder kräver en betald plan.",
+    pl: "Bezpłatnie: €0 miesięcznie. 8 żądań dziennie, 40 miesięcznie i 0 obrazów do pobrania. Logo i obrazy wymagają płatnego planu.",
+    id: "Gratis: €0 sebulan. 8 permintaan sehari, 40 sebulan, dan 0 gambar yang dapat diunduh. Logo dan gambar memerlukan paket berbayar.",
+    zh: "免费：每月 €0。每天 8 次请求、每月 40 次请求、0 张可下载图像。标志和图像需要付费方案。",
+    ja: "無料: 月額 €0。1日8件、月40件、ダウンロードできる画像は0枚。ロゴと画像には有料プランが必要です。",
+    ko: "무료: 월 €0. 하루 8회 요청, 한 달 40회 요청, 다운로드 가능한 이미지 0개. 로고와 이미지는 유료 요금제가 필요합니다.",
+    hi: "निःशुल्क: €0 प्रति माह। प्रति दिन 8 अनुरोध, प्रति माह 40 अनुरोध और 0 डाउनलोड योग्य चित्र। लोगो और चित्र के लिए सशुल्क योजना चाहिए।",
+    ru: "Бесплатно: €0 в месяц. 8 запросов в день, 40 в месяц и 0 изображений для скачивания. Для логотипа и изображений нужен платный план.",
+    tr: "Ücretsiz: ayda €0. Günde 8 istek, ayda 40 istek ve indirilebilir 0 görsel. Logo ve görseller ücretli plan ister.",
+    ur: "مفت: ماہانہ €0۔ روزانہ 8 درخواستیں، ماہانہ 40 درخواستیں اور 0 ڈاؤن لوڈ تصاویر۔ لوگو اور تصویر کے لیے ادائیگی والا منصوبہ چاہیے۔"
+  };
+  const freePlanKey = "Free: €0 a month. 8 requests a day, 40 a month, and 0 downloadable images. Logo and image generation require a paid plan.";
+  Object.keys(freePlanFix).forEach((code) => {
+    extra[code] = extra[code] || {};
+    extra[code][freePlanKey] = freePlanFix[code];
+  });
   const base = window.HAVKAR_UI_DICTIONARY || {};
   Object.keys(extra).forEach((code) => {
     base[code] = Object.assign({}, base[code], extra[code]);
