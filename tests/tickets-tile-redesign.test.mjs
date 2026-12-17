@@ -51,6 +51,7 @@ assert.match(tickets, /133 currencies \+ XLM/);
 assert.match(home, /suggest_places/);
 assert.match(home, /never invents fares|does not invent/);
 assert.match(home, /Welcome Pickups is not an active Tickets supplier/);
+assert.match(home, /setStatusLines/);
 assert.match(home, /does not invent passenger ages/);
 assert.match(home, /flightGoogleBtn/);
 assert.match(tickets, /No invented rail, bus, or sea route/);

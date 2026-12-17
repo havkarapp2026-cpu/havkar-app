@@ -25,6 +25,18 @@
     if (el) el.textContent = text;
   }
 
+  function setStatusLines(id, lines) {
+    var el = $(id);
+    if (!el) return;
+    el.textContent = "";
+    (lines || []).forEach(function (line) {
+      var p = document.createElement("p");
+      p.style.margin = "0 0 6px";
+      p.textContent = line;
+      el.appendChild(p);
+    });
+  }
+
   function countryName(code) {
     if (!code) return "";
     if (window.HAVKAR_COUNTRIES && typeof window.HAVKAR_COUNTRIES.countryName === "function") {
@@ -567,13 +579,19 @@
         var omioLine = omio.live_search
           ? "Omio: in-app search is live."
           : "Omio: API key or contract is missing. Live search is off. Affiliate redirect stays available. In-app booking is off.";
-        setText("ticketsSupplierStatus", duffelLine + " " + omioLine + " Welcome Pickups is not an active Tickets supplier.");
+        setStatusLines("ticketsSupplierStatus", [
+          duffelLine,
+          omioLine,
+          "Welcome Pickups is not an active Tickets supplier."
+        ]);
         if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
           window.HAVKAR_I18N.translatePage();
         }
       })
       .catch(function () {
-        setText("ticketsSupplierStatus", "Supplier status could not be loaded. Search still refuses invented fares.");
+        setStatusLines("ticketsSupplierStatus", [
+          "Supplier status could not be loaded. Search still refuses invented fares."
+        ]);
         if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
           window.HAVKAR_I18N.translatePage();
         }
