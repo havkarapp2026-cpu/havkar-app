@@ -1007,6 +1007,35 @@
       extra[code][english] = memoryCopy[english][code];
     });
   });
+  const finalCopy = {
+    "Photo": { fa: "عکس", it: "Foto", ckb: "وێنە", kmr: "Wêne", ar: "صورة", sv: "Foto", de: "Foto", fr: "Photo", es: "Foto" },
+    "PDF document": { fa: "سند PDF", it: "Documento PDF", ckb: "بەڵگەنامەی PDF", kmr: "Belgeya PDF", ar: "مستند PDF", sv: "PDF-dokument", de: "PDF-Dokument", fr: "Document PDF", es: "Documento PDF" },
+    "Word document": { fa: "سند Word", it: "Documento Word", ckb: "بەڵگەنامەی Word", kmr: "Belgeya Word", ar: "مستند Word", sv: "Word-dokument", de: "Word-Dokument", fr: "Document Word", es: "Documento Word" },
+    "Remove attachment": { fa: "حذف پیوست", it: "Rimuovi allegato", ckb: "سڕینەوەی هاوپێچ", kmr: "Pêvekeyê rake", ar: "إزالة المرفق", sv: "Ta bort bilaga", de: "Anhang entfernen", fr: "Retirer la pièce jointe", es: "Quitar adjunto" },
+    "Attach": { fa: "پیوست", it: "Allega", sv: "Bifoga", de: "Anhängen", fr: "Joindre", es: "Adjuntar", ar: "إرفاق" },
+    "Tools": { fa: "ابزارها", it: "Strumenti", sv: "Verktyg", de: "Werkzeuge", fr: "Outils", es: "Herramientas", ar: "أدوات" },
+    "Create two design options": { fa: "دو طرح بساز", it: "Crea due opzioni di design", sv: "Skapa två designalternativ", de: "Zwei Designoptionen erstellen", fr: "Créer deux options de design", es: "Crear dos opciones de diseño", ar: "إنشاء خيارين للتصميم", ckb: "دوو هەڵبژاردەی دیزاین دروست بکە", kmr: "Du vebijarkên sêwiranê çêke" },
+    "Request a transparent background": { fa: "درخواست پس‌زمینه شفاف", it: "Richiedi uno sfondo trasparente", sv: "Begär transparent bakgrund", de: "Transparenten Hintergrund anfordern", fr: "Demander un fond transparent", es: "Pedir fondo transparente", ar: "طلب خلفية شفافة" },
+    "Aspect ratio": { fa: "نسبت تصویر", it: "Proporzioni", sv: "Bildformat", de: "Seitenverhältnis", fr: "Format d'image", es: "Relación de aspecto", ar: "نسبة العرض إلى الارتفاع" },
+    "Uploading file.": { fa: "در حال بارگذاری فایل.", it: "Caricamento file.", sv: "Laddar upp fil.", de: "Datei wird hochgeladen.", fr: "Téléversement du fichier.", es: "Subiendo archivo.", ar: "جارٍ رفع الملف." },
+    "File attached.": { fa: "فایل پیوست شد.", it: "File allegato.", sv: "Fil bifogad.", de: "Datei angehängt.", fr: "Fichier joint.", es: "Archivo adjunto.", ar: "تم إرفاق الملف." },
+    "The file could not be uploaded.": { fa: "فایل بارگذاری نشد.", it: "Impossibile caricare il file.", sv: "Filen kunde inte laddas upp.", de: "Die Datei konnte nicht hochgeladen werden.", fr: "Le fichier n'a pas pu être téléversé.", es: "No se pudo subir el archivo.", ar: "تعذر رفع الملف." },
+    "The file is larger than 4 MB.": { fa: "حجم فایل بیشتر از ۴ مگابایت است.", it: "Il file supera i 4 MB.", sv: "Filen är större än 4 MB.", de: "Die Datei ist größer als 4 MB.", fr: "Le fichier dépasse 4 Mo.", es: "El archivo supera 4 MB.", ar: "حجم الملف أكبر من ٤ ميغابايت." },
+    "Only JPEG, PNG, WebP, PDF, DOCX, and TXT files can be attached.": { fa: "فقط فایل‌های JPEG، PNG، WebP، PDF، DOCX و TXT قابل پیوست هستند.", it: "Si possono allegare solo JPEG, PNG, WebP, PDF, DOCX e TXT.", sv: "Endast JPEG, PNG, WebP, PDF, DOCX och TXT kan bifogas.", de: "Nur JPEG, PNG, WebP, PDF, DOCX und TXT können angehängt werden.", fr: "Seuls JPEG, PNG, WebP, PDF, DOCX et TXT peuvent être joints.", es: "Solo se pueden adjuntar JPEG, PNG, WebP, PDF, DOCX y TXT.", ar: "يمكن إرفاق ملفات JPEG وPNG وWebP وPDF وDOCX وTXT فقط." },
+    "Open / download": { fa: "باز کردن / دانلود", it: "Apri / scarica", sv: "Öppna / ladda ner", de: "Öffnen / herunterladen", fr: "Ouvrir / télécharger", es: "Abrir / descargar", ar: "فتح / تنزيل" },
+    "Attachment could not be restored.": { fa: "پیوست بازیابی نشد.", it: "Impossibile ripristinare l'allegato.", sv: "Bilagan kunde inte återställas.", de: "Anhang konnte nicht wiederhergestellt werden.", fr: "La pièce jointe n'a pas pu être restaurée.", es: "No se pudo restaurar el adjunto.", ar: "تعذر استعادة المرفق." },
+    "Close": { fa: "بستن", it: "Chiudi", sv: "Stäng", de: "Schließen", fr: "Fermer", es: "Cerrar", ar: "إغلاق" },
+    "The assistant request limit has been reached. Next request is allowed at {time}.": { fa: "سقف تعداد درخواست دستیار پر شده است. درخواست بعدی در {time} مجاز است.", it: "Il limite di richieste dell'assistente è stato raggiunto. Prossima richiesta consentita alle {time}.", sv: "Assistentens begäransegräns är nådd. Nästa begäran tillåts {time}.", de: "Das Anfragelimit des Assistenten ist erreicht. Nächste Anfrage erlaubt um {time}.", fr: "La limite de demandes de l'assistant est atteinte. Prochaine demande autorisée à {time}.", es: "Se alcanzó el límite de solicitudes del asistente. Próxima solicitud permitida a las {time}.", ar: "تم بلوغ حد طلبات المساعد. الطلب التالي مسموح في {time}." },
+    "This request exceeded the character limit for one turn. Next request is allowed at {time}.": { fa: "این درخواست از سقف تعداد نویسه‌های یک نوبت بیشتر بود. درخواست بعدی در {time} مجاز است.", it: "Questa richiesta ha superato il limite di caratteri per un turno. Prossima richiesta consentita alle {time}.", sv: "Denna begäran överskred teckengränsen för en tur. Nästa begäran tillåts {time}.", de: "Diese Anfrage hat das Zeichenlimit für einen Turn überschritten. Nächste Anfrage erlaubt um {time}.", fr: "Cette demande dépasse la limite de caractères pour un tour. Prochaine demande autorisée à {time}.", es: "Esta solicitud superó el límite de caracteres de un turno. Próxima solicitud permitida a las {time}.", ar: "تجاوز هذا الطلب حد الأحرف لجولة واحدة. الطلب التالي مسموح في {time}." },
+    "Saved to your HAVKAR AI memory.": { fa: "در حافظه HAVKAR AI شما ذخیره شد.", it: "Salvato nella memoria HAVKAR AI.", sv: "Sparat i ditt HAVKAR AI-minne.", de: "In Ihrem HAVKAR-AI-Gedächtnis gespeichert.", fr: "Enregistré dans votre mémoire HAVKAR AI.", es: "Guardado en tu memoria de HAVKAR AI.", ar: "تم الحفظ في ذاكرة HAVKAR AI الخاصة بك." },
+    "Passwords, secret keys, and sensitive financial data are not saved to memory.": { fa: "رمزها، کلیدهای محرمانه و داده‌های مالی حساس در حافظه ذخیره نمی‌شوند.", it: "Password, chiavi segrete e dati finanziari sensibili non vengono salvati.", sv: "Lösenord, hemliga nycklar och känsliga ekonomiska uppgifter sparas inte.", de: "Passwörter, Geheimschlüssel und sensible Finanzdaten werden nicht gespeichert.", fr: "Les mots de passe, clés secrètes et données financières sensibles ne sont pas enregistrés.", es: "No se guardan contraseñas, claves secretas ni datos financieros sensibles.", ar: "لا تُحفظ كلمات المرور والمفاتيح السرية والبيانات المالية الحساسة." }
+  };
+  Object.keys(finalCopy).forEach((english) => {
+    Object.keys(finalCopy[english]).forEach((code) => {
+      extra[code] = extra[code] || {};
+      extra[code][english] = finalCopy[english][code];
+    });
+  });
   const base = window.HAVKAR_UI_DICTIONARY || {};
   Object.keys(extra).forEach((code) => {
     base[code] = Object.assign({}, base[code], extra[code]);

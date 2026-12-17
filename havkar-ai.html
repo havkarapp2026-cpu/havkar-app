@@ -243,13 +243,42 @@ body.lang-open { overflow: hidden; }
   display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 8px;
   border: 1px solid #e3f0e7; border-radius: 20px; background: #fff;
 }
-.attachment-preview { display: flex; align-items: center; gap: 8px; width: 100%; }
-.attachment-preview img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.attachment-preview { display: flex; align-items: center; gap: 8px; width: 100%; flex-wrap: wrap; }
+.attachment-preview img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); cursor: zoom-in; }
+.attachment-preview .file-chip { display: grid; gap: 2px; min-width: 0; flex: 1 1 160px; }
+.attachment-preview .file-chip strong { font-size: .84rem; overflow-wrap: anywhere; }
+.attachment-preview .file-chip small { color: var(--muted); font-size: .74rem; }
 .attachment-preview[hidden] { display: none !important; }
+.attach-menu { position: relative; }
+.attach-menu[hidden] { display: none !important; }
+.attach-panel {
+  position: absolute; bottom: calc(100% + 8px); inset-inline-start: 0; z-index: 28;
+  display: grid; gap: 6px; min-width: 180px; padding: 8px; border-radius: 14px;
+  border: 1px solid var(--line); background: #fff; box-shadow: 0 10px 28px rgba(23,50,34,.14);
+}
+.attach-panel button { justify-content: flex-start; min-height: 40px; border-radius: 10px; font-weight: 700; }
+.attach-photo { color: #0f7a32; border-color: #b7e0c3; background: #edf9f0; }
+.attach-pdf { color: #b42318; border-color: #f0c2bc; background: #fff1ef; }
+.attach-word { color: #175cd3; border-color: #b2ccff; background: #eff4ff; }
+body.dark-mode .attach-panel { background: #173222; border-color: #3d8f58; }
+.chat-attachment { margin-top: 8px; display: grid; gap: 6px; }
+.chat-attachment img { max-width: min(240px, 100%); border-radius: 12px; cursor: zoom-in; border: 1px solid var(--line); }
+.chat-file {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: #f7fbf8;
+}
+.chat-file a { font-weight: 700; }
+.lightbox {
+  position: fixed; inset: 0; z-index: 80; display: grid; place-items: center;
+  background: rgba(8, 20, 12, .78); padding: 16px;
+}
+.lightbox[hidden] { display: none !important; }
+.lightbox img { max-width: min(960px, 100%); max-height: min(90vh, 100%); border-radius: 12px; }
+.lightbox button { position: absolute; top: 16px; inset-inline-end: 16px; }
 textarea {
-  flex: 1 1 100%; min-width: 0; width: 100%; min-height: 96px; max-height: 320px;
-  border: 0; resize: vertical; background: transparent; padding: 10px 4px;
-  line-height: 1.45; white-space: pre-wrap;
+  flex: 1 1 140px; min-width: 0; width: auto; min-height: 44px; max-height: 280px;
+  border: 0; resize: none; background: transparent; padding: 10px 4px;
+  line-height: 1.45; white-space: pre-wrap; overflow-y: auto;
 }
 textarea::placeholder { color: #93a89a; }
 textarea:focus { outline: none; }
@@ -576,14 +605,25 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 <label class="visually-hidden" for="question" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Message</label>
 <div class="composer-box">
 <div id="attachmentPreview" class="attachment-preview" hidden>
-<img id="attachmentThumb" alt="">
-<button id="removeAttachment" class="ghost" type="button">Remove image</button>
+<img id="attachmentThumb" alt="" hidden>
+<div id="attachmentMeta" class="file-chip" hidden>
+<strong id="attachmentName"></strong>
+<small id="attachmentDetails"></small>
+</div>
+<button id="removeAttachment" class="ghost" type="button" data-i18n-label="Remove attachment">Remove attachment</button>
 <span id="uploadProgress" data-i18n-ignore translate="no"></span>
 </div>
 <div class="left-tools">
-<button id="openTools" class="round" type="button" aria-label="More tools">+</button>
+<div class="attach-menu">
+<button id="openAttach" class="round" type="button" aria-label="Attach a file" aria-expanded="false">+</button>
+<div id="attachPanel" class="attach-panel" hidden role="menu">
+<button id="pickPhoto" class="ghost attach-photo" type="button" role="menuitem" data-i18n-label="Photo">Photo</button>
+<button id="pickPdf" class="ghost attach-pdf" type="button" role="menuitem" data-i18n-label="PDF document">PDF document</button>
+<button id="pickWord" class="ghost attach-word" type="button" role="menuitem" data-i18n-label="Word document">Word document</button>
+</div>
+</div>
 <details class="tools-menu">
-<summary class="ghost">Tools</summary>
+<summary class="ghost" data-i18n-label="Tools">Tools</summary>
 <div class="tool-list">
 <button class="tool" type="button" data-tool-button="general">General AI Assistant</button>
 <button class="tool" type="button" data-tool-button="business_page">Business Page Content</button>
@@ -601,21 +641,26 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 </div>
 </details>
 <button id="showExamples" class="ghost" type="button"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="#e0a100" d="M9 18h6v1.4a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2Zm-1-3a6.2 6.2 0 1 1 8 0l-.4.6H8.4Z"/></svg> Examples</button>
-<button id="pickImage" class="ghost" type="button">Image</button>
 <input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<input id="pdfFile" type="file" accept="application/pdf,.pdf" hidden>
+<input id="wordFile" type="file" accept="application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain,.docx,.txt" hidden>
 </div>
 <div id="imageFields" class="extra-fields" hidden>
-<label>Aspect ratio<select id="aspectRatio"><option>1:1</option><option>3:2</option><option>2:3</option><option>3:4</option><option>4:3</option><option>4:5</option><option>5:4</option><option>9:16</option><option>16:9</option><option>21:9</option></select></label>
-<label>Two variations<input id="twoVariations" type="checkbox"></label>
-<label>Request a transparent background<input id="transparentRequest" type="checkbox"></label>
+<label><span data-i18n-label="Aspect ratio">Aspect ratio</span><select id="aspectRatio"><option>1:1</option><option>3:2</option><option>2:3</option><option>3:4</option><option>4:3</option><option>4:5</option><option>5:4</option><option>9:16</option><option>16:9</option><option>21:9</option></select></label>
+<label><span data-i18n-label="Create two design options">Create two design options</span><input id="twoVariations" type="checkbox"></label>
+<label><span data-i18n-label="Request a transparent background">Request a transparent background</span><input id="transparentRequest" type="checkbox"></label>
 </div>
 <div id="logoFields" class="extra-fields" hidden>
-<label>Business name<input id="logoName" type="text" maxlength="80" dir="auto"></label>
-<label>Industry<input id="logoIndustry" type="text" maxlength="80" dir="auto"></label>
-<label>Preferred colors<input id="logoColors" type="text" maxlength="80" dir="auto"></label>
-<label>Design style<input id="logoStyle" type="text" maxlength="80" dir="auto"></label>
+<label><span data-i18n-label="Business name">Business name</span><input id="logoName" type="text" maxlength="80" dir="auto"></label>
+<label><span data-i18n-label="Industry">Industry</span><input id="logoIndustry" type="text" maxlength="80" dir="auto"></label>
+<label><span data-i18n-label="Preferred colors">Preferred colors</span><input id="logoColors" type="text" maxlength="80" dir="auto"></label>
+<label><span data-i18n-label="Design style">Design style</span><input id="logoStyle" type="text" maxlength="80" dir="auto"></label>
 </div>
-<textarea id="question" name="question" dir="auto" rows="4" placeholder="Type your question here..." enterkeyhint="enter"></textarea>
+<textarea id="question" name="question" dir="auto" rows="1" placeholder="Type your question here..." enterkeyhint="enter"></textarea>
+<div id="imageLightbox" class="lightbox" hidden>
+<button id="closeLightbox" class="ghost" type="button" data-i18n-label="Close">Close</button>
+<img id="lightboxImage" alt="">
+</div>
 <div class="send-row">
 <button id="voiceInput" class="round" type="button" aria-pressed="false" aria-label="Start voice input"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Zm-6 9h2a4 4 0 0 0 8 0h2a6 6 0 0 1-5 5.9V20h3v2H8v-2h3v-2.1A6 6 0 0 1 6 12Z"/></svg></button>
 <button id="stopGeneration" class="ghost" type="button" hidden>Stop</button>
@@ -741,6 +786,7 @@ const limits = {
 };
 let attachmentPath = "";
 let attachmentUrl = "";
+let attachmentInfo = null;
 let uploadBusy = false;
 const history = [];
 let currentTool = "general";
@@ -1002,15 +1048,18 @@ function localizedLimitMessage(error) {
   if (/spending limit/i.test(raw)) {
     return interfaceText("The assistant spending limit has been reached. Next request is allowed at {time}.").replace("{time}", when);
   }
+  if (/longer than the .* character request limit|draft is longer than the active assistant limit|conversation is too long/i.test(raw)) {
+    return interfaceText("This request exceeded the character limit for one turn. Next request is allowed at {time}.").replace("{time}", when);
+  }
   if ((error && error.status === 429) || /assistant limit has been reached|image limit has been reached/i.test(raw)) {
-    return interfaceText("The assistant limit has been reached. Next request is allowed at {time}.").replace("{time}", when);
+    return interfaceText("The assistant request limit has been reached. Next request is allowed at {time}.").replace("{time}", when);
   }
   return raw ? interfaceText(raw) : interfaceText("HAVKAR AI could not be reached.");
 }
 
 function growQuestion() {
   question.style.height = "auto";
-  question.style.height = Math.min(Math.max(question.scrollHeight, 96), 320) + "px";
+  question.style.height = Math.min(Math.max(question.scrollHeight, 44), 280) + "px";
 }
 
 function updateCount() {
@@ -1041,6 +1090,69 @@ function selectTool(name) {
   document.getElementById("imageFields").hidden = name !== "image" && name !== "logo";
   document.getElementById("logoFields").hidden = name !== "logo";
   updateCount();
+}
+
+function openLightbox(url) {
+  const box = document.getElementById("imageLightbox");
+  const image = document.getElementById("lightboxImage");
+  if (!box || !image || !url) return;
+  image.src = url;
+  box.hidden = false;
+}
+
+function closeLightbox() {
+  const box = document.getElementById("imageLightbox");
+  const image = document.getElementById("lightboxImage");
+  if (image) image.removeAttribute("src");
+  if (box) box.hidden = true;
+}
+
+function formatBytes(size) {
+  const value = Number(size) || 0;
+  if (value < 1024) return value + " B";
+  if (value < 1024 * 1024) return (value / 1024).toFixed(1) + " KB";
+  return (value / (1024 * 1024)).toFixed(1) + " MB";
+}
+
+async function showUserAttachment(bubble, meta) {
+  if (!bubble || !meta || !meta.path || !supabase) return;
+  const wrap = document.createElement("div");
+  wrap.className = "chat-attachment";
+  const downloaded = await supabase.storage.from("ai-attachments").download(meta.path);
+  if (downloaded.error || !downloaded.data) {
+    const missing = document.createElement("p");
+    missing.className = "status";
+    missing.textContent = interfaceText("Attachment could not be restored.");
+    wrap.appendChild(missing);
+    bubble.appendChild(wrap);
+    return;
+  }
+  const blob = downloaded.data;
+  const url = URL.createObjectURL(blob);
+  const kind = String(meta.kind || "").toLowerCase();
+  if (kind === "image" || /^image\//i.test(meta.mime || blob.type || "")) {
+    const image = document.createElement("img");
+    image.src = url;
+    image.alt = meta.name || "Photo";
+    image.addEventListener("click", () => openLightbox(url));
+    wrap.appendChild(image);
+  } else {
+    const row = document.createElement("div");
+    row.className = "chat-file";
+    const label = document.createElement("div");
+    label.innerHTML = "<strong></strong><br><small></small>";
+    label.querySelector("strong").textContent = meta.name || meta.path.split("/").pop() || "File";
+    label.querySelector("small").textContent = [meta.typeLabel || meta.kind || meta.mime || "File", formatBytes(meta.size || blob.size)].filter(Boolean).join(" · ");
+    const open = document.createElement("a");
+    open.href = url;
+    open.download = meta.name || "havkar-attachment";
+    open.target = "_blank";
+    open.rel = "noopener";
+    open.textContent = interfaceText("Open / download");
+    row.append(label, open);
+    wrap.appendChild(row);
+  }
+  bubble.appendChild(wrap);
 }
 
 function addBubble(role, text, pending) {
@@ -1205,6 +1317,7 @@ function saveThread() {
       status: item.status || "complete",
       imagePath: item.imagePath || "",
       attachmentPath: item.attachmentPath || "",
+      attachmentMeta: item.attachmentMeta || null,
       task: item.task || currentTool,
       saved: item.saved === true
     }))
@@ -1339,6 +1452,11 @@ async function openThread(id) {
       status: item.status,
       imagePath: item.image_path || "",
       attachmentPath: item.attachment_path || "",
+      attachmentMeta: item.attachment_path ? {
+        path: item.attachment_path,
+        kind: /\.(pdf)$/i.test(item.attachment_path) ? "pdf" : /\.(docx)$/i.test(item.attachment_path) ? "docx" : /\.(txt)$/i.test(item.attachment_path) ? "txt" : "image",
+        name: String(item.attachment_path).split("/").pop() || "File"
+      } : null,
       task: item.task,
       saved: true
     })) : [];
@@ -1353,6 +1471,9 @@ async function openThread(id) {
     const bubble = addBubble(item.role, item.content, false);
     if (item.role === "assistant") addAssistantActions(bubble, item.content, item.task || restoredTask);
     if (item.imagePath) await showGeneratedImage(bubble, item.imagePath);
+    if (item.attachmentPath || (item.attachmentMeta && item.attachmentMeta.path)) {
+      await showUserAttachment(bubble, item.attachmentMeta || { path: item.attachmentPath, kind: "image" });
+    }
   }
   if (!history.length) {
     empty.hidden = false;
@@ -1503,33 +1624,76 @@ async function showGeneratedImage(bubble, path) {
   image.className = "generated-image";
   image.alt = "";
   image.src = url;
+  image.addEventListener("click", () => openLightbox(url));
   const link = document.createElement("a");
   link.href = url;
   link.download = "havkar-image";
-  link.textContent = "Download image";
+  link.textContent = interfaceText("Download image");
   bubble.append(image, link);
 }
 
 let preserveComposer = false;
 
+function setAttachPanel(open) {
+  const panel = document.getElementById("attachPanel");
+  const button = document.getElementById("openAttach");
+  if (!panel || !button) return;
+  panel.hidden = !open;
+  button.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
 function clearAttachmentView() {
   attachmentPath = "";
+  attachmentInfo = null;
   if (attachmentUrl) URL.revokeObjectURL(attachmentUrl);
   attachmentUrl = "";
   const preview = document.getElementById("attachmentPreview");
   const thumb = document.getElementById("attachmentThumb");
+  const meta = document.getElementById("attachmentMeta");
   const progress = document.getElementById("uploadProgress");
-  const input = document.getElementById("imageFile");
+  ["imageFile", "pdfFile", "wordFile"].forEach((id) => {
+    const input = document.getElementById(id);
+    if (input) input.value = "";
+  });
   if (preview) preview.hidden = true;
-  if (thumb) thumb.removeAttribute("src");
+  if (thumb) {
+    thumb.hidden = true;
+    thumb.removeAttribute("src");
+  }
+  if (meta) meta.hidden = true;
   if (progress) progress.textContent = "";
-  if (input) input.value = "";
 }
 
 function imageKind(bytes) {
-  if (bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return { ext: "jpg", mime: "image/jpeg" };
-  if (bytes.length >= 8 && bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71) return { ext: "png", mime: "image/png" };
-  if (bytes.length >= 12 && bytes[0] === 82 && bytes[1] === 73 && bytes[2] === 70 && bytes[3] === 70 && bytes[8] === 87 && bytes[9] === 69 && bytes[10] === 66 && bytes[11] === 80) return { ext: "webp", mime: "image/webp" };
+  if (bytes.length >= 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return { ext: "jpg", mime: "image/jpeg", kind: "image", typeLabel: "JPEG" };
+  if (bytes.length >= 8 && bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71) return { ext: "png", mime: "image/png", kind: "image", typeLabel: "PNG" };
+  if (bytes.length >= 12 && bytes[0] === 82 && bytes[1] === 73 && bytes[2] === 70 && bytes[3] === 70 && bytes[8] === 87 && bytes[9] === 69 && bytes[10] === 66 && bytes[11] === 80) return { ext: "webp", mime: "image/webp", kind: "image", typeLabel: "WebP" };
+  return null;
+}
+
+function detectAttachmentKind(file, bytes) {
+  const name = String(file && file.name || "").toLowerCase();
+  const mime = String(file && file.type || "").toLowerCase();
+  const image = imageKind(bytes);
+  if (image) return { ...image, name: file.name || ("photo." + image.ext) };
+  if ((mime === "application/pdf" || name.endsWith(".pdf")) && bytes.length >= 5 && String.fromCharCode(...bytes.subarray(0, 5)) === "%PDF-") {
+    return { ext: "pdf", mime: "application/pdf", kind: "pdf", typeLabel: "PDF", name: file.name || "document.pdf" };
+  }
+  if ((mime.includes("wordprocessingml") || name.endsWith(".docx")) && bytes.length >= 2 && bytes[0] === 0x50 && bytes[1] === 0x4b) {
+    return {
+      ext: "docx",
+      mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      kind: "docx",
+      typeLabel: "Word",
+      name: file.name || "document.docx"
+    };
+  }
+  if (mime === "text/plain" || name.endsWith(".txt")) {
+    for (let index = 0; index < Math.min(bytes.length, 2048); index += 1) {
+      if (bytes[index] === 0) return null;
+    }
+    return { ext: "txt", mime: "text/plain", kind: "txt", typeLabel: "TXT", name: file.name || "document.txt" };
+  }
   return null;
 }
 
@@ -1540,20 +1704,44 @@ async function removeStoredAttachment() {
   try { await supabase.storage.from("ai-attachments").remove([path]); } catch (error) {}
 }
 
-async function uploadImage(file) {
+function renderAttachmentPreview(kind, bytes, file) {
+  const preview = document.getElementById("attachmentPreview");
+  const thumb = document.getElementById("attachmentThumb");
+  const meta = document.getElementById("attachmentMeta");
+  const nameNode = document.getElementById("attachmentName");
+  const details = document.getElementById("attachmentDetails");
+  preview.hidden = false;
+  if (kind.kind === "image") {
+    if (attachmentUrl) URL.revokeObjectURL(attachmentUrl);
+    attachmentUrl = URL.createObjectURL(new Blob([bytes], { type: kind.mime }));
+    thumb.hidden = false;
+    thumb.src = attachmentUrl;
+    thumb.onclick = () => openLightbox(attachmentUrl);
+    meta.hidden = false;
+  } else {
+    thumb.hidden = true;
+    thumb.removeAttribute("src");
+    meta.hidden = false;
+  }
+  nameNode.textContent = kind.name || (file && file.name) || "File";
+  details.textContent = [kind.typeLabel || kind.kind, formatBytes(file && file.size || bytes.length)].join(" · ");
+}
+
+async function uploadAttachment(file) {
   if (!file) return;
+  setAttachPanel(false);
   if (!signedIn || !currentUserId || !supabase) {
     setStatus(interfaceText("Sign in before using HAVKAR AI."));
     return;
   }
   if (file.size > 4 * 1024 * 1024) {
-    setStatus("The image is larger than 4 MB.");
+    setStatus(interfaceText("The file is larger than 4 MB."));
     return;
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const kind = imageKind(bytes);
+  const kind = detectAttachmentKind(file, bytes);
   if (!kind) {
-    setStatus("Only JPEG, PNG, and WebP images can be attached.");
+    setStatus(interfaceText("Only JPEG, PNG, WebP, PDF, DOCX, and TXT files can be attached."));
     return;
   }
   const session = await supabase.auth.getSession();
@@ -1565,11 +1753,9 @@ async function uploadImage(file) {
   if (attachmentPath) await removeStoredAttachment();
   const path = currentUserId + "/" + crypto.randomUUID() + "." + kind.ext;
   uploadBusy = true;
-  document.getElementById("attachmentPreview").hidden = false;
-  attachmentUrl = URL.createObjectURL(new Blob([bytes], { type: kind.mime }));
-  document.getElementById("attachmentThumb").src = attachmentUrl;
+  renderAttachmentPreview(kind, bytes, file);
   document.getElementById("uploadProgress").textContent = "0%";
-  setStatus("Uploading image.");
+  setStatus(interfaceText("Uploading file."));
   try {
     await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
@@ -1586,6 +1772,14 @@ async function uploadImage(file) {
       xhr.send(new Blob([bytes], { type: kind.mime }));
     });
     attachmentPath = path;
+    attachmentInfo = {
+      path,
+      name: kind.name,
+      mime: kind.mime,
+      kind: kind.kind,
+      typeLabel: kind.typeLabel,
+      size: file.size
+    };
     document.getElementById("uploadProgress").textContent = "";
     await supabase.from("ai_file_reviews").insert({
       path,
@@ -1593,10 +1787,10 @@ async function uploadImage(file) {
       bucket_id: "ai-attachments",
       scan_status: "unscanned"
     });
-    setStatus(interfaceText("Image attached."));
+    setStatus(interfaceText("File attached."));
   } catch (error) {
     clearAttachmentView();
-    setStatus("The image could not be uploaded.");
+    setStatus(interfaceText("The file could not be uploaded."));
   } finally {
     uploadBusy = false;
   }
@@ -1608,7 +1802,7 @@ function beginSend(sendPart) {
     return;
   }
   if (uploadBusy) {
-    setStatus("Uploading image.");
+    setStatus(interfaceText("Uploading file."));
     return;
   }
   let content = question.value.trim();
@@ -1619,7 +1813,7 @@ function beginSend(sendPart) {
   }
   if (content.length > REQUEST_CHARACTERS) {
     if (!sendPart) {
-      setStatus("This message is longer than one assistant request. Send the first 6000 characters, then send the rest.");
+      setStatus(interfaceText("This message is longer than one assistant request. Send the first 6000 characters, then send the rest."));
       document.getElementById("sendPart").hidden = false;
       return;
     }
@@ -1630,7 +1824,10 @@ function beginSend(sendPart) {
     updateCount();
   }
   const draft = question.value;
-  addBubble("user", content, false);
+  const bubble = addBubble("user", content, false);
+  if (attachmentInfo && attachmentInfo.path) {
+    showUserAttachment(bubble, attachmentInfo);
+  }
   askAssistant(content, null, draft);
 }
 
@@ -1714,7 +1911,8 @@ async function askAssistant(content, reuse, draft) {
       content,
       task: currentTool,
       clientId: crypto.randomUUID(),
-      attachmentPath: imageTool ? "" : (attachmentPath || "")
+      attachmentPath: imageTool ? "" : (attachmentPath || ""),
+      attachmentMeta: imageTool ? null : (attachmentInfo || null)
     });
     optimisticUser = true;
   } else if (reuse.messages && reuse.messages.length) {
@@ -1726,9 +1924,11 @@ async function askAssistant(content, reuse, draft) {
         content: last.content,
         task: currentTool,
         clientId: crypto.randomUUID(),
-        attachmentPath: imageTool ? "" : (attachmentPath || "")
+        attachmentPath: imageTool ? "" : (attachmentPath || ""),
+        attachmentMeta: imageTool ? null : (attachmentInfo || null)
       });
-      addBubble("user", last.content, false);
+      const bubble = addBubble("user", last.content, false);
+      if (!imageTool && attachmentInfo && attachmentInfo.path) showUserAttachment(bubble, attachmentInfo);
       optimisticUser = true;
     }
   }
@@ -1924,15 +2124,44 @@ document.getElementById("voiceInput").addEventListener("click", startVoice);
 document.getElementById("toggleIntro").addEventListener("click", () => {
   document.body.classList.toggle("intro-open");
 });
-document.getElementById("pickImage").addEventListener("click", () => {
+document.getElementById("openAttach").addEventListener("click", () => {
+  const panel = document.getElementById("attachPanel");
+  setAttachPanel(Boolean(panel && panel.hidden));
+});
+document.getElementById("pickPhoto").addEventListener("click", () => {
+  setAttachPanel(false);
   document.getElementById("imageFile").click();
+});
+document.getElementById("pickPdf").addEventListener("click", () => {
+  setAttachPanel(false);
+  document.getElementById("pdfFile").click();
+});
+document.getElementById("pickWord").addEventListener("click", () => {
+  setAttachPanel(false);
+  document.getElementById("wordFile").click();
 });
 document.getElementById("imageFile").addEventListener("change", (event) => {
   const file = event.target.files && event.target.files[0];
-  uploadImage(file);
+  uploadAttachment(file);
+});
+document.getElementById("pdfFile").addEventListener("change", (event) => {
+  const file = event.target.files && event.target.files[0];
+  uploadAttachment(file);
+});
+document.getElementById("wordFile").addEventListener("change", (event) => {
+  const file = event.target.files && event.target.files[0];
+  uploadAttachment(file);
 });
 document.getElementById("removeAttachment").addEventListener("click", () => {
   removeStoredAttachment();
+});
+document.getElementById("closeLightbox").addEventListener("click", closeLightbox);
+document.getElementById("imageLightbox").addEventListener("click", (event) => {
+  if (event.target.id === "imageLightbox") closeLightbox();
+});
+document.addEventListener("click", (event) => {
+  const menu = event.target.closest(".attach-menu");
+  if (!menu) setAttachPanel(false);
 });
 document.getElementById("sendPart").addEventListener("click", () => beginSend(true));
 document.getElementById("stopGeneration").addEventListener("click", () => {
@@ -2055,10 +2284,6 @@ document.getElementById("refreshExamples").addEventListener("click", () => {
 document.getElementById("showExamples").addEventListener("click", () => {
   document.querySelector(".examples").scrollIntoView({ block: "nearest" });
 });
-document.getElementById("openTools").addEventListener("click", () => {
-  const menu = document.querySelector(".tools-menu");
-  menu.open = !menu.open;
-});
 document.getElementById("navSearch").addEventListener("input", (event) => {
   const query = event.target.value.trim().toLowerCase();
   document.querySelectorAll(".side a").forEach((link) => {
@@ -2086,6 +2311,14 @@ document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     if (listening || voicePending) {
       stopVoice(true);
+      return;
+    }
+    if (!document.getElementById("imageLightbox").hidden) {
+      closeLightbox();
+      return;
+    }
+    if (!document.getElementById("attachPanel").hidden) {
+      setAttachPanel(false);
       return;
     }
     if (!languageDialog.hidden) {
