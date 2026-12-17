@@ -72,6 +72,53 @@
   (function augmentActivationPhrases(){
     try {
       var extra = {
+        "Plane": {
+          it:"Aereo", de:"Flugzeug", fr:"Avion", es:"Avión", pt:"Avião", nl:"Vliegtuig",
+          sv:"Flyg", pl:"Samolot", id:"Pesawat", zh:"飞机", ja:"飛行機", ko:"비행기",
+          hi:"विमान", ru:"Самолёт", ckb:"فڕۆکە", kmr:"Balafir", tr:"Uçak", ar:"طائرة",
+          fa:"هواپیما", ur:"ہوائی جہاز"
+        },
+        "Train": {
+          it:"Treno", de:"Zug", fr:"Train", es:"Tren", pt:"Comboio", nl:"Trein",
+          sv:"Tåg", pl:"Pociąg", id:"Kereta", zh:"火车", ja:"列車", ko:"기차",
+          hi:"ट्रेन", ru:"Поезд", ckb:"شەمەندەفەر", kmr:"Trên", tr:"Tren", ar:"قطار",
+          fa:"قطار", ur:"ٹرین"
+        },
+        "Bus": {
+          it:"Autobus", de:"Bus", fr:"Bus", es:"Autobús", pt:"Autocarro", nl:"Bus",
+          sv:"Buss", pl:"Autobus", id:"Bus", zh:"巴士", ja:"バス", ko:"버스",
+          hi:"बस", ru:"Автобус", ckb:"پاس", kmr:"Otobus", tr:"Otobüs", ar:"حافلة",
+          fa:"اتوبوس", ur:"بس"
+        },
+        "Ship": {
+          it:"Nave", de:"Schiff", fr:"Navire", es:"Barco", pt:"Navio", nl:"Schip",
+          sv:"Fartyg", pl:"Statek", id:"Kapal", zh:"轮船", ja:"船", ko:"선박",
+          hi:"जहाज़", ru:"Корабль", ckb:"کەشتی", kmr:"Keştî", tr:"Gemi", ar:"سفينة",
+          fa:"کشتی", ur:"جہاز"
+        },
+        "Search and buy": {
+          it:"Cerca e acquista", de:"Suchen und kaufen", fr:"Rechercher et acheter",
+          es:"Buscar y comprar", pt:"Pesquisar e comprar", nl:"Zoeken en kopen",
+          sv:"Sök och köp", pl:"Szukaj i kup", id:"Cari dan beli", zh:"搜索并购买",
+          ja:"検索して購入", ko:"검색 및 구매", hi:"खोजें और खरीदें", ru:"Найти и купить",
+          ckb:"بگەڕێ و بکڕە", kmr:"Bigere û bikire", tr:"Ara ve satın al", ar:"ابحث واشترِ",
+          fa:"جستجو و خرید", ur:"تلاش اور خرید"
+        },
+        "My tickets": {
+          it:"I miei biglietti", de:"Meine Tickets", fr:"Mes billets", es:"Mis billetes",
+          pt:"Os meus bilhetes", nl:"Mijn tickets", sv:"Mina biljetter", pl:"Moje bilety",
+          id:"Tiket saya", zh:"我的车票", ja:"マイチケット", ko:"내 티켓", hi:"मेरे टिकट",
+          ru:"Мои билеты", ckb:"بلیتەکانم", kmr:"Bilêtên min", tr:"Biletlerim",
+          ar:"تذاكري", fa:"بلیت‌های من", ur:"میرے ٹکٹ"
+        },
+        "My bookings": {
+          it:"Le mie prenotazioni", de:"Meine Buchungen", fr:"Mes réservations",
+          es:"Mis reservas", pt:"As minhas reservas", nl:"Mijn boekingen",
+          sv:"Mina bokningar", pl:"Moje rezerwacje", id:"Pemesanan saya", zh:"我的预订",
+          ja:"マイ予約", ko:"내 예약", hi:"मेरी बुकिंग", ru:"Мои бронирования",
+          ckb:"حجزەکانم", kmr:"Rezervasyonên min", tr:"Rezervasyonlarım",
+          ar:"حجوزاتي", fa:"رزروهای من", ur:"میری بکنگز"
+        },
         "Choose a travel category": {
           it:"Scegli una categoria di viaggio", de:"Reisekategorie wählen", fr:"Choisissez une catégorie de voyage",
           es:"Elige una categoría de viaje", pt:"Escolha uma categoria de viagem", nl:"Kies een reiscategorie",
@@ -111,6 +158,464 @@
           zh:"筛选与分类", ja:"フィルターとカテゴリ", ko:"필터 및 카테고리", hi:"फ़िल्टर और श्रेणियाँ",
           ru:"Фильтры и категории", ckb:"فلتەر و پۆلەکان", kmr:"Parzûn û kategorî",
           tr:"Filtreler ve kategoriler", ar:" عوامل التصفية والفئات", fa:"فیلترها و دسته‌ها", ur:"فلٹرز اور اقسام"
+        },
+        "Search tickets": {
+          it:"Cerca biglietti", de:"Tickets suchen", fr:"Rechercher des billets", es:"Buscar billetes",
+          pt:"Pesquisar bilhetes", nl:"Tickets zoeken", sv:"Sök biljetter", pl:"Szukaj biletów",
+          id:"Cari tiket", zh:"搜索车票", ja:"チケットを検索", ko:"티켓 검색", hi:"टिकट खोजें",
+          ru:"Найти билеты", ckb:"بلیت بگەڕێ", kmr:"Bilêtan bigere", tr:"Bilet ara",
+          ar:"ابحث عن التذاكر", fa:"جستجوی بلیت", ur:"ٹکٹ تلاش کریں"
+        },
+        "Origin country": {
+          it:"Paese di origine", de:"Abreiseland", fr:"Pays d’origine", es:"País de origen",
+          pt:"País de origem", nl:"Land van vertrek", sv:"Avreseland", pl:"Kraj wyjazdu",
+          id:"Negara asal", zh:"出发国家", ja:"出発国", ko:"출발 국가", hi:"प्रस्थान देश",
+          ru:"Страна отправления", ckb:"وڵاتی سەرچاوە", kmr:"Welatê destpêkê", tr:"Kalkış ülkesi",
+          ar:"بلد المغادرة", fa:"کشور مبدأ", ur:"روانگی کا ملک"
+        },
+        "Origin city": {
+          it:"Città di origine", de:"Abreisestadt", fr:"Ville d’origine", es:"Ciudad de origen",
+          pt:"Cidade de origem", nl:"Vertrekstad", sv:"Avresestad", pl:"Miasto wyjazdu",
+          id:"Kota asal", zh:"出发城市", ja:"出発都市", ko:"출발 도시", hi:"प्रस्थान शहर",
+          ru:"Город отправления", ckb:"شاری سەرچاوە", kmr:"Bajarê destpêkê", tr:"Kalkış şehri",
+          ar:"مدينة المغادرة", fa:"شهر مبدأ", ur:"روانگی کا شہر"
+        },
+        "Destination country": {
+          it:"Paese di destinazione", de:"Zielland", fr:"Pays de destination", es:"País de destino",
+          pt:"País de destino", nl:"Land van bestemming", sv:"Destinationsland", pl:"Kraj docelowy",
+          id:"Negara tujuan", zh:"目的国家", ja:"目的国", ko:"도착 국가", hi:"गंतव्य देश",
+          ru:"Страна назначения", ckb:"وڵاتی مەبەست", kmr:"Welatê armancê", tr:"Varış ülkesi",
+          ar:"بلد الوصول", fa:"کشور مقصد", ur:"منزل کا ملک"
+        },
+        "Destination city": {
+          it:"Città di destinazione", de:"Zielstadt", fr:"Ville de destination", es:"Ciudad de destino",
+          pt:"Cidade de destino", nl:"Bestemmingsstad", sv:"Destinationsstad", pl:"Miasto docelowe",
+          id:"Kota tujuan", zh:"目的城市", ja:"目的都市", ko:"도착 도시", hi:"गंतव्य शहर",
+          ru:"Город назначения", ckb:"شاری مەبەست", kmr:"Bajarê armancê", tr:"Varış şehri",
+          ar:"مدينة الوصول", fa:"شهر مقصد", ur:"منزل کا شہر"
+        },
+        "One-way": {
+          it:"Solo andata", de:"Einfach", fr:"Aller simple", es:"Solo ida", pt:"Só ida", nl:"Enkele reis",
+          sv:"Enkelresa", pl:"W jedną stronę", id:"Sekali jalan", zh:"单程", ja:"片道", ko:"편도",
+          hi:"एक तरफ़ा", ru:"В одну сторону", ckb:"یەک ئاراستە", kmr:"Yek alî", tr:"Tek yön",
+          ar:"ذهاب فقط", fa:"یک‌طرفه", ur:"یک طرفہ"
+        },
+        "Round-trip": {
+          it:"Andata e ritorno", de:"Hin und zurück", fr:"Aller-retour", es:"Ida y vuelta",
+          pt:"Ida e volta", nl:"Retour", sv:"Tur och retur", pl:"W obie strony", id:"Pulang pergi",
+          zh:"往返", ja:"往復", ko:"왕복", hi:"आना-जाना", ru:"Туда и обратно",
+          ckb:"چوون و هاتنەوە", kmr:"Çûn û veger", tr:"Gidiş dönüş", ar:"ذهاب وعودة",
+          fa:"رفت‌وبرگشت", ur:"آمد و رفت"
+        },
+        "Departure date": {
+          it:"Data di partenza", de:"Abreisedatum", fr:"Date de départ", es:"Fecha de salida",
+          pt:"Data de partida", nl:"Vertrekdatum", sv:"Avresedatum", pl:"Data wyjazdu",
+          id:"Tanggal berangkat", zh:"出发日期", ja:"出発日", ko:"출발일", hi:"प्रस्थान तिथि",
+          ru:"Дата отправления", ckb:"بەرواری ڕۆیشتن", kmr:"Dîroka çûnê", tr:"Kalkış tarihi",
+          ar:"تاريخ المغادرة", fa:"تاریخ حرکت", ur:"روانگی کی تاریخ"
+        },
+        "Return date (optional)": {
+          it:"Data di ritorno (facoltativa)", de:"Rückreisedatum (optional)", fr:"Date de retour (facultatif)",
+          es:"Fecha de regreso (opcional)", pt:"Data de regresso (opcional)", nl:"Retourdatum (optioneel)",
+          sv:"Returdatum (valfritt)", pl:"Data powrotu (opcjonalnie)", id:"Tanggal pulang (opsional)",
+          zh:"返程日期（可选）", ja:"復路日（任意）", ko:"귀국일(선택)", hi:"वापसी तिथि (वैकल्पिक)",
+          ru:"Дата возвращения (необязательно)", ckb:"بەرواری گەڕانەوە (ئارەزوومەندانە)",
+          kmr:"Dîroka vegerê (bijarte)", tr:"Dönüş tarihi (isteğe bağlı)", ar:"تاريخ العودة (اختياري)",
+          fa:"تاریخ بازگشت (اختیاری)", ur:"واپسی کی تاریخ (اختیاری)"
+        },
+        "Adults": {
+          it:"Adulti", de:"Erwachsene", fr:"Adultes", es:"Adultos", pt:"Adultos", nl:"Volwassenen",
+          sv:"Vuxna", pl:"Dorośli", id:"Dewasa", zh:"成人", ja:"大人", ko:"성인", hi:"वयस्क",
+          ru:"Взрослые", ckb:"گەورەکان", kmr:"Mezin", tr:"Yetişkinler", ar:"بالغون", fa:"بزرگسال", ur:"بالغ"
+        },
+        "Children": {
+          it:"Bambini", de:"Kinder", fr:"Enfants", es:"Niños", pt:"Crianças", nl:"Kinderen",
+          sv:"Barn", pl:"Dzieci", id:"Anak", zh:"儿童", ja:"子供", ko:"어린이", hi:"बच्चे",
+          ru:"Дети", ckb:"منداڵان", kmr:"Zarok", tr:"Çocuklar", ar:"أطفال", fa:"کودک", ur:"بچے"
+        },
+        "Infants": {
+          it:"Neonati", de:"Kleinkinder", fr:"Bébés", es:"Bebés", pt:"Bebés", nl:"Baby’s",
+          sv:"Spädbarn", pl:"Niemowlęta", id:"Bayi", zh:"婴儿", ja:"乳児", ko:"유아", hi:"शिशु",
+          ru:"Младенцы", ckb:"ساوا", kmr:"Pitik", tr:"Bebekler", ar:"رضّع", fa:"نوزاد", ur:"شیرخوار"
+        },
+        "Travel class": {
+          it:"Classe di viaggio", de:"Reiseklasse", fr:"Classe de voyage", es:"Clase de viaje",
+          pt:"Classe de viagem", nl:"Reisklasse", sv:"Reseklass", pl:"Klasa podróży",
+          id:"Kelas perjalanan", zh:"舱位等级", ja:"旅行クラス", ko:"여행 등급", hi:"यात्रा श्रेणी",
+          ru:"Класс поездки", ckb:"پۆلی گەشت", kmr:"Pola rêwîtiyê", tr:"Seyahat sınıfı",
+          ar:"درجة السفر", fa:"کلاس سفر", ur:"سفر کا درجہ"
+        },
+        "Search flights": {
+          it:"Cerca voli", de:"Flüge suchen", fr:"Rechercher des vols", es:"Buscar vuelos",
+          pt:"Pesquisar voos", nl:"Vluchten zoeken", sv:"Sök flyg", pl:"Szukaj lotów",
+          id:"Cari penerbangan", zh:"搜索航班", ja:"航空券を検索", ko:"항공편 검색", hi:"उड़ान खोजें",
+          ru:"Найти рейсы", ckb:"فڕین بگەڕێ", kmr:"Firînan bigere", tr:"Uçuş ara",
+          ar:"ابحث عن الرحلات", fa:"جستجوی پرواز", ur:"پروازیں تلاش کریں"
+        },
+        "Search trains": {
+          it:"Cerca treni", de:"Züge suchen", fr:"Rechercher des trains", es:"Buscar trenes",
+          pt:"Pesquisar comboios", nl:"Treinen zoeken", sv:"Sök tåg", pl:"Szukaj pociągów",
+          id:"Cari kereta", zh:"搜索火车", ja:"列車を検索", ko:"기차 검색", hi:"ट्रेन खोजें",
+          ru:"Найти поезда", ckb:"شەمەندەفەر بگەڕێ", kmr:"Trênan bigere", tr:"Tren ara",
+          ar:"ابحث عن القطارات", fa:"جستجوی قطار", ur:"ٹرینیں تلاش کریں"
+        },
+        "Search buses": {
+          it:"Cerca autobus", de:"Busse suchen", fr:"Rechercher des bus", es:"Buscar autobuses",
+          pt:"Pesquisar autocarros", nl:"Bussen zoeken", sv:"Sök bussar", pl:"Szukaj autobusów",
+          id:"Cari bus", zh:"搜索巴士", ja:"バスを検索", ko:"버스 검색", hi:"बस खोजें",
+          ru:"Найти автобусы", ckb:"پاس بگەڕێ", kmr:"Otobusan bigere", tr:"Otobüs ara",
+          ar:"ابحث عن الحافلات", fa:"جستجوی اتوبوس", ur:"بسیں تلاش کریں"
+        },
+        "Search ships": {
+          it:"Cerca navi", de:"Schiffe suchen", fr:"Rechercher des navires", es:"Buscar barcos",
+          pt:"Pesquisar navios", nl:"Schepen zoeken", sv:"Sök fartyg", pl:"Szukaj statków",
+          id:"Cari kapal", zh:"搜索轮船", ja:"船を検索", ko:"선박 검색", hi:"जहाज़ खोजें",
+          ru:"Найти суда", ckb:"کەشتی بگەڕێ", kmr:"Keştiyan bigere", tr:"Gemi ara",
+          ar:"ابحث عن السفن", fa:"جستجوی کشتی", ur:"جہاز تلاش کریں"
+        },
+        "E-tickets": {
+          it:"Biglietti elettronici", de:"E-Tickets", fr:"Billets électroniques", es:"Billetes electrónicos",
+          pt:"Bilhetes eletrónicos", nl:"E-tickets", sv:"E-biljetter", pl:"E-bilety",
+          id:"E-tiket", zh:"电子票", ja:"電子チケット", ko:"전자 티켓", hi:"ई-टिकट",
+          ru:"Электронные билеты", ckb:"بلیتی ئەلیکترۆنی", kmr:"Bilêtên elektronîk", tr:"E-biletler",
+          ar:"تذاكر إلكترونية", fa:"بلیت الکترونیکی", ur:"ای ٹکٹ"
+        },
+        "Purchase history": {
+          it:"Cronologia acquisti", de:"Kaufverlauf", fr:"Historique d’achats", es:"Historial de compras",
+          pt:"Histórico de compras", nl:"Aankoopgeschiedenis", sv:"Köphistorik", pl:"Historia zakupów",
+          id:"Riwayat pembelian", zh:"购买记录", ja:"購入履歴", ko:"구매 내역", hi:"खरीद इतिहास",
+          ru:"История покупок", ckb:"مێژووی کڕین", kmr:"Dîroka kirînan", tr:"Satın alma geçmişi",
+          ar:"سجل المشتريات", fa:"تاریخچه خرید", ur:"خریداری کی تاریخ"
+        },
+        "Booking status": {
+          it:"Stato prenotazione", de:"Buchungsstatus", fr:"Statut de réservation", es:"Estado de la reserva",
+          pt:"Estado da reserva", nl:"Boekingsstatus", sv:"Bokningsstatus", pl:"Status rezerwacji",
+          id:"Status pemesanan", zh:"预订状态", ja:"予約状況", ko:"예약 상태", hi:"बुकिंग स्थिति",
+          ru:"Статус бронирования", ckb:"دۆخی حجز", kmr:"Rewşa rezervasyonê", tr:"Rezervasyon durumu",
+          ar:"حالة الحجز", fa:"وضعیت رزرو", ur:"بکنگ کی حیثیت"
+        },
+        "Change/cancel terms": {
+          it:"Condizioni di modifica/cancellazione", de:"Änderungs-/Stornobedingungen",
+          fr:"Conditions de modification/annulation", es:"Condiciones de cambio/cancelación",
+          pt:"Condições de alteração/cancelamento", nl:"Wijzigings-/annuleringsvoorwaarden",
+          sv:"Villkor för ändring/avbokning", pl:"Warunki zmiany/anulowania",
+          id:"Syarat ubah/batal", zh:"改签/取消条款", ja:"変更・取消条件", ko:"변경/취소 조건",
+          hi:"बदलाव/रद्द शर्तें", ru:"Условия изменения/отмены", ckb:"مەرجەکانی گۆڕین/هەڵوەشاندنەوە",
+          kmr:"Şertên guhertin/betalê", tr:"Değişiklik/iptal koşulları", ar:"شروط التغيير/الإلغاء",
+          fa:"شرایط تغییر/لغو", ur:"تبدیلی/منسوخی کی شرائط"
+        },
+        "Refund request": {
+          it:"Richiesta di rimborso", de:"Erstattungsantrag", fr:"Demande de remboursement",
+          es:"Solicitud de reembolso", pt:"Pedido de reembolso", nl:"Terugbetalingsverzoek",
+          sv:"Återbetalningsbegäran", pl:"Wniosek o zwrot", id:"Permintaan pengembalian dana",
+          zh:"退款申请", ja:"返金リクエスト", ko:"환불 요청", hi:"धनवापसी अनुरोध",
+          ru:"Запрос на возврат", ckb:"داواکاری گەڕاندنەوەی پارە", kmr:"Daxwaza vegerandina drav",
+          tr:"İade talebi", ar:"طلب استرداد", fa:"درخواست بازپرداخت", ur:"رقم واپسی کی درخواست"
+        },
+        "Buying guide": {
+          it:"Guida all’acquisto", de:"Kaufanleitung", fr:"Guide d’achat", es:"Guía de compra",
+          pt:"Guia de compra", nl:"Koopgids", sv:"Köpguide", pl:"Przewodnik zakupu",
+          id:"Panduan pembelian", zh:"购买指南", ja:"購入ガイド", ko:"구매 안내", hi:"खरीद गाइड",
+          ru:"Руководство по покупке", ckb:"ڕێنمایی کڕین", kmr:"Rêbera kirînê", tr:"Satın alma rehberi",
+          ar:"دليل الشراء", fa:"راهنمای خرید", ur:"خریداری گائیڈ"
+        },
+        "My tickets and booking help": {
+          it:"I miei biglietti e assistenza prenotazioni", de:"Meine Tickets und Buchungshilfe",
+          fr:"Mes billets et aide à la réservation", es:"Mis billetes y ayuda de reserva",
+          pt:"Os meus bilhetes e ajuda de reserva", nl:"Mijn tickets en boekingshulp",
+          sv:"Mina biljetter och bokningshjälp", pl:"Moje bilety i pomoc przy rezerwacji",
+          id:"Tiket saya dan bantuan pemesanan", zh:"我的车票与预订帮助", ja:"マイチケットと予約ヘルプ",
+          ko:"내 티켓 및 예약 도움", hi:"मेरे टिकट और बुकिंग सहायता", ru:"Мои билеты и помощь с бронированием",
+          ckb:"بلیتەکانم و یارمەتی حجز", kmr:"Bilêtên min û alîkariya rezervasyonê",
+          tr:"Biletlerim ve rezervasyon yardımı", ar:"تذاكري ومساعدة الحجز",
+          fa:"بلیت‌های من و راهنمای رزرو", ur:"میرے ٹکٹ اور بکنگ مدد"
+        },
+        "More travel tools": {
+          it:"Altri strumenti di viaggio", de:"Weitere Reisewerkzeuge", fr:"Autres outils de voyage",
+          es:"Más herramientas de viaje", pt:"Mais ferramentas de viagem", nl:"Meer reistools",
+          sv:"Fler reseverktyg", pl:"Więcej narzędzi podróży", id:"Alat perjalanan lainnya",
+          zh:"更多出行工具", ja:"その他の旅行ツール", ko:"추가 여행 도구", hi:"अन्य यात्रा उपकरण",
+          ru:"Другие инструменты поездки", ckb:"ئامرازەکانی تری گەشت", kmr:"Amûrên rêwîtiyê yên din",
+          tr:"Diğer seyahat araçları", ar:"أدوات سفر أخرى", fa:"ابزارهای بیشتر سفر", ur:"مزید سفری اوزار"
+        },
+        "Travel tickets cover plane, train, bus and ship, plus the live map.": {
+          it:"I biglietti di viaggio coprono aereo, treno, autobus e nave, più la mappa live.",
+          de:"Reisetickets umfassen Flugzeug, Zug, Bus und Schiff sowie die Live-Karte.",
+          fr:"Les billets de voyage couvrent l’avion, le train, le bus et le navire, plus la carte en direct.",
+          es:"Los billetes de viaje cubren avión, tren, autobús y barco, además del mapa en vivo.",
+          pt:"Os bilhetes de viagem cobrem avião, comboio, autocarro e navio, além do mapa em direto.",
+          nl:"Reistickets dekken vliegtuig, trein, bus en schip, plus de live kaart.",
+          sv:"Resebiljetter omfattar flyg, tåg, buss och fartyg, plus livekartan.",
+          pl:"Bilety podróżne obejmują samolot, pociąg, autobus i statek oraz mapę na żywo.",
+          id:"Tiket perjalanan mencakup pesawat, kereta, bus, dan kapal, plus peta langsung.",
+          zh:"旅行票涵盖飞机、火车、巴士和轮船，以及实时地图。",
+          ja:"旅行チケットは飛行機、列車、バス、船とライブ地図を対象にします。",
+          ko:"여행 티켓은 비행기, 기차, 버스, 배와 실시간 지도를 포함합니다.",
+          hi:"यात्रा टिकट में विमान, ट्रेन, बस और जहाज़ तथा लाइव मानचित्र शामिल हैं।",
+          ru:"Проездные билеты охватывают самолёт, поезд, автобус и судно, а также живую карту.",
+          ckb:"بلیتەکانی گەشت فڕۆکە، شەمەندەفەر، پاس و کەشتی و نەخشەی ڕاستەوخۆ دەگرنەوە.",
+          kmr:"Bilêtên rêwîtiyê balafir, trên, otobus û keştî û nexşeya zindî digirin.",
+          tr:"Seyahat biletleri uçak, tren, otobüs ve gemiyi ve canlı haritayı kapsar.",
+          ar:"تشمل تذاكر السفر الطائرة والقطار والحافلة والسفينة، إضافة إلى الخريطة المباشرة.",
+          fa:"بلیت‌های سفر هواپیما، قطار، اتوبوس و کشتی را همراه با نقشه زنده پوشش می‌دهند.",
+          ur:"سفری ٹکٹ ہوائی جہاز، ٹرین، بس اور جہاز اور لائیو نقشہ پر محیط ہیں۔"
+        },
+        "Event tickets stay in the separate Events module and are not mixed into travel checkout.": {
+          it:"I biglietti evento restano nel modulo Eventi separato e non entrano nel checkout di viaggio.",
+          de:"Event-Tickets bleiben im separaten Events-Modul und werden nicht in den Reise-Checkout gemischt.",
+          fr:"Les billets d’événement restent dans le module Événements séparé et ne sont pas mélangés au paiement voyage.",
+          es:"Los billetes de evento permanecen en el módulo Eventos separado y no se mezclan con el pago de viaje.",
+          pt:"Os bilhetes de evento ficam no módulo Eventos separado e não entram no checkout de viagem.",
+          nl:"Eventtickets blijven in de aparte Events-module en worden niet gemengd met reischekout.",
+          sv:"Evenemangsbiljetter stannar i den separata Events-modulen och blandas inte in i reseutcheckningen.",
+          pl:"Bilety na wydarzenia zostają w osobnym module Wydarzenia i nie trafiają do rozliczenia podróży.",
+          id:"Tiket acara tetap di modul Acara terpisah dan tidak dicampur ke checkout perjalanan.",
+          zh:"活动门票留在独立的活动模块中，不会混入旅行结账。",
+          ja:"イベントチケットは別のイベントモジュールに残り、旅行の会計には混ざりません。",
+          ko:"이벤트 티켓은 별도 이벤트 모듈에 남으며 여행 결제에 섞이지 않습니다.",
+          hi:"इवेंट टिकट अलग इवेंट मॉड्यूल में रहते हैं और यात्रा चेकआउट में नहीं मिलते।",
+          ru:"Билеты на события остаются в отдельном модуле событий и не смешиваются с оплатой поездки.",
+          ckb:"بلیتەکانی ڕووداو لە مۆدیوڵی جیاوازی ڕووداوەکان دەمێننەوە و تێکەڵی پارەدانی گەشت نابن.",
+          kmr:"Bilêtên bûyerê di modula Bûyeran a cuda de dimînin û tevli checkout a rêwîtiyê nabin.",
+          tr:"Etkinlik biletleri ayrı Etkinlikler modülünde kalır ve seyahat ödemesine karışmaz.",
+          ar:"تبقى تذاكر الفعاليات في وحدة الفعاليات المنفصلة ولا تُخلط مع دفع السفر.",
+          fa:"بلیت رویداد در ماژول جداگانه رویدادها می‌ماند و با پرداخت سفر مخلوط نمی‌شود.",
+          ur:"ایونٹ ٹکٹ الگ ایونٹس ماڈیول میں رہتے ہیں اور سفری چیک آؤٹ میں شامل نہیں ہوتے۔"
+        },
+        "Taxi and passenger transfer belong to Delivery.": {
+          it:"Taxi e transfer passeggeri appartengono a Consegna.",
+          de:"Taxi und Personentransfer gehören zu Lieferung.",
+          fr:"Le taxi et le transfert de passagers appartiennent à Livraison.",
+          es:"El taxi y el traslado de pasajeros pertenecen a Entrega.",
+          pt:"O táxi e a transferência de passageiros pertencem a Entrega.",
+          nl:"Taxi en passagiersvervoer horen bij Bezorging.",
+          sv:"Taxi och passagerartransfer hör till Leverans.",
+          pl:"Taksówka i transfer pasażerów należą do Dostawy.",
+          id:"Taksi dan transfer penumpang termasuk Pengiriman.",
+          zh:"出租车和乘客接送属于配送。",
+          ja:"タクシーと乗客送迎は配送に属します。",
+          ko:"택시와 승객 이동은 배달에 속합니다.",
+          hi:"टैक्सी और यात्री ट्रांसफर डिलीवरी से संबंधित हैं।",
+          ru:"Такси и трансфер пассажиров относятся к Доставке.",
+          ckb:"تاکسی و گواستنەوەی سەرنشین سەر بە گەیاندنن.",
+          kmr:"Taksî û veguhastina rêwiyan aîdî Gihandinê ne.",
+          tr:"Taksi ve yolcu transferi Teslimat’a aittir.",
+          ar:"التاكسي ونقل الركاب يتبعان التوصيل.",
+          fa:"تاکسی و انتقال مسافر متعلق به ارسال است.",
+          ur:"ٹیکسی اور مسافر ٹرانسفر ڈیلیوری سے تعلق رکھتے ہیں۔"
+        },
+        "Price max": {
+          it:"Prezzo massimo", de:"Höchstpreis", fr:"Prix maximum", es:"Precio máximo", pt:"Preço máximo",
+          nl:"Maximumprijs", sv:"Högsta pris", pl:"Cena maksymalna", id:"Harga maksimum", zh:"最高价格",
+          ja:"上限価格", ko:"최대 가격", hi:"अधिकतम कीमत", ru:"Максимальная цена", ckb:"زۆرترین نرخ",
+          kmr:"Bihayê herî zêde", tr:"En yüksek fiyat", ar:"الحد الأقصى للسعر", fa:"حداکثر قیمت", ur:"زیادہ سے زیادہ قیمت"
+        },
+        "Departure time": {
+          it:"Orario di partenza", de:"Abfahrtszeit", fr:"Heure de départ", es:"Hora de salida",
+          pt:"Hora de partida", nl:"Vertrektijd", sv:"Avgångstid", pl:"Godzina wyjazdu",
+          id:"Waktu berangkat", zh:"出发时间", ja:"出発時刻", ko:"출발 시간", hi:"प्रस्थान समय",
+          ru:"Время отправления", ckb:"کاتی ڕۆیشتن", kmr:"Dema çûnê", tr:"Kalkış saati",
+          ar:"وقت المغادرة", fa:"زمان حرکت", ur:"روانگی کا وقت"
+        },
+        "Duration max (min)": {
+          it:"Durata massima (min)", de:"Maximale Dauer (Min.)", fr:"Durée maximale (min)",
+          es:"Duración máxima (min)", pt:"Duração máxima (min)", nl:"Maximale duur (min)",
+          sv:"Maximal längd (min)", pl:"Maksymalny czas (min)", id:"Durasi maksimum (mnt)",
+          zh:"最长时长（分钟）", ja:"最大所要時間（分）", ko:"최대 소요 시간(분)", hi:"अधिकतम अवधि (मिनट)",
+          ru:"Максимальная длительность (мин)", ckb:"زۆرترین ماوە (خولەک)", kmr:"Demjimêra herî dirêj (deq)",
+          tr:"En uzun süre (dk)", ar:"أقصى مدة (دقيقة)", fa:"حداکثر مدت (دقیقه)", ur:"زیادہ سے زیادہ دورانیہ (منٹ)"
+        },
+        "Morning": {
+          it:"Mattina", de:"Morgen", fr:"Matin", es:"Mañana", pt:"Manhã", nl:"Ochtend",
+          sv:"Morgon", pl:"Rano", id:"Pagi", zh:"早上", ja:"朝", ko:"아침", hi:"सुबह",
+          ru:"Утро", ckb:"بەیانی", kmr:"Sibê", tr:"Sabah", ar:"صباح", fa:"صبح", ur:"صبح"
+        },
+        "Afternoon": {
+          it:"Pomeriggio", de:"Nachmittag", fr:"Après-midi", es:"Tarde", pt:"Tarde", nl:"Middag",
+          sv:"Eftermiddag", pl:"Popołudnie", id:"Siang", zh:"下午", ja:"午後", ko:"오후", hi:"दोपहर",
+          ru:"День", ckb:"دوای نیوەڕۆ", kmr:"Piştî nîvro", tr:"Öğleden sonra", ar:"بعد الظهر", fa:"بعدازظهر", ur:"دوپہر"
+        },
+        "Evening": {
+          it:"Sera", de:"Abend", fr:"Soir", es:"Noche temprana", pt:"Fim de tarde", nl:"Avond",
+          sv:"Kväll", pl:"Wieczór", id:"Sore", zh:"傍晚", ja:"夕方", ko:"저녁", hi:"शाम",
+          ru:"Вечер", ckb:"ئێوارە", kmr:"Êvar", tr:"Akşam", ar:"مساء", fa:"عصر", ur:"شام"
+        },
+        "Night": {
+          it:"Notte", de:"Nacht", fr:"Nuit", es:"Noche", pt:"Noite", nl:"Nacht",
+          sv:"Natt", pl:"Noc", id:"Malam", zh:"夜间", ja:"夜", ko:"밤", hi:"रात",
+          ru:"Ночь", ckb:"شەو", kmr:"Şev", tr:"Gece", ar:"ليل", fa:"شب", ur:"رات"
+        },
+        "Stops": {
+          it:"Scali", de:"Stopps", fr:"Escales", es:"Escalas", pt:"Escalas", nl:"Stops",
+          sv:"Stopp", pl:"Przesiadki", id:"Transit", zh:"经停", ja:"乗り継ぎ", ko:"경유",
+          hi:"ठहराव", ru:"Пересадки", ckb:"وەستان", kmr:"Rawestin", tr:"Aktarma",
+          ar:"التوقفات", fa:"توقف‌ها", ur:"اسٹاپس"
+        },
+        "Direct only": {
+          it:"Solo diretto", de:"Nur direkt", fr:"Direct uniquement", es:"Solo directo",
+          pt:"Só direto", nl:"Alleen direct", sv:"Endast direkt", pl:"Tylko bezpośrednie",
+          id:"Langsung saja", zh:"仅直达", ja:"直行のみ", ko:"직행만", hi:"केवल सीधा",
+          ru:"Только прямой", ckb:"تەنها ڕاستەوخۆ", kmr:"Tenê rasterast", tr:"Yalnızca direkt",
+          ar:"مباشر فقط", fa:"فقط مستقیم", ur:"صرف براہ راست"
+        },
+        "Flights: Duffel search after sign-in (test mode until Owner activates live booking). Google Flights remains available. City names resolve to supplier IATA codes; HAVKAR does not invent codes or fares.": {
+          it:"Voli: ricerca Duffel dopo l’accesso (modalità test finché il titolare non attiva la prenotazione live). Google Flights resta disponibile. I nomi delle città diventano codici IATA del fornitore; HAVKAR non inventa codici né tariffe.",
+          de:"Flüge: Duffel-Suche nach Anmeldung (Testmodus, bis der Inhaber Live-Buchung aktiviert). Google Flights bleibt verfügbar. Stadtnamen werden zu IATA-Codes des Anbieters; HAVKAR erfindet keine Codes oder Preise.",
+          fr:"Vols : recherche Duffel après connexion (mode test jusqu’à l’activation de la réservation réelle par le propriétaire). Google Flights reste disponible. Les noms de ville deviennent des codes IATA du fournisseur ; HAVKAR n’invente ni codes ni tarifs.",
+          es:"Vuelos: búsqueda Duffel tras iniciar sesión (modo de prueba hasta que el propietario active la reserva real). Google Flights sigue disponible. Los nombres de ciudad se resuelven a códigos IATA del proveedor; HAVKAR no inventa códigos ni tarifas.",
+          pt:"Voos: pesquisa Duffel após iniciar sessão (modo de teste até o proprietário ativar a reserva real). O Google Flights continua disponível. Os nomes das cidades passam a códigos IATA do fornecedor; a HAVKAR não inventa códigos nem tarifas.",
+          nl:"Vluchten: Duffel-zoeken na aanmelden (testmodus tot de eigenaar live boeken activeert). Google Flights blijft beschikbaar. Stadsnamen worden IATA-codes van de leverancier; HAVKAR verzint geen codes of tarieven.",
+          sv:"Flyg: Duffel-sökning efter inloggning (testläge tills ägaren aktiverar livebokning). Google Flights finns kvar. Stadsnamn blir leverantörens IATA-koder; HAVKAR hittar inte på koder eller priser.",
+          pl:"Loty: wyszukiwanie Duffel po zalogowaniu (tryb testowy, dopóki właściciel nie włączy rezerwacji na żywo). Google Flights pozostaje dostępne. Nazwy miast są zamieniane na kody IATA dostawcy; HAVKAR nie wymyśla kodów ani cen.",
+          id:"Penerbangan: pencarian Duffel setelah masuk (mode uji sampai pemilik mengaktifkan pemesanan langsung). Google Flights tetap tersedia. Nama kota diubah menjadi kode IATA pemasok; HAVKAR tidak mengarang kode atau tarif.",
+          zh:"航班：登录后进行 Duffel 搜索（在所有者启用实时预订前为测试模式）。Google Flights 仍可用。城市名会解析为供应商 IATA 代码；HAVKAR 不会编造代码或票价。",
+          ja:"航空券：サインイン後に Duffel 検索（所有者が本番予約を有効にするまでテストモード）。Google Flights は利用できます。都市名は供給元の IATA コードに解決されます。HAVKAR はコードや運賃を作りません。",
+          ko:"항공: 로그인 후 Duffel 검색(소유자가 실시간 예약을 켜기 전까지 테스트 모드). Google Flights는 계속 사용할 수 있습니다. 도시 이름은 공급자 IATA 코드로 확인되며 HAVKAR는 코드나 운임을 지어내지 않습니다.",
+          hi:"उड़ानें: साइन-इन के बाद Duffel खोज (जब तक स्वामी लाइव बुकिंग चालू न करे, परीक्षण मोड)। Google Flights उपलब्ध रहता है। शहर के नाम आपूर्तिकर्ता IATA कोड में बदलते हैं; HAVKAR कोड या किराया नहीं गढ़ता।",
+          ru:"Рейсы: поиск Duffel после входа (тестовый режим, пока владелец не включит живое бронирование). Google Flights остаётся доступен. Названия городов превращаются в коды IATA поставщика; HAVKAR не выдумывает коды и тарифы.",
+          ckb:"فڕین: گەڕانی Duffel دوای چوونەژوورەوە (دۆخی تاقیکردنەوە تا خاوەن حجزکردنی ڕاستەوخۆ چالاک دەکات). Google Flights بەردەستە. ناوی شار دەبێتە کۆدی IATAی دابینکەر؛ HAVKAR کۆد یان نرخ دروست ناکات.",
+          kmr:"Firîn: lêgerîna Duffel piştî têketinê (moda ceribandinê heta xwedî rezervasyona zindî çalak bike). Google Flights berdest e. Navên bajaran dibin kodên IATA yên dabînker; HAVKAR kod an biha çênake.",
+          tr:"Uçuşlar: oturum açınca Duffel araması (sahip canlı rezervasyonu açana kadar test modu). Google Flights kullanılabilir kalır. Şehir adları tedarikçi IATA koduna çözülür; HAVKAR kod veya ücret uydurmaz.",
+          ar:"الرحلات: بحث Duffel بعد تسجيل الدخول (وضع تجريبي حتى يفعّل المالك الحجز المباشر). يبقى Google Flights متاحًا. تُحوَّل أسماء المدن إلى رموز IATA لدى المورّد؛ ولا تختلق HAVKAR رموزًا أو أسعارًا.",
+          fa:"پروازها: جستجوی Duffel پس از ورود (حالت آزمایشی تا وقتی مالک رزرو زنده را فعال کند). Google Flights در دسترس می‌ماند. نام شهر به کد IATA تأمین‌کننده تبدیل می‌شود؛ هاوکار کد یا نرخ جعل نمی‌کند.",
+          ur:"پروازیں: سائن ان کے بعد Duffel تلاش (جب تک مالک لائیو بکنگ نہ چلائے، ٹیسٹ موڈ)۔ Google Flights دستیاب رہتا ہے۔ شہر کے نام سپلائر IATA کوڈ بنتے ہیں؛ HAVKAR کوڈ یا کرایہ نہیں گھڑتا۔"
+        },
+        "Trains, buses and ships: Omio in-app inventory is not live (no Omio API key / contract). Search opens official Omio results. Empty partner coverage is shown honestly — no invented schedules or prices.": {
+          it:"Treni, autobus e navi: l’inventario Omio nell’app non è attivo (manca chiave API o contratto Omio). La ricerca apre i risultati ufficiali Omio. La copertura vuota è mostrata con onestà — nessun orario o prezzo inventato.",
+          de:"Züge, Busse und Schiffe: Omio-Bestand in der App ist nicht live (kein Omio-API-Schlüssel/Vertrag). Die Suche öffnet offizielle Omio-Ergebnisse. Fehlende Partnerabdeckung wird ehrlich gezeigt — keine erfundenen Fahrpläne oder Preise.",
+          fr:"Trains, bus et navires : l’inventaire Omio dans l’app n’est pas actif (pas de clé API ni de contrat Omio). La recherche ouvre les résultats officiels Omio. Une couverture vide est affichée honnêtement — aucun horaire ni prix inventé.",
+          es:"Trenes, autobuses y barcos: el inventario Omio en la app no está activo (sin clave API ni contrato Omio). La búsqueda abre resultados oficiales de Omio. La cobertura vacía se muestra con honestidad: sin horarios ni precios inventados.",
+          pt:"Comboios, autocarros e navios: o inventário Omio na app não está ativo (sem chave API ou contrato Omio). A pesquisa abre resultados oficiais Omio. A cobertura vazia é mostrada com honestidade — sem horários ou preços inventados.",
+          nl:"Treinen, bussen en schepen: Omio-voorraad in de app is niet live (geen Omio-API-sleutel/contract). Zoeken opent officiële Omio-resultaten. Lege partnerdekking wordt eerlijk getoond — geen verzonnen dienstregelingen of prijzen.",
+          sv:"Tåg, bussar och fartyg: Omio-lager i appen är inte live (ingen Omio-API-nyckel/avtal). Sökningen öppnar officiella Omio-resultat. Tom partnertäckning visas ärligt — inga påhittade tidtabeller eller priser.",
+          pl:"Pociągi, autobusy i statki: zasoby Omio w aplikacji nie są aktywne (brak klucza API lub umowy Omio). Wyszukiwanie otwiera oficjalne wyniki Omio. Puste pokrycie partnera jest pokazane uczciwie — bez wymyślonych rozkładów i cen.",
+          id:"Kereta, bus, dan kapal: inventaris Omio di aplikasi belum langsung (tidak ada kunci API/kontrak Omio). Pencarian membuka hasil resmi Omio. Cakupan mitra yang kosong ditampilkan jujur — tanpa jadwal atau harga karangan.",
+          zh:"火车、巴士和轮船：应用内 Omio 库存未上线（没有 Omio API 密钥/合同）。搜索会打开官方 Omio 结果。没有合作覆盖时会如实显示，不会编造时刻或价格。",
+          ja:"列車・バス・船：アプリ内の Omio 在庫は未稼働です（Omio の API キー／契約なし）。検索は公式の Omio 結果を開きます。提携先の対象外は正直に表示し、時刻や運賃は作りません。",
+          ko:"기차, 버스, 배: 앱 안 Omio 재고는 실시간으로 제공되지 않습니다(Omio API 키/계약 없음). 검색은 공식 Omio 결과를 엽니다. 제휴 범위가 없으면 그대로 보여 주며 시간표나 가격을 지어내지 않습니다.",
+          hi:"ट्रेन, बस और जहाज़: ऐप में Omio सूची लाइव नहीं है (Omio API कुंजी/अनुबंध नहीं)। खोज आधिकारिक Omio परिणाम खोलती है। खाली साझेदार कवरेज ईमानदारी से दिखती है — कोई मनगढ़ंत समय या कीमत नहीं।",
+          ru:"Поезда, автобусы и суда: каталог Omio в приложении не активен (нет ключа API или договора Omio). Поиск открывает официальные результаты Omio. Пустое покрытие партнёра показывается честно — без выдуманных расписаний и цен.",
+          ckb:"شەمەندەفەر، پاس و کەشتی: کۆگای Omio لە ئەپدا ڕاستەوخۆ نییە (کلیلی API یان گرێبەستی Omio نییە). گەڕان ئەنجامی فەرمی Omio دەکاتەوە. داپۆشینی بەتاڵی هاوبەش بە ڕاستی پیشان دەدرێت — هیچ خشتە یان نرخێکی دروستکراو نییە.",
+          kmr:"Trên, otobus û keştî: envantera Omio di sepanê de zindî nîne (kilîda API an peymana Omio tune). Lêgerîn encamên fermî yên Omio vedike. Vegirtina vala ya hevkar bi rastî tê nîşandan — tu bername an bihayê çêkirî tune.",
+          tr:"Tren, otobüs ve gemi: uygulamadaki Omio stoğu canlı değil (Omio API anahtarı/sözleşmesi yok). Arama resmi Omio sonuçlarını açar. Boş iş ortağı kapsamı dürüstçe gösterilir — uydurma tarife veya fiyat yoktur.",
+          ar:"القطارات والحافلات والسفن: مخزون Omio داخل التطبيق غير مباشر (لا مفتاح API ولا عقد Omio). يفتح البحث نتائج Omio الرسمية. يُعرض غياب تغطية الشريك بصدق — بلا جداول أو أسعار مختلقة.",
+          fa:"قطار، اتوبوس و کشتی: موجودی درون‌برنامه‌ای Omio زنده نیست (کلید API یا قرارداد Omio نیست). جستجو نتایج رسمی Omio را باز می‌کند. پوشش خالی شریک صادقانه نشان داده می‌شود — هیچ برنامه یا نرخ جعلی نیست.",
+          ur:"ٹرین، بس اور جہاز: ایپ میں Omio انوینٹری لائیو نہیں (Omio API کلید/معاہدہ نہیں)۔ تلاش سرکاری Omio نتائج کھولتی ہے۔ خالی پارٹنر کوریج ایمانداری سے دکھائی جاتی ہے — کوئی گھڑا ہوا شیڈول یا قیمت نہیں۔"
+        },
+        "Welcome Pickups is not an active Tickets supplier.": {
+          it:"Welcome Pickups non è un fornitore attivo di Biglietti.",
+          de:"Welcome Pickups ist kein aktiver Tickets-Anbieter.",
+          fr:"Welcome Pickups n’est pas un fournisseur actif de Billets.",
+          es:"Welcome Pickups no es un proveedor activo de Billetes.",
+          pt:"Welcome Pickups não é um fornecedor ativo de Bilhetes.",
+          nl:"Welcome Pickups is geen actieve Tickets-leverancier.",
+          sv:"Welcome Pickups är inte en aktiv biljettleverantör.",
+          pl:"Welcome Pickups nie jest aktywnym dostawcą Biletów.",
+          id:"Welcome Pickups bukan pemasok Tiket yang aktif.",
+          zh:"Welcome Pickups 不是有效的票务供应商。",
+          ja:"Welcome Pickups は有効なチケット供給元ではありません。",
+          ko:"Welcome Pickups는 활성 티켓 공급자가 아닙니다.",
+          hi:"Welcome Pickups सक्रिय टिकट आपूर्तिकर्ता नहीं है।",
+          ru:"Welcome Pickups не является активным поставщиком билетов.",
+          ckb:"Welcome Pickups دابینکەری چالاکی بلیت نییە.",
+          kmr:"Welcome Pickups dabînkerê çalak ê Bilêtan nîne.",
+          tr:"Welcome Pickups etkin bir Bilet tedarikçisi değildir.",
+          ar:"Welcome Pickups ليس مورّد تذاكر نشطًا.",
+          fa:"Welcome Pickups تأمین‌کننده فعال بلیت نیست.",
+          ur:"Welcome Pickups فعال ٹکٹ سپلائر نہیں ہے۔"
+        },
+        "Loading supplier status.": {
+          it:"Caricamento stato fornitore.", de:"Anbieterstatus wird geladen.", fr:"Chargement de l’état du fournisseur.",
+          es:"Cargando estado del proveedor.", pt:"A carregar o estado do fornecedor.", nl:"Leveranciersstatus laden.",
+          sv:"Laddar leverantörsstatus.", pl:"Wczytywanie stanu dostawcy.", id:"Memuat status pemasok.",
+          zh:"正在加载供应商状态。", ja:"供給元の状態を読み込み中。", ko:"공급자 상태를 불러오는 중.", hi:"आपूर्तिकर्ता स्थिति लोड हो रही है।",
+          ru:"Загрузка статуса поставщика.", ckb:"دۆخی دابینکەر باردەکرێت.", kmr:"Rewşa dabînker tê barkirin.",
+          tr:"Tedarikçi durumu yükleniyor.", ar:"جارٍ تحميل حالة المورّد.", fa:"وضعیت تأمین‌کننده در حال بارگذاری است.", ur:"سپلائر کی حیثیت لوڈ ہو رہی ہے۔"
+        },
+        "Duffel flights: live orders await Owner activation.": {
+          it:"Voli Duffel: gli ordini live attendono l’attivazione del titolare.",
+          de:"Duffel-Flüge: Live-Bestellungen warten auf die Aktivierung durch den Inhaber.",
+          fr:"Vols Duffel : les commandes réelles attendent l’activation par le propriétaire.",
+          es:"Vuelos Duffel: los pedidos reales esperan la activación del propietario.",
+          pt:"Voos Duffel: as encomendas reais aguardam a ativação do proprietário.",
+          nl:"Duffel-vluchten: live bestellingen wachten op activering door de eigenaar.",
+          sv:"Duffel-flyg: livebeställningar väntar på ägarens aktivering.",
+          pl:"Loty Duffel: zamówienia na żywo czekają na aktywację przez właściciela.",
+          id:"Penerbangan Duffel: pesanan langsung menunggu aktivasi pemilik.",
+          zh:"Duffel 航班：实时订单等待所有者启用。",
+          ja:"Duffel 航空券：本番注文は所有者の有効化待ちです。",
+          ko:"Duffel 항공: 실시간 주문은 소유자 활성화를 기다립니다.",
+          hi:"Duffel उड़ानें: लाइव ऑर्डर स्वामी की सक्रियता की प्रतीक्षा में हैं।",
+          ru:"Рейсы Duffel: живые заказы ждут активации владельцем.",
+          ckb:"فڕینەکانی Duffel: داواکاری ڕاستەوخۆ چاوەڕێی چالاککردنی خاوەنن.",
+          kmr:"Firînên Duffel: fermanên zindî li benda çalakkirina xwedî ne.",
+          tr:"Duffel uçuşları: canlı siparişler sahibin etkinleştirmesini bekliyor.",
+          ar:"رحلات Duffel: الطلبات المباشرة تنتظر تفعيل المالك.",
+          fa:"پروازهای Duffel: سفارش زنده منتظر فعال‌سازی مالک است.",
+          ur:"Duffel پروازیں: لائیو آرڈر مالک کی فعالیت کے منتظر ہیں۔"
+        },
+        "Duffel flights: live orders are possible.": {
+          it:"Voli Duffel: gli ordini live sono possibili.", de:"Duffel-Flüge: Live-Bestellungen sind möglich.",
+          fr:"Vols Duffel : les commandes réelles sont possibles.", es:"Vuelos Duffel: los pedidos reales son posibles.",
+          pt:"Voos Duffel: as encomendas reais são possíveis.", nl:"Duffel-vluchten: live bestellingen zijn mogelijk.",
+          sv:"Duffel-flyg: livebeställningar är möjliga.", pl:"Loty Duffel: zamówienia na żywo są możliwe.",
+          id:"Penerbangan Duffel: pesanan langsung dimungkinkan.", zh:"Duffel 航班：可以提交实时订单。",
+          ja:"Duffel 航空券：本番注文が可能です。", ko:"Duffel 항공: 실시간 주문이 가능합니다.", hi:"Duffel उड़ानें: लाइव ऑर्डर संभव हैं।",
+          ru:"Рейсы Duffel: живые заказы возможны.", ckb:"فڕینەکانی Duffel: داواکاری ڕاستەوخۆ دەکرێت.",
+          kmr:"Firînên Duffel: fermanên zindî mimkun in.", tr:"Duffel uçuşları: canlı sipariş mümkün.",
+          ar:"رحلات Duffel: الطلبات المباشرة ممكنة.", fa:"پروازهای Duffel: سفارش زنده ممکن است.", ur:"Duffel پروازیں: لائیو آرڈر ممکن ہیں۔"
+        },
+        "Omio: API key or contract is missing. Live search is off. Affiliate redirect stays available. In-app booking is off.": {
+          it:"Omio: manca la chiave API o il contratto. La ricerca live è spenta. Il reindirizzamento affiliato resta disponibile. La prenotazione nell’app è spenta.",
+          de:"Omio: API-Schlüssel oder Vertrag fehlt. Live-Suche ist aus. Affiliate-Weiterleitung bleibt verfügbar. Buchung in der App ist aus.",
+          fr:"Omio : clé API ou contrat manquant. La recherche en direct est désactivée. La redirection affiliée reste disponible. La réservation dans l’app est désactivée.",
+          es:"Omio: falta la clave API o el contrato. La búsqueda en vivo está apagada. El enlace de afiliado sigue disponible. La reserva en la app está apagada.",
+          pt:"Omio: falta a chave API ou o contrato. A pesquisa em direto está desligada. O redirecionamento de afiliado continua disponível. A reserva na app está desligada.",
+          nl:"Omio: API-sleutel of contract ontbreekt. Live zoeken staat uit. Affiliate-doorverwijzing blijft beschikbaar. Boeken in de app staat uit.",
+          sv:"Omio: API-nyckel eller avtal saknas. Livesökning är av. Affiliate-omdirigering finns kvar. Bokning i appen är av.",
+          pl:"Omio: brak klucza API lub umowy. Wyszukiwanie na żywo jest wyłączone. Przekierowanie partnerskie pozostaje dostępne. Rezerwacja w aplikacji jest wyłączona.",
+          id:"Omio: kunci API atau kontrak tidak ada. Pencarian langsung mati. Pengalihan afiliasi tetap tersedia. Pemesanan di aplikasi mati.",
+          zh:"Omio：缺少 API 密钥或合同。实时搜索已关闭。联盟跳转仍可用。应用内预订已关闭。",
+          ja:"Omio：API キーまたは契約がありません。ライブ検索はオフです。アフィリエイト転送は利用できます。アプリ内予約はオフです。",
+          ko:"Omio: API 키 또는 계약이 없습니다. 실시간 검색은 꺼져 있습니다. 제휴 이동은 계속 가능합니다. 앱 안 예약은 꺼져 있습니다.",
+          hi:"Omio: API कुंजी या अनुबंध नहीं है। लाइव खोज बंद है। एफिलिएट रीडायरेक्ट उपलब्ध रहता है। ऐप में बुकिंग बंद है।",
+          ru:"Omio: нет ключа API или договора. Живой поиск выключен. Партнёрский переход остаётся доступен. Бронирование в приложении выключено.",
+          ckb:"Omio: کلیلی API یان گرێبەست نییە. گەڕانی ڕاستەوخۆ کوژاوەتەوە. ڕەوانەکردنی هاوبەش بەردەستە. حجزکردن لە ئەپدا کوژاوەتەوە.",
+          kmr:"Omio: kilîda API an peyman tune. Lêgerîna zindî girtî ye. Veguhastina hevkar berdest dimîne. Rezervasyona di sepanê de girtî ye.",
+          tr:"Omio: API anahtarı veya sözleşme yok. Canlı arama kapalı. Satış ortaklığı yönlendirmesi kullanılabilir. Uygulama içi rezervasyon kapalı.",
+          ar:"Omio: مفتاح API أو العقد غير موجود. البحث المباشر متوقف. إعادة توجيه الشراكة ما زالت متاحة. الحجز داخل التطبيق متوقف.",
+          fa:"Omio: کلید API یا قرارداد موجود نیست. جستجوی زنده خاموش است. هدایت همکاری در فروش همچنان در دسترس است. رزرو درون برنامه خاموش است.",
+          ur:"Omio: API کلید یا معاہدہ موجود نہیں۔ لائیو تلاش بند ہے۔ الحاق ری ڈائریکٹ دستیاب رہتا ہے۔ ایپ میں بکنگ بند ہے۔"
+        },
+        "Omio: in-app search is live.": {
+          it:"Omio: la ricerca nell’app è attiva.", de:"Omio: Suche in der App ist live.", fr:"Omio : la recherche dans l’app est active.",
+          es:"Omio: la búsqueda en la app está activa.", pt:"Omio: a pesquisa na app está ativa.", nl:"Omio: zoeken in de app is live.",
+          sv:"Omio: sökning i appen är live.", pl:"Omio: wyszukiwanie w aplikacji jest aktywne.", id:"Omio: pencarian di aplikasi aktif.",
+          zh:"Omio：应用内搜索已上线。", ja:"Omio：アプリ内検索は稼働中です。", ko:"Omio: 앱 안 검색이 실시간입니다.", hi:"Omio: ऐप में खोज लाइव है।",
+          ru:"Omio: поиск в приложении активен.", ckb:"Omio: گەڕان لە ئەپدا ڕاستەوخۆیە.", kmr:"Omio: lêgerîna di sepanê de zindî ye.",
+          tr:"Omio: uygulama içi arama canlı.", ar:"Omio: البحث داخل التطبيق مباشر.", fa:"Omio: جستجوی درون برنامه زنده است.", ur:"Omio: ایپ میں تلاش لائیو ہے۔"
+        },
+        "Supplier status could not be loaded. Search still refuses invented fares.": {
+          it:"Lo stato del fornitore non è stato caricato. La ricerca continua a rifiutare tariffe inventate.",
+          de:"Anbieterstatus konnte nicht geladen werden. Die Suche lehnt erfundene Preise weiterhin ab.",
+          fr:"L’état du fournisseur n’a pas pu être chargé. La recherche refuse toujours les tarifs inventés.",
+          es:"No se pudo cargar el estado del proveedor. La búsqueda sigue rechazando tarifas inventadas.",
+          pt:"Não foi possível carregar o estado do fornecedor. A pesquisa continua a recusar tarifas inventadas.",
+          nl:"Leveranciersstatus kon niet worden geladen. Zoeken weigert nog steeds verzonnen tarieven.",
+          sv:"Leverantörsstatus kunde inte laddas. Sökningen vägrar fortfarande påhittade priser.",
+          pl:"Nie udało się wczytać stanu dostawcy. Wyszukiwanie nadal odrzuca wymyślone ceny.",
+          id:"Status pemasok tidak dapat dimuat. Pencarian tetap menolak tarif karangan.",
+          zh:"无法加载供应商状态。搜索仍然拒绝编造的票价。",
+          ja:"供給元の状態を読み込めませんでした。検索は架空の運賃を引き続き拒否します。",
+          ko:"공급자 상태를 불러오지 못했습니다. 검색은 여전히 지어낸 운임을 거부합니다.",
+          hi:"आपूर्तिकर्ता स्थिति लोड नहीं हो सकी। खोज अब भी मनगढ़ंत किराया अस्वीकार करती है।",
+          ru:"Не удалось загрузить статус поставщика. Поиск по-прежнему отклоняет выдуманные тарифы.",
+          ckb:"دۆخی دابینکەر بار نەکرا. گەڕان هێشتا نرخی دروستکراو ڕەت دەکاتەوە.",
+          kmr:"Rewşa dabînker nehat barkirin. Lêgerîn hîn jî bihayên çêkirî red dike.",
+          tr:"Tedarikçi durumu yüklenemedi. Arama uydurma ücretleri hâlâ reddeder.",
+          ar:"تعذر تحميل حالة المورّد. ما زال البحث يرفض الأسعار المختلقة.",
+          fa:"وضعیت تأمین‌کننده بارگذاری نشد. جستجو همچنان نرخ جعلی را رد می‌کند.",
+          ur:"سپلائر کی حیثیت لوڈ نہیں ہو سکی۔ تلاش اب بھی گھڑی ہوئی قیمتیں مسترد کرتی ہے۔"
         }
       };
       var api = root.HAVKAR_UI_I18N21;
