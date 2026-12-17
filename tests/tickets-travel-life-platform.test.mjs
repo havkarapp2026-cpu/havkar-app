@@ -32,10 +32,10 @@ assert.doesNotMatch(tickets, /havkar_claim_event_seat/);
 
 // UX: scroll + IATA honesty
 assert.match(tickets, /scrollIntoView\(\{ block: "start", behavior: "smooth" \}/);
-assert.match(tickets, /Origin airport code \(IATA\)/);
+assert.match(tickets, /id="ticketsOriginCity"/);
 assert.match(tickets, /translate="no"/);
-assert.match(tickets, /Use 3-letter airport codes/);
-assert.match(tickets, /Return date \(optional\)/);
+assert.match(tickets, /id="ticketsReturnWrap"/);
+assert.match(tickets, /Return date/);
 assert.match(tickets, /<details class="panel"/);
 
 // Scripts wired
@@ -90,7 +90,8 @@ const duffel = classifyDuffelAccessToken({});
 assert.ok(duffel.mode === "missing" || duffel.live_orders_possible !== true);
 
 // Currencies / fees not reinvented as marketplace cut on travel
-assert.match(tickets, /Marketplace 5%/);
+assert.match(tickets, /mandatory fees shown on the offer/);
+assert.doesNotMatch(tickets, /Marketplace 5%/);
 assert.doesNotMatch(tickets, /application_fee.*0\.05.*flight/i);
 
 // Report completeness

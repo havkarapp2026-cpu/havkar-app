@@ -222,6 +222,9 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     <h2>Event tickets</h2>
     <p class="note">Recent issued / held event tickets from Production. Organizer check-in and buyer cancel run through secured RPCs.</p>
     <div id="ticketsList"></div>
+    <h3>Travel ticket suppliers and currencies</h3>
+    <p class="note">Owner-only operational status. Secrets, bank data and API keys are never shown.</p>
+    <div id="travelTicketsOps" class="note">Loading travel ticket status…</div>
   </section>
 
   <section class="panel" id="emailPanel">
@@ -336,6 +339,53 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
       (stellar.note || "") +
       " " +
       ((d.settlement_bank && d.settlement_bank.instruction) || "");
+  }
+
+  async function loadTravelTicketsOps() {
+    var root = document.getElementById("travelTicketsOps");
+    if (!root) return;
+    root.textContent = "Loading travel ticket status…";
+    try {
+      var readyRes = await fetch("/api/currency-matrix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "tickets_sales_readiness" })
+      });
+      var railsRes = await fetch("/api/currency-matrix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "currency_rails_status" })
+      });
+      var ready = await readyRes.json();
+      var rails = await railsRes.json();
+      var honesty = (rails && rails.honesty) || {};
+      var duffel = (ready && ready.duffel) || {};
+      var omio = (ready && ready.omio) || {};
+      var counts = (ready && ready.counts) || {};
+      root.innerHTML = "";
+      [
+        "Duffel token mode: " + (duffel.token_mode || "unknown"),
+        "Duffel live orders possible: " + (duffel.live_orders_possible ? "yes" : "no"),
+        "Customer ticket sales possible: " + (ready && ready.customer_sales_possible ? "yes" : "no"),
+        "Omio live search: " + (omio.live_search ? "yes" : "no"),
+        "Omio live booking: " + (omio.live_booking ? "yes" : "no"),
+        "Omio affiliate tracked: " + (omio.affiliate_tracked ? "yes" : "no"),
+        "Displayable fiat: " + (counts.displayable_fiat || honesty.displayable_fiat || 133),
+        "Displayable XLM: " + (counts.displayable_xlm || 1),
+        "Tickets payable currencies: " + (counts.payable_tickets || 0),
+        "Tickets refundable currencies: " + (counts.refundable_tickets || 0),
+        "Tickets settleable currencies: " + (counts.settleable_tickets || 0),
+        "XLM tickets payment: off",
+        "Emergency stop: " + (ready && ready.emergency_stop ? "on" : "off")
+      ].forEach(function (line) {
+        root.appendChild(el("p", "note", line));
+      });
+      ((ready && ready.blockers) || []).forEach(function (line) {
+        root.appendChild(el("p", "warn", line));
+      });
+    } catch (_e) {
+      root.textContent = "Travel ticket status could not be loaded.";
+    }
   }
 
   async function loadRecentTickets() {
@@ -493,6 +543,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     }
 
     loadRecentTickets();
+    loadTravelTicketsOps();
 
     if (role === "owner" && data.security) {
       var sec = document.getElementById("securityList");

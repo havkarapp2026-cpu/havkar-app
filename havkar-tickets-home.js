@@ -20,9 +20,16 @@
     return el ? String(el.value || "").trim() : "";
   }
 
+  function retranslate() {
+    if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+      window.HAVKAR_I18N.translatePage();
+    }
+  }
+
   function setText(id, text) {
     var el = $(id);
     if (el) el.textContent = text;
+    retranslate();
   }
 
   function setStatusLines(id, lines) {
@@ -35,6 +42,7 @@
       p.textContent = line;
       el.appendChild(p);
     });
+    retranslate();
   }
 
   function countryName(code) {
@@ -52,12 +60,43 @@
     return city || country;
   }
 
+  function uiLang() {
+    try {
+      return String(
+        document.documentElement.lang ||
+          localStorage.getItem("havkar_language") ||
+          "en"
+      ).trim() || "en";
+    } catch (_e) {
+      return "en";
+    }
+  }
+
+  function localizedCountryLabel(code, fallback) {
+    var lang = uiLang();
+    if (!code || !lang || lang.toLowerCase() === "en") return fallback;
+    try {
+      var dn = new Intl.DisplayNames([lang], { type: "region" });
+      return dn.of(String(code).toUpperCase()) || fallback;
+    } catch (_e2) {
+      return fallback;
+    }
+  }
+
   function fillCountries() {
     if (!window.HAVKAR_COUNTRIES || typeof window.HAVKAR_COUNTRIES.fillCountrySelect !== "function") return;
     ["ticketsOriginCountry", "ticketsDestCountry"].forEach(function (id) {
       var el = $(id);
-      if (el) window.HAVKAR_COUNTRIES.fillCountrySelect(el, "Select country");
+      if (!el) return;
+      window.HAVKAR_COUNTRIES.fillCountrySelect(el, "Select country");
+      Array.prototype.forEach.call(el.options, function (opt) {
+        if (!opt.value) return;
+        opt.textContent = localizedCountryLabel(opt.value, opt.textContent);
+      });
     });
+    if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+      window.HAVKAR_I18N.translatePage();
+    }
   }
 
   function isPrimary(mode) {
@@ -74,12 +113,10 @@
     var cabinWrap = $("ticketsCabinWrap");
     var childWrap = $("ticketsChildWrap");
     var infantWrap = $("ticketsInfantWrap");
-    var iataWrap = $("ticketsIataWrap");
     var flightOnly = selectedMode === "flight";
     if (cabinWrap) cabinWrap.hidden = !flightOnly;
     if (childWrap) childWrap.hidden = !flightOnly;
     if (infantWrap) infantWrap.hidden = !flightOnly;
-    if (iataWrap) iataWrap.hidden = !flightOnly;
     var googleBtn = $("flightGoogleBtn");
     if (googleBtn) googleBtn.hidden = !flightOnly;
     var ageBox = $("ticketsAgeFields");
@@ -99,8 +136,8 @@
     setText(
       "ticketsModeHonesty",
       flightOnly
-        ? "Flights: Duffel search after sign-in (test mode until Owner activates live booking). Google Flights remains available. City names resolve to supplier IATA codes; HAVKAR does not invent codes or fares."
-        : "Trains, buses and ships: Omio in-app inventory is not live (no Omio API key / contract). Search opens official Omio results. Empty partner coverage is shown honestly — no invented schedules or prices."
+        ? "Sign in to search flights. City names are matched to real airports. HAVKAR does not invent fares."
+        : "Train, bus and ship search opens official partner results. In-app purchase is not available yet. No schedules or prices are invented."
     );
     if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
       window.HAVKAR_I18N.translatePage();
@@ -182,7 +219,7 @@
     if (!token) {
       return {
         ok: false,
-        error: "Sign in so HAVKAR can look up a real supplier airport code, or type a 3-letter IATA code. No sample codes are invented."
+        error: "Sign in so HAVKAR can look up a real airport for that city. No sample codes are invented."
       };
     }
     var query = [city, countryName(countryCode)].filter(Boolean).join(" ");
@@ -203,7 +240,7 @@
       if (!match) {
         return {
           ok: false,
-          error: (body && body.error) || "No supplier airport match for " + query + ". Type a 3-letter IATA code. Nothing was invented."
+          error: (body && body.error) || "No airport match for " + query + ". Try the city name again. Nothing was invented."
         };
       }
       return { ok: true, iata: String(match.iata_code).toUpperCase(), source: "duffel_places", place: match };
@@ -275,9 +312,26 @@
     var departWindow = val("ticketsFilterDepart");
     var maxDuration = Number(val("ticketsFilterDuration"));
     var maxStops = val("ticketsFilterStops");
+    var carrier = val("ticketsFilterCarrier").toLowerCase();
+    var baggage = val("ticketsFilterBaggage");
+    var change = val("ticketsFilterChange");
     return (offers || []).filter(function (offer) {
       var price = offerPrice(offer);
       if (Number.isFinite(maxPrice) && maxPrice > 0 && price != null && price > maxPrice) return false;
+      if (carrier) {
+        var name = String((offer.owner && offer.owner.name) || offer.carrier || "").toLowerCase();
+        if (name && name.indexOf(carrier) === -1) return false;
+      }
+      if (baggage === "included") {
+        var bags = offer.included_baggage || offer.baggage || (offer.slices && offer.slices[0] && offer.slices[0].included_baggage);
+        if (!bags) return false;
+      }
+      if (change === "flexible") {
+        var cond = offer.conditions || {};
+        var refund = cond.refund_before_departure && cond.refund_before_departure.allowed === true;
+        var changeOk = cond.change_before_departure && cond.change_before_departure.allowed === true;
+        if (!refund && !changeOk) return false;
+      }
       var dep = offerDepartMs(offer);
       if (departWindow && dep != null) {
         var hour = new Date(dep).getHours();
@@ -389,7 +443,7 @@
     setText(
       "ticketsMapPlacesNote",
       markers.length > 2
-        ? "Map shows origin, destination, and real nearby " + cats.join("/") + " from the existing HAVKAR map service. Empty means no licensed match — nothing was invented."
+        ? "Map shows origin, destination, and real nearby airport/station/port from the existing HAVKAR map service. Empty means no licensed match — nothing was invented."
         : "Origin and destination placed. Nearby airports/stations/ports appear only when the existing map service returns a real match."
     );
   }
@@ -442,7 +496,7 @@
       if ($("flightCabin")) $("flightCabin").value = val("ticketsCabin") || "economy";
       setText(
         "ticketsSearchStatus",
-        "Searching Duffel with " + originIata.iata + " → " + destIata.iata + ". Live booking stays Owner-gated."
+        "Searching flights " + originIata.iata + " → " + destIata.iata + ". In-app paid booking is not available yet."
       );
       var form = $("flightSearchForm");
       if (form) form.requestSubmit ? form.requestSubmit() : form.dispatchEvent(new Event("submit", { cancelable: true }));
@@ -476,7 +530,7 @@
     }
     setText(
       "ticketsSearchStatus",
-      "Opening official partner search for " + selectedMode + ". In-app Omio inventory is not live. No fares were invented."
+      "Opening official partner search for " + selectedMode + ". In-app purchase is not available yet. No fares were invented."
     );
   }
 
@@ -493,7 +547,7 @@
       },
       my_bookings: {
         title: "My bookings",
-        text: "Travel bookings stay on your signed-in account when a supplier order exists. Duffel TEST MODE orders can be created after a signed-in search. Live paid bookings stay blocked."
+        text: "Travel bookings appear here after a confirmed supplier order. In-app paid booking is not available yet."
       },
       etickets: {
         title: "E-tickets",
@@ -513,11 +567,11 @@
       },
       refund: {
         title: "Refund request",
-        text: "Refunds follow each supplier’s rules. In-app refunds stay unavailable until live supplier booking is authorized. Use Support if you already booked on a partner site."
+        text: "Refunds follow each supplier’s rules. In-app refunds are not available yet. Use Support if you already booked on a partner site."
       },
       guide: {
         title: "Buying guide",
-        text: "1) Choose Plane, Train, Bus or Ship. 2) Enter origin, destination, dates and passengers. 3) Search real supplier or partner results. 4) Confirm price and terms on the offer or partner page. 5) Pay only when Owner-authorized live payment is on. Display currency is not the same as payable currency."
+        text: "1) Choose Plane, Train, Bus or Ship. 2) Enter origin, destination, dates and passengers. 3) Search real supplier or partner results. 4) Confirm price and terms on the offer or partner page. 5) Pay only when in-app ticket sales are available. Display currency is not the same as payable currency."
       },
       support: {
         title: "Support",
@@ -547,6 +601,9 @@
       body.appendChild(ev);
     }
     panel.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+      window.HAVKAR_I18N.translatePage();
+    }
   }
 
   function redirectRetiredRideHashes() {
@@ -574,16 +631,13 @@
         var duffel = i.duffel_flights || {};
         var omio = i.omio || {};
         var duffelLine = duffel.live_orders_possible
-          ? "Duffel flights: live orders are possible."
-          : "Duffel flights: live orders await Owner activation.";
+          ? "Flight search is available after sign-in."
+          : "Flight search is available after sign-in. In-app paid booking is not available yet.";
         var omioLine = omio.live_search
-          ? "Omio: in-app search is live."
-          : "Omio: API key or contract is missing. Live search is off. Affiliate redirect stays available. In-app booking is off.";
-        setStatusLines("ticketsSupplierStatus", [
-          duffelLine,
-          omioLine,
-          "Welcome Pickups is not an active Tickets supplier."
-        ]);
+          ? "Train, bus and ship search is available in HAVKAR."
+          : "Train, bus and ship search opens official partner results. In-app purchase is not available yet.";
+        setStatusLines("ticketsModeHonesty", [duffelLine, omioLine]);
+        setStatusLines("ticketsSupplierStatus", [duffelLine, omioLine]);
         if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
           window.HAVKAR_I18N.translatePage();
         }
@@ -610,7 +664,16 @@
     var tripRound = $("ticketsTripRound");
     function syncReturn() {
       var ret = $("ticketsReturn");
-      if (ret) ret.disabled = !tripIsRound();
+      var wrap = $("ticketsReturnWrap");
+      var round = tripIsRound();
+      if (wrap) wrap.hidden = !round;
+      if (ret) {
+        ret.disabled = !round;
+        if (!round) ret.value = "";
+      }
+      var cur = $("ticketsSearchCurrency");
+      var hiddenCur = $("ticketsDisplayCurrency");
+      if (cur && hiddenCur && hiddenCur.value) cur.value = hiddenCur.value;
     }
     if (tripOne) tripOne.addEventListener("change", syncReturn);
     if (tripRound) tripRound.addEventListener("change", syncReturn);
@@ -622,7 +685,7 @@
     syncAgeFields();
     var searchBtn = $("ticketsSearchBtn");
     if (searchBtn) searchBtn.addEventListener("click", function () { runSearch(); });
-    ["ticketsFilterPrice", "ticketsFilterDepart", "ticketsFilterDuration", "ticketsFilterStops"].forEach(function (id) {
+    ["ticketsFilterPrice", "ticketsFilterDepart", "ticketsFilterDuration", "ticketsFilterStops", "ticketsFilterCarrier", "ticketsFilterBaggage", "ticketsFilterChange"].forEach(function (id) {
       var el = $(id);
       if (el) el.addEventListener("change", rerenderFiltered);
     });

@@ -495,7 +495,7 @@ h2{
     min-height:86px;
     border:1px solid var(--border);
     border-radius:18px;
-    background:#fff;
+    background:var(--white);
     color:var(--text);
     display:flex;
     flex-direction:column;
@@ -525,12 +525,97 @@ h2{
     gap:10px;
     margin:12px 0;
 }
+.tickets-pax-picker{
+    grid-column:1/-1;
+    display:grid;
+    grid-template-columns:repeat(3, minmax(0, 1fr));
+    gap:10px;
+}
+.tickets-pax-picker label{margin:0}
+.tickets-return-wrap[hidden]{display:none !important}
+.tickets-filters-panel{margin:12px 0 0}
+.tickets-search-btn{
+    grid-column:1/-1;
+    min-height:48px;
+    font-size:1rem;
+    font-weight:750;
+}
+.tickets-customer-note{
+    margin:10px 0 0;
+    color:var(--muted);
+    line-height:1.5;
+}
 .trip-type-row{
     display:flex;
     flex-wrap:wrap;
     gap:12px;
     align-items:center;
     grid-column:1/-1;
+}
+.trip-type-row label{
+    flex-direction:row;
+    align-items:center;
+    gap:8px;
+    min-height:42px;
+}
+.trip-type-row input[type="radio"]{
+    width:18px;
+    height:18px;
+    min-height:18px;
+    padding:0;
+    accent-color:var(--green-deep);
+}
+html[data-theme="dark"] .ticket-type,
+html[data-theme="dark"] .flight-card,
+html[data-theme="dark"] .flight-book-panel{
+    background:var(--hk-surface, #12382c);
+    color:var(--hk-text, #e8f5e9);
+    border-color:var(--hk-border, #2f7a5c);
+}
+html[data-theme="dark"] .ticket-type i{color:#c8e6c9}
+html[data-theme="dark"] .ticket-type.active{
+    background:#1b5e20;
+    border-color:#81c784;
+}
+html[data-theme="dark"] .lead,
+html[data-theme="dark"] .tickets-customer-note,
+html[data-theme="dark"] .flight-form label,
+html[data-theme="dark"] .hcs-status,
+html[data-theme="dark"] .hcs-fx{
+    color:var(--hk-text-secondary, #cddad0);
+}
+html[data-theme="dark"] .kicker{
+    background:#1b5e20;
+    color:#e8f5e9;
+}
+html[data-theme="dark"] .pending-note{
+    background:#12382c;
+    border-color:#2f7a5c;
+    color:#e8f5e9;
+}
+html[data-theme="dark"] body{
+    background:#0d3b2e;
+    color:#e8f5e9;
+}
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .journey-hud,
+html[data-theme="dark"] .journey-metric{
+    background:#114a39;
+    border-color:#2f7a5c;
+    color:#e8f5e9;
+}
+html[data-theme="dark"] .events-split-note,
+html[data-theme="dark"] .geo-consent,
+html[data-theme="dark"] .camera-honesty{
+    background:#12382c;
+    border-color:#2f7a5c;
+    color:#e8f5e9;
+}
+#travelMapPanel .havkar-map-pro-badge[data-kind="plus"],
+#travelMapPanel .havkar-map-fab-zoom,
+#travelMapPanel .havkar-map-pro-status:not([data-user="1"]),
+#havkarTripPlanner .havkar-trip-plus{
+    display:none;
 }
 @media (max-width:700px){
     .tickets-account-grid,
@@ -634,10 +719,8 @@ html[dir="rtl"] .havkar-map-layers{
     <section id="ticketsSearchHome" class="panel" aria-labelledby="ticketsSearchTitle">
         <div class="kicker"><i class="fas fa-magnifying-glass" aria-hidden="true"></i> Search and buy</div>
         <h2 id="ticketsSearchTitle">Search tickets</h2>
-        <div id="ticketsSupplierStatus" class="pending-note" role="status">
-            <p>Loading supplier status.</p>
-        </div>
-        <p id="ticketsModeHonesty" class="lead" style="margin-top:8px">Flights: Duffel search after sign-in. Trains, buses and ships use official Omio partner results until in-app inventory is contracted.</p>
+        <div id="ticketsModeHonesty" class="tickets-customer-note">Sign in to search flights. Trains, buses and ships open official partner results. In-app purchase is not available yet.</div>
+        <div id="ticketsSupplierStatus" hidden></div>
         <form id="ticketsHomeSearchForm" class="flight-form" novalidate onsubmit="return false;">
             <label>Origin country
                 <select id="ticketsOriginCountry" required></select>
@@ -658,18 +741,20 @@ html[dir="rtl"] .havkar-map-layers{
             <label>Departure date
                 <input id="ticketsDepart" type="date" required>
             </label>
-            <label>Return date (optional)
+            <label class="tickets-return-wrap" id="ticketsReturnWrap" hidden>Return date
                 <input id="ticketsReturn" type="date">
             </label>
-            <label>Adults
-                <input id="ticketsAdults" type="number" min="1" max="9" value="1">
-            </label>
-            <label id="ticketsChildWrap">Children
-                <input id="ticketsChildren" type="number" min="0" max="8" value="0">
-            </label>
-            <label id="ticketsInfantWrap">Infants
-                <input id="ticketsInfants" type="number" min="0" max="4" value="0">
-            </label>
+            <div class="tickets-pax-picker" aria-label="Passengers">
+                <label>Adults
+                    <input id="ticketsAdults" type="number" min="1" max="9" value="1">
+                </label>
+                <label id="ticketsChildWrap">Children
+                    <input id="ticketsChildren" type="number" min="0" max="8" value="0">
+                </label>
+                <label id="ticketsInfantWrap">Infants
+                    <input id="ticketsInfants" type="number" min="0" max="4" value="0">
+                </label>
+            </div>
             <div id="ticketsAgeFields" hidden style="grid-column:1/-1"></div>
             <label id="ticketsCabinWrap">Travel class
                 <select id="ticketsCabin">
@@ -679,25 +764,23 @@ html[dir="rtl"] .havkar-map-layers{
                     <option value="first">First</option>
                 </select>
             </label>
-            <div id="ticketsIataWrap" class="flight-form" style="grid-column:1/-1">
-                <label>Origin airport code (IATA)
-                    <input id="ticketsOriginIata" maxlength="3" placeholder="MXP" autocomplete="off" translate="no" class="notranslate" spellcheck="false">
-                </label>
-                <label>Destination airport code (IATA)
-                    <input id="ticketsDestIata" maxlength="3" placeholder="FCO" autocomplete="off" translate="no" class="notranslate" spellcheck="false">
-                </label>
-                <p class="pending-note" style="grid-column:1/-1;margin:0">Use 3-letter airport codes (MXP, FCO, JFK). City names are not IATA codes. Leave blank to look up a real supplier code after sign-in.</p>
-            </div>
-            <button class="partner-link" type="button" id="ticketsSearchBtn">Search flights</button>
+            <label>Display currency
+                <input id="ticketsSearchCurrency" maxlength="3" value="EUR" readonly>
+            </label>
+            <input type="hidden" id="ticketsOriginIata" value="">
+            <input type="hidden" id="ticketsDestIata" value="">
+            <button class="partner-link tickets-search-btn" type="button" id="ticketsSearchBtn">Search flights</button>
             <button class="partner-link" type="button" id="flightGoogleBtn" style="background:#fff;color:#1b5e20">Open Google Flights</button>
         </form>
-        <div class="tickets-filter-row" aria-label="Result filters">
+        <details class="tickets-filters-panel" id="ticketsFiltersPanel">
+            <summary>More filters</summary>
+            <div class="tickets-filter-row" aria-label="Result filters">
             <label>Price max
-                <input id="ticketsFilterPrice" type="number" min="0" step="1" placeholder="Any">
+                <input id="ticketsFilterPrice" type="number" min="0" step="1" placeholder="No limit">
             </label>
             <label>Departure time
                 <select id="ticketsFilterDepart">
-                    <option value="">Any</option>
+                    <option value="">No limit</option>
                     <option value="morning">Morning</option>
                     <option value="afternoon">Afternoon</option>
                     <option value="evening">Evening</option>
@@ -705,25 +788,41 @@ html[dir="rtl"] .havkar-map-layers{
                 </select>
             </label>
             <label>Duration max (min)
-                <input id="ticketsFilterDuration" type="number" min="0" step="15" placeholder="Any">
+                <input id="ticketsFilterDuration" type="number" min="0" step="15" placeholder="No limit">
             </label>
             <label>Stops
                 <select id="ticketsFilterStops">
-                    <option value="any">Any</option>
+                    <option value="any">No limit</option>
                     <option value="0">Direct only</option>
                     <option value="1">Max 1 stop</option>
                     <option value="2">Max 2 stops</option>
                 </select>
             </label>
-        </div>
-        <p id="ticketsFilterStatus" class="pending-note" role="status">Filters apply to in-app supplier results when those fields are present. Partner-site results are filtered on the partner page.</p>
-        <p id="ticketsSearchStatus" class="pending-note" role="status" aria-live="polite">Real results show supplier price and purchase terms. HAVKAR does not invent fares. Ticket commissions follow each supplier contract, not the Delivery taxi commission.</p>
+            <label>Airline or carrier
+                <input id="ticketsFilterCarrier" placeholder="No limit" autocomplete="off">
+            </label>
+            <label>Baggage
+                <select id="ticketsFilterBaggage">
+                    <option value="any">No limit</option>
+                    <option value="included">Included when the supplier says so</option>
+                </select>
+            </label>
+            <label>Change or cancel
+                <select id="ticketsFilterChange">
+                    <option value="any">No limit</option>
+                    <option value="flexible">Changeable or refundable when the supplier says so</option>
+                </select>
+            </label>
+            </div>
+            <p id="ticketsFilterStatus" class="tickets-customer-note" role="status">Filters apply only to real supplier fields. Partner-site results are filtered on the partner page.</p>
+        </details>
+        <p id="ticketsSearchStatus" class="tickets-customer-note" role="status" aria-live="polite">Results show the supplier price, taxes, times and purchase terms. HAVKAR does not invent fares.</p>
         <div id="ticketsPartnerResults" class="flight-results" hidden></div>
-        <p id="flightSearchStatus" class="pending-note" role="status" aria-live="polite">Sign in for Duffel offers, or open Google Flights for official public results. No sample fares are invented here.</p>
+        <p id="flightSearchStatus" class="tickets-customer-note" role="status" aria-live="polite">Sign in to see flight offers, or open Google Flights. No sample fares are shown.</p>
         <div id="flightResults" class="flight-results" hidden></div>
         <div id="flightBookPanel" class="flight-book-panel" hidden>
-            <h3>Duffel test booking</h3>
-            <p class="lead">Creates a Duffel TEST MODE order only. Live offers and real payments stay blocked.</p>
+            <h3>Passenger details</h3>
+            <p class="lead">Enter passenger details exactly as they appear on the travel document. In-app paid booking stays unavailable until live ticket sales are enabled.</p>
             <p id="flightBookOffer" class="pending-note"></p>
             <form id="flightBookForm" class="flight-form" novalidate>
                 <div class="flight-book-grid">
@@ -757,7 +856,7 @@ html[dir="rtl"] .havkar-map-layers{
                         <input id="paxPhone" type="tel" placeholder="+393331234567" autocomplete="tel">
                     </label>
                 </div>
-                <button class="partner-link" type="submit" id="flightBookButton">Create Duffel test order</button>
+                <button class="partner-link" type="submit" id="flightBookButton" hidden>Purchase unavailable</button>
             </form>
             <p id="flightBookStatus" class="pending-note" role="status" aria-live="polite"></p>
         </div>
@@ -767,10 +866,10 @@ html[dir="rtl"] .havkar-map-layers{
         <summary class="kicker" style="cursor:pointer;list-style:none"><i class="fas fa-map-location-dot" aria-hidden="true"></i> Live HAVKAR travel map</summary>
         <link rel="stylesheet" href="/havkar-map-platform.css">
         <link rel="stylesheet" href="/havkar-map-pro.css">
-        <p class="lead" style="margin:10px 0 10px">Green HAVKAR map: street / satellite / hybrid, traffic, place search, GPS (with consent), routing, trip stops, public cameras. Schedules and fares are never invented.</p>
+        <p class="tickets-customer-note">Street, satellite, traffic, places, GPS with your consent, routing, trip stops and public cameras. Schedules and fares are never invented.</p>
         <div id="ticketsGeoConsent" class="geo-consent" role="region" aria-label="Location permission">
             <strong>Your location</strong>
-            <p style="margin:6px 0 0">HAVKAR can show your live position on this device only after you accept. Coordinates stay in the browser and are never uploaded to HAVKAR servers. Background tracking without consent is disabled.</p>
+            <p style="margin:6px 0 0">HAVKAR can show your live position on this device only after you accept. The default map center is not your real location. Coordinates stay in the browser and are never uploaded to HAVKAR servers. Background tracking without consent is disabled.</p>
             <div class="geo-consent-actions">
                 <button type="button" class="accept" id="ticketsGeoAccept">Allow GPS on this device</button>
                 <button type="button" class="deny" id="ticketsGeoDeny">Not now</button>
@@ -778,6 +877,13 @@ html[dir="rtl"] .havkar-map-layers{
             </div>
             <p id="ticketsGeoStatus" class="pending-note" style="margin:10px 0 0" role="status">GPS waiting for your choice.</p>
         </div>
+        <div id="ticketsMapShell" class="havkar-map-shell">
+          <div id="ticketsMapHost" class="havkar-map-host" style="height:min(62vh,520px);min-height:340px;border-radius:16px;border:0"></div>
+        </div>
+        <div id="ticketsProToolbarHost"></div>
+        <div id="ticketsLayerMenuHost" style="margin:0 0 10px"></div>
+        <details class="tickets-filters-panel">
+            <summary>Map tools and help</summary>
         <div class="travel-prefs" aria-label="Travel search preferences">
             <label>Sort preference
                 <select id="travelPrefSort">
@@ -789,7 +895,7 @@ html[dir="rtl"] .havkar-map-layers{
             </label>
             <label>Max stops (hint)
                 <select id="travelPrefStops">
-                    <option value="any">Any</option>
+                    <option value="any">No limit</option>
                     <option value="0">Direct only</option>
                     <option value="1">Max 1 stop</option>
                     <option value="2">Max 2 stops</option>
@@ -805,12 +911,12 @@ html[dir="rtl"] .havkar-map-layers{
                 </select>
             </label>
         </div>
-        <p class="pending-note" style="margin:8px 0 0">Preferences are search hints for partner redirects. HAVKAR never invents inventory when a partner has no coverage.</p>
-        <div id="ticketsProToolbarHost"></div>
-        <div id="ticketsLayerMenuHost" style="margin:0 0 10px"></div>
-        <div id="ticketsMapShell" class="havkar-map-shell">
-          <div id="ticketsMapHost" class="havkar-map-host" style="height:min(62vh,520px);min-height:340px;border-radius:16px;border:0"></div>
+        <p class="tickets-customer-note">Street, satellite and hybrid views stay available. Traffic, cameras and rain layers appear only from licensed sources. Map tools on this page are free.</p>
+        <div class="camera-honesty" id="ticketsCameraHonesty">
+            <strong><i class="fas fa-video" aria-hidden="true"></i> Public cameras</strong>
+            <p style="margin:6px 0 0">Open the cameras or live layers on the map toolbar. Sources currently wired include Singapore LTA, Finland Digitraffic, Calgary traffic, and TfL JamCams. Periodic JPEG ≠ LIVE. JPEG snapshots are never labeled LIVE. Only licensed public cameras are shown. A still image is never labeled live.</p>
         </div>
+        </details>
         <div id="ticketsJourneyHud" class="journey-hud" aria-live="polite">
             <h3><i class="fas fa-route" aria-hidden="true"></i> Journey panel</h3>
             <div class="journey-grid">
@@ -823,21 +929,12 @@ html[dir="rtl"] .havkar-map-layers{
                 <div class="journey-metric"><span>Stops / change</span><strong id="jhStops">Use trip planner below</strong></div>
                 <div class="journey-metric"><span>Vehicle live status</span><strong id="jhVehicle">Not available without licensed feed</strong></div>
             </div>
-            <p class="revenue-about">Partner checkout shows the final price charged by that partner. HAVKAR does not advertise platform commission inside travel purchase. Public revenue principles: <a href="about.html">About HAVKAR</a>. Marketplace 5% (Buy &amp; Sell) is never mixed into flight/train/bus/ferry/event ticket pricing here.</p>
+            <p class="tickets-customer-note">The partner page shows the final price and purchase terms for that ticket.</p>
         </div>
         <div id="havkarTripPlanner" class="havkar-trip-planner" aria-label="Trip planner"></div>
         <div id="havkarSurroundingsPanel" class="havkar-surroundings" hidden aria-live="polite"></div>
-        <div class="camera-honesty" id="ticketsCameraHonesty">
-            <strong><i class="fas fa-video" aria-hidden="true"></i> Public cameras (licensed only)</strong>
-            <p style="margin:6px 0 0">Open the <em>cameras</em> / <em>live</em> layers on the map toolbar. Sources currently wired: Singapore LTA JPEG, Finland Digitraffic, Calgary traffic, Datumfeed open registries (Austin / Ontario / TfL JamCams / Toronto), and curated YouTube Live embeds that pass a LIVE probe. Private or unauthorized CCTV is never shown. JPEG snapshots are never labeled LIVE. Satellite tiles are static imagery.</p>
-            <ul>
-                <li>Live video = probe-confirmed YouTube Live only</li>
-                <li>Intersection / road cams = periodic public JPEG + place name + source attribution</li>
-                <li>If a feed is down or not live, HAVKAR shows UNKNOWN / offline — never fake motion</li>
-            </ul>
-        </div>
-        <p id="ticketsMapNote" class="pending-note" role="status">Search origin and destination to place markers. Illustrative flight connections are geographic lines, not verified airways. Rain/cameras only from licensed public sources.</p>
-        <p id="ticketsMapPlacesNote" class="pending-note" role="status">Airports, train stations, bus stations and ports appear only when the existing HAVKAR map service returns a real match.</p>
+        <p id="ticketsMapNote" class="tickets-customer-note" role="status">Search origin and destination to place markers. A flight line is a geographic connection, not a live aircraft track.</p>
+        <p id="ticketsMapPlacesNote" class="tickets-customer-note" role="status">Airports, stations and ports appear only when a real map match is found.</p>
         <button type="button" id="ticketsShareLocationBtn" hidden aria-hidden="true">Share location</button>
         <button type="button" id="ticketsCopyLocationBtn" hidden aria-hidden="true">Copy location link</button>
     </details>
@@ -865,16 +962,15 @@ html[dir="rtl"] .havkar-map-layers{
     <details class="panel" aria-label="Travel display currency" style="margin:0 0 14px" open>
         <summary class="kicker" style="cursor:pointer;list-style:none"><i class="fas fa-coins" aria-hidden="true"></i> 133 currencies + XLM</summary>
         <p class="lead" style="margin:10px 0 8px">
-            Choose a <strong>display</strong> currency from HAVKAR’s verified 133 Stripe presentment codes, or XLM as a separate crypto rail.
-            Display ≠ partner payment ≠ Stripe settlement (EUR). Converted amounts appear only with a valid FX rate and timestamp — never estimated.
-            Showing 133 currencies does <em>not</em> mean every currency can be charged live.
+            Choose a display currency from 133 currencies + XLM.
+            A displayed price is not a payment. The partner payment currency is confirmed before any redirect.
+            Converted amounts appear only with a valid dated rate. Showing a currency does not mean tickets can be paid in that currency.
         </p>
         <input type="hidden" id="ticketsDisplayCurrency" value="EUR">
         <input type="hidden" id="ticketsPaymentMethod" value="stripe">
         <div id="ticketsCurrencyMount" data-havkar-currency-mount="1"></div>
         <p id="ticketsCurrencyHonesty" class="pending-note" style="margin:10px 0 0" role="status">
-            Partner travel checkouts (Omio / Rome2Rio) use their own fiat. HAVKAR passes a currency hint only when that partner officially accepts it; otherwise EUR is used and you are told before redirect.
-            Public revenue principles: <a href="about.html">About HAVKAR</a>. Marketplace 5% is never mixed into travel ticket pricing.
+            Partner checkouts use their own payment currency. You are told before redirect if the partner cannot use your display currency. Ticket prices stay the supplier price plus any mandatory fees shown on the offer. About HAVKAR.
         </p>
     </details>
 
@@ -897,20 +993,20 @@ html[dir="rtl"] .havkar-map-layers{
         <div class="kicker"><i class="fas fa-plane" aria-hidden="true"></i> Flights</div>
         <h2 id="flightTitle">Flights</h2>
         <div class="status-row">
-            <span class="status-badge"><i class="fas fa-hourglass-half" aria-hidden="true"></i> Awaiting partnership response</span>
+            <span class="status-badge"><i class="fas fa-hourglass-half" aria-hidden="true"></i> Search available after sign-in</span>
         </div>
         <details class="panel" style="margin:0 0 12px;padding:10px 12px">
             <summary class="kicker" style="cursor:pointer;list-style:none">Flight search notes</summary>
-            <p class="lead" style="margin:8px 0 0">Flights stay independent while partnership confirmation is pending. Duffel search (sign-in) and Google Flights redirect remain available. Paid live booking inside HAVKAR stays off until the owner authorizes it. No sample fares are invented. IATA codes are airport codes (e.g. MXP = Milan Malpensa), not translated city names.</p>
+            <p class="lead" style="margin:8px 0 0">Flight search uses the city form above. Airport codes stay as supplier codes and are not translated.</p>
         </details>
         <form id="flightSearchForm" class="flight-form" novalidate>
-            <label>Origin airport code (IATA)
+            <label>Origin airport
                 <input id="flightOrigin" name="origin" maxlength="3" placeholder="MXP" autocomplete="off" required aria-describedby="flightIataHint" translate="no" class="notranslate" spellcheck="false">
             </label>
-            <label>Destination airport code (IATA)
+            <label>Destination airport
                 <input id="flightDestination" name="destination" maxlength="3" placeholder="FCO" autocomplete="off" required translate="no" class="notranslate" spellcheck="false">
             </label>
-            <p id="flightIataHint" class="pending-note" style="grid-column:1/-1;margin:0">Use 3-letter airport codes (MXP, FCO, JFK). City names are not IATA codes.</p>
+            <p id="flightIataHint" class="pending-note" style="grid-column:1/-1;margin:0">Airport codes such as MXP and FCO stay in Latin letters and are not translated.</p>
             <label>Departure date
                 <input id="flightDepart" name="departure_date" type="date" required>
             </label>
@@ -928,7 +1024,7 @@ html[dir="rtl"] .havkar-map-layers{
                     <option value="first">First</option>
                 </select>
             </label>
-            <button class="partner-link" type="submit" id="flightSearchButton">Search flights (Duffel)</button>
+            <button class="partner-link" type="submit" id="flightSearchButton">Search flights</button>
         </form>
     </section>
 
@@ -963,7 +1059,7 @@ html[dir="rtl"] .havkar-map-layers{
         </div>
         <details class="panel" style="margin:0 0 12px;padding:10px 12px">
             <summary class="kicker" style="cursor:pointer;list-style:none">Train search notes</summary>
-            <p class="lead" style="margin:8px 0 0">Enter any city, station, or country worldwide. Official Omio train results open when Omio covers that corridor. In-app inventory needs an Omio API contract. No invented schedules or fares.</p>
+            <p class="lead" style="margin:8px 0 0">Enter any city, station, or country worldwide. Official partner train results open when that corridor is covered. In-app purchase is not available yet. No invented schedules or fares.</p>
         </details>
         <form class="omio-search-form flight-form" data-omio-mode="train" onsubmit="return false;">
             <label>From (city / station / country) <input name="from" autocomplete="off" placeholder="Berlin, Germany" required></label>
@@ -995,7 +1091,7 @@ html[dir="rtl"] .havkar-map-layers{
             <label>Passengers <input name="adults" type="number" min="1" max="9" value="1"></label>
             <button type="button" class="omio-search-btn partner-link" data-omio-mode="bus">Search buses worldwide</button>
         </form>
-        <div class="pending-note">Partner site booking. Direct API inventory needs Owner contract.</div>
+        <div class="pending-note">Partner site booking. In-app purchase is not available yet.</div>
         <div class="omio-results" data-omio-mode="bus" role="status"></div>
     </section>
 
@@ -1017,7 +1113,7 @@ html[dir="rtl"] .havkar-map-layers{
             <label>Passengers <input name="adults" type="number" min="1" max="9" value="1"></label>
             <button type="button" class="omio-search-btn partner-link" data-omio-mode="ferry">Search ferries worldwide</button>
         </form>
-        <div class="pending-note">Partner site booking. Direct API inventory needs Owner contract.</div>
+        <div class="pending-note">Partner site booking. In-app purchase is not available yet.</div>
         <div class="omio-results" data-omio-mode="ferry" role="status"></div>
     </section>
 
@@ -1035,7 +1131,7 @@ html[dir="rtl"] .havkar-map-layers{
             <button type="button" id="hotelAccBtn" class="partner-link">Open HAVKAR Accommodation</button>
             <button type="button" id="hotelBookingBtn" class="partner-link" style="background:#fff;color:#1b5e20">Search on Booking.com</button>
         </form>
-        <div class="pending-note">Direct hotel inventory API remains contract-gated. Booking.com opens in the browser (no forced app install). Commission tracking needs a Booking affiliate id if Owner binds one — none is invented here.</div>
+        <div class="pending-note">Booking.com opens in the browser. In-app hotel inventory is not available yet. No sample hotel prices are shown.</div>
     </section>
 
     <section id="ticket-personal" class="panel" data-ticket-panel="personal" hidden aria-labelledby="personalTitle">
@@ -1175,7 +1271,7 @@ html[dir="rtl"] .havkar-map-layers{
         </details>
         <details class="panel" style="margin:12px 0 0;padding:10px 12px">
             <summary class="kicker" style="cursor:pointer;list-style:none">Partners &amp; payment honesty</summary>
-            <div id="travelPartnersStatus" class="pending-note" style="margin:8px 0 0">Loading Omio / Duffel / currency rails…</div>
+            <div id="travelPartnersStatus" class="tickets-customer-note" style="margin:8px 0 0">Ticket purchase options depend on the supplier. In-app flight purchase is not available yet. Partner sites show their own prices.</div>
         </details>
     </section>
 
@@ -1310,10 +1406,16 @@ html[dir="rtl"] .havkar-map-layers{
         if (flightStatus) flightStatus.textContent = message;
         var homeStatus = document.getElementById("ticketsSearchStatus");
         if (homeStatus) homeStatus.textContent = message;
+        if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+            window.HAVKAR_I18N.translatePage();
+        }
     }
 
     function setBookStatus(message) {
         if (flightBookStatus) flightBookStatus.textContent = message;
+        if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+            window.HAVKAR_I18N.translatePage();
+        }
     }
 
     function hideBookPanel() {
@@ -1332,9 +1434,9 @@ html[dir="rtl"] .havkar-map-layers{
                 : "";
             flightBookOffer.textContent = "Selected offer " + selectedOfferId +
                 (total ? " · " + total.trim() : "") +
-                ". Duffel test_mode only; live_mode offers are rejected by the server.";
+                ". In-app paid booking is not available yet.";
         }
-        setBookStatus("Enter passenger details for a Duffel TEST MODE order. No HAVKAR card/Pi/Mainnet payment is taken here.");
+        setBookStatus("Enter passenger details. In-app paid booking is not available yet. No payment is taken here.");
         flightBookPanel.scrollIntoView({ block: "start" });
     }
 
@@ -1411,24 +1513,26 @@ html[dir="rtl"] .havkar-map-layers{
             }
             card.innerHTML = "<strong></strong><p></p><p></p><p></p><button class=\"partner-link\" type=\"button\"></button>";
             card.querySelector("strong").textContent = owner;
-            card.querySelectorAll("p")[0].textContent = total.trim() + (id ? " · offer " + id : "") + seats;
             card.querySelectorAll("p")[1].textContent = formatSegmentLine(offer);
+            var tax = offer.tax_amount ? (" · taxes " + offer.tax_amount + " " + (offer.tax_currency || offer.total_currency || "")) : "";
+            var duration = "";
+            try {
+                var slice0 = offer.slices && offer.slices[0];
+                if (slice0 && slice0.duration) duration = " · " + slice0.duration;
+            } catch (_d) {}
+            card.querySelectorAll("p")[0].textContent = total.trim() + tax + duration;
             card.querySelectorAll("p")[2].textContent = live
-                ? "Live Duffel offer. Production booking stays blocked until the owner enables real payments."
-                : "Duffel test offer. You can create a TEST MODE order below; no real traveller payment is collected by HAVKAR.";
+                ? "Live offer. In-app paid booking is not available yet."
+                : "Supplier offer. In-app paid booking is not available yet. Confirm the final price before any later purchase.";
             var bookBtn = card.querySelector("button");
-            bookBtn.textContent = live ? "Live booking blocked" : "Book test order";
-            bookBtn.disabled = live || !id;
+            bookBtn.textContent = "Purchase unavailable";
+            bookBtn.disabled = true;
             bookBtn.addEventListener("click", function () {
-                if (live) {
-                    setFlightStatus("Live Duffel offers cannot be booked from HAVKAR yet.");
-                    return;
-                }
-                openBookPanel(offer);
+                setFlightStatus("In-app paid booking is not available yet. No charge was made.");
             });
             flightResults.appendChild(card);
         });
-        setFlightStatus("Showing " + Math.min(offers.length, 20) + " offer(s). Test booking uses Duffel balance only.");
+        setFlightStatus("Showing " + Math.min(offers.length, 20) + " supplier offer(s). In-app paid booking is not available yet.");
     }
     window.__havkarRenderFlightOffers = renderFlightOffers;
 
@@ -1505,54 +1609,9 @@ html[dir="rtl"] .havkar-map-layers{
     }
 
     if (flightBookForm) {
-        flightBookForm.addEventListener("submit", async function (event) {
+        flightBookForm.addEventListener("submit", function (event) {
             event.preventDefault();
-            if (!selectedOfferId) {
-                setBookStatus("Select a test offer first.");
-                return;
-            }
-            var token = await accessToken();
-            if (!token) {
-                setBookStatus("Sign in before creating a Duffel test order.");
-                return;
-            }
-            var passengers = [{
-                title: String(document.getElementById("paxTitle").value || ""),
-                given_name: String(document.getElementById("paxGiven").value || "").trim(),
-                family_name: String(document.getElementById("paxFamily").value || "").trim(),
-                born_on: String(document.getElementById("paxBorn").value || "").trim(),
-                gender: String(document.getElementById("paxGender").value || ""),
-                email: String(document.getElementById("paxEmail").value || "").trim(),
-                phone_number: String(document.getElementById("paxPhone").value || "").trim()
-            }];
-            setBookStatus("Creating Duffel TEST MODE order…");
-            try {
-                var response = await fetch("/api/flight-order", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: "Bearer " + token
-                    },
-                    body: JSON.stringify({
-                        offer_id: selectedOfferId,
-                        test_mode: true,
-                        passengers: passengers
-                    })
-                });
-                var body = await response.json().catch(function () { return null; });
-                if (!response.ok || !body || body.ok === false) {
-                    setBookStatus((body && body.error) || "Duffel test order failed. Nothing was charged by HAVKAR.");
-                    return;
-                }
-                var orderId = body.order && body.order.id ? body.order.id : (body.data && body.data.id ? body.data.id : "");
-                setBookStatus(
-                    "Duffel TEST MODE order created" +
-                    (orderId ? " (" + orderId + ")" : "") +
-                    ". No HAVKAR real payment was taken."
-                );
-            } catch (error) {
-                setBookStatus("Could not reach /api/flight-order. Nothing was booked.");
-            }
+            setBookStatus("In-app paid booking is not available yet. No charge was made.");
         });
     }
 
@@ -1597,6 +1656,17 @@ html[dir="rtl"] .havkar-map-layers{
 <script src="/havkar-currency-regions.js"></script>
 <script src="/havkar-currency-select.js"></script>
 <script src="/havkar-map.js"></script>
+<script src="/havkar-module-map.js"></script>
+<script src="/havkar-map-i18n.js"></script>
+<script src="/havkar-map-live-layers.js"></script>
+<script src="/havkar-map-pro-toolbar.js"></script>
+<script src="/havkar-trip-planner.js"></script>
+<script src="/havkar-hotel-surroundings.js"></script>
+<script src="/havkar-i18n-key-map.js"></script>
+<script src="/havkar-ui-i18n21.js"></script>
+<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-i18n.js"></script>
+<script src="/havkar-tickets-public-i18n.js"></script>
 <script>
 (function(){
   var mount = document.getElementById('ticketsCurrencyMount');
@@ -1617,38 +1687,35 @@ html[dir="rtl"] .havkar-map-layers{
     includeXlm: true,
     persistKey: 'havkar_tickets_currency_v2',
     onChange: function(sel){
+      var searchCur = document.getElementById('ticketsSearchCurrency');
       if(sel && sel.method === 'xlm_mainnet'){
         if(methodEl) methodEl.value = 'xlm_mainnet';
         hidden.value = 'XLM';
+        if(searchCur) searchCur.value = 'XLM';
         if(honesty){
-          honesty.textContent = 'XLM selected for display preference / crypto rail. Travel partners (Omio / Rome2Rio) do not accept XLM — redirects keep partner fiat (usually EUR). Live Stellar payments stay Owner-gated. No private keys are stored.';
+          honesty.textContent = 'XLM is a separate crypto rail. Travel partners do not accept XLM, so partner checkout stays in the partner currency. Ticket payment in XLM is not available yet.';
+          if(window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === 'function') window.HAVKAR_I18N.translatePage();
         }
         return;
       }
       if(methodEl) methodEl.value = 'stripe';
       if(sel && sel.currency) hidden.value = String(sel.currency).toUpperCase();
+      if(searchCur) searchCur.value = hidden.value;
       try { localStorage.setItem('havkar_tickets_display_currency', hidden.value); } catch(_e2){}
       if(honesty){
         var region = (sel.meta && sel.meta.region) || '';
         honesty.textContent =
           'Display ' + hidden.value +
           (region ? ' (' + region + ')' : '') +
-          '. Partner payment currency is confirmed before redirect. Stripe settlement stays EUR when HAVKAR cards are used. Converted amounts appear only with a valid FX rate + timestamp — never estimated. Marketplace 5% is never mixed into travel pricing. About: about.html';
+          '. Partner payment currency is confirmed before redirect. Converted amounts appear only with a valid dated rate.';
+        if(window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === 'function') window.HAVKAR_I18N.translatePage();
       }
     }
   });
+  var searchCurInit = document.getElementById('ticketsSearchCurrency');
+  if(searchCurInit) searchCurInit.value = hidden.value;
 })();
 </script>
-<script src="/havkar-module-map.js"></script>
-<script src="/havkar-map-i18n.js"></script>
-<script src="/havkar-map-live-layers.js"></script>
-<script src="/havkar-map-pro-toolbar.js"></script>
-<script src="/havkar-trip-planner.js"></script>
-<script src="/havkar-hotel-surroundings.js"></script>
-<script src="/havkar-i18n-key-map.js"></script>
-<script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
-<script src="/havkar-i18n.js"></script>
 <script src="/havkar-tickets-home.js"></script>
 
 <script>
@@ -2165,7 +2232,7 @@ html[dir="rtl"] .havkar-map-layers{
     if(prefs){
       var prefNote=document.createElement('p');
       prefNote.className='pending-note';
-      prefNote.textContent='Your search hints: sort='+prefs.sort+', stops='+prefs.stops+', vehicle='+prefs.vehicle+'. Partners may ignore hints; HAVKAR does not fabricate matching offers.';
+      prefNote.textContent='Your filters are hints only. The partner site decides which real trips appear. HAVKAR does not invent matching offers.';
       out.appendChild(prefNote);
     }
   }
@@ -2214,13 +2281,7 @@ html[dir="rtl"] .havkar-map-layers{
         if(coverageBox && body.coverage){
           coverageBox.hidden=false;
           coverageBox.textContent=
-            'Coverage: Omio redirect '+
-            (body.coverage.surface_redirect&&body.coverage.surface_redirect.status)+
-            ' · Rome2Rio '+
-            (body.coverage.multimodal_redirect&&body.coverage.multimodal_redirect.status)+
-            ' · In-app ticket sales: '+
-            (body.coverage.in_app_ticket_sales?'yes':'no')+
-            '.';
+            'Official partner search opened. In-app purchase is not available yet.';
         }
         /* Open primary Omio (or first) link for immediate partner search */
         window.open(body.links[0].url,'_blank','noopener');
@@ -2235,20 +2296,16 @@ html[dir="rtl"] .havkar-map-layers{
       var omio=body.integrations.omio;
       document.querySelectorAll('.omio-panel .status-badge').forEach(function(el){
         if(omio.live_search){
-          el.innerHTML='<i class="fas fa-check" aria-hidden="true"></i> Live API search ready';
-        }else if(omio.affiliate_tracked || (omio.impact_partner_program&&omio.impact_partner_program.media_partner_match)){
-          el.innerHTML='<i class="fas fa-link" aria-hidden="true"></i> Omio Impact tracked redirect';
+          el.innerHTML='<i class="fas fa-check" aria-hidden="true"></i> In-app partner search ready';
         }else{
-          el.innerHTML='<i class="fas fa-external-link-alt" aria-hidden="true"></i> Official Omio redirect';
+          el.innerHTML='<i class="fas fa-external-link-alt" aria-hidden="true"></i> Official partner search';
         }
       });
       document.querySelectorAll('.omio-panel .pending-note').forEach(function(el){
         if(omio.live_search){
-          el.textContent='Direct Omio API search is enabled. Booking still follows Owner payment gates.';
-        }else if(omio.affiliate_tracked){
-          el.textContent='Omio affiliate tracking is on (Impact media partner). This is not in-app ticket API sales — booking continues on Omio.';
+          el.textContent='Partner results can appear here. In-app purchase is not available yet.';
         }else{
-          el.textContent='Direct Omio API is not live. Search opens the official Omio website — no invented fares.';
+          el.textContent='Search opens the official partner website. In-app purchase is not available yet. No invented fares.';
         }
       });
     }).catch(function(){});
@@ -2259,7 +2316,7 @@ html[dir="rtl"] .havkar-map-layers{
       var form=document.querySelector('.omio-search-form[data-omio-mode="'+mode+'"]');
       var out=document.querySelector('.omio-results[data-omio-mode="'+mode+'"]');
       if(!form||!out) return;
-      out.textContent='Checking partner API…';
+      out.textContent='Checking partner results…';
       var payload={
         action:'omio_search',
         mode:mode,
@@ -2283,13 +2340,13 @@ html[dir="rtl"] .havkar-map-layers{
               var price=j.price!=null?(String(j.price)+' '+(j.currency||'')): (j.total_amount?String(j.total_amount)+' '+(j.currency||''):'');
               card.innerHTML='<strong></strong><p></p><p></p>';
               card.querySelector('strong').textContent=title;
-              card.querySelectorAll('p')[0].textContent=times||'Times from Omio API';
-              card.querySelectorAll('p')[1].textContent=price||'Price from Omio API';
+              card.querySelectorAll('p')[0].textContent=times||'Times from the partner';
+              card.querySelectorAll('p')[1].textContent=price||'Price from the partner';
               out.appendChild(card);
             });
             var hint=document.createElement('p');
             hint.className='pending-note';
-            hint.textContent='In-app Omio API results. Continue booking only through authorized partner flow.';
+            hint.textContent='These are partner results. Confirm the final price and terms before any purchase.';
             out.appendChild(hint);
             return;
           }
@@ -2862,35 +2919,9 @@ html[dir="rtl"] .havkar-map-layers{
         });
       };
     }
-    fetch('/api/create-event-checkout?havkarAction=currencyMatrix', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ action:'external_integrations_status' })
-    }).then(function(r){ return r.json(); }).then(function(j){
-      if(!partEl) return;
-      var i=(j&&j.integrations)||{};
-      var omio=i.omio||{};
-      var duffel=i.duffel_flights||{};
-      partEl.innerHTML=
-        '<p><strong>Omio:</strong> affiliate='+(omio.affiliate_id_present?'yes':'no')+
-        ' · API key='+(omio.credential_present?'yes':'no')+
-        ' · live search/booking='+(omio.live_search?'on':'off')+'/'+(omio.live_booking?'on':'off')+
-        ' · '+(omio.reason||'redirect/affiliate only until OMIO_API_KEY')+'</p>'+
-        '<p><strong>Duffel:</strong> mode='+(duffel.token_mode||'n/a')+
-        ' · live orders='+(duffel.live_orders_possible?'possible':'off')+
-        ' · '+(duffel.blocker||'test token until Owner arms live')+'</p>'+
-        '<p><strong>Currencies:</strong> 133 presentment codes + XLM rail status. Real card/XLM charge only when that rail is technically and legally armed — display ≠ payment ≠ EUR settlement.</p>';
-    }).catch(function(){
-      if(partEl) partEl.textContent='Partner status fetch failed.';
-    });
-    fetch('/api/currency-matrix?action=currency_matrix').then(function(r){ return r.json(); }).then(function(j){
-      if(!partEl || !j || !j.ok) return;
-      var note=document.createElement('p');
-      note.innerHTML='<strong>Currency matrix:</strong> count='+((j.matrix&&j.matrix.count)||'?')+
-        ' · live_collection='+(j.live_collection||'n/a')+
-        ' · no unverified per-currency charge claims.';
-      partEl.appendChild(note);
-    }).catch(function(){});
+    if(partEl){
+      partEl.textContent='Ticket purchase options depend on the supplier. In-app flight purchase is not available yet. Partner sites show their own prices.';
+    }
   }
   if(document.getElementById('travelPlusStatusText')) loadTravelPlusAndPartners();
 
@@ -2915,6 +2946,11 @@ html[dir="rtl"] .havkar-map-layers{
 <p class="havkar-contextual-help" style="margin:10px 0;font-size:.85rem">
   <a href="support.html?tile=tickets#tile-tickets">Help for this section</a>
 </p>
+<script>
+if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.translatePage === "function") {
+  window.HAVKAR_I18N.translatePage();
+}
+</script>
 <script src="/havkar-theme.js"></script>
 </body>
 </html>

@@ -8,19 +8,27 @@
 
   var FEATURED = ["eur", "usd", "gbp", "sek", "cny", "jpy", "krw", "inr"];
 
+  function currentLang() {
+    try {
+      if (root.HAVKAR_I18N && typeof root.HAVKAR_I18N.getLanguage === "function") {
+        return String(root.HAVKAR_I18N.getLanguage() || "en");
+      }
+    } catch (_g) {}
+    try {
+      return (root.localStorage && root.localStorage.getItem("havkar_language")) || "en";
+    } catch (_ls) {
+      return "en";
+    }
+  }
+
   function t(english) {
     var en = String(english || "");
     try {
       if (root.HAVKAR_I18N && typeof root.HAVKAR_I18N.phrase === "function") {
         var via = root.HAVKAR_I18N.phrase(en);
-        if (via && String(via).trim()) return String(via);
+        if (via && String(via).trim() && String(via) !== en) return String(via);
       }
-      var lang = "en";
-      try {
-        lang =
-          (root.localStorage && root.localStorage.getItem("havkar_language")) ||
-          "en";
-      } catch (_ls) {}
+      var lang = currentLang();
       var pack =
         root.HAVKAR_UI_I18N21 && typeof root.HAVKAR_UI_I18N21.pack === "function"
           ? root.HAVKAR_UI_I18N21.pack(lang)
@@ -28,6 +36,56 @@
       if (pack && pack[en]) return String(pack[en]);
     } catch (_e) {}
     return en;
+  }
+
+  var regionIsoIndex = null;
+
+  function localizedCurrencyName(code, fallback, ticketsModule) {
+    if (!ticketsModule) return fallback;
+    var lang = currentLang();
+    if (!lang || lang === "en") return fallback;
+    try {
+      var name = new Intl.DisplayNames([lang], { type: "currency" }).of(
+        String(code || "").toUpperCase()
+      );
+      if (name) return name;
+    } catch (_e) {}
+    return fallback;
+  }
+
+  function localizedRegionName(englishName, ticketsModule) {
+    var name = String(englishName || "");
+    if (!ticketsModule || !name) return name;
+    var lang = currentLang();
+    if (!lang || lang === "en") return name;
+    var packed = t(name);
+    if (packed && packed !== name) return packed;
+    try {
+      if (!regionIsoIndex) {
+        regionIsoIndex = {};
+        var enNames = new Intl.DisplayNames(["en"], { type: "region" });
+        var letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        for (var i = 0; i < letters.length; i += 1) {
+          for (var j = 0; j < letters.length; j += 1) {
+            var iso = letters.charAt(i) + letters.charAt(j);
+            try {
+              var english = enNames.of(iso);
+              if (english && english !== iso) regionIsoIndex[english] = iso;
+            } catch (_iso) {}
+          }
+        }
+        regionIsoIndex["Czechia"] = regionIsoIndex["Czechia"] || "CZ";
+        regionIsoIndex["DR Congo"] = "CD";
+        regionIsoIndex["Cabo Verde"] = "CV";
+        regionIsoIndex["South Korea"] = regionIsoIndex["South Korea"] || "KR";
+      }
+      var iso = regionIsoIndex && regionIsoIndex[name];
+      if (iso) {
+        var localized = new Intl.DisplayNames([lang], { type: "region" }).of(iso);
+        if (localized) return localized;
+      }
+    } catch (_r) {}
+    return name;
   }
 
   function presentmentList() {
@@ -241,6 +299,7 @@
 
     function paintRails() {
       var meta = byCode(selectedCode);
+      var ticketsModule = String(opts.module || "") === "tickets";
       var label =
         selectedMethod === "xlm_mainnet"
           ? "XLM (display preference)"
@@ -248,18 +307,34 @@
             (meta && meta.symbol ? " · " + meta.symbol : "");
       if (displayEl) displayEl.textContent = label;
       if (paymentEl) {
-        paymentEl.textContent =
-          selectedMethod === "xlm_mainnet"
-            ? "XLM on Stellar (Owner-gated live)"
-            : "Stripe presentment " +
-              String((meta && meta.code) || selectedCode).toUpperCase() +
-              " when live charging is armed";
+        if (ticketsModule) {
+          paymentEl.textContent = t(
+            selectedMethod === "xlm_mainnet"
+              ? "XLM ticket payment unavailable"
+              : "Ticket payment unavailable"
+          );
+        } else {
+          paymentEl.textContent =
+            selectedMethod === "xlm_mainnet"
+              ? "XLM on Stellar (Owner-gated live)"
+              : "Stripe presentment " +
+                String((meta && meta.code) || selectedCode).toUpperCase() +
+                " when live charging is armed";
+        }
       }
       if (settlementEl) {
-        settlementEl.textContent =
-          selectedMethod === "xlm_mainnet"
-            ? "On-ledger XLM (never via Stripe)"
-            : "EUR to HAVKAR Stripe/Revolut account";
+        if (ticketsModule) {
+          settlementEl.textContent = t(
+            selectedMethod === "xlm_mainnet"
+              ? "XLM stays separate from ticket checkout"
+              : "Confirmed on the partner checkout"
+          );
+        } else {
+          settlementEl.textContent =
+            selectedMethod === "xlm_mainnet"
+              ? "On-ledger XLM (never via Stripe)"
+              : "EUR to HAVKAR Stripe/Revolut account";
+        }
       }
     }
 
@@ -267,7 +342,9 @@
       if (!fxEl) return;
       if (!fxState.rates) {
         fxEl.textContent =
-          "FX: no valid rate feed loaded. Converted prices stay hidden until a real rate arrives.";
+          String(opts.module || "") === "tickets"
+            ? t("FX: no valid rate feed loaded. Converted prices stay hidden until a real rate arrives.")
+            : "FX: no valid rate feed loaded. Converted prices stay hidden until a real rate arrives.";
         return;
       }
       var covered =
@@ -287,7 +364,11 @@
         bits.push(missing + " codes refuse conversion (no invented rate)");
       }
       if (fxState.live_collection) {
-        bits.push("card live collection: " + fxState.live_collection);
+        if (String(opts.module || "") === "tickets") {
+          bits.push(t("Tickets card collection: off"));
+        } else {
+          bits.push("card live collection: " + fxState.live_collection);
+        }
       }
       if (selectedMethod === "xlm_mainnet") {
         bits.push("XLM is not converted through banking FX");
@@ -316,18 +397,33 @@
       paintRails();
       paintFx();
       persist();
+      var ticketsModule = String(opts.module || "") === "tickets";
       if (statusEl) {
-        statusEl.textContent =
-          selectedMethod === "xlm_mainnet"
-            ? "Selected: XLM crypto rail (not banking fiat). Partner travel checkouts do not take XLM — they keep their own fiat. Live Stellar payments stay Owner-gated."
-            : "Selected display: " +
-              String(meta.code || "").toUpperCase() +
-              " — " +
-              (meta.name || "") +
-              (meta.region ? " · " + meta.region : "") +
-              " · " +
-              currencies.length +
-              " presentment currencies available for display. Showing 133 ≠ live charge for all.";
+        if (ticketsModule) {
+          statusEl.textContent =
+            selectedMethod === "xlm_mainnet"
+              ? t("XLM is a display preference only. Ticket checkout does not take XLM.")
+              : t("Selected display:") +
+                " " +
+                String(meta.code || "").toUpperCase() +
+                " — " +
+                localizedCurrencyName(meta.code, meta.name || "", true) +
+                (meta.region ? " · " + localizedRegionName(meta.region, true) : "") +
+                ". " +
+                t("Showing a currency does not mean tickets can be paid in it.");
+        } else {
+          statusEl.textContent =
+            selectedMethod === "xlm_mainnet"
+              ? "Selected: XLM crypto rail (not banking fiat). Partner travel checkouts do not take XLM — they keep their own fiat. Live Stellar payments stay Owner-gated."
+              : "Selected display: " +
+                String(meta.code || "").toUpperCase() +
+                " — " +
+                (meta.name || "") +
+                (meta.region ? " · " + meta.region : "") +
+                " · " +
+                currencies.length +
+                " presentment currencies available for display. Showing 133 ≠ live charge for all.";
+        }
       }
       if (onChange) {
         onChange({
@@ -381,8 +477,16 @@
         btn.innerHTML = "<strong></strong><span></span><span class='hcs-region'></span>";
         btn.querySelector("strong").textContent =
           String(row.code).toUpperCase() + (row.symbol ? "  " + row.symbol : "");
-        btn.querySelector("span").textContent = row.name || "";
-        btn.querySelector(".hcs-region").textContent = row.region || regionFor(row.code);
+        var ticketsFeatured = String(opts.module || "") === "tickets";
+        btn.querySelector("span").textContent = localizedCurrencyName(
+          row.code,
+          row.name || "",
+          ticketsFeatured
+        );
+        btn.querySelector(".hcs-region").textContent = localizedRegionName(
+          row.region || regionFor(row.code),
+          ticketsFeatured
+        );
         btn.addEventListener("click", function () {
           selectedMethod = "stripe";
           selectedCode = normalizeCode(row.code);
@@ -416,12 +520,15 @@
               : "");
           btn.innerHTML =
             "<strong></strong><span></span><span class='hcs-meta'></span>";
+          var ticketsList = String(opts.module || "") === "tickets";
           btn.querySelector("strong").textContent =
-            String(c.code).toUpperCase() + " — " + (c.name || "");
+            String(c.code).toUpperCase() +
+            " — " +
+            localizedCurrencyName(c.code, c.name || "", ticketsList);
           btn.querySelector("span").textContent = c.symbol || "";
           btn.querySelector(".hcs-meta").textContent =
-            (c.region || regionFor(c.code) || "") +
-            (c.zero_decimal ? " · zero-decimal" : "");
+            localizedRegionName(c.region || regionFor(c.code) || "", ticketsList) +
+            (c.zero_decimal ? " · " + (ticketsList ? t("zero-decimal") : "zero-decimal") : "");
           btn.addEventListener("click", function () {
             selectedMethod = "stripe";
             selectedCode = normalizeCode(c.code);
@@ -444,7 +551,9 @@
       }
       if (toggleEl) {
         toggleEl.textContent =
-          "View all " + (currencies.length || 133) + " currencies";
+          String(opts.module || "") === "tickets"
+            ? t("View all " + (currencies.length || 133) + " currencies")
+            : "View all " + (currencies.length || 133) + " currencies";
       }
     }
 
