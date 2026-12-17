@@ -68,6 +68,7 @@ async function requireHavkarUser(req) {
 }
 
 export default async function handler(req, res) {
+    const { buildDuffelDeviceHeaders } = await import("../lib/duffel-device-headers.cjs");
     // =========================================================
     // HAVKAR GLOBAL FLIGHT SEARCH API
     // Provider: Duffel
@@ -156,7 +157,8 @@ export default async function handler(req, res) {
                 headers: {
                     Authorization: `Bearer ${token}`,
                     "Duffel-Version": "v2",
-                    Accept: "application/json"
+                    Accept: "application/json",
+                    ...buildDuffelDeviceHeaders(req)
                 }
             });
 
@@ -749,7 +751,9 @@ export default async function handler(req, res) {
                             "application/json",
 
                         "Content-Type":
-                            "application/json"
+                            "application/json",
+
+                        ...buildDuffelDeviceHeaders(req)
                     },
 
                     body:

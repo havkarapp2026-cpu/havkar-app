@@ -400,7 +400,8 @@ function mapOffer(offer) {
   };
 }
 
-async function fetchDuffelOffer(accessToken, offerId) {
+async function fetchDuffelOffer(accessToken, offerId, req) {
+  const { buildDuffelDeviceHeaders } = await import("../lib/duffel-device-headers.cjs");
   const url =
     `${DUFFEL_API_BASE}/air/offers/` +
     `${encodeURIComponent(offerId)}` +
@@ -413,7 +414,8 @@ async function fetchDuffelOffer(accessToken, offerId) {
       Accept: "application/json",
       "Accept-Encoding": "gzip",
       "Duffel-Version": "v2",
-      Authorization: `Bearer ${accessToken}`
+      Authorization: `Bearer ${accessToken}`,
+      ...buildDuffelDeviceHeaders(req)
     }
   });
 
@@ -487,7 +489,8 @@ export default async function handler(req, res) {
       payload
     } = await fetchDuffelOffer(
       accessToken,
-      offerId
+      offerId,
+      req
     );
 
     if (!response.ok) {

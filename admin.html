@@ -225,6 +225,18 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     <h3>Travel ticket suppliers and currencies</h3>
     <p class="note">Owner-only operational status. Secrets, bank data and API keys are never shown.</p>
     <div id="travelTicketsOps" class="note">Loading travel ticket status…</div>
+    <h3>Duffel fraud review</h3>
+    <p class="note">Owner-only. One business day in Europe/Rome. Suggested alert mailbox: info@havkar.online. No external email is sent from this panel.</p>
+    <p id="duffelFraudBadge" class="note">Loading fraud queue…</p>
+    <div id="duffelFraudList"></div>
+    <label>Manual intake Duffel request id
+      <input id="duffelFraudRequestId" maxlength="120" autocomplete="off">
+    </label>
+    <label>Note
+      <input id="duffelFraudNote" maxlength="2000" autocomplete="off">
+    </label>
+    <button id="duffelFraudIntakeBtn" type="button">Record fraud intake</button>
+    <p id="duffelFraudActionNote" class="note"></p>
   </section>
 
   <section class="panel" id="emailPanel">
@@ -388,6 +400,79 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
     }
   }
 
+  async function ownerAccessToken() {
+    var session = await db.auth.getSession();
+    return session.data.session && session.data.session.access_token;
+  }
+
+  async function loadDuffelFraudQueue() {
+    var badge = document.getElementById("duffelFraudBadge");
+    var root = document.getElementById("duffelFraudList");
+    if (!badge || !root) return;
+    badge.textContent = "Loading fraud queue…";
+    root.innerHTML = "";
+    try {
+      var token = await ownerAccessToken();
+      var res = await fetch("/api/tickets-owner", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token
+        },
+        body: JSON.stringify({ action: "duffel_fraud_owner_list" })
+      });
+      var body = await res.json();
+      if (!res.ok || !body || body.ok === false) {
+        badge.textContent = (body && body.error) || "Fraud queue unavailable.";
+        return;
+      }
+      var info = body.badge || {};
+      badge.textContent =
+        "Pending: " + (info.pending || 0) +
+        " · Overdue: " + (info.overdue || 0) +
+        " · Deadline timezone: " + (info.deadline_timezone || "Europe/Rome");
+      (body.events || []).forEach(function (row) {
+        root.appendChild(el("p", "note",
+          "#" + row.id + " · " + (row.review_status || "") +
+          " · request " + (row.duffel_request_id || "—") +
+          " · due " + (row.response_due_at || "—")
+        ));
+      });
+      if (!(body.events || []).length) {
+        root.appendChild(el("p", "note", "No fraud review events."));
+      }
+    } catch (_e) {
+      badge.textContent = "Fraud queue could not be loaded.";
+    }
+  }
+
+  var fraudIntakeBtn = document.getElementById("duffelFraudIntakeBtn");
+  if (fraudIntakeBtn) {
+    fraudIntakeBtn.addEventListener("click", async function () {
+      var note = document.getElementById("duffelFraudActionNote");
+      try {
+        var token = await ownerAccessToken();
+        var res = await fetch("/api/tickets-owner", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token
+          },
+          body: JSON.stringify({
+            action: "duffel_fraud_manual_intake",
+            duffel_request_id: String((document.getElementById("duffelFraudRequestId") || {}).value || ""),
+            note: String((document.getElementById("duffelFraudNote") || {}).value || "")
+          })
+        });
+        var body = await res.json();
+        if (note) note.textContent = body && body.ok ? "Fraud intake recorded." : ((body && body.error) || "Intake failed.");
+        if (body && body.ok) loadDuffelFraudQueue();
+      } catch (_e) {
+        if (note) note.textContent = "Intake failed.";
+      }
+    });
+  }
+
   async function loadRecentTickets() {
     var root = document.getElementById("ticketsList");
     if (!root || !db) return;
@@ -544,6 +629,7 @@ nav.bottom a{color:#607d8b;text-decoration:none;align-self:center;font-size:13px
 
     loadRecentTickets();
     loadTravelTicketsOps();
+    loadDuffelFraudQueue();
 
     if (role === "owner" && data.security) {
       var sec = document.getElementById("securityList");

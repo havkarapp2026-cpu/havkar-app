@@ -246,6 +246,22 @@
     {
       "source": "/api/havkar-pec-worker",
       "destination": "/api/create-event-checkout?havkarAction=pecWorker"
+    },
+    {
+      "source": "/api/flight-checkout",
+      "destination": "/api/flight-order?havkarAction=flightCheckout"
+    },
+    {
+      "source": "/api/tickets-flight-orders",
+      "destination": "/api/flight-order?havkarAction=ticketsFlightOrders"
+    },
+    {
+      "source": "/api/tickets-owner",
+      "destination": "/api/flight-order?havkarAction=ticketsOwner"
+    },
+    {
+      "source": "/api/duffel-webhook",
+      "destination": "/api/stripe-webhook?havkarAction=duffelWebhook"
     }
   ],
   "crons": [
