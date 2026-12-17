@@ -2102,7 +2102,7 @@ html[dir="rtl"] .havkar-map-layers{
       if(!form) return;
       var from=(form.querySelector('[name="from"]')||{}).value||'';
       var to=(form.querySelector('[name="to"]')||{}).value||'';
-      if(from && to) window.__havkarTicketsDrawRoute(from, to, mode === 'ferry' ? 'driving' : mode);
+      if(from && to) window.__havkarTicketsDrawRoute(from, to, mode);
     });
   });
 })();

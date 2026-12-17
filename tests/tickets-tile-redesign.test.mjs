@@ -53,6 +53,7 @@ assert.match(home, /does not invent passenger ages/);
 assert.match(home, /flightGoogleBtn/);
 assert.match(tickets, /No invented rail, bus, or sea route/);
 assert.match(tickets, /__havkarTicketsFlightLine/);
+assert.doesNotMatch(tickets, /mode === 'ferry' \? 'driving'/);
 assert.doesNotMatch(home, /return 8/);
 assert.doesNotMatch(home, /duffel\.blocker/);
 assert.match(flights, /places\/suggestions/);
