@@ -78,6 +78,14 @@ assert.match(page, /id="plansSalesNote"/);
 assert.match(page, /Paid plans cannot be purchased yet\./);
 assert.match(page, /checkout\.stripe\.com/);
 assert.match(page, /billing\.stripe\.com/);
+assert.match(page, /imageTool \|\| imagePath[\s\S]*interfaceText\("The image is ready\."\)/);
+assert.doesNotMatch(page, /const answer = partial \|\| "The image is ready\."/);
+
+const policy = fs.readFileSync("supabase/functions/havkar-ai-assistant/policy.mjs", "utf8");
+assert.match(policy, /function imageFactualRestraint/);
+assert.match(policy, /Do not invent founding dates/);
+assert.match(policy, /slogans, taglines/);
+assert.match(policy, /imageFactualRestraint\(\)/);
 
 assert.match(phrases, /Choose a paid plan\. Billing activates only after payment is confirmed\./);
 assert.match(phrases, /Opening secure checkout…/);

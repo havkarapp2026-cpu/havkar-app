@@ -2416,13 +2416,24 @@ async function askAssistant(content, reuse, draft) {
     });
     if (stopped) {
       pending.classList.remove("pending");
-      if (partial) renderAssistant(pending, partial);
+      const stoppedText = imageTool || imagePath
+        ? interfaceText("The image is ready.")
+        : (partial || "");
+      if (stoppedText) renderAssistant(pending, stoppedText);
       if (imagePath) await showGeneratedImage(pending, imagePath);
       const stoppedId = crypto.randomUUID();
-      addAssistantActions(pending, partial || "The image is ready.", currentTool, true, stoppedId);
-      if (partial || imagePath) history.push({ role: "assistant", content: partial || "The image is ready.", status: "incomplete", imagePath, task: currentTool, clientId: stoppedId });
-      else pending.parentElement.remove();
-      if (reuse && reuse.silentContinue && (partial || imagePath)) finalizeContinuedSections(reuse.continueOfClientId || "");
+      addAssistantActions(pending, stoppedText || interfaceText("The image is ready."), currentTool, true, stoppedId);
+      if (partial || imagePath || stoppedText) {
+        history.push({
+          role: "assistant",
+          content: stoppedText || interfaceText("The image is ready."),
+          status: "incomplete",
+          imagePath,
+          task: currentTool,
+          clientId: stoppedId
+        });
+      } else pending.parentElement.remove();
+      if (reuse && reuse.silentContinue && (partial || imagePath || stoppedText)) finalizeContinuedSections(reuse.continueOfClientId || "");
       setStatus(interfaceText("Stopped on this device. The provider may still finish the request that was already sent."));
       saveThread();
       return;
@@ -2431,7 +2442,10 @@ async function askAssistant(content, reuse, draft) {
     if (!partial && !imagePath) throw new Error("HAVKAR AI did not return an answer.");
     if (failed) setStatus(interfaceText(failed));
     pending.classList.remove("pending");
-    const answer = partial || "The image is ready.";
+    // Image/logo completion copy follows the selected UI language — never hardcode English.
+    const answer = imageTool || imagePath
+      ? interfaceText("The image is ready.")
+      : partial;
     const replyId = crypto.randomUUID();
     const incompleteReply = truncated === true || /\n\n…\s*$/u.test(answer);
     renderAssistant(pending, answer);
@@ -2465,15 +2479,26 @@ async function askAssistant(content, reuse, draft) {
   } catch (error) {
     if (error && error.name === "AbortError") {
       pending.classList.remove("pending");
-      if (partial) renderAssistant(pending, partial);
+      const abortedText = imageTool || imagePath
+        ? interfaceText("The image is ready.")
+        : (partial || "");
+      if (abortedText) renderAssistant(pending, abortedText);
       if (imagePath) await showGeneratedImage(pending, imagePath);
       const abortedId = crypto.randomUUID();
-      addAssistantActions(pending, partial || "The image is ready.", currentTool, true, abortedId);
-      if (partial || imagePath) history.push({ role: "assistant", content: partial || "The image is ready.", status: "incomplete", imagePath, task: currentTool, clientId: abortedId });
-      else pending.parentElement.remove();
-      if (reuse && reuse.silentContinue && (partial || imagePath)) finalizeContinuedSections(reuse.continueOfClientId || "");
+      addAssistantActions(pending, abortedText || interfaceText("The image is ready."), currentTool, true, abortedId);
+      if (partial || imagePath || abortedText) {
+        history.push({
+          role: "assistant",
+          content: abortedText || interfaceText("The image is ready."),
+          status: "incomplete",
+          imagePath,
+          task: currentTool,
+          clientId: abortedId
+        });
+      } else pending.parentElement.remove();
+      if (reuse && reuse.silentContinue && (partial || imagePath || abortedText)) finalizeContinuedSections(reuse.continueOfClientId || "");
       setStatus(interfaceText("Stopped on this device. The provider may still finish the request that was already sent."));
-      if (partial || imagePath) saveThread();
+      if (partial || imagePath || abortedText) saveThread();
       return;
     }
     pending.parentElement.remove();

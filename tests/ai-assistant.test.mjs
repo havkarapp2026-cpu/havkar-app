@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   assistantInstruction,
   imageGenerationRequested,
+  imagePrompt,
   logoEntitlementDecision,
   paidAiServicesEnabled,
   subscriptionCheckoutStatus,
@@ -109,6 +110,15 @@ assert.doesNotMatch(publicAiPage, /service_role/);
 
 const imageRequest = { mode: "image", task: "logo", logo: { name: "North Market" } };
 assert.equal(imageGenerationRequested(imageRequest), true);
+const logoPrompt = imagePrompt({
+  task: "logo",
+  languageName: "فارسی",
+  prompt: "",
+  logo: { name: "Amir Restaurant", industry: "", colors: "green and gold", style: "", description: "" }
+});
+assert.match(logoPrompt, /Do not invent founding dates/);
+assert.match(logoPrompt, /slogans, taglines/);
+assert.doesNotMatch(logoPrompt, /Founded|Est\.|since 19|tagline:/i);
 assert.deepEqual(
   logoEntitlementDecision({ ok: true, row: null }, imageRequest, Date.now()),
   { required: true, allowed: false, status: 403 }
