@@ -799,6 +799,16 @@ async function readJson(request) {
   }
 }
 
+async function verifiedOwnerIdentity(admin, userId) {
+  if (!userId) return false;
+  try {
+    const result = await admin.rpc("havkar_ai_user_is_owner", { p_user_id: userId });
+    return result.error ? false : result.data === true;
+  } catch {
+    return false;
+  }
+}
+
 async function verifiedLogoEntitlement(admin, userId, requestBody) {
   if (!imageGenerationRequested(requestBody)) {
     return { required: false, allowed: true, status: 200 };
@@ -1194,15 +1204,18 @@ Deno.serve(async (request) => {
   }
 
   const reviewAccount = playReviewEntitlement(userResult.data.user);
+  const ownerIdentity = await verifiedOwnerIdentity(admin, userResult.data.user.id);
+  // Primary Owner is verified via havkar_private.owner_identity (not email alone).
+  const ownerImageAccess = ownerIdentity === true || reviewAccount.allowed === true;
   const paidImagesOpen = paidAiServicesEnabled({
     HAVKAR_REAL_PAYMENTS_ENABLED: Deno.env.get("HAVKAR_REAL_PAYMENTS_ENABLED") || ""
   });
 
-  if (imageMode && !paidImagesOpen && reviewAccount.allowed !== true) {
+  if (imageMode && !paidImagesOpen && ownerImageAccess !== true) {
     return json(403, { ok: false, error: "Paid image generation is paused." }, headers);
   }
 
-  if (imageMode && reviewAccount.allowed === true) {
+  if (imageMode && ownerImageAccess === true) {
     const reviewDecision = logoEntitlementDecision({ review: true }, parsed.body);
     if (!reviewDecision.allowed) {
       return json(reviewDecision.status, {
