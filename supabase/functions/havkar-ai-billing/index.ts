@@ -129,10 +129,18 @@ async function stripeForm(path, key, fields, idempotencyKey) {
     "Content-Type": "application/x-www-form-urlencoded"
   };
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+  const body = new URLSearchParams();
+  for (const [name, value] of Object.entries(fields || {})) {
+    if (Array.isArray(value)) {
+      for (const item of value) body.append(name, String(item));
+    } else if (value != null) {
+      body.append(name, String(value));
+    }
+  }
   const response = await fetch("https://api.stripe.com/v1/" + path, {
     method: "POST",
     headers,
-    body: new URLSearchParams(fields)
+    body
   });
   const payload = await response.json().catch(() => null);
   return { ok: response.ok, payload };
@@ -501,7 +509,7 @@ async function probeUnpaidCheckout(headers, body) {
     "subscription_data[metadata][havkar_probe]": "unpaid_expire",
     "subscription_data[metadata][user_id]": probeUser,
     "subscription_data[metadata][plan]": plan
-  }, "havkar-ai-probe-" + plan + "-" + new Date().toISOString().slice(0, 13));
+  }, "havkar-ai-probe-" + plan + "-" + Date.now());
   const sessionId = created.payload && created.payload.id;
   if (!created.ok || !sessionId || !String(sessionId).startsWith("cs_")) {
     const stripeError = created.payload && created.payload.error && created.payload.error.message
@@ -516,18 +524,397 @@ async function probeUnpaidCheckout(headers, body) {
     }, headers);
   }
   const expired = await stripeForm("checkout/sessions/" + encodeURIComponent(sessionId) + "/expire", key, {});
+  const sessionStatus = expired.payload && expired.payload.status
+    ? expired.payload.status
+    : (created.payload && created.payload.status ? created.payload.status : null);
+  const expireOk = expired.ok === true || sessionStatus === "expired";
   return json(200, {
     ok: true,
     probe: "unpaid_checkout",
     plan,
     create_ok: true,
-    expire_ok: expired.ok === true,
-    session_status: expired.payload && expired.payload.status ? expired.payload.status : null,
+    expire_ok: expireOk,
+    session_status: sessionStatus,
     // Prove Write perms without handing out a payable URL.
     pay_url_returned: false,
     sales_enabled: salesArmed(),
     note: "Unpaid Checkout Session created and expired immediately. No charge."
   }, headers);
+}
+
+function probeStripeError(payload) {
+  const message = payload && payload.error && payload.error.message
+    ? String(payload.error.message)
+    : "";
+  return message.slice(0, 180);
+}
+
+function subscriptionPeriodEnd(payload) {
+  if (!payload || typeof payload !== "object") return NaN;
+  const top = Number(payload.current_period_end);
+  if (Number.isFinite(top) && top > 0) return top;
+  const items = payload.items && Array.isArray(payload.items.data) ? payload.items.data : [];
+  for (const item of items) {
+    const end = Number(item && item.current_period_end);
+    if (Number.isFinite(end) && end > 0) return end;
+  }
+  return NaN;
+}
+
+async function waitTestClockReady(key, clockId, attempts = 12) {
+  for (let i = 0; i < attempts; i += 1) {
+    const clock = await stripeGet("test_helpers/test_clocks/" + encodeURIComponent(clockId), key);
+    const status = clock.payload && clock.payload.status ? String(clock.payload.status) : "";
+    if (clock.ok && status === "ready") return { ok: true, payload: clock.payload };
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+  return { ok: false, payload: null };
+}
+
+/**
+ * Staging/TEST-only lifecycle probe using Stripe test clocks + tok_visa.
+ * Does not arm sales. Never returns Checkout/Portal URLs. No live mode.
+ */
+async function probeTestLifecycle(headers, admin, body) {
+  const key = stripeSecretKey();
+  const prices = priceEnv();
+  if (!key || !isStripeTestSecret(key) || stripeLiveMode()) {
+    return json(403, {
+      ok: false,
+      probe: "test_lifecycle",
+      error: "probe_test_lifecycle runs only with Stripe TEST secrets.",
+      sales_enabled: salesArmed()
+    }, headers);
+  }
+  if (!pricesConfigured(prices)) {
+    return json(503, {
+      ok: false,
+      probe: "test_lifecycle",
+      error: "Stripe test mode is not configured for HAVKAR AI subscriptions.",
+      sales_enabled: salesArmed()
+    }, headers);
+  }
+
+  const requested = String((body && body.plan) || "all").trim().toLowerCase();
+  const plans = requested === "all"
+    ? ["plus", "pro", "business"]
+    : (paidPlan(requested) ? [requested] : []);
+  if (!plans.length) {
+    return json(400, { ok: false, probe: "test_lifecycle", error: "Choose plus, pro, business, or all." }, headers);
+  }
+
+  const results = {};
+  for (const plan of plans) {
+    results[plan] = await runTestLifecycleForPlan(key, prices, admin, plan);
+  }
+  const allOk = plans.every((plan) => results[plan] && results[plan].ok === true);
+  return json(200, {
+    ok: allOk,
+    probe: "test_lifecycle",
+    sales_enabled: salesArmed(),
+    livemode: false,
+    pay_url_returned: false,
+    portal_url_returned: false,
+    note: "Stripe TEST clock lifecycle. No real money. Sales not armed.",
+    plans: results
+  }, headers);
+}
+
+async function runTestLifecycleForPlan(key, prices, admin, plan) {
+  const out = {
+    ok: false,
+    plan,
+    price_ok: false,
+    clock_ok: false,
+    customer_ok: false,
+    payment_method_ok: false,
+    purchase_ok: false,
+    entitlement_ok: false,
+    portal_ok: false,
+    renew_ok: false,
+    cancel_ok: false,
+    expire_ok: false,
+    cleanup_ok: false,
+    errors: []
+  };
+  const price = await resolvePrice(key, plan, priceId(plan, prices));
+  if (!price) {
+    out.errors.push("price_unresolved");
+    return out;
+  }
+  out.price_ok = true;
+  out.price_id_prefix = String(price).slice(0, 12);
+
+  const frozenStart = Math.floor(Date.now() / 1000);
+  let clockId = "";
+  let customerId = "";
+  let subscriptionId = "";
+  let periodEnd = 0;
+  let probeUser = "";
+
+  try {
+    const createdUser = await admin.auth.admin.createUser({
+      email: "havkar-ai-probe-" + plan + "-" + frozenStart + "@example.invalid",
+      email_confirm: true,
+      user_metadata: { havkar_probe: "test_lifecycle", plan }
+    });
+    probeUser = createdUser.data && createdUser.data.user && createdUser.data.user.id
+      ? String(createdUser.data.user.id)
+      : "";
+    if (createdUser.error || !/^[0-9a-f-]{36}$/i.test(probeUser)) {
+      out.errors.push("probe_auth_user_create_failed");
+      return out;
+    }
+
+    const clock = await stripeForm("test_helpers/test_clocks", key, {
+      frozen_time: String(frozenStart),
+      name: "havkar-ai-" + plan + "-" + frozenStart
+    }, "havkar-ai-clock-" + plan + "-" + frozenStart);
+    clockId = clock.payload && clock.payload.id ? String(clock.payload.id) : "";
+    if (!clock.ok || !clockId.startsWith("clock_")) {
+      out.errors.push(probeStripeError(clock.payload) || "clock_create_failed");
+      return out;
+    }
+    out.clock_ok = true;
+
+    const customer = await stripeForm("customers", key, {
+      "test_clock": clockId,
+      email: "havkar-ai-probe-" + plan + "@example.invalid",
+      "metadata[havkar_probe]": "test_lifecycle",
+      "metadata[havkar_product]": "ai_subscription",
+      "metadata[user_id]": probeUser,
+      "metadata[plan]": plan
+    }, "havkar-ai-cus-" + plan + "-" + frozenStart);
+    customerId = customer.payload && customer.payload.id ? String(customer.payload.id) : "";
+    if (!customer.ok || !customerId.startsWith("cus_")) {
+      out.errors.push(probeStripeError(customer.payload) || "customer_create_failed");
+      return out;
+    }
+    out.customer_ok = true;
+
+    const pm = await stripeForm("payment_methods", key, {
+      type: "card",
+      "card[token]": "tok_visa"
+    }, "havkar-ai-pm-" + plan + "-" + frozenStart);
+    const pmId = pm.payload && pm.payload.id ? String(pm.payload.id) : "";
+    if (!pm.ok || !pmId.startsWith("pm_")) {
+      out.errors.push(probeStripeError(pm.payload) || "payment_method_failed");
+      return out;
+    }
+    const attached = await stripeForm(
+      "payment_methods/" + encodeURIComponent(pmId) + "/attach",
+      key,
+      { customer: customerId },
+      "havkar-ai-pm-attach-" + plan + "-" + frozenStart
+    );
+    if (!attached.ok) {
+      out.errors.push(probeStripeError(attached.payload) || "payment_method_attach_failed");
+      return out;
+    }
+    out.payment_method_ok = true;
+
+    const sub = await stripeForm("subscriptions", key, {
+      customer: customerId,
+      "items[0][price]": price,
+      default_payment_method: pmId,
+      "metadata[havkar_product]": "ai_subscription",
+      "metadata[havkar_probe]": "test_lifecycle",
+      "metadata[user_id]": probeUser,
+      "metadata[plan]": plan,
+      payment_behavior: "error_if_incomplete",
+      "expand[]": ["latest_invoice.payment_intent", "items.data"]
+    }, "havkar-ai-sub-" + plan + "-" + frozenStart);
+    subscriptionId = sub.payload && sub.payload.id ? String(sub.payload.id) : "";
+    const subStatus = sub.payload && sub.payload.status ? String(sub.payload.status) : "";
+    periodEnd = subscriptionPeriodEnd(sub.payload);
+    if (!sub.ok || !subscriptionId.startsWith("sub_") || subStatus !== "active" || !Number.isFinite(periodEnd) || periodEnd <= frozenStart) {
+      out.errors.push(
+        probeStripeError(sub.payload) ||
+          ("subscription_not_active:" + subStatus + ":period_end=" + String(periodEnd))
+      );
+      return out;
+    }
+    out.purchase_ok = true;
+    out.subscription_status = subStatus;
+
+    const settlementId = "probe_test_" + plan + "_" + frozenStart;
+    const periodEndIso = new Date(periodEnd * 1000).toISOString();
+    const confirmed = await admin.rpc("confirm_ai_payment_settlement", {
+      p_settlement_id: settlementId,
+      p_user_id: probeUser,
+      p_plan_code: plan,
+      p_method: "stripe",
+      p_currency: "eur",
+      p_period_end: periodEndIso
+    });
+    const saved = await admin.from("ai_subscriptions").upsert({
+      user_id: probeUser,
+      plan_code: plan,
+      status: "active",
+      stripe_customer_id: customerId,
+      stripe_subscription_id: subscriptionId,
+      current_period_end: periodEndIso,
+      cancel_at_period_end: false,
+      updated_at: new Date().toISOString()
+    });
+    out.entitlement_ok = confirmed.error == null && confirmed.data === true && saved.error == null;
+    if (!out.entitlement_ok) {
+      out.errors.push("entitlement_rpc_or_upsert_failed");
+    }
+
+    const portal = await stripeForm("billing_portal/sessions", key, {
+      customer: customerId,
+      return_url: "https://staging.havkar.online/havkar-ai.html"
+    }, "");
+    const portalUrl = portal.payload && portal.payload.url ? String(portal.payload.url) : "";
+    out.portal_ok = portal.ok === true && portalUrl.startsWith("https://billing.stripe.com/");
+
+    // Renew: advance clock past first period so Stripe renews on TEST.
+    const renewAt = periodEnd + 3600;
+    const advanceRenew = await stripeForm(
+      "test_helpers/test_clocks/" + encodeURIComponent(clockId) + "/advance",
+      key,
+      { frozen_time: String(renewAt) },
+      "havkar-ai-adv-renew-" + plan + "-" + frozenStart
+    );
+    if (!advanceRenew.ok) {
+      out.errors.push(probeStripeError(advanceRenew.payload) || "clock_advance_renew_failed");
+    } else {
+      const ready = await waitTestClockReady(key, clockId);
+      const renewed = await stripeGet(
+        "subscriptions/" + encodeURIComponent(subscriptionId) + "?expand[]=items.data",
+        key
+      );
+      const renewedStatus = renewed.payload && renewed.payload.status ? String(renewed.payload.status) : "";
+      const renewedEnd = subscriptionPeriodEnd(renewed.payload);
+      out.renew_ok = ready.ok === true && renewed.ok === true && renewedStatus === "active" &&
+        Number.isFinite(renewedEnd) && renewedEnd > periodEnd;
+      if (out.renew_ok) {
+        periodEnd = renewedEnd;
+        await admin.from("ai_subscriptions").upsert({
+          user_id: probeUser,
+          plan_code: plan,
+          status: "active",
+          stripe_customer_id: customerId,
+          stripe_subscription_id: subscriptionId,
+          current_period_end: new Date(periodEnd * 1000).toISOString(),
+          cancel_at_period_end: false,
+          updated_at: new Date().toISOString()
+        });
+      } else {
+        out.errors.push("renew_not_confirmed:" + renewedStatus);
+      }
+    }
+
+    const cancel = await stripeForm(
+      "subscriptions/" + encodeURIComponent(subscriptionId),
+      key,
+      { cancel_at_period_end: "true" },
+      "havkar-ai-cancel-" + plan + "-" + frozenStart
+    );
+    out.cancel_ok = cancel.ok === true && cancel.payload && cancel.payload.cancel_at_period_end === true;
+    if (out.cancel_ok) {
+      await admin.from("ai_subscriptions").upsert({
+        user_id: probeUser,
+        plan_code: plan,
+        status: "active",
+        stripe_customer_id: customerId,
+        stripe_subscription_id: subscriptionId,
+        current_period_end: new Date(periodEnd * 1000).toISOString(),
+        cancel_at_period_end: true,
+        updated_at: new Date().toISOString()
+      });
+    } else {
+      out.errors.push(probeStripeError(cancel.payload) || "cancel_at_period_end_failed");
+    }
+
+    const expireAt = periodEnd + 86400;
+    const advanceExpire = await stripeForm(
+      "test_helpers/test_clocks/" + encodeURIComponent(clockId) + "/advance",
+      key,
+      { frozen_time: String(expireAt) },
+      "havkar-ai-adv-expire-" + plan + "-" + frozenStart
+    );
+    if (!advanceExpire.ok) {
+      out.errors.push(probeStripeError(advanceExpire.payload) || "clock_advance_expire_failed");
+    } else {
+      await waitTestClockReady(key, clockId);
+      const expiredSub = await stripeGet("subscriptions/" + encodeURIComponent(subscriptionId), key);
+      const expiredStatus = expiredSub.payload && expiredSub.payload.status
+        ? String(expiredSub.payload.status)
+        : "";
+      // Wall-clock DB expiry (Postgres now()), independent of Stripe test clock.
+      await admin.from("ai_subscriptions").upsert({
+        user_id: probeUser,
+        plan_code: plan,
+        status: "active",
+        stripe_customer_id: customerId,
+        stripe_subscription_id: subscriptionId,
+        current_period_end: new Date(Date.now() - 60_000).toISOString(),
+        cancel_at_period_end: true,
+        updated_at: new Date().toISOString()
+      });
+      // Re-assert a past period so expire_ai_subscriptions can run even if a
+      // Stripe webhook already flipped the row to canceled in the meantime.
+      await admin.from("ai_subscriptions").upsert({
+        user_id: probeUser,
+        plan_code: plan,
+        status: "active",
+        stripe_customer_id: customerId,
+        stripe_subscription_id: subscriptionId,
+        current_period_end: new Date(Date.now() - 60_000).toISOString(),
+        cancel_at_period_end: true,
+        updated_at: new Date().toISOString()
+      });
+      const expiredCount = await admin.rpc("expire_ai_subscriptions");
+      const after = await admin
+        .from("ai_subscriptions")
+        .select("status, plan_code")
+        .eq("user_id", probeUser)
+        .maybeSingle();
+      const dbStatus = after.data && after.data.status ? String(after.data.status) : "";
+      const dbPlan = after.data && after.data.plan_code ? String(after.data.plan_code) : "";
+      // Accept DB expire RPC (expired/free) or webhook-driven cancel (canceled/free).
+      const dbExpired = !after.error && dbPlan === "free" &&
+        (dbStatus === "expired" || dbStatus === "canceled");
+      out.expire_ok = (expiredStatus === "canceled" || expiredStatus === "incomplete_expired") &&
+        expiredCount.error == null &&
+        dbExpired === true;
+      out.stripe_expire_status = expiredStatus;
+      out.db_expire_status = dbStatus;
+      if (!out.expire_ok) {
+        out.errors.push("expire_not_confirmed:stripe=" + expiredStatus + ":db=" + JSON.stringify(after.data || null));
+      }
+    }
+  } finally {
+    try {
+      if (subscriptionId) {
+        await fetch("https://api.stripe.com/v1/subscriptions/" + encodeURIComponent(subscriptionId), {
+          method: "DELETE",
+          headers: { Authorization: "Bearer " + key }
+        }).catch(() => null);
+      }
+      if (clockId) {
+        await fetch("https://api.stripe.com/v1/test_helpers/test_clocks/" + encodeURIComponent(clockId), {
+          method: "DELETE",
+          headers: { Authorization: "Bearer " + key }
+        }).catch(() => null);
+      }
+      if (probeUser) {
+        await admin.from("ai_subscriptions").delete().eq("user_id", probeUser);
+        await admin.auth.admin.deleteUser(probeUser);
+      }
+      out.cleanup_ok = true;
+    } catch {
+      out.cleanup_ok = false;
+      out.errors.push("cleanup_failed");
+    }
+  }
+
+  out.ok = out.price_ok && out.clock_ok && out.customer_ok && out.payment_method_ok &&
+    out.purchase_ok && out.entitlement_ok && out.portal_ok && out.renew_ok &&
+    out.cancel_ok && out.expire_ok;
+  return out;
 }
 
 async function portal(request, headers, admin) {
@@ -740,5 +1127,6 @@ Deno.serve(async (request) => {
   if (action === "portal") return portal(request, headers, admin);
   if (action === "checkout") return checkout(request, headers, admin, body);
   if (action === "probe_unpaid_checkout") return probeUnpaidCheckout(headers, body);
+  if (action === "probe_test_lifecycle") return probeTestLifecycle(headers, admin, body);
   return json(400, { ok: false, error: "Choose a supported assistant plan." }, headers);
 });
