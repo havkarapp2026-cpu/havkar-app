@@ -1241,9 +1241,9 @@ function subscriptionCheckoutStatus(env) {
   if (source.HAVKAR_AI_PAID_SALES_ENABLED !== "true") {
     return { ok: false, status: 403, error: "Paid AI subscriptions are paused." };
   }
-  const key = String(source.STRIPE_SECRET_KEY || "");
-  const live = source.HAVKAR_STRIPE_LIVE_ENABLED === "true" && key.startsWith("sk_live_");
-  if (!live && !key.startsWith("sk_test_")) {
+  const key = String(source.STRIPE_SECRET_KEY || "").trim().replace(/^["']|["']$/g, "");
+  const live = source.HAVKAR_STRIPE_LIVE_ENABLED === "true" && (/^sk_live(?:_|\b)/.test(key) || /^rk_live(?:_|\b)/.test(key));
+  if (!live && !(/^sk_test(?:_|\b)/.test(key) || /^rk_test(?:_|\b)/.test(key))) {
     return {
       ok: false,
       status: 503,

@@ -4,7 +4,10 @@ import { createRequire } from "node:module";
 import {
   PRESENTMENT_CODES,
   catalogMatch,
-  aiPaidSalesEnabled
+  aiPaidSalesEnabled,
+  isStripeLiveSecret,
+  isStripeTestSecret,
+  stripeSecretModeFromKey
 } from "../supabase/functions/havkar-ai-billing/state.mjs";
 
 const require = createRequire(import.meta.url);
@@ -20,6 +23,14 @@ assert.equal(payments.PLAN_PRICES_EUR.pro, 14.99);
 assert.equal(payments.PLAN_PRICES_EUR.business, 29.99);
 assert.equal(aiPaidSalesEnabled({}), false);
 assert.equal(payments.checkoutGate({}).sales_enabled, false);
+assert.equal(stripeSecretModeFromKey("sk_live_x"), "live");
+assert.equal(stripeSecretModeFromKey("rk_live_x"), "live");
+assert.equal(stripeSecretModeFromKey("sk_test_x"), "test");
+assert.equal(stripeSecretModeFromKey("rk_test_x"), "test");
+assert.equal(stripeSecretModeFromKey(' "rk_live_x" '), "live");
+assert.equal(isStripeLiveSecret("rk_live_x"), true);
+assert.equal(isStripeTestSecret("rk_test_x"), true);
+assert.equal(isStripeLiveSecret("sk_test_x"), false);
 
 const pausedCatalog = await payments.buildAiCurrencyCatalog({});
 assert.equal(pausedCatalog.sales_enabled, false);
@@ -44,6 +55,9 @@ assert.match(billing, /stripe_webhook_secret_present/);
 assert.match(billing, /stripe_secret_mode/);
 assert.match(billing, /stripe_secret_usable/);
 assert.match(billing, /stripe_live_flag/);
+assert.match(billing, /stripe_key_family/);
+assert.match(billing, /rk_live/);
+assert.match(billing, /isStripeLiveSecret/);
 assert.doesNotMatch(billing, /sales_enabled: false,\n\s*checkout_paused: true/);
 assert.doesNotMatch(billing, /sk_live_[A-Za-z0-9]{8,}/);
 assert.doesNotMatch(billing, /whsec_[A-Za-z0-9]/);

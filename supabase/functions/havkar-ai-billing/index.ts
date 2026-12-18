@@ -8,10 +8,14 @@ import {
   customerIdFrom,
   entitlementStatus,
   expectedPrice,
+  isStripeLiveSecret,
+  isStripeTestSecret,
+  normalizeStripeSecret,
   paidPlan,
   priceIdFrom,
   storedCancelFlag,
   storedPeriodEnd,
+  stripeSecretModeFromKey,
   subscriptionIdFrom
 } from "./state.mjs";
 
@@ -80,19 +84,17 @@ function salesArmed() {
 function stripeSecretKey() {
   // Webhooks must keep working after cancel/renew even if new AI sales stay paused.
   // Checkout/portal still require salesArmed() separately.
-  const key = String(Deno.env.get("STRIPE_SECRET_KEY") || "");
+  // Accept standard (sk_) and restricted (rk_) keys — same as other HAVKAR Stripe paths.
+  const key = normalizeStripeSecret(Deno.env.get("STRIPE_SECRET_KEY") || "");
   const env = envMap();
-  if (
-    env.HAVKAR_STRIPE_LIVE_ENABLED === "true" &&
-    key.startsWith("sk_live_")
-  ) {
+  if (env.HAVKAR_STRIPE_LIVE_ENABLED === "true" && isStripeLiveSecret(key)) {
     return key;
   }
-  return key.startsWith("sk_test_") ? key : "";
+  return isStripeTestSecret(key) ? key : "";
 }
 
 function stripeLiveMode() {
-  return stripeSecretKey().startsWith("sk_live_");
+  return isStripeLiveSecret(stripeSecretKey());
 }
 
 function priceEnv() {
@@ -147,7 +149,7 @@ async function stripeGet(path, key) {
 async function resolvePrice(key, plan, configured) {
   const expected = expectedPrice(plan);
   if (!expected) return "";
-  const liveMode = key.startsWith("sk_live_");
+  const liveMode = isStripeLiveSecret(key);
   if (configured.startsWith("price_")) {
     const direct = await stripeGet("prices/" + encodeURIComponent(configured) + "?expand[]=product", key);
     if (direct.ok && catalogMatch([direct.payload], expected, liveMode) === configured) return configured;
@@ -228,10 +230,7 @@ async function fetchEurRates() {
 }
 
 function stripeSecretMode() {
-  const raw = String(Deno.env.get("STRIPE_SECRET_KEY") || "");
-  if (raw.startsWith("sk_live_")) return "live";
-  if (raw.startsWith("sk_test_")) return "test";
-  return "missing";
+  return stripeSecretModeFromKey(Deno.env.get("STRIPE_SECRET_KEY") || "");
 }
 
 async function verifyConfiguredPrices(key, prices) {
@@ -244,7 +243,7 @@ async function verifyConfiguredPrices(key, prices) {
     if (!configured) continue;
     const direct = await stripeGet("prices/" + encodeURIComponent(configured) + "?expand[]=product", key);
     if (!direct.ok) continue;
-    const liveMode = key.startsWith("sk_live_");
+    const liveMode = isStripeLiveSecret(key);
     out[plan] = catalogMatch([direct.payload], expectedPrice(plan), liveMode) === configured;
   }
   return {
@@ -263,9 +262,12 @@ async function billingReadiness() {
   return {
     stripe_secret_present: mode === "live" || mode === "test",
     stripe_secret_mode: mode,
-    // sk_live_ is only usable when HAVKAR_STRIPE_LIVE_ENABLED=true (reuse existing key; no new key).
+    // Live secrets (sk_live_/rk_live_) usable only when HAVKAR_STRIPE_LIVE_ENABLED=true. Reuse existing key; no new key.
     stripe_secret_usable: Boolean(key),
     stripe_live_flag: env.HAVKAR_STRIPE_LIVE_ENABLED === "true",
+    stripe_key_family: mode === "live" || mode === "test"
+      ? (normalizeStripeSecret(Deno.env.get("STRIPE_SECRET_KEY") || "").startsWith("rk_") ? "restricted" : "standard")
+      : "none",
     stripe_ai_prices_configured: pricesConfigured(prices),
     stripe_ai_prices_reachable: priceCheck.prices_reachable,
     stripe_ai_price_plans: priceCheck.plans,
@@ -558,7 +560,7 @@ async function planFromStripe(key, source, prices, metadataPlan) {
   if (id.startsWith("price_")) {
     const direct = await stripeGet("prices/" + encodeURIComponent(id) + "?expand[]=product", key);
     if (direct.ok) {
-      const liveMode = key.startsWith("sk_live_");
+      const liveMode = isStripeLiveSecret(key);
       for (const plan of ["plus", "pro", "business"]) {
         if (catalogMatch([direct.payload], expectedPrice(plan), liveMode) === id) return plan;
       }
