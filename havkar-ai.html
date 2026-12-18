@@ -771,7 +771,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible
 </section>
 <section class="panel" id="plans">
 <h3 data-i18n-label="HAVKAR AI plans">HAVKAR AI plans</h3>
-<p data-i18n-label="Paid plans cannot be purchased yet.">Paid plans cannot be purchased yet.</p>
+<p id="plansSalesNote" data-i18n-label="Paid plans cannot be purchased yet.">Paid plans cannot be purchased yet.</p>
 <div class="plan-grid">
 <article class="plan-card"><h4 data-i18n-label="Free plan">Free plan</h4><p><bdi dir="ltr" data-i18n-label="Free: €0 a month. 8 requests a day, 40 a month, and 0 downloadable images. Logo and image generation require a paid plan.">Free: €0 a month. 8 requests a day, 40 a month, and 0 downloadable images. Logo and image generation require a paid plan.</bdi></p></article>
 <article class="plan-card"><h4 data-i18n-label="Plus plan">Plus plan</h4><p><bdi dir="ltr" data-i18n-label="Plus: €7.99 a month. 20 requests a day, 240 a month, and 20 images a month.">Plus: €7.99 a month. 20 requests a day, 240 a month, and 20 images a month.</bdi></p></article>
@@ -2595,8 +2595,90 @@ document.getElementById("sendPart").addEventListener("click", () => beginSend(tr
 document.getElementById("stopGeneration").addEventListener("click", () => {
   if (activeController) activeController.abort();
 });
+let aiSalesEnabled = false;
+
+async function fetchAiBilling(body) {
+  if (!config || !config.url || !config.publishableKey) {
+    throw new Error("HAVKAR configuration was not found on this page.");
+  }
+  const session = supabase ? await supabase.auth.getSession() : { data: { session: null } };
+  const token = session && session.data && session.data.session ? session.data.session.access_token : "";
+  const headers = {
+    "Content-Type": "application/json",
+    apikey: config.publishableKey
+  };
+  if (token) headers.Authorization = "Bearer " + token;
+  const response = await fetch(config.url + "/functions/v1/havkar-ai-billing", {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body || {})
+  });
+  const payload = await response.json().catch(() => null);
+  return { status: response.status, payload };
+}
+
+async function refreshAiSalesGate() {
+  const note = document.getElementById("plansSalesNote");
+  try {
+    const result = await fetchAiBilling({ action: "catalog" });
+    aiSalesEnabled = !!(result.payload && result.payload.ok && result.payload.sales_enabled === true && Number(result.payload.payable_now_count || 0) > 0);
+    if (note) {
+      note.textContent = aiSalesEnabled
+        ? interfaceText("Choose a paid plan. Billing activates only after payment is confirmed.")
+        : interfaceText("Paid plans cannot be purchased yet.");
+    }
+  } catch (_error) {
+    aiSalesEnabled = false;
+    if (note) note.textContent = interfaceText("Paid plans cannot be purchased yet.");
+  }
+}
+
 function billingUnavailable() {
   setStatus(interfaceText("Paid plans cannot be purchased yet."));
+}
+
+async function startAiCheckout(plan) {
+  if (!aiSalesEnabled) {
+    billingUnavailable();
+    return;
+  }
+  if (!signedIn) {
+    setStatus(interfaceText("Sign in before using the assistant."));
+    return;
+  }
+  setStatus(interfaceText("Opening secure checkout…"));
+  const result = await fetchAiBilling({ action: "checkout", plan, method: "stripe", currency: "eur" });
+  const url = result.payload && result.payload.url;
+  if (result.payload && result.payload.ok && typeof url === "string" && url.startsWith("https://checkout.stripe.com/")) {
+    window.location.assign(url);
+    return;
+  }
+  const error = result.payload && result.payload.error
+    ? String(result.payload.error)
+    : interfaceText("Paid plans cannot be purchased yet.");
+  setStatus(interfaceText(error));
+}
+
+async function openAiBillingPortal() {
+  if (!aiSalesEnabled) {
+    billingUnavailable();
+    return;
+  }
+  if (!signedIn) {
+    setStatus(interfaceText("Sign in before using the assistant."));
+    return;
+  }
+  setStatus(interfaceText("Opening billing…"));
+  const result = await fetchAiBilling({ action: "portal" });
+  const url = result.payload && result.payload.url;
+  if (result.payload && result.payload.ok && typeof url === "string" && url.startsWith("https://billing.stripe.com/")) {
+    window.location.assign(url);
+    return;
+  }
+  const error = result.payload && result.payload.error
+    ? String(result.payload.error)
+    : interfaceText("Paid plans cannot be purchased yet.");
+  setStatus(interfaceText(error));
 }
 async function loadMemories() {
   const list = document.getElementById("memoryList");
@@ -2676,10 +2758,10 @@ async function addMemory() {
   setMemoryStatus("");
   await loadMemories();
 }
-document.getElementById("reviewPlus").addEventListener("click", billingUnavailable);
-document.getElementById("reviewPro").addEventListener("click", billingUnavailable);
-document.getElementById("reviewBusiness").addEventListener("click", billingUnavailable);
-document.getElementById("manageBilling").addEventListener("click", billingUnavailable);
+document.getElementById("reviewPlus").addEventListener("click", () => startAiCheckout("plus"));
+document.getElementById("reviewPro").addEventListener("click", () => startAiCheckout("pro"));
+document.getElementById("reviewBusiness").addEventListener("click", () => startAiCheckout("business"));
+document.getElementById("manageBilling").addEventListener("click", () => openAiBillingPortal());
 document.getElementById("memoryEnabled").addEventListener("change", saveMemorySetting);
 document.getElementById("memorySave").addEventListener("click", addMemory);
 document.getElementById("themeToggle").addEventListener("click", () => {
@@ -2789,6 +2871,7 @@ if (!config || !config.url || !config.publishableKey) {
     await supabase.auth.signOut();
     location.href = "login.html";
   });
+  await refreshAiSalesGate();
   const sessionResult = await supabase.auth.getSession();
   const session = sessionResult.data && sessionResult.data.session;
   if (sessionResult.error || !session || !session.access_token) {

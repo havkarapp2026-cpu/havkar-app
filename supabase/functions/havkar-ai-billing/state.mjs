@@ -26,14 +26,14 @@ function expectedPrice(plan) {
   return EXPECTED_PRICES[plan] || null;
 }
 
-function catalogMatch(prices, expected) {
+function catalogMatch(prices, expected, liveMode = false) {
   if (!expected) return "";
   const matches = (Array.isArray(prices) ? prices : []).filter((price) => {
     const product = price && price.product && typeof price.product === "object" ? price.product : {};
     const recurring = price && price.recurring ? price.recurring : {};
     return price
       && price.active === true
-      && price.livemode === false
+      && price.livemode === (liveMode === true)
       && price.currency === "eur"
       && price.unit_amount === expected.unitAmount
       && price.type === "recurring"

@@ -73,9 +73,26 @@ function salesPaused() {
   );
 }
 
-function testStripeKey() {
+function salesArmed() {
+  return !salesPaused();
+}
+
+function stripeSecretKey() {
+  // Webhooks must keep working after cancel/renew even if new AI sales stay paused.
+  // Checkout/portal still require salesArmed() separately.
   const key = String(Deno.env.get("STRIPE_SECRET_KEY") || "");
+  const env = envMap();
+  if (
+    env.HAVKAR_STRIPE_LIVE_ENABLED === "true" &&
+    key.startsWith("sk_live_")
+  ) {
+    return key;
+  }
   return key.startsWith("sk_test_") ? key : "";
+}
+
+function stripeLiveMode() {
+  return stripeSecretKey().startsWith("sk_live_");
 }
 
 function priceEnv() {
@@ -130,13 +147,14 @@ async function stripeGet(path, key) {
 async function resolvePrice(key, plan, configured) {
   const expected = expectedPrice(plan);
   if (!expected) return "";
+  const liveMode = key.startsWith("sk_live_");
   if (configured.startsWith("price_")) {
     const direct = await stripeGet("prices/" + encodeURIComponent(configured) + "?expand[]=product", key);
-    if (direct.ok && catalogMatch([direct.payload], expected) === configured) return configured;
+    if (direct.ok && catalogMatch([direct.payload], expected, liveMode) === configured) return configured;
   }
   const listed = await stripeGet("prices?limit=100&expand[]=data.product", key);
   const data = listed.ok && listed.payload && Array.isArray(listed.payload.data) ? listed.payload.data : [];
-  return catalogMatch(data, expected);
+  return catalogMatch(data, expected, liveMode);
 }
 
 function allowedReturnUrl(value) {
@@ -212,24 +230,35 @@ async function fetchEurRates() {
 async function catalog(headers) {
   const fx = await fetchEurRates();
   const rates = fx && fx.rates ? fx.rates : { EUR: 1 };
-  const fiat = PRESENTMENT_CODES.map((code) => classifyFiat(code, rates));
+  const salesOn = salesArmed();
+  const fiat = PRESENTMENT_CODES.map((code) => {
+    const row = classifyFiat(code, rates);
+    return {
+      ...row,
+      // FX-backed codes may be chargeable later; never present them as payable_now while sales are paused.
+      payable_now: salesOn && row.payable === true
+    };
+  });
   const env = envMap();
   const xlmLive =
+    salesOn &&
     env.HAVKAR_STELLAR_MAINNET_PAYMENTS_ENABLED === "true" &&
-    env.HAVKAR_STELLAR_MAINNET_LIVE_COLLECTION === "true" &&
-    aiPaidSalesEnabled(env);
+    env.HAVKAR_STELLAR_MAINNET_LIVE_COLLECTION === "true";
+  const payableNow = fiat.filter((row) => row.payable_now).length + (xlmLive ? 1 : 0);
   return json(200, {
     ok: true,
-    sales_enabled: false,
-    checkout_paused: true,
+    sales_enabled: salesOn,
+    checkout_paused: !salesOn,
     presentment_count: PRESENTMENT_CODES.length,
     displayable_count: fiat.filter((row) => row.displayable).length + 1,
     payable_supported_count: fiat.filter((row) => row.payable).length,
-    payable_now_count: 0,
+    payable_now_count: payableNow,
     settleable_currencies: ["eur", "xlm"],
     display_vs_pay_vs_settle: {
       displayable: "133 Stripe presentment codes plus XLM",
-      payable: "Presentment codes with a live FX rate. Customer collection stays paused.",
+      payable: salesOn
+        ? "Presentment codes with a live FX rate may be charged when AI sales are armed. Display-only codes stay non-payable."
+        : "Presentment codes with a live FX rate are display/quote only until HAVKAR AI sales are armed.",
       settleable: "Stripe settles EUR. Stellar settles native XLM."
     },
     plans: [
@@ -243,6 +272,7 @@ async function catalog(headers) {
       code: "xlm",
       displayable: true,
       payable: false,
+      payable_now: false,
       settleable: true,
       settlement_currency: "xlm",
       automatic_renewal: false,
@@ -285,8 +315,8 @@ async function quote(body, headers) {
       fx_source: rateInfo.source,
       payable_now: false,
       automatic_renewal: false,
-      sales_enabled: false,
-      note: "XLM is a one-time 30-day prepaid pack. Automatic XLM renewal is not supported."
+      sales_enabled: salesArmed(),
+      note: "XLM is a one-time 30-day prepaid pack. Automatic XLM renewal is not supported. XLM AI collection stays off until separately verified."
     }, headers);
   }
   const currency = String((body && body.currency) || "eur").trim().toLowerCase();
@@ -307,6 +337,7 @@ async function quote(body, headers) {
   }
   const rate = Number(fx.rates[currency.toUpperCase()] || fx.rates[currency]);
   const amount = Math.round(list * rate * 100) / 100;
+  const salesOn = salesArmed();
   return json(200, {
     ok: true,
     plan,
@@ -316,11 +347,13 @@ async function quote(body, headers) {
     display_currency: currency.toUpperCase(),
     charge_currency: currency.toUpperCase(),
     settlement_currency: "EUR",
-    payable: true,
-    payable_now: false,
-    sales_enabled: false,
+    payable: classified.payable,
+    payable_now: salesOn && classified.payable === true,
+    sales_enabled: salesOn,
     fx_rate: rate,
-    note: "Quote only. Paid AI sales stay paused until Owner approval."
+    note: salesOn
+      ? "Quote ready. Checkout activates only after server-side payment confirmation."
+      : "Quote only. Paid AI sales stay paused until Owner arms HAVKAR_AI_PAID_SALES_ENABLED after legal/payment gates."
   }, headers);
 }
 
@@ -328,11 +361,16 @@ async function checkout(request, headers, admin, body) {
   if (salesPaused()) {
     return json(403, { ok: false, error: "Paid AI subscriptions are paused.", sales_enabled: false }, headers);
   }
-  const key = testStripeKey();
+  const key = stripeSecretKey();
   const prices = priceEnv();
   const plan = body && paidPlan(body.plan);
   if (!key || !pricesConfigured(prices)) {
-    return json(503, { ok: false, error: "Stripe test mode is not configured for HAVKAR AI subscriptions." }, headers);
+    return json(503, {
+      ok: false,
+      error: stripeLiveMode()
+        ? "Stripe live mode is not configured for HAVKAR AI subscriptions."
+        : "Stripe test mode is not configured for HAVKAR AI subscriptions."
+    }, headers);
   }
   if (!plan) return json(400, { ok: false, error: "Choose a supported assistant plan." }, headers);
   const user = await signedInUser(admin, request);
@@ -377,9 +415,14 @@ async function portal(request, headers, admin) {
   if (salesPaused()) {
     return json(403, { ok: false, error: "Paid AI subscriptions are paused.", sales_enabled: false }, headers);
   }
-  const key = testStripeKey();
+  const key = stripeSecretKey();
   if (!key || !pricesConfigured(priceEnv())) {
-    return json(503, { ok: false, error: "Stripe test mode is not configured for HAVKAR AI subscriptions." }, headers);
+    return json(503, {
+      ok: false,
+      error: stripeLiveMode()
+        ? "Stripe live mode is not configured for HAVKAR AI subscriptions."
+        : "Stripe test mode is not configured for HAVKAR AI subscriptions."
+    }, headers);
   }
   const user = await signedInUser(admin, request);
   if (!user) return json(401, { ok: false, error: "Sign in before using the assistant." }, headers);
@@ -465,8 +508,9 @@ async function planFromStripe(key, source, prices, metadataPlan) {
   if (id.startsWith("price_")) {
     const direct = await stripeGet("prices/" + encodeURIComponent(id) + "?expand[]=product", key);
     if (direct.ok) {
+      const liveMode = key.startsWith("sk_live_");
       for (const plan of ["plus", "pro", "business"]) {
-        if (catalogMatch([direct.payload], expectedPrice(plan)) === id) return plan;
+        if (catalogMatch([direct.payload], expectedPrice(plan), liveMode) === id) return plan;
       }
     }
   }
@@ -474,10 +518,15 @@ async function planFromStripe(key, source, prices, metadataPlan) {
 }
 
 async function webhook(request, headers, admin) {
-  const key = testStripeKey();
+  const key = stripeSecretKey();
   const secret = String(Deno.env.get("STRIPE_WEBHOOK_SECRET") || "");
   if (!key || !secret.startsWith("whsec_")) {
-    return json(503, { ok: false, error: "Stripe test mode is not configured for HAVKAR AI subscriptions." }, headers);
+    return json(503, {
+      ok: false,
+      error: stripeLiveMode()
+        ? "Stripe live mode is not configured for HAVKAR AI subscriptions."
+        : "Stripe test mode is not configured for HAVKAR AI subscriptions."
+    }, headers);
   }
   const payload = await request.text();
   const valid = await stripeSignatureValid(payload, request.headers.get("stripe-signature") || "", secret);
