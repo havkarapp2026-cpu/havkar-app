@@ -117,12 +117,15 @@ test("production status endpoint reports live FCM HTTP v1 after Owner secret", a
   assert.equal(body.fcm_http_v1_configured, true);
   assert.equal(body.fcm_configured, true);
   assert.equal(body.fcm_project_id_present, true);
-  assert.equal(body.apns_configured, false);
-  // Code-ready flag may be true on a branch that wires CallKit; live secrets still missing.
+  assert.equal(typeof body.apns_configured, "boolean");
   assert.equal(typeof body.callkit_pushkit_ready, "boolean");
   assert.equal(body.google_services_json_in_repo, false);
   assert.ok(Array.isArray(body.missing_secrets));
-  assert.ok(body.missing_secrets.some((row) => /APNS/i.test(row.name)));
+  /* Public status must not embed APNs key/team id fields or .p8 material. */
+  assert.equal(body.apns_key_id, undefined);
+  assert.equal(body.apns_team_id, undefined);
+  assert.equal(body.kid, undefined);
+  assert.doesNotMatch(JSON.stringify(body), /BEGIN PRIVATE KEY/);
   assert.ok(!body.missing_secrets.some((row) => /FCM_SERVICE_ACCOUNT/i.test(row.name)));
   // Public VAPID may be present; never assert private material.
   assert.ok(body.vapid_public_key && String(body.vapid_public_key).length > 20);

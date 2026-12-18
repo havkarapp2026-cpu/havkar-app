@@ -193,3 +193,86 @@ test("APNs dummy probe uses fixed token and never accepts client tokens", () => 
   assert.equal(api._test.APNS_PROBE_DUMMY_TOKEN.length, 64);
   assert.match(api._test.APNS_PROBE_DUMMY_TOKEN, /^[0-9a-f]+$/);
 });
+
+test("status probes apns/fcm require Primary Owner session", () => {
+  const src = read("lib/havkar-chat-notify-api.cjs");
+  assert.match(src, /wantFcmProbe \|\| wantApnsProbe/);
+  assert.match(src, /missing_bearer_token/);
+  assert.match(src, /PRIMARY_OWNER_USER_ID/);
+  assert.match(src, /error: \"not_found\"/);
+  /* Anonymous rate-limit bypass must stay removed. */
+  assert.doesNotMatch(src, /!probeAuth && nowMs - apnsProbeGate/);
+  assert.doesNotMatch(src, /OR rate-limited anonymous/);
+  /* Probe JSON must not echo APNs key id / team id env values. */
+  const probeFn = src.slice(
+    src.indexOf("function summarizeApnsProbeResult"),
+    src.indexOf("async function runApnsDummyTokenProbe")
+  );
+  assert.doesNotMatch(probeFn, /HAVKAR_APNS_KEY_ID|HAVKAR_APNS_TEAM_ID/);
+});
+
+function mockRes() {
+  return {
+    statusCode: 0,
+    body: null,
+    headers: {},
+    setHeader(k, v) {
+      this.headers[k] = v;
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(payload) {
+      this.body = payload;
+      return this;
+    },
+    end(payload) {
+      if (payload != null && this.body == null) {
+        try {
+          this.body = JSON.parse(payload);
+        } catch (_e) {
+          this.body = payload;
+        }
+      }
+      return this;
+    }
+  };
+}
+
+test("unauthenticated ?probe=apns returns 401 without config body", async () => {
+  const res = mockRes();
+  await api.handler(
+    { method: "GET", query: { action: "status", probe: "apns" }, headers: {} },
+    res
+  );
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.body && res.body.error, "missing_bearer_token");
+  assert.equal(res.body && res.body.apns_probe, undefined);
+  assert.equal(res.body && res.body.apns_configured, undefined);
+  assert.equal(res.body && res.body.missing_secrets, undefined);
+});
+
+test("unauthenticated ?probe=fcm returns 401 without config body", async () => {
+  const res = mockRes();
+  await api.handler(
+    { method: "GET", query: { action: "status", probe: "fcm" }, headers: {} },
+    res
+  );
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.body && res.body.error, "missing_bearer_token");
+  assert.equal(res.body && res.body.fcm_oauth_ok, undefined);
+  assert.equal(res.body && res.body.fcm_validate_only, undefined);
+});
+
+test("status without probe still works unauthenticated", async () => {
+  const res = mockRes();
+  await api.handler(
+    { method: "GET", query: { action: "status" }, headers: {} },
+    res
+  );
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body && res.body.ok, true);
+  assert.equal(res.body && res.body.configured, true);
+  assert.equal(res.body && res.body.apns_probe, null);
+});
