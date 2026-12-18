@@ -463,6 +463,73 @@ async function checkout(request, headers, admin, body) {
   return json(200, { ok: true, url }, headers);
 }
 
+/**
+ * Safe unpaid permission probe: create a Checkout Session then immediately expire it.
+ * Does not arm public sales. Never completes payment. Does not return a live pay URL.
+ */
+async function probeUnpaidCheckout(headers, body) {
+  const key = stripeSecretKey();
+  const prices = priceEnv();
+  if (!key || !pricesConfigured(prices)) {
+    return json(503, {
+      ok: false,
+      error: stripeLiveMode()
+        ? "Stripe live mode is not configured for HAVKAR AI subscriptions."
+        : "Stripe test mode is not configured for HAVKAR AI subscriptions.",
+      sales_enabled: salesArmed()
+    }, headers);
+  }
+  const plan = paidPlan(body && body.plan) || "plus";
+  const price = await resolvePrice(key, plan, priceId(plan, prices));
+  if (!price) {
+    return json(502, { ok: false, error: "The assistant is temporarily unavailable.", plan }, headers);
+  }
+  // Deterministic synthetic user id for probe metadata only — not a real auth user.
+  const probeUser = "00000000-0000-4000-8000-00000000a1b2";
+  const created = await stripeForm("checkout/sessions", key, {
+    mode: "subscription",
+    "line_items[0][price]": price,
+    "line_items[0][quantity]": "1",
+    success_url: "https://havkar.online/havkar-ai.html?probe=1",
+    cancel_url: "https://havkar.online/havkar-ai.html?probe=1",
+    client_reference_id: probeUser,
+    "metadata[havkar_product]": "ai_subscription",
+    "metadata[havkar_probe]": "unpaid_expire",
+    "metadata[user_id]": probeUser,
+    "metadata[plan]": plan,
+    "subscription_data[metadata][havkar_product]": "ai_subscription",
+    "subscription_data[metadata][havkar_probe]": "unpaid_expire",
+    "subscription_data[metadata][user_id]": probeUser,
+    "subscription_data[metadata][plan]": plan
+  }, "havkar-ai-probe-" + plan + "-" + new Date().toISOString().slice(0, 13));
+  const sessionId = created.payload && created.payload.id;
+  if (!created.ok || !sessionId || !String(sessionId).startsWith("cs_")) {
+    const stripeError = created.payload && created.payload.error && created.payload.error.message
+      ? String(created.payload.error.message)
+      : "checkout_create_failed";
+    return json(502, {
+      ok: false,
+      probe: "unpaid_checkout",
+      create_ok: false,
+      stripe_error: stripeError.slice(0, 180),
+      sales_enabled: salesArmed()
+    }, headers);
+  }
+  const expired = await stripeForm("checkout/sessions/" + encodeURIComponent(sessionId) + "/expire", key, {});
+  return json(200, {
+    ok: true,
+    probe: "unpaid_checkout",
+    plan,
+    create_ok: true,
+    expire_ok: expired.ok === true,
+    session_status: expired.payload && expired.payload.status ? expired.payload.status : null,
+    // Prove Write perms without handing out a payable URL.
+    pay_url_returned: false,
+    sales_enabled: salesArmed(),
+    note: "Unpaid Checkout Session created and expired immediately. No charge."
+  }, headers);
+}
+
 async function portal(request, headers, admin) {
   if (salesPaused()) {
     return json(403, { ok: false, error: "Paid AI subscriptions are paused.", sales_enabled: false }, headers);
@@ -672,5 +739,6 @@ Deno.serve(async (request) => {
   if (action === "quote") return quote(body, headers);
   if (action === "portal") return portal(request, headers, admin);
   if (action === "checkout") return checkout(request, headers, admin, body);
+  if (action === "probe_unpaid_checkout") return probeUnpaidCheckout(headers, body);
   return json(400, { ok: false, error: "Choose a supported assistant plan." }, headers);
 });
