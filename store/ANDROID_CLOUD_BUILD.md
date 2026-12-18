@@ -21,8 +21,8 @@ New workflow:
 
 | Mode | Purpose | Play upload |
 | --- | --- | --- |
-| `unsigned_smoke` | Prove SDK + Gradle produce an AAB | No — not for Play |
-| `signed` | Produce a Play upload-signed AAB | Artifact only — owner uploads later |
+| `unsigned_smoke` | Prove SDK + Gradle produce AAB + APK | No — not for Play |
+| `signed` | Produce Play-upload-signed AAB **and** sideload APK (same upload key) | AAB for Play later; APK for Owner physical install |
 
 Pull requests that touch `android/**` or this workflow run **`unsigned_smoke` only**. Signed builds are manual (`workflow_dispatch`) after secrets exist on the default branch.
 
@@ -32,6 +32,12 @@ When the agent cannot call `workflow_dispatch` (GitHub App HTTP 403), a signed b
 
 Add these under GitHub → Settings → Secrets and variables → Actions. Never commit them. Never paste them into chat or issues.
 
+Official secrets page:
+
+```
+https://github.com/havkarapp2026-cpu/havkar-app/settings/secrets/actions
+```
+
 | Secret name | Contents |
 | --- | --- |
 | `HAVKAR_UPLOAD_KEYSTORE_BASE64` | Base64 of the `.jks` / `.keystore` upload key file |
@@ -39,7 +45,21 @@ Add these under GitHub → Settings → Secrets and variables → Actions. Never
 | `HAVKAR_UPLOAD_KEY_ALIAS` | Key alias |
 | `HAVKAR_UPLOAD_KEY_PASSWORD` | Key password |
 
-Gradle already reads the path/password/alias/password env vars from `android/app/build.gradle.kts`. The workflow decodes the base64 secret into a temp file with mode `600`, sets `HAVKAR_UPLOAD_STORE_FILE`, builds `:app:bundleRelease`, verifies signing with `scripts/verify-android-aab-signing.sh` (`jarsigner -verify -strict` against the upload keystore plus SHA-256 cert fingerprint match — plain `-strict` without the keystore falsely fails on expected self-signed Play upload certs), uploads the AAB artifact, then deletes the temp keystore.
+### Optional Firebase client config (FCM)
+
+| Secret name | Contents |
+| --- | --- |
+| `HAVKAR_GOOGLE_SERVICES_JSON_BASE64` | Base64 of `google-services.json` for package `online.havkar.app` (Firebase project `havkar-d6c40`) |
+
+Download (do not commit):
+
+```
+https://console.firebase.google.com/project/havkar-d6c40/settings/general
+```
+
+On a tablet: Files app → share/copy the JSON → Termux/`base64` or an online-offline base64 tool you trust → paste **only** into the GitHub secret above. Workflow `android-release-aab.yml` writes `android/app/google-services.json` on the runner and deletes it after the job. Builds without this secret still succeed; `HAVKAR_FCM_CLIENT_ENABLED` stays `false`.
+
+Gradle already reads the path/password/alias/password env vars from `android/app/build.gradle.kts`. The workflow decodes the base64 secret into a temp file with mode `600`, sets `HAVKAR_UPLOAD_STORE_FILE`, builds `:app:bundleRelease` **and** `:app:assembleRelease`, verifies signing with `scripts/verify-android-aab-signing.sh` on both outputs (`jarsigner -verify -strict` against the upload keystore plus SHA-256 cert fingerprint match — plain `-strict` without the keystore falsely fails on expected self-signed Play upload certs), uploads separate AAB and APK artifacts, then deletes the temp keystore.
 
 Do **not** create a debug keystore for Play. Do **not** commit any keystore.
 
@@ -54,8 +74,8 @@ https://github.com/havkarapp2026-cpu/havkar-app/actions/workflows/android-releas
 2. Tap **Run workflow**.
 3. Choose branch (`main` after merge, or the PR branch for a test).
 4. Mode: `unsigned_smoke` first (optional), then `signed` after secrets exist.
-5. When green, open the run → Artifacts → download `havkar-app-release-signed-<run_id>`.
-6. Upload that AAB in Play Console Closed testing only when the owner approves publish.
+5. When green, open the run → Artifacts → download `havkar-app-release-aab-signed-<run_id>` (Play) and/or `havkar-app-release-apk-signed-<run_id>` (sideload).
+6. Upload the AAB in Play Console Closed testing only when the owner approves publish. APK is for Owner physical testing / sideload.
 
 ## Create an upload keystore
 

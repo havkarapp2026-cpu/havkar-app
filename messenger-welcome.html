@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050d08">
+<title>HAVKAR Messenger</title>
+<script src="/havkar-canonical-origin.js"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=hm-chat-text-sizes-dec17s"></script>
+<script>
+(function () {
+  var host = String(location.hostname || "").toLowerCase();
+  var production =
+    host === "havkar.online" ||
+    host === "www.havkar.online" ||
+    host === "havkar-app.vercel.app";
+  var auth = window.HAVKAR_MESSENGER_AUTH;
+  var signedIn =
+    auth && typeof auth.hasStoredMessengerSession === "function"
+      ? auth.hasStoredMessengerSession()
+      : false;
+  if (signedIn) {
+    var chat =
+      auth && typeof auth.officialMessengerChatUrl === "function"
+        ? auth.officialMessengerChatUrl()
+        : production
+          ? "https://havkar.online/chat.html"
+          : "/chat.html";
+    location.replace(chat);
+    return;
+  }
+  if (production) {
+    location.replace("https://havkar.online/login.html?next=" + encodeURIComponent("/chat.html"));
+    return;
+  }
+  var previewLogin = "/login.html?next=" + encodeURIComponent("/chat.html");
+  if (/\.vercel\.app$/.test(host) || host === "localhost" || host === "127.0.0.1" || host === "staging.havkar.online") {
+    previewLogin =
+      "/login.html?havkar_db=staging&next=" +
+      encodeURIComponent("/chat.html?havkar_db=staging");
+  }
+  location.replace(previewLogin);
+})();
+</script>
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-chat-text-sizes-dec17s">
+<link rel="icon" type="image/png" href="/assets/icons/messenger/favicon-48.png">
+</head>
+<body>
+  <p style="padding:24px;text-align:center">
+    <a href="https://havkar.online/login.html?next=%2Fchat.html">ورود به پیام‌ها</a>
+  </p>
+</body>
+</html>

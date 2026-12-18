@@ -1,14 +1,16 @@
 /**
  * HAVKAR theme boot — sync, first in <head>, prevents FOUC.
  * Preference: light | dark | system (default). Stored locally.
- * No account sync for appearance exists yet; local-only by design.
+ * Account metadata sync (when signed in) is applied later by havkar-theme.js.
+ * Night resolved theme uses deep emerald — never pure black.
  */
 (function (root) {
   "use strict";
 
   var STORAGE_KEY = "havkar_appearance";
   var PROFILE_SETTINGS_KEY = "havkar_profile_settings";
-  var THEME_COLORS = { light: "#eef8ec", dark: "#0b1610" };
+  var ACCOUNT_META_KEY = "havkar_appearance";
+  var THEME_COLORS = { light: "#f7fbf6", dark: "#0d3b2e" };
 
   function normalizePref(value) {
     var v = String(value || "").trim().toLowerCase();
@@ -68,6 +70,10 @@
     html.classList.toggle("hk-theme-dark", resolved === "dark");
     html.classList.toggle("hk-theme-light", resolved === "light");
     html.style.colorScheme = resolved;
+    /* Messenger pages also listen to data-hm-theme — keep them aligned. */
+    try {
+      html.setAttribute("data-hm-theme", resolved);
+    } catch (_) {}
     try {
       var meta = root.document.querySelector('meta[name="theme-color"]');
       if (meta) meta.setAttribute("content", THEME_COLORS[resolved]);
@@ -76,12 +82,56 @@
     if (body) {
       body.classList.toggle("dark-mode", resolved === "dark");
       body.setAttribute("data-theme", resolved);
+      try {
+        body.setAttribute("data-hm-theme", resolved);
+      } catch (_) {}
+    }
+  }
+
+  function resetFreshScroll() {
+    try {
+      if (root.location && root.location.hash) return;
+    } catch (_h) {}
+    try {
+      root.scrollTo(0, 0);
+    } catch (_s) {}
+    try {
+      if (root.document.documentElement) root.document.documentElement.scrollTop = 0;
+      if (root.document.body) root.document.body.scrollTop = 0;
+    } catch (_b) {}
+  }
+
+  function installScrollRestore() {
+    try {
+      if (root.history && "scrollRestoration" in root.history) {
+        root.history.scrollRestoration = "manual";
+      }
+    } catch (_hr) {}
+    var navType = "navigate";
+    try {
+      var nav =
+        root.performance &&
+        root.performance.getEntriesByType &&
+        root.performance.getEntriesByType("navigation")[0];
+      if (nav && nav.type) navType = nav.type;
+    } catch (_n) {}
+    if (navType === "back_forward") return;
+    resetFreshScroll();
+    if (root.document && root.document.addEventListener) {
+      root.document.addEventListener("DOMContentLoaded", resetFreshScroll);
+    }
+    if (root.addEventListener) {
+      root.addEventListener("pageshow", function (ev) {
+        if (ev && ev.persisted && navType === "back_forward") return;
+        if (navType !== "back_forward") resetFreshScroll();
+      });
     }
   }
 
   function boot() {
     var pref = readPreference();
     applyResolved(resolveTheme(pref));
+    installScrollRestore();
     /* Body may be missing when this runs in <head>; re-apply for body.dark-mode sync. */
     if (!root.document.body && root.document.addEventListener) {
       root.document.addEventListener("DOMContentLoaded", function () {
@@ -95,6 +145,8 @@
   root.HAVKAR_THEME_BOOT = {
     STORAGE_KEY: STORAGE_KEY,
     PROFILE_SETTINGS_KEY: PROFILE_SETTINGS_KEY,
+    ACCOUNT_META_KEY: ACCOUNT_META_KEY,
+    THEME_COLORS: THEME_COLORS,
     readPreference: readPreference,
     resolveTheme: resolveTheme,
     applyResolved: applyResolved,

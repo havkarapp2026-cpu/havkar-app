@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <rect width="128" height="128" rx="28" fill="#fff5f7"/>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0 0;0 -8;0 0" dur="0.9s" repeatCount="indefinite"/>
+    <path d="M64 104s-36-22-36-48a20 20 0 0 1 36-12 20 20 0 0 1 36 12c0 26-36 48-36 48z" fill="#e53935"/>
+  </g>
+</svg>

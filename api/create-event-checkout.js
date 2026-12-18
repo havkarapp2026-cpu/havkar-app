@@ -320,12 +320,43 @@ function isFinanceApiRequest(req) {
   );
 }
 
+function isPecWorkerRequest(req) {
+  const url = String((req && req.url) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "pecWorker") ||
+      url.indexOf("havkarAction=pecWorker") !== -1 ||
+      url.indexOf("/api/havkar-pec-worker") !== -1
+  );
+}
+
 function isChatNotifyRequest(req) {
   const url = String((req && req.url) || "");
   return Boolean(
     (req && req.query && req.query.havkarAction === "chatNotify") ||
       url.indexOf("havkarAction=chatNotify") !== -1 ||
       url.indexOf("/api/chat-notify") !== -1
+  );
+}
+
+function isMessengerCallsRequest(req) {
+  const url = String((req && req.url) || "");
+  const action = String((req && req.body && req.body.action) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "messengerCalls") ||
+      url.indexOf("havkarAction=messengerCalls") !== -1 ||
+      url.indexOf("/api/messenger-calls") !== -1 ||
+      action.indexOf("messenger_calls_") === 0
+  );
+}
+
+function isMessengerSocialRequest(req) {
+  const url = String((req && req.url) || "");
+  const action = String((req && req.body && req.body.action) || "");
+  return Boolean(
+    (req && req.query && req.query.havkarAction === "messengerSocial") ||
+      url.indexOf("havkarAction=messengerSocial") !== -1 ||
+      url.indexOf("/api/messenger-social") !== -1 ||
+      action.indexOf("messenger_social_") === 0
   );
 }
 
@@ -461,6 +492,7 @@ function isCurrencyMatrixRequest(req) {
       action === "currency_matrix" ||
       action === "currency_quote" ||
       action === "currency_rails_status" ||
+      action === "tickets_sales_readiness" ||
       action === "currency_payment_completion" ||
       action === "tile_final_close" ||
       action === "events_payment_methods" ||
@@ -2119,6 +2151,11 @@ async function fulfillSettledXlmIntent(admin, userId, intentId) {
   };
 }
 
+// Allow Preview Metered TURN selfcheck to wait for official ~2 min credential propagation.
+export const config = {
+  maxDuration: 300
+};
+
 export default async function handler(req, res) {
   if (isMapLayersRequest(req)) {
     const kind = mapLayersAction(req);
@@ -2188,6 +2225,20 @@ export default async function handler(req, res) {
     }
   }
 
+  if (isPecWorkerRequest(req)) {
+    if (req.method !== "GET" && req.method !== "POST") {
+      res.setHeader("Allow", "GET, POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const { handler: pecWorkerHandler } = require("../lib/havkar-pec-worker-api.cjs");
+      return await pecWorkerHandler(req, res);
+    } catch (error) {
+      console.error("HAVKAR PEC worker API error:", error && error.message);
+      return sendError(res, 500, "PEC worker API failed");
+    }
+  }
+
   if (isFinanceApiRequest(req)) {
     if (req.method !== "GET" && req.method !== "POST") {
       res.setHeader("Allow", "GET, POST");
@@ -2213,6 +2264,38 @@ export default async function handler(req, res) {
     } catch (error) {
       console.error("HAVKAR chat notify API error:", error && error.message);
       return sendError(res, 500, "Chat notify API failed");
+    }
+  }
+
+  if (isMessengerCallsRequest(req)) {
+    if (req.method !== "GET" && req.method !== "POST") {
+      res.setHeader("Allow", "GET, POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const {
+        handler: messengerCallsHandler
+      } = require("../lib/havkar-messenger-calls-api.cjs");
+      return await messengerCallsHandler(req, res);
+    } catch (error) {
+      console.error("HAVKAR messenger calls API error:", error && error.message);
+      return sendError(res, 500, "Messenger calls API failed");
+    }
+  }
+
+  if (isMessengerSocialRequest(req)) {
+    if (req.method !== "GET" && req.method !== "POST") {
+      res.setHeader("Allow", "GET, POST");
+      return sendError(res, 405, "Method not allowed");
+    }
+    try {
+      const {
+        handler: messengerSocialHandler
+      } = require("../lib/havkar-messenger-social-api.cjs");
+      return await messengerSocialHandler(req, res);
+    } catch (error) {
+      console.error("HAVKAR messenger social API error:", error && error.message);
+      return sendError(res, 500, "Messenger social API failed");
     }
   }
 
@@ -3190,6 +3273,12 @@ export default async function handler(req, res) {
           buildCurrencyRailsStatus
         } = require("../lib/payment-currency-rails.cjs");
         return res.status(200).json(buildCurrencyRailsStatus(process.env));
+      }
+      if (action === "tickets_sales_readiness") {
+        const {
+          buildTicketsSalesReadiness
+        } = require("../lib/tickets-sales-readiness.cjs");
+        return res.status(200).json(buildTicketsSalesReadiness(process.env));
       }
       if (action === "events_payment_methods") {
         const {

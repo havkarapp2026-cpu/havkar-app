@@ -1,0 +1,49 @@
+{
+  "name": "HAVKAR Motion Pack",
+  "license": "CC0-1.0",
+  "note": "Original HAVKAR animated SVG stickers. No paid GIF API. Users may also upload their own GIF/WebP/MP4 loops.",
+  "stickers": [
+    {
+      "id": "pulse-leaf",
+      "file": "/assets/messenger-animated/pulse-leaf.svg",
+      "kind": "svg-loop",
+      "license": "CC0-1.0",
+      "author": "HAVKAR"
+    },
+    {
+      "id": "wave-dot",
+      "file": "/assets/messenger-animated/wave-dot.svg",
+      "kind": "svg-loop",
+      "license": "CC0-1.0",
+      "author": "HAVKAR"
+    },
+    {
+      "id": "spin-check",
+      "file": "/assets/messenger-animated/spin-check.svg",
+      "kind": "svg-loop",
+      "license": "CC0-1.0",
+      "author": "HAVKAR"
+    },
+    {
+      "id": "bounce-heart",
+      "file": "/assets/messenger-animated/bounce-heart.svg",
+      "kind": "svg-loop",
+      "license": "CC0-1.0",
+      "author": "HAVKAR"
+    },
+    {
+      "id": "blink-star",
+      "file": "/assets/messenger-animated/blink-star.svg",
+      "kind": "svg-loop",
+      "license": "CC0-1.0",
+      "author": "HAVKAR"
+    },
+    {
+      "id": "slide-pin",
+      "file": "/assets/messenger-animated/slide-pin.svg",
+      "kind": "svg-loop",
+      "license": "CC0-1.0",
+      "author": "HAVKAR"
+    }
+  ]
+}

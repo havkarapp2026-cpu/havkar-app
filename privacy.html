@@ -49,6 +49,7 @@ ul{padding-left:1.2rem}
 <li>Content you choose to send, including messages, listings, delivery details, and files.</li>
 <li>Privacy requests you submit for export or deletion.</li>
 <li>Technical logs needed to run and protect the service.</li>
+<li>When a signed-in traveller searches or books a flight, HAVKAR may send the real device IP address and browser User-Agent to the flight supplier on a trusted server path. Those values are used for supplier fraud checks. HAVKAR does not store the raw IP or User-Agent in the ticket ledger. A declined booking shows a generic message and does not tell the traveller a security reason.</li>
 </ul>
 <p>Payment card numbers are not collected by this draft while real payments are paused. A paused payment screen must not be read as an active checkout.</p>
 </section>
@@ -69,6 +70,7 @@ ul{padding-left:1.2rem}
 <li>Supabase provides the account database and authentication. The production project region reported by Supabase is eu-west-1.</li>
 <li>Vercel serves the website. The observed production function region for the current deployment is iad1.</li>
 <li>Google sign-in is used only when a person chooses it. The browser then contacts accounts.google.com.</li>
+<li>Duffel is the flight supplier. Search, offer checks, and any later booking send traveller and itinerary data needed to price or issue a ticket. Fraud review of suspicious flight transactions is Owner-only. A suggested fraud-alert mailbox is info@havkar.online; that mailbox is not contacted until the Owner confirms.</li>
 <li>Signed-in HAVKAR AI text is sent to Google’s Gemini API at generativelanguage.googleapis.com. The provider key stays on the server.</li>
 </ul>
 <p>When the owner enables card payments, Stripe processes Checkout and Stripe Connect seller onboarding (identity and payout details stay with Stripe; HAVKAR stores Connect account ids and capability flags). Card numbers are entered on Stripe-hosted pages, not on HAVKAR HTML forms. While marketplace public live payments remain off, Buy Now must not complete a real charge. Stellar receive public keys may be stored for XLM direct-split; private keys and seed phrases are not collected by HAVKAR.</p>

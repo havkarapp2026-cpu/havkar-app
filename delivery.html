@@ -1131,7 +1131,7 @@ html[data-theme="dark"] h3{
                 <div id="deliveryMapShell" class="havkar-map-shell" style="margin:0 0 12px">
                     <div id="deliveryMapHost" role="application" aria-label="Delivery route map" style="height:min(42vh,320px);min-height:220px;border-radius:14px;border:1px solid #d7e6db"></div>
                 </div>
-                <p id="deliveryMapNote" class="provider-note" role="status" style="font-size:13px;color:#456;margin:0 0 12px">Enter pickup and drop-off to show the route. Live driver position appears only with real authorized telemetry — never simulated.</p>
+                <p id="deliveryMapNote" class="provider-note muted" role="status" style="font-size:13px;color:var(--hk-text-muted,#5f7266);margin:0 0 12px">Enter pickup and drop-off to show the route. Live driver position appears only with real authorized telemetry — never simulated.</p>
                 <p id="hkMapCapabilityNote" class="hk-map-capability" role="note">OSM basemap. Car/truck routing via TomTom when the existing key is configured (no new paid buy). Live courier GPS requires driver consent.</p>
 
                 <form id="deliveryForm">
@@ -2204,6 +2204,7 @@ html[data-theme="dark"] h3{
 </script>
 
     <script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
@@ -2393,6 +2394,7 @@ html[data-theme="dark"] h3{
                 SUPABASE_PUBLISHABLE_KEY
             );
         window.havkarSupabase = havkarSupabase;
+        window.supabaseClient = havkarSupabase;
 
         let currentUser = null;
         window.currentUser = null;
@@ -2743,6 +2745,15 @@ html[data-theme="dark"] h3{
 
                     </div>
 
+                    ${item.driver_id && (item.user_id === currentUser?.id || item.driver_id === currentUser?.id) ? `
+                        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
+                            <button type="button"
+                                class="secondary"
+                                onclick="openDeliveryMarketContact(${JSON.stringify(item.id)})">
+                                ${escapeHtml(havkarDeliveryT("Message"))}
+                            </button>
+                        </div>
+                    ` : ""}
                     ${item.status === "pending" && !item.driver_id && item.user_id === currentUser?.id ? `
                         <div style="display:flex;justify-content:flex-end;margin-top:10px;">
                             <button type="button"
@@ -2923,6 +2934,31 @@ html[data-theme="dark"] h3{
             await Promise.all([loadDeliveries(), loadDriverJobs()]);
         }
 
+
+        async function openDeliveryMarketContact(deliveryId) {
+            if (!window.HAVKAR_MARKET_CONTACT || !window.HAVKAR_MARKET_CONTACT.open) {
+                showToast(havkarDeliveryT("Messenger Market contact unavailable.") || "Messenger Market contact unavailable.");
+                return;
+            }
+            if (!currentUser) {
+                showToast(havkarDeliveryT("Please sign in to use HAVKAR Delivery."));
+                return;
+            }
+            const result = await window.HAVKAR_MARKET_CONTACT.open({
+                category: "delivery",
+                contextRef: String(deliveryId),
+                listingId: Number(deliveryId),
+                context: {
+                    title: "Delivery #" + String(deliveryId),
+                    href: "/delivery.html",
+                    category: "delivery"
+                },
+                client: havkarSupabase
+            });
+            if (!result || !result.ok) {
+                showToast((result && result.error) || "Could not open delivery conversation.");
+            }
+        }
 
         async function cancelDeliveryRequest(deliveryId, button) {
             if (!currentUser) {

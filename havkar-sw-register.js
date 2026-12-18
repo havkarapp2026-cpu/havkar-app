@@ -3,7 +3,7 @@
     return;
   }
 
-  var SW_URL = "/sw.js?v=havkar-sw-20261120-buysell-unify-v1";
+  var SW_URL = "/sw.js?v=hm-chat-text-sizes-dec17s";
 
   window.addEventListener("load", function () {
     navigator.serviceWorker

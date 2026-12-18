@@ -28,11 +28,11 @@ test("chat.html inline script must parse (blocks Production Unexpected token ')'
   assert.doesNotThrow(() => new Function(script));
 });
 
-test("Messenger home tile uses approved logo on mint frame with green top bar (HAS-83)", async () => {
+test("Messenger home tile uses light mint plate with label clearance", async () => {
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=has83-frame-mint-bar/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?assets\/home\/chat\.png\?v=hm-logo-20261215d/
   );
   assert.doesNotMatch(
     index,
@@ -47,28 +47,34 @@ test("Messenger home tile uses approved logo on mint frame with green top bar (H
     "python3",
     [
       "-c",
-      "from PIL import Image\nim=Image.open('assets/home/chat.png').convert('RGBA')\ng=0\nfor y in range(20):\n\n for x in range(im.width):\n  r,gg,b,a=im.getpixel((x,y))\n  if gg>r+15 and gg>b+5 and gg>140 and r<230: g+=1\nc=im.getpixel((8,8))[:3]\nprint(im.size[0],im.size[1],g,c[0],c[1],c[2])",
+      "from PIL import Image\nim=Image.open('assets/home/chat.png').convert('RGBA')\nassert im.size==(248,236)\nc=im.getpixel((8,8))\nassert c[3]>200 and c[1]>=230 and c[0]>=220\nmaxy=0\nfor y in range(236):\n for x in range(248):\n  r,g,b,a=im.getpixel((x,y))\n  if a>20 and not (r>235 and g>235 and b>235) and not (g>r+5 and g>200 and r>180):\n   maxy=max(maxy,y)\nprint(im.size[0],im.size[1],maxy,235-maxy)\nassert 235-maxy>=35",
     ],
     { cwd: root, encoding: "utf8" }
   );
-  assert.equal(py.status, 0, py.stderr);
-  const parts = py.stdout.trim().split(/\s+/).map(Number);
-  const [w, h, greenish, cr, cg, cb] = parts;
-  assert.equal(w, 248);
-  assert.equal(h, 236);
-  assert.ok(greenish > 2000, `missing baked green top bar (greenish=${greenish})`);
-  assert.notDeepEqual([cr, cg, cb], [255, 255, 255], `corner still pure white: ${[cr, cg, cb]}`);
+  assert.equal(py.status, 0, py.stderr || py.stdout);
+});
+
+test("dark theme keeps messenger tile CSS chrome identical to generic menu-item", () => {
+  const index = read("index.html");
+  // No messenger-only dark card override that would diverge computed styles from neighbors.
+  assert.doesNotMatch(
+    index,
+    /html\[data-theme="dark"\][^{]*\[data-havkar-tile="messenger"\](?![^{]*img)[^{]*\{[^}]*background/
+  );
+  // Labels stay deep green on light tile plates in dark mode.
+  assert.match(
+    index,
+    /html\[data-theme="dark"\]\s*\.menu-item\s*\.tile-label\s*\{[\s\S]*?color:\s*#063216\s*!important/
+  );
 });
 
 test("goHome seeds language and assigns index.html (home)", () => {
   const html = read("chat.html");
-  const script =
-    html.match(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/)?.[1] || "";
-  assert.match(script, /function goHome\(\)\{/);
-  assert.match(script, /havkar_language/);
-  assert.match(script, /location\.assign\(\s*"index\.html"\s*\)/);
-  assert.match(html, /id="navHome"/);
-  assert.match(html, /id="actionNewDm"/);
+  assert.match(html, /function goHome\s*\(/);
+  assert.match(html, /havkar_language/);
+  assert.match(html, /location\.assign\(\s*"index\.html"\s*\)/);
+  assert.match(html, /\$\("navHome"\)/);
+  assert.match(html, /\$\("actionNewDm"\)/);
 });
 
 test("fixture of Production bug pattern is detected by the same regex", () => {

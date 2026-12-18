@@ -34,6 +34,13 @@
      *   Sorani   = ckb / RTL
      *   Kurmanji = kmr / LTR
      */
+    /*
+     * Owner home-wide order (no language removed):
+     * English, Italian, Swedish, German, French, Spanish,
+     * other Latin langs, Kurdish Sorani, Kurdish Kurmanji Latin,
+     * Turkish, Arabic, Persian, Urdu, Hindi, Russian, Chinese,
+     * then any other supported.
+     */
     const LANGUAGE_REGISTRY = Object.freeze([
         Object.freeze({
             code: "en",
@@ -44,6 +51,12 @@
         Object.freeze({
             code: "it",
             name: "Italiano",
+            dir: "ltr"
+        }),
+
+        Object.freeze({
+            code: "sv",
+            name: "Svenska",
             dir: "ltr"
         }),
 
@@ -78,12 +91,6 @@
         }),
 
         Object.freeze({
-            code: "sv",
-            name: "Svenska",
-            dir: "ltr"
-        }),
-
-        Object.freeze({
             code: "pl",
             name: "Polski",
             dir: "ltr"
@@ -92,36 +99,6 @@
         Object.freeze({
             code: "id",
             name: "Bahasa Indonesia",
-            dir: "ltr"
-        }),
-
-        Object.freeze({
-            code: "zh",
-            name: "中文",
-            dir: "ltr"
-        }),
-
-        Object.freeze({
-            code: "ja",
-            name: "日本語",
-            dir: "ltr"
-        }),
-
-        Object.freeze({
-            code: "ko",
-            name: "한국어",
-            dir: "ltr"
-        }),
-
-        Object.freeze({
-            code: "hi",
-            name: "हिन्दी",
-            dir: "ltr"
-        }),
-
-        Object.freeze({
-            code: "ru",
-            name: "Русский",
             dir: "ltr"
         }),
 
@@ -170,6 +147,36 @@
             code: "ur",
             name: "اردو",
             dir: "rtl"
+        }),
+
+        Object.freeze({
+            code: "hi",
+            name: "हिन्दी",
+            dir: "ltr"
+        }),
+
+        Object.freeze({
+            code: "ru",
+            name: "Русский",
+            dir: "ltr"
+        }),
+
+        Object.freeze({
+            code: "zh",
+            name: "中文",
+            dir: "ltr"
+        }),
+
+        Object.freeze({
+            code: "ja",
+            name: "日本語",
+            dir: "ltr"
+        }),
+
+        Object.freeze({
+            code: "ko",
+            name: "한국어",
+            dir: "ltr"
         })
     ]);
 
@@ -271,7 +278,12 @@
     const IGNORE_SELECTOR = [
         "[data-i18n-ignore]",
         "[translate='no']",
-        ".notranslate"
+        ".notranslate",
+        ".chat-item .name",
+        "#chatPerson",
+        "#hmActionPeerName",
+        "#hmSettingsName",
+        ".hm-person-meta strong"
     ].join(",");
 
 
@@ -1802,6 +1814,7 @@
         nodes.forEach(
             (el) => {
                 if (
+                    el.id === "inboxSectionTitle" ||
                     el.hasAttribute(
                         "data-i18n-ignore"
                     ) ||
@@ -2482,6 +2495,23 @@
                         item.original
                     ) === "string"
                 ) {
+
+                    /* Messenger owns these placeholders; the HTML source is
+                       Persian, and English restore must not put it back. */
+                    if (
+                        item.attribute === "placeholder" &&
+                        item.element &&
+                        item.element.hasAttribute &&
+                        (
+                            item.element.hasAttribute(
+                                "data-hm-i18n-placeholder"
+                            ) ||
+                            item.element.id === "searchInput" ||
+                            item.element.id === "messageInput"
+                        )
+                    ) {
+                        return;
+                    }
 
                     item.element
                         .setAttribute(

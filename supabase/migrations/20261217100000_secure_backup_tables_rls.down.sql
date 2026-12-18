@@ -1,0 +1,2 @@
+-- Rollback companion. Do not delete backup rows.
+-- Re-opening client access is intentionally omitted. RLS stays forced.

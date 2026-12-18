@@ -1,0 +1,110 @@
+{
+  "generated_at": "2026-12-15T00:02:46.300Z",
+  "facsimile_mark": "FAC-SIMILE / CAMPIONE NON FISCALE",
+  "sample_only": true,
+  "never_for_sdi": true,
+  "real_numbering_consumed": false,
+  "ledger_write": false,
+  "schema": {
+    "schema_dir": "/agent/repos/havkar-app/schemas/fatturapa",
+    "fpr12_xsd": "/agent/repos/havkar-app/schemas/fatturapa/FatturaPA_VFPR12_v1.2.3.xsd",
+    "xmldsig_xsd": "/agent/repos/havkar-app/schemas/fatturapa/xmldsig-core-schema.xsd",
+    "fpr12_present": true,
+    "xmldsig_present": true,
+    "schema_version": "1.2.3",
+    "schema_source": "https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Schema_VFPR12_v1.2.3.xsd"
+  },
+  "count": 9,
+  "files": [
+    {
+      "case_id": "A01",
+      "title": "Italian private individual (TD01, below bollo)",
+      "ok": true,
+      "xml": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A01.xml",
+      "pdf": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A01.pdf",
+      "meta": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A01.json",
+      "xsd_ok": true,
+      "structural_ok": true
+    },
+    {
+      "case_id": "A02",
+      "title": "Italian company (TD01, above bollo, HAVKAR pays)",
+      "ok": true,
+      "xml": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A02.xml",
+      "pdf": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A02.pdf",
+      "meta": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A02.json",
+      "xsd_ok": true,
+      "structural_ok": true
+    },
+    {
+      "case_id": "A03",
+      "title": "EU private individual (TD01, equal 77.47 no bollo)",
+      "ok": true,
+      "xml": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A03.xml",
+      "pdf": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A03.pdf",
+      "meta": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A03.json",
+      "xsd_ok": true,
+      "structural_ok": true
+    },
+    {
+      "case_id": "A04",
+      "title": "Qualifying EU company N2.1 (TD01, above bollo, customer charged)",
+      "ok": true,
+      "xml": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A04.xml",
+      "pdf": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A04.pdf",
+      "meta": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A04.json",
+      "xsd_ok": true,
+      "structural_ok": true
+    },
+    {
+      "case_id": "A05",
+      "title": "Non-EU customer (TD01, below bollo)",
+      "ok": true,
+      "xml": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A05.xml",
+      "pdf": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A05.pdf",
+      "meta": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A05.json",
+      "xsd_ok": true,
+      "structural_ok": true
+    },
+    {
+      "case_id": "A06",
+      "title": "700 ticket Art.15 N1 + 30 commission N2.2 + bollo",
+      "ok": true,
+      "xml": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A06.xml",
+      "pdf": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A06.pdf",
+      "meta": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A06.json",
+      "xsd_ok": true,
+      "structural_ok": true
+    },
+    {
+      "case_id": "A07",
+      "title": "TD04 credit note / refund referencing SAMPLE-A02",
+      "ok": true,
+      "xml": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A07.xml",
+      "pdf": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A07.pdf",
+      "meta": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-A07.json",
+      "xsd_ok": true,
+      "structural_ok": true
+    },
+    {
+      "case_id": "B01",
+      "title": "Bollo variant: above threshold, customer charged (IT private)",
+      "ok": true,
+      "xml": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-B01.xml",
+      "pdf": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-B01.pdf",
+      "meta": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-B01.json",
+      "xsd_ok": true,
+      "structural_ok": true
+    },
+    {
+      "case_id": "B02",
+      "title": "Bollo variant: above threshold, HAVKAR pays (IT private)",
+      "ok": true,
+      "xml": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-B02.xml",
+      "pdf": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-B02.pdf",
+      "meta": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/sample-B02.json",
+      "xsd_ok": true,
+      "structural_ok": true
+    }
+  ]
+}

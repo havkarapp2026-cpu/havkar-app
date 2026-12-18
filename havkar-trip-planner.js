@@ -78,11 +78,28 @@
   }
 
   function formatPublicClock(iso) {
+    try {
+      if (root.HAVKAR_MAP_CLOCK && typeof root.HAVKAR_MAP_CLOCK.format === "function") {
+        return root.HAVKAR_MAP_CLOCK.format(iso);
+      }
+    } catch (_clock) {}
     if (!iso) return "";
     try {
       var d = new Date(iso);
       if (isNaN(d.getTime())) return "";
-      return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      var lang = "en";
+      try {
+        if (root.HAVKAR_MAP_I18N && typeof root.HAVKAR_MAP_I18N.lang === "function") {
+          lang = String(root.HAVKAR_MAP_I18N.lang() || "en").toLowerCase();
+        }
+      } catch (_lang) {}
+      var locale = lang === "fa" ? "fa-IR" : lang === "en" ? "en-GB" : lang;
+      var opts = { hour: "2-digit", minute: "2-digit" };
+      if (lang === "fa") {
+        opts.hour12 = false;
+        opts.hourCycle = "h23";
+      }
+      return d.toLocaleTimeString(locale, opts);
     } catch (_e) {
       return "";
     }

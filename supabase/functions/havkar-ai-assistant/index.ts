@@ -2,6 +2,15 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   IMAGE_1K_OUTPUT_TOKENS,
   assistantInstruction,
+  cleanMemoryText,
+  extractRememberedFact,
+  extractForgetRequest,
+  memoriesConflict,
+  memoryLooksSensitive,
+  documentContentSensitive,
+  memoryPermissionGranted,
+  rememberedFactIsVague,
+  memoryInstruction,
   geminiImageUsage,
   geminiTextUsage,
   imageBytesFromProvider,
@@ -15,7 +24,7 @@ import {
   spendLimitMicros,
   streamPayloads,
   attachmentReadyForModel,
-  inspectImageBytes,
+  inspectAttachmentBytes,
   imageGenerationRequested,
   logoEntitlementDecision,
   paidAiServicesEnabled,
@@ -36,12 +45,29 @@ const ALLOWED_ORIGINS = new Set([
   "https://staging.havkar.online"
 ]);
 
+function originAllowed(origin) {
+  if (!origin || typeof origin !== "string") return false;
+  if (ALLOWED_ORIGINS.has(origin)) return true;
+  try {
+    const host = new URL(origin).hostname.toLowerCase();
+    if (host === "havkar-app.vercel.app") return true;
+    if (host.endsWith("-havkarapp2026-4055s-projects.vercel.app")) return true;
+    if (host.endsWith(".havkar.online")) return true;
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const MAX_PROVIDER_ATTEMPTS = 3;
 const MAX_SIMULTANEOUS_PROVIDER_CALLS = 8;
 let activeProviderCalls = 0;
 const MAX_PROVIDER_RESPONSE_CHARACTERS = 20000;
-const MAX_ASSISTANT_MESSAGE_CHARACTERS = 4000;
+// Delivery ceiling for one assistant message. Must not silently cut mid-sentence
+// below what the reserved maxOutputTokens can produce. This is not a spend cap;
+// spend reservation still uses validation.maxOutputTokens only.
+const MAX_ASSISTANT_MESSAGE_CHARACTERS = 12000;
 
 function json(status, body, headers) {
   return new Response(JSON.stringify(body), {
@@ -59,10 +85,11 @@ function corsHeaders(request) {
   const headers: Record<string, string> = {
     "Access-Control-Allow-Headers": "authorization, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Expose-Headers": "Retry-After",
     "Vary": "Origin"
   };
 
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
+  if (origin && originAllowed(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
   }
 
@@ -93,18 +120,24 @@ function modelName() {
     : DEFAULT_MODEL;
 }
 
-function providerContents(messages, image) {
+function providerContents(messages, attachment) {
   return messages.map((message, index) => {
     const parts: Array<Record<string, unknown>> = [{ text: message.content }];
     const lastUser = index === messages.length - 1 && message.role === "user";
 
-    if (lastUser && image) {
-      parts.push({
-        inlineData: {
-          mimeType: image.mime,
-          data: image.data
-        }
-      });
+    if (lastUser && attachment) {
+      if (attachment.mode === "text" && attachment.text) {
+        parts.push({
+          text: "Attached file (" + String(attachment.kind || "file") + "):\n" + String(attachment.text)
+        });
+      } else if (attachment.mime && attachment.data) {
+        parts.push({
+          inlineData: {
+            mimeType: attachment.mime,
+            data: attachment.data
+          }
+        });
+      }
     }
 
     return {
@@ -150,11 +183,11 @@ async function loadInspectedAttachment(admin, userId, path) {
   const downloaded = await admin.storage.from("ai-attachments").download(path);
 
   if (downloaded.error || !downloaded.data) {
-    return { ok: false, error: "The image could not be read." };
+    return { ok: false, error: "The attachment could not be read." };
   }
 
   const bytes = new Uint8Array(await downloaded.data.arrayBuffer());
-  const inspection = inspectImageBytes(bytes, path);
+  const inspection = await inspectAttachmentBytes(bytes, path);
   const status = inspection.ok && attachmentReadyForModel("clean") ? "clean" : "rejected";
   const marked = await admin.rpc("record_ai_attachment_inspection", {
     p_user_id: userId,
@@ -168,11 +201,31 @@ async function loadInspectedAttachment(admin, userId, path) {
       ok: false,
       error: inspection.ok
         ? "This file has not been scanned for malware."
-        : "Only JPEG, PNG, and WebP images can be attached."
+        : (inspection.error || "Only JPEG, PNG, WebP, PDF, DOCX, and TXT files can be attached.")
     };
   }
 
-  return { ok: true, image: { mime: inspection.mime, data: bytesToBase64(bytes) } };
+  if (inspection.mode === "text") {
+    return {
+      ok: true,
+      attachment: {
+        mode: "text",
+        kind: inspection.kind,
+        mime: inspection.mime,
+        text: inspection.text
+      }
+    };
+  }
+
+  return {
+    ok: true,
+    attachment: {
+      mode: "inline",
+      kind: inspection.kind,
+      mime: inspection.mime,
+      data: bytesToBase64(bytes)
+    }
+  };
 }
 
 function bytesToBase64(bytes: Uint8Array) {
@@ -309,14 +362,164 @@ async function countProviderInputTokens(model, body, providerKey) {
   }
 }
 
-function textProviderBody(model, validation, image) {
+function textProviderBody(model, validation, image, memoryText) {
   return JSON.stringify({
     systemInstruction: {
-      parts: [{ text: assistantInstruction(validation.languageName, validation.task) }]
+      parts: [{ text: assistantInstruction(validation.languageName, validation.task) + (memoryText || "") }]
     },
     contents: providerContents(validation.messages, image),
     generationConfig: generationConfig(model, validation.maxOutputTokens)
   });
+}
+
+async function loadUserMemory(admin, userId) {
+  try {
+    const settings = await admin
+      .from("ai_memory_settings")
+      .select("enabled")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (settings.data && settings.data.enabled === false) {
+      return { enabled: false, items: [] };
+    }
+    const rows = await admin
+      .from("ai_memories")
+      .select("content")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      .limit(40);
+    const items = Array.isArray(rows.data)
+      ? rows.data.map((row) => String(row && row.content || "")).filter(Boolean)
+      : [];
+    return { enabled: true, items };
+  } catch {
+    return { enabled: true, items: [] };
+  }
+}
+
+function resolveRememberedFact(userText, messages) {
+  let fact = extractRememberedFact(userText);
+  if (fact) return fact;
+  if (!memoryPermissionGranted(userText) || !Array.isArray(messages)) return "";
+  for (let index = messages.length - 2; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (!message || message.role !== "user") continue;
+    fact = extractRememberedFact(message.content);
+    if (fact) return fact;
+  }
+  return "";
+}
+
+async function applyChatMemory(admin, userId, userText, options = {}) {
+  const forget = extractForgetRequest(userText);
+  const attachmentText = String(options.attachmentText || "");
+  const messages = Array.isArray(options.messages) ? options.messages : [];
+  try {
+    const settings = await admin
+      .from("ai_memory_settings")
+      .select("enabled")
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (settings.data && settings.data.enabled === false) {
+      return { ok: true, action: "disabled" };
+    }
+    if (forget.kind === "all") {
+      const removed = await admin.from("ai_memories").delete().eq("user_id", userId);
+      if (removed.error) return { ok: false, action: "forget_failed" };
+      return { ok: true, action: "forgot_all" };
+    }
+    if (forget.kind === "match" && forget.query) {
+      const rows = await admin
+        .from("ai_memories")
+        .select("id, content")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+        .limit(40);
+      if (rows.error) return { ok: false, action: "forget_failed" };
+      const needle = forget.query.toLowerCase();
+      const ids = (Array.isArray(rows.data) ? rows.data : [])
+        .filter((row) => String(row && row.content || "").toLowerCase().includes(needle))
+        .map((row) => row.id)
+        .filter(Boolean);
+      if (!ids.length) return { ok: true, action: "forget_none" };
+      const removed = await admin.from("ai_memories").delete().eq("user_id", userId).in("id", ids);
+      if (removed.error) return { ok: false, action: "forget_failed" };
+      return { ok: true, action: "forgot", count: ids.length };
+    }
+    const secretPattern = /password|passwd|passphrase|secret\s*key|private\s*key|api[_\s-]?key|cvv|cvc|seed\s*phrase|mnemonic|رمز\s*عبور|کلید\s*خصوصی|عبارت\s*بازیابی/iu;
+    const fact = resolveRememberedFact(userText, messages);
+    if (!fact) return { ok: true, action: "none" };
+    if (secretPattern.test(fact) || secretPattern.test(String(userText || ""))) {
+      return { ok: true, action: "blocked_sensitive" };
+    }
+    const sensitiveDoc = documentContentSensitive(fact) || documentContentSensitive(attachmentText) || memoryLooksSensitive(fact);
+    if (attachmentText && rememberedFactIsVague(fact) && documentContentSensitive(attachmentText)) {
+      if (!memoryPermissionGranted(userText)) return { ok: true, action: "needs_permission" };
+      return { ok: true, action: "blocked_document" };
+    }
+    if (sensitiveDoc && !memoryPermissionGranted(userText)) {
+      return { ok: true, action: "needs_permission" };
+    }
+    const existing = await admin
+      .from("ai_memories")
+      .select("id, content")
+      .eq("user_id", userId)
+      .order("updated_at", { ascending: false })
+      .limit(40);
+    if (existing.error) return { ok: false, action: "save_failed" };
+    const rows = Array.isArray(existing.data) ? existing.data : [];
+    const exact = rows.find((row) => cleanMemoryText(row && row.content) === fact);
+    if (exact && exact.id) return { ok: true, action: "already" };
+    const conflicts = rows.filter((row) => memoriesConflict(row && row.content, fact));
+    if (conflicts.length) {
+      const keep = conflicts[0];
+      const updated = await admin
+        .from("ai_memories")
+        .update({ content: fact, source: "chat" })
+        .eq("id", keep.id)
+        .eq("user_id", userId);
+      if (updated.error) return { ok: false, action: "save_failed" };
+      const extraIds = conflicts.slice(1).map((row) => row.id).filter(Boolean);
+      if (extraIds.length) {
+        const removed = await admin.from("ai_memories").delete().eq("user_id", userId).in("id", extraIds);
+        if (removed.error) return { ok: false, action: "save_failed" };
+      }
+      return { ok: true, action: "replaced" };
+    }
+    const inserted = await admin.from("ai_memories").insert({
+      user_id: userId,
+      content: fact,
+      source: "chat"
+    });
+    if (inserted.error) return { ok: false, action: "save_failed" };
+    return { ok: true, action: "saved" };
+  } catch {
+    return { ok: false, action: "save_failed" };
+  }
+}
+
+function memoryNotice(result) {
+  if (!result || !result.ok) {
+    if (result && result.action === "forget_failed") return "Memory could not be updated.";
+    if (result && result.action === "save_failed") return "Memory could not be saved.";
+    return "";
+  }
+  if (result.action === "saved") return "Saved to your HAVKAR AI memory.";
+  if (result.action === "replaced") return "Updated your HAVKAR AI memory.";
+  if (result.action === "already") return "That memory was already saved.";
+  if (result.action === "forgot_all") return "Your HAVKAR AI memories were cleared.";
+  if (result.action === "forgot") return "Matching memories were removed.";
+  if (result.action === "forget_none") return "No matching memory was found.";
+  if (result.action === "blocked_sensitive") {
+    return "Passwords, secret keys, and sensitive financial data are not saved to memory.";
+  }
+  if (result.action === "needs_permission") {
+    return "Financial, banking, or identity details need your permission before they are saved to memory. Reply with: yes, save this to memory.";
+  }
+  if (result.action === "blocked_document") {
+    return "Document contents are not saved wholesale. Name the specific detail you want remembered after granting permission.";
+  }
+  return "";
 }
 
 function usageLog(prefix, usage) {
@@ -401,7 +604,8 @@ async function recordProviderUsage(admin, userId, holdId, kind, model, called, h
 function spendDenied(headers) {
   return json(429, {
     ok: false,
-    error: "The assistant spending limit has been reached. Please wait and try again."
+    error: "The assistant spending limit has been reached. Please wait and try again.",
+    retry_after: 3600
   }, {
     ...headers,
     "Retry-After": "3600"
@@ -430,6 +634,18 @@ function assistantMessage(payload, limit, trimEdges = true) {
   const visible = trimEdges ? text.trim() : text;
 
   return visible.slice(0, limit);
+}
+
+function providerFinishReason(payload) {
+  const reason = payload && payload.candidates && payload.candidates[0] && payload.candidates[0].finishReason;
+  return typeof reason === "string" ? reason : "";
+}
+
+function replyWasTruncated(fullText, limit, finishReason) {
+  const text = String(fullText || "");
+  if (text.length >= limit) return true;
+  const reason = String(finishReason || "").toUpperCase();
+  return reason === "MAX_TOKENS" || reason === "LENGTH";
 }
 
 async function readProviderPayload(response, maxCharacters = MAX_PROVIDER_RESPONSE_CHARACTERS) {
@@ -630,7 +846,8 @@ async function textBudgetGate(admin, userId, characters, headers) {
 
     return json(429, {
       ok: false,
-      error: "The assistant limit has been reached. Please wait and try again."
+      error: "The assistant limit has been reached. Please wait and try again.",
+      retry_after: Number(retryAfter) || 60
     }, {
       ...headers,
       "Retry-After": retryAfter
@@ -798,12 +1015,13 @@ function imageStreamResponse(request, headers, admin, userId, validation, provid
   });
 }
 
-async function streamTextResponse(request, headers, admin, userId, validation, providerKey, holdId, release, providerBody) {
+async function streamTextResponse(request, headers, admin, userId, validation, providerKey, holdId, release, providerBody, memoryNoticeText) {
   return eventResponse(request, headers, release, async (send, signal) => {
     const model = modelName();
     let called = false;
     let httpStatus = 0;
     let usage = null;
+    let answered = false;
     const record = () => recordProviderUsage(admin, userId, holdId, "text", model, called, httpStatus, usage);
     let providerResponse;
     try {
@@ -842,6 +1060,7 @@ async function streamTextResponse(request, headers, admin, userId, validation, p
       let full = "";
       let sentSafe = "";
       let eventCount = 0;
+      let finishReason = "";
       const limit = validation.task === "menu" ? 12000 : MAX_ASSISTANT_MESSAGE_CHARACTERS;
       const applyPayloads = (items) => {
         for (const payload of items) {
@@ -851,6 +1070,8 @@ async function streamTextResponse(request, headers, admin, userId, validation, p
             usage = measured;
             usageLog("ai_text_usage", usage);
           }
+          const reason = providerFinishReason(payload);
+          if (reason) finishReason = reason;
           if (payload && payload.promptFeedback && payload.promptFeedback.blockReason) {
             send({ type: "error", error: "This request cannot be answered." });
             return false;
@@ -885,9 +1106,13 @@ async function streamTextResponse(request, headers, admin, userId, validation, p
         const streamType = String(providerResponse.headers.get("content-type") || "none").split(";")[0].trim().slice(0, 80);
         console.error("stream_events=" + String(eventCount) + " stream_chars=0 stream_type=" + streamType);
       }
-      const safeMessage = presentAssistantText(full);
+      const truncated = replyWasTruncated(full, limit, finishReason);
+      let safeMessage = presentAssistantText(full);
+      if (truncated && safeMessage && !/\u2026\s*$|incomplete|ادامه|continue/i.test(safeMessage.slice(-80))) {
+        safeMessage = safeMessage.replace(/\s+$/u, "") + "\n\n…";
+      }
       if (signal.aborted) {
-        send({ type: "interrupted", message: safeMessage });
+        send({ type: "interrupted", message: safeMessage, truncated: true });
         return;
       }
       if (!full) send({ type: "error", error: providerFailureMessage(0) });
@@ -895,7 +1120,15 @@ async function streamTextResponse(request, headers, admin, userId, validation, p
         if (safeMessage.startsWith(sentSafe) && safeMessage.length > sentSafe.length) {
           send({ type: "delta", text: safeMessage.slice(sentSafe.length) });
         }
-        send({ type: "done", message: safeMessage });
+        if (memoryNoticeText) send({ type: "notice", message: memoryNoticeText });
+        send({
+          type: "done",
+          message: safeMessage,
+          truncated,
+          finish_reason: finishReason || (truncated ? "LENGTH" : "STOP"),
+          incomplete: truncated
+        });
+        answered = true;
       }
     } finally {
       await record();
@@ -907,7 +1140,7 @@ Deno.serve(async (request) => {
   const headers = corsHeaders(request);
   const origin = request.headers.get("Origin");
 
-  if (origin && !ALLOWED_ORIGINS.has(origin)) {
+  if (origin && !originAllowed(origin)) {
     return json(403, { ok: false, error: "Origin is not allowed." }, headers);
   }
 
@@ -997,7 +1230,8 @@ Deno.serve(async (request) => {
   if (!reserveProviderSlot()) {
     return json(429, {
       ok: false,
-      error: providerFailureMessage(429)
+      error: providerFailureMessage(429),
+      retry_after: 2
     }, {
       ...headers,
       "Retry-After": "2"
@@ -1018,7 +1252,8 @@ Deno.serve(async (request) => {
     }
     return json(429, {
       ok: false,
-      error: providerFailureMessage(429)
+      error: providerFailureMessage(429),
+      retry_after: 2
     }, {
       ...headers,
       "Retry-After": "2"
@@ -1036,7 +1271,7 @@ Deno.serve(async (request) => {
     return json(400, { ok: false, error: attachment.error }, headers);
   }
 
-  let image = null;
+  let loadedAttachment = null;
 
   if (attachment.path) {
     const inspected = await loadInspectedAttachment(admin, userId, attachment.path);
@@ -1046,11 +1281,25 @@ Deno.serve(async (request) => {
       return json(400, { ok: false, error: inspected.error }, headers);
     }
 
-    image = inspected.image;
+    loadedAttachment = inspected.attachment;
   }
 
+  const lastUserForMemory = [...validation.messages].reverse().find((message) => message.role === "user");
+  const attachmentMemoryText = loadedAttachment && loadedAttachment.mode === "text"
+    ? String(loadedAttachment.text || "")
+    : "";
+  const memoryWrite = await applyChatMemory(admin, userId, lastUserForMemory && lastUserForMemory.content, {
+    attachmentText: attachmentMemoryText,
+    messages: validation.messages
+  });
+  const confirmedMemoryNotice = memoryNotice(memoryWrite);
+  const memory = await loadUserMemory(admin, userId);
+  let memoryText = memory.enabled ? memoryInstruction(memory.items) : "";
+  if (confirmedMemoryNotice) {
+    memoryText += " System notice for this turn (confirmed server write): " + confirmedMemoryNotice;
+  }
   const model = modelName();
-  const providerBody = textProviderBody(model, validation, image);
+  const providerBody = textProviderBody(model, validation, loadedAttachment, memoryText);
   let inputTokens = null;
   if (!(await globalSpendProtectionReady(admin))) {
     console.error("ai_spend_denied=unconfigured");
@@ -1086,7 +1335,18 @@ Deno.serve(async (request) => {
       await releaseAll();
       return denied;
     }
-    return streamTextResponse(request, headers, admin, userId, validation, providerKey, spend.holdId, releaseAll, providerBody);
+    return streamTextResponse(
+      request,
+      headers,
+      admin,
+      userId,
+      validation,
+      providerKey,
+      spend.holdId,
+      releaseAll,
+      providerBody,
+      confirmedMemoryNotice
+    );
   }
 
   let called = false;
@@ -1125,7 +1385,8 @@ Deno.serve(async (request) => {
 
       return json(status, {
         ok: false,
-        error: providerFailureMessage(providerResult.status)
+        error: providerFailureMessage(providerResult.status),
+        ...(status === 429 || status === 503 ? { retry_after: 3 } : {})
       }, status === 502 ? headers : {
         ...headers,
         "Retry-After": "3"
@@ -1139,10 +1400,14 @@ Deno.serve(async (request) => {
       return json(400, { ok: false, error: "This request cannot be answered." }, headers);
     }
 
-    const message = presentAssistantText(assistantMessage(
-      payload,
-      validation.task === "menu" ? 12000 : MAX_ASSISTANT_MESSAGE_CHARACTERS
-    ));
+    const limit = validation.task === "menu" ? 12000 : MAX_ASSISTANT_MESSAGE_CHARACTERS;
+    const rawMessage = assistantMessage(payload, limit);
+    const finishReason = providerFinishReason(payload);
+    const truncated = replyWasTruncated(rawMessage, limit, finishReason);
+    let message = presentAssistantText(rawMessage);
+    if (truncated && message && !/\u2026\s*$|incomplete|ادامه|continue/i.test(message.slice(-80))) {
+      message = message.replace(/\s+$/u, "") + "\n\n…";
+    }
 
     if (!message) {
       logProviderFailure(providerResult.status, payload);
@@ -1152,7 +1417,11 @@ Deno.serve(async (request) => {
     return json(200, {
       ok: true,
       language: validation.language,
-      message
+      message,
+      truncated,
+      incomplete: truncated,
+      finish_reason: finishReason || (truncated ? "LENGTH" : "STOP"),
+      ...(confirmedMemoryNotice ? { memory_notice: confirmedMemoryNotice } : {})
     }, headers);
   } finally {
     if (called || spend.holdId) {

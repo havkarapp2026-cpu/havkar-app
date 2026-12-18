@@ -2377,6 +2377,7 @@ textarea.form-control {
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="/havkar-supabase-config.js"></script>
+<script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <script src="/havkar-global-filters.js"></script>
 <script src="/havkar-services.js"></script>
 <script src="/havkar-service-commerce.js"></script>
@@ -2399,6 +2400,8 @@ const db =
         SUPABASE_URL,
         SUPABASE_ANON_KEY
     );
+window.db = db;
+window.supabaseClient = db;
 
 let selectedCategory = "All";
 let currentUser = null;
@@ -3203,7 +3206,10 @@ function buildServiceCard(service) {
 
             ${service.provider_id === currentUser?.id
                 ? ownerServiceActions(service)
-                : `<button class="book-btn" type="button">Book Now</button>`}
+                : `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+                    <button class="book-btn market-msg-btn" type="button" data-i18n-services="Message">Message</button>
+                    <button class="book-btn" type="button">Book Now</button>
+                   </div>`}
         </div>
     `;
 
@@ -3215,6 +3221,14 @@ function buildServiceCard(service) {
                 toggleSave(service.id, this);
             }
         );
+
+    const marketMsgBtn = card.querySelector(".market-msg-btn");
+    if (marketMsgBtn) {
+        marketMsgBtn.addEventListener("click", function (ev) {
+            ev.stopPropagation();
+            openServiceMarketContact(service);
+        });
+    }
 
     const deleteButton =
         card.querySelector(".owner-delete-btn");
@@ -4332,7 +4346,38 @@ function goNotifications() {
 
 
 function goMessages() {
-    window.location.href = "chat.html";
+    window.location.href = "chat.html?inbox=market";
+}
+
+async function openServiceMarketContact(service) {
+    if (!service || !service.id) return;
+    if (!currentUser) {
+        showToast("Please sign in to message the provider.");
+        return;
+    }
+    if (String(service.provider_id) === String(currentUser.id)) {
+        showToast("This is your own service.");
+        return;
+    }
+    if (!window.HAVKAR_MARKET_CONTACT || !window.HAVKAR_MARKET_CONTACT.open) {
+        showToast("Messenger Market contact is unavailable.");
+        return;
+    }
+    const result = await window.HAVKAR_MARKET_CONTACT.open({
+        category: "services",
+        contextRef: String(service.id),
+        listingId: Number(service.id),
+        providerId: service.provider_id,
+        context: {
+            title: service.title || "Service",
+            href: "/services.html",
+            category: "services"
+        },
+        client: db
+    });
+    if (!result || !result.ok) {
+        showToast((result && result.error) || "Could not open Market conversation.");
+    }
 }
 
 

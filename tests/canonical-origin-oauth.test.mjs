@@ -41,11 +41,16 @@ assert.equal(api.safeNextPath("/chat.html?havkar_db=staging"), "/chat.html?havka
 assert.equal(api.safeNextPath("https://evil.example/"), "");
 assert.equal(api.safeNextPath("//evil.example"), "");
 assert.equal(api.safeNextPath("javascript:alert(1)"), "");
+assert.equal(api.safeNextPath("/owner-finance.html/../evil"), "");
+assert.equal(typeof api.isAllowedOwnerFinanceNext, "function");
+assert.equal(api.isAllowedOwnerFinanceNext("/owner-finance.html"), true);
+assert.equal(api.isAllowedOwnerFinanceNext("//evil.example"), false);
 
 const login = fs.readFileSync("login.html", "utf8");
 assert.match(login, /havkar-canonical-origin\.js/);
 assert.match(login, /HAVKAR_CANONICAL\.authRedirectUrl/);
 assert.match(login, /safeNextPath/);
+assert.match(login, /isAllowedOwnerFinanceNext/);
 
 const signup = fs.readFileSync("signup.html", "utf8");
 assert.match(signup, /havkar-canonical-origin\.js/);

@@ -27,7 +27,9 @@ assert.match(ticketsHtml, /data-ticket-type="events"/);
 assert.match(ticketsHtml, /events\.html\?open=create/);
 assert.match(ticketsHtml, /events\.html\?open=my-event-tickets/);
 assert.match(ticketsHtml, /events\.html\?open=check-in/);
-assert.match(ticketsHtml, /Taxi and transfer booking is not available/);
+assert.doesNotMatch(ticketsHtml, /data-ticket-type="taxi"/);
+assert.doesNotMatch(ticketsHtml, /data-ticket-type="transfer"/);
+assert.match(ticketsHtml, /Taxi and passenger transfer belong to Delivery/);
 
 // Smoke: normalizePrice semantics via isolated reimplementation matching API.
 function normalizePrice(value) {

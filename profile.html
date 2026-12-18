@@ -2700,7 +2700,7 @@ input:focus-visible{
                 </div>
 
                 <div class="setting-description" data-i18n="appearanceHint">
-                    Light, dark, or follow this device. Saved on this browser.
+                    Light, dark, or follow this device. Saved on this device and your account when signed in.
                 </div>
 
                 <div
@@ -2745,7 +2745,7 @@ input:focus-visible{
                     </div>
 
                     <p class="hk-appearance-hint" data-i18n="appearanceSyncNote">
-                        Preference is stored on this device. Cross-device account sync for appearance is not available yet.
+                        Preference is saved on this device and to your HAVKAR account when signed in (survives logout/login).
                     </p>
 
                 </div>
@@ -3592,6 +3592,19 @@ input:focus-visible{
 
         </div>
 
+        <div class="language-search-wrap" style="padding:0 14px 10px">
+            <input
+                type="search"
+                id="languagePickerSearch"
+                class="language-search-input notranslate"
+                placeholder="Search language…"
+                autocomplete="off"
+                enterkeyhint="search"
+                aria-label="Search language"
+                style="width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--border,#e7e9e5);font:inherit;font-size:.92rem;box-sizing:border-box"
+            >
+        </div>
+
         <div
             id="languageList"
             class="language-list">
@@ -3641,7 +3654,7 @@ input:focus-visible{
             <div class="setting-content" style="flex:1;min-width:0">
                 <div class="setting-title" data-i18n="appearance">Appearance</div>
                 <div class="setting-description" data-i18n="appearanceHint">
-                    Light, dark, or follow this device. Saved on this browser.
+                    Light, dark, or follow this device. Saved on this device and your account when signed in.
                 </div>
                 <div class="hk-appearance" role="radiogroup" aria-label="Appearance" style="margin-top:10px;width:100%">
                     <div class="hk-appearance-options">
@@ -3659,7 +3672,7 @@ input:focus-visible{
                         </button>
                     </div>
                     <p class="hk-appearance-hint" data-i18n="appearanceSyncNote">
-                        Preference is stored on this device. Cross-device account sync for appearance is not available yet.
+                        Preference is saved on this device and to your HAVKAR account when signed in (survives logout/login).
                     </p>
                 </div>
             </div>
@@ -6127,6 +6140,31 @@ function(){
 
     buildLanguagePicker();
 
+    const search =
+        document.getElementById(
+            "languagePickerSearch"
+        );
+    if(search){
+        search.value = "";
+        if(!search.dataset.hmBound){
+            search.dataset.hmBound = "1";
+            search.addEventListener("input", function(){
+                const q = String(search.value || "").trim().toLowerCase();
+                const list = document.getElementById("languageList");
+                if(!list) return;
+                list.querySelectorAll(".language-option, .language-group-title").forEach(function(el){
+                    if(el.classList.contains("language-group-title")){
+                        el.hidden = !!q;
+                        return;
+                    }
+                    const name = String(el.textContent || "").toLowerCase();
+                    el.hidden = !!(q && name.indexOf(q) === -1);
+                });
+            });
+        }
+        try{ search.focus(); }catch(_f){}
+    }
+
     overlay.classList.add(
         "show"
     );
@@ -6630,6 +6668,16 @@ function(){
             <button
                 type="button"
                 class="panel-button"
+                onclick="goTo('chat.html?hm_panel=settings#hm-settings')">
+
+                <i class="fas fa-sliders"></i>
+                Messenger settings
+            </button>
+            `,
+            `
+            <button
+                type="button"
+                class="panel-button"
                 id="toggleReadReceiptsBtn">
 
                 <i class="fas fa-eye"></i>
@@ -6676,13 +6724,34 @@ function(){
                     on ? "1" : "0"
                 );
             }catch(_e2){}
+            try{
+                if(
+                    window.HAVKAR_MESSENGER_PRIVACY &&
+                    typeof window.HAVKAR_MESSENGER_PRIVACY.sync === "function"
+                ){
+                    window.HAVKAR_MESSENGER_PRIVACY.sync({
+                        privReadReceipts: on
+                    });
+                }else if(window.supabaseClient || window.supabase){
+                    var sb = window.supabaseClient || window.supabase;
+                    sb.auth.getUser().then(function(res){
+                        var u = res && res.data && res.data.user;
+                        if(!u) return;
+                        sb.from("messenger_notify_prefs").upsert({
+                            user_id: u.id,
+                            read_receipts_enabled: on,
+                            updated_at: new Date().toISOString()
+                        });
+                    });
+                }
+            }catch(_sync){}
             btn.innerHTML =
                 '<i class="fas fa-eye"></i> Read receipts: ' +
                 (on ? "On" : "Off");
             showMessage(
                 on
-                    ? "Read receipts enabled for your account on this device."
-                    : "Read receipts disabled on this device. Messages you open will not mark peers as read.",
+                    ? "Read receipts enabled for your account (synced)."
+                    : "Read receipts disabled on the server. Opening chats will not mark peers as read.",
                 "success"
             );
         };
@@ -6806,7 +6875,7 @@ async function(){
 };
 
 window.havkarBlockUser =
-async function(blockedUserId){
+async function(blockedUserId, confirmToken){
 
     if(!currentUser || !supabase){
         return { ok:false, error:"Sign in required." };
@@ -6819,16 +6888,19 @@ async function(blockedUserId){
         return { ok:false, error:"Invalid user." };
     }
 
+    const ownerId = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
+    const expectedToken =
+        target === ownerId
+            ? "BLOCK OWNER:" + target
+            : "BLOCK:" + target;
+    if(String(confirmToken || "") !== expectedToken){
+        return { ok:false, error:"Confirmation required." };
+    }
     const inserted =
-        await supabase
-            .from("user_blocks")
-            .upsert(
-                {
-                    blocker_id: currentUser.id,
-                    blocked_id: target
-                },
-                { onConflict: "blocker_id,blocked_id" }
-            );
+        await supabase.rpc("havkar_block_user", {
+            p_blocked_id: target,
+            p_confirm: expectedToken
+        });
 
     if(inserted.error){
         return {

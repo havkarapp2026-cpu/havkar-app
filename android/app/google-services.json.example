@@ -1,0 +1,24 @@
+{
+  "_comment": "EXAMPLE ONLY — not a real Firebase project. Owner tablet steps: (1) https://console.firebase.google.com/project/havkar-d6c40/settings/general → Your apps → Android (package online.havkar.app) → Download google-services.json. (2) Do NOT commit the real file. (3) Base64-encode the file and add GitHub Actions secret HAVKAR_GOOGLE_SERVICES_JSON_BASE64 (https://github.com/havkarapp2026-cpu/havkar-app/settings/secrets/actions). CI android-release-aab.yml injects android/app/google-services.json at build time. (4) Server already uses Vercel env HAVKAR_FCM_SERVICE_ACCOUNT_JSON (Production). Also add the same secret name to Preview for Staging tests. Official Firebase docs: https://firebase.google.com/docs/android/setup",
+  "project_info": {
+    "project_number": "000000000000",
+    "project_id": "havkar-d6c40",
+    "storage_bucket": "havkar-d6c40.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:000000000000:android:REPLACE",
+        "android_client_info": {
+          "package_name": "online.havkar.app"
+        }
+      },
+      "api_key": [
+        {
+          "current_key": "REPLACE_WITH_FIREBASE_ANDROID_API_KEY"
+        }
+      ]
+    }
+  ],
+  "configuration_version": "1"
+}

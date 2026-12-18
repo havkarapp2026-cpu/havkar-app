@@ -535,6 +535,8 @@
       localStorage.getItem("language") ||
       "en"
     ).toLowerCase();
+    // Kurmanji (kmr/ku Latin) is LTR — do NOT treat as RTL (that was the
+    // interior audit dir_kmr failure: product must stay LTR for kmr).
     return (
       lang === "fa" ||
       lang.indexOf("fa-") === 0 ||
@@ -542,7 +544,6 @@
       lang.indexOf("ar-") === 0 ||
       lang === "ur" ||
       lang === "ckb" ||
-      lang === "kmr" ||
       lang === "persian" ||
       lang === "farsi"
     );

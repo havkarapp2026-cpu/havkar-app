@@ -49,7 +49,7 @@ test("HAS-83 index wires both tiles at 248×236 with shared cache-bust and no wh
   const index = read("index.html");
   assert.match(
     index,
-    /data-havkar-tile="messenger"[\s\S]{0,280}?chat\.png\?v=has83-frame-mint-bar[^>]*width="248" height="236"/
+    /data-havkar-tile="messenger"[\s\S]{0,280}?chat\.png\?v=hm-logo-20261215d[^>]*width="248" height="236"/
   );
   assert.match(
     index,
@@ -63,25 +63,39 @@ test("HAS-83 index wires both tiles at 248×236 with shared cache-bust and no wh
   assert.match(index, /Vazirmatn/);
 });
 
-test("HAS-83 both tile PNGs are 248×236 with baked green top bar", () => {
+test("HAS-83 doctors keeps mint green bar; chat tile has light mint plate + label clearance", () => {
   const py = spawnSync(
     "python3",
     [
       "-c",
       [
         "from PIL import Image",
-        "for name in ('chat.png','doctors-pharmacies.png'):",
-        " im=Image.open('assets/home/'+name).convert('RGBA')",
-        " assert im.size==(248,236), name",
-        " g=0",
-        " for y in range(20):",
-        "  for x in range(im.width):",
-        "   r,gg,b,a=im.getpixel((x,y))",
-        "   if gg>r+15 and gg>b+5 and gg>140 and r<230: g+=1",
-        " c=im.getpixel((8,8))[:3]",
-        " print(name, g, ','.join(map(str,c)))",
-        " assert g>2000, name+' missing green bar'",
-        " assert c!=(255,255,255), name+' pure white corner'",
+        "doc=Image.open('assets/home/doctors-pharmacies.png').convert('RGBA')",
+        "assert doc.size==(248,236)",
+        "g=0",
+        "for y in range(20):",
+        " for x in range(doc.width):",
+        "  r,gg,b,a=doc.getpixel((x,y))",
+        "  if gg>r+15 and gg>b+5 and gg>140 and r<230: g+=1",
+        "assert g>2000, 'doctors missing green bar'",
+        "c=doc.getpixel((8,8))[:3]",
+        "assert c!=(255,255,255), 'doctors pure white corner'",
+        "chat=Image.open('assets/home/chat.png').convert('RGBA')",
+        "assert chat.size==(248,236)",
+        "c8=chat.getpixel((8,8))",
+        "assert c8[3]>200, 'chat corner must be opaque mint plate'",
+        "assert c8[1]>=c8[0] and c8[1]>=230, 'chat corner must be light mint'",
+        "assert c8[0]>=220, 'chat corner too dark for light plate'",
+        "maxy=0; miny=236; opaque=0",
+        "for y in range(236):",
+        " for x in range(248):",
+        "  r,gg,b,a=chat.getpixel((x,y))",
+        "  if a>20 and not (r>235 and gg>235 and b>235) and not (gg>r+5 and gg>200 and r>180):",
+        "   opaque+=1; maxy=max(maxy,y); miny=min(miny,y)",
+        "assert opaque>5000, 'chat artwork missing'",
+        "assert 235-maxy>=35, 'chat needs bottom clear for tile label'",
+        "print('chat', opaque, miny, maxy, 235-maxy, ','.join(map(str,c8[:3])))",
+        "print('doctors', g, ','.join(map(str,c)))",
       ].join("\n"),
     ],
     { cwd: root, encoding: "utf8" }
@@ -91,10 +105,10 @@ test("HAS-83 both tile PNGs are 248×236 with baked green top bar", () => {
 
 test("HAS-83 Persian titles for both tiles start with پ", () => {
   const i18n = read("havkar-ui-i18n21.js");
-  assert.match(i18n, /fa:"پیام‌رسان"/);
+  assert.match(i18n, /fa:"پیام‌ها"/);
   assert.match(i18n, /"Doctors & Pharmacies":"پزشکان و داروخانه‌ها"/);
   const pe = "پ";
   assert.equal(pe.codePointAt(0), 0x067e);
-  assert.equal("پیام‌رسان"[0], pe);
+  assert.equal("پیام‌ها"[0], pe);
   assert.equal("پزشکان و داروخانه‌ها"[0], pe);
 });

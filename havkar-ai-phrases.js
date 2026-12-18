@@ -582,6 +582,495 @@
       extra[code][english] = newIdea[english][code];
     });
   });
+  const publicCopy = {
+    "Paid plan required": {
+      it: "Serve un piano a pagamento", fa: "نیاز به طرح پولی", ckb: "پلانی پارەدان پێویستە", kmr: "Plana dayînê pêwîst e",
+      ar: "يتطلب خطة مدفوعة", de: "Kostenpflichtiger Tarif erforderlich", fr: "Forfait payant requis", es: "Se requiere un plan de pago",
+      pt: "É necessário um plano pago", nl: "Betaald abonnement vereist", sv: "Betald plan krävs", pl: "Wymagany płatny plan",
+      id: "Perlu paket berbayar", zh: "需要付费方案", ja: "有料プランが必要です", ko: "유료 요금제가 필요합니다",
+      hi: "सशुल्क योजना चाहिए", ru: "Нужен платный план", tr: "Ücretli plan gerekli", ur: "ادائیگی والا منصوبہ درکار ہے"
+    },
+    "Logo design needs a paid plan. A transparent background is not guaranteed.": {
+      it: "Il logo richiede un piano a pagamento. Lo sfondo trasparente non è garantito.",
+      fa: "طراحی لوگو به طرح پولی نیاز دارد. پس‌زمینه شفاف تضمین نمی‌شود.",
+      ckb: "دیزاینی لۆگۆ پلانی پارەدان دەوێت. پاشبنەمای ڕوون گەرەنتی ناکرێت.",
+      kmr: "Sêwirandina logoyê plana dayînê dixwaze. Paşxaneya zelal nayê garantîkirin.",
+      ar: "تصميم الشعار يحتاج خطة مدفوعة. الخلفية الشفافة غير مضمونة.",
+      de: "Logo-Design braucht einen bezahlten Tarif. Ein transparenter Hintergrund ist nicht garantiert.",
+      fr: "La création de logo nécessite un forfait payant. Le fond transparent n'est pas garanti.",
+      es: "El diseño de logo necesita un plan de pago. El fondo transparente no está garantizado.",
+      pt: "O design de logótipo precisa de um plano pago. O fundo transparente não é garantido.",
+      nl: "Logo-ontwerp vereist een betaald abonnement. Een transparante achtergrond is niet gegarandeerd.",
+      sv: "Logotypdesign kräver en betald plan. Genomskinlig bakgrund garanteras inte.",
+      pl: "Projekt logo wymaga płatnego planu. Przezroczyste tło nie jest gwarantowane.",
+      id: "Desain logo memerlukan paket berbayar. Latar transparan tidak dijamin.",
+      zh: "设计标志需要付费方案。不保证透明背景。",
+      ja: "ロゴ作成には有料プランが必要です。透明な背景は保証されません。",
+      ko: "로고 디자인에는 유료 요금제가 필요합니다. 투명 배경은 보장되지 않습니다.",
+      hi: "लोगो डिज़ाइन के लिए सशुल्क योजना चाहिए। पारदर्शी पृष्ठभूमि की गारंटी नहीं है।",
+      ru: "Для логотипа нужен платный план. Прозрачный фон не гарантируется.",
+      tr: "Logo tasarımı ücretli plan ister. Saydam arka plan garanti edilmez.",
+      ur: "لوگو ڈیزائن کے لیے ادائیگی والا منصوبہ چاہیے۔ شفاف پس منظر کی ضمانت نہیں۔"
+    },
+    "Image generation needs a paid plan. Generated files stay private.": {
+      it: "La generazione di immagini richiede un piano a pagamento. I file restano privati.",
+      fa: "ساخت تصویر به طرح پولی نیاز دارد. فایل‌ها خصوصی می‌مانند.",
+      ckb: "دروستکردنی وێنە پلانی پارەدان دەوێت. فایلەکان تایبەت دەمێننەوە.",
+      kmr: "Çêkirina wêneyê plana dayînê dixwaze. Pel taybet dimînin.",
+      ar: "إنشاء الصور يحتاج خطة مدفوعة. تبقى الملفات خاصة.",
+      de: "Bilderzeugung braucht einen bezahlten Tarif. Die Dateien bleiben privat.",
+      fr: "La génération d'images nécessite un forfait payant. Les fichiers restent privés.",
+      es: "Generar imágenes necesita un plan de pago. Los archivos siguen siendo privados.",
+      pt: "A geração de imagens precisa de um plano pago. Os ficheiros ficam privados.",
+      nl: "Afbeeldingen maken vereist een betaald abonnement. Bestanden blijven privé.",
+      sv: "Bildskapande kräver en betald plan. Filerna förblir privata.",
+      pl: "Tworzenie obrazów wymaga płatnego planu. Pliki pozostają prywatne.",
+      id: "Pembuatan gambar memerlukan paket berbayar. Berkas tetap pribadi.",
+      zh: "生成图像需要付费方案。文件保持私密。",
+      ja: "画像生成には有料プランが必要です。ファイルは非公開のままです。",
+      ko: "이미지 생성에는 유료 요금제가 필요합니다. 파일은 비공개로 유지됩니다.",
+      hi: "चित्र बनाने के लिए सशुल्क योजना चाहिए। फ़ाइलें निजी रहती हैं।",
+      ru: "Для создания изображений нужен платный план. Файлы остаются личными.",
+      tr: "Görsel oluşturmak ücretli plan ister. Dosyalar gizli kalır.",
+      ur: "تصویر بنانے کے لیے ادائیگی والا منصوبہ چاہیے۔ فائلیں نجی رہتی ہیں۔"
+    },
+    "Paid plans cannot be purchased yet.": {
+      it: "I piani a pagamento non si possono ancora acquistare.",
+      fa: "هنوز نمی‌توان طرح پولی خرید.",
+      ckb: "هێشتا ناتوانرێت پلانی پارەدان بکڕدرێت.",
+      kmr: "Hîn nikare plana dayînê were kirîn.",
+      ar: "لا يمكن شراء الخطط المدفوعة بعد.",
+      de: "Bezahlte Tarife können noch nicht gekauft werden.",
+      fr: "Les forfaits payants ne peuvent pas encore être achetés.",
+      es: "Los planes de pago aún no se pueden comprar.",
+      pt: "Os planos pagos ainda não podem ser comprados.",
+      nl: "Betaalde abonnementen kunnen nog niet worden gekocht.",
+      sv: "Betalda planer kan inte köpas ännu.",
+      pl: "Płatnych planów nie można jeszcze kupić.",
+      id: "Paket berbayar belum dapat dibeli.",
+      zh: "付费方案暂时无法购买。",
+      ja: "有料プランはまだ購入できません。",
+      ko: "유료 요금제는 아직 구매할 수 없습니다.",
+      hi: "सशुल्क योजनाएँ अभी खरीदी नहीं जा सकतीं।",
+      ru: "Платные планы пока нельзя купить.",
+      tr: "Ücretli planlar henüz satın alınamaz.",
+      ur: "ادائیگی والے منصوبے ابھی خریدے نہیں جا سکتے۔"
+    },
+    "Plus: €7.99 a month. 20 requests a day, 240 a month, and 20 images a month.": {
+      it: "Plus: €7,99 al mese. 20 richieste al giorno, 240 al mese e 20 immagini al mese.",
+      fa: "پلاس: ماهانه €7.99. روزانه ۲۰ درخواست، ماهانه ۲۴۰ درخواست و ماهانه ۲۰ تصویر.",
+      ckb: "پڵەس: مانگانە €7.99. ڕۆژانە ٢٠ داواکاری، مانگانە ٢٤٠ داواکاری و مانگانە ٢٠ وێنە.",
+      kmr: "Plus: mehê €7.99. Rojê 20 daxwaz, mehê 240 daxwaz û mehê 20 wêne.",
+      ar: "بلس: €7.99 شهريًا. 20 طلبًا في اليوم، و240 في الشهر، و20 صورة في الشهر.",
+      de: "Plus: €7,99 pro Monat. 20 Anfragen am Tag, 240 im Monat und 20 Bilder im Monat.",
+      fr: "Plus : €7,99 par mois. 20 demandes par jour, 240 par mois et 20 images par mois.",
+      es: "Plus: €7,99 al mes. 20 solicitudes al día, 240 al mes y 20 imágenes al mes.",
+      pt: "Plus: €7,99 por mês. 20 pedidos por dia, 240 por mês e 20 imagens por mês.",
+      nl: "Plus: €7,99 per maand. 20 verzoeken per dag, 240 per maand en 20 afbeeldingen per maand.",
+      sv: "Plus: €7,99 per månad. 20 förfrågningar per dag, 240 per månad och 20 bilder per månad.",
+      pl: "Plus: €7,99 miesięcznie. 20 żądań dziennie, 240 miesięcznie i 20 obrazów miesięcznie.",
+      id: "Plus: €7,99 sebulan. 20 permintaan sehari, 240 sebulan, dan 20 gambar sebulan.",
+      zh: "Plus：每月 €7.99。每天 20 次请求、每月 240 次请求、每月 20 张图像。",
+      ja: "Plus: 月額 €7.99。1日20件、月240件、画像は月20枚。",
+      ko: "Plus: 월 €7.99. 하루 20회 요청, 한 달 240회 요청, 한 달 20개 이미지.",
+      hi: "प्लस: €7.99 प्रति माह। प्रति दिन 20 अनुरोध, प्रति माह 240 अनुरोध और प्रति माह 20 चित्र।",
+      ru: "Плюс: €7,99 в месяц. 20 запросов в день, 240 в месяц и 20 изображений в месяц.",
+      tr: "Plus: ayda €7,99. Günde 20 istek, ayda 240 istek ve ayda 20 görsel.",
+      ur: "پلس: ماہانہ €7.99۔ روزانہ 20 درخواستیں، ماہانہ 240 درخواستیں اور ماہانہ 20 تصاویر۔"
+    },
+    "Pro: €14.99 a month. 32 requests a day, 480 a month, and 40 images a month.": {
+      it: "Pro: €14,99 al mese. 32 richieste al giorno, 480 al mese e 40 immagini al mese.",
+      fa: "پرو: ماهانه €14.99. روزانه ۳۲ درخواست، ماهانه ۴۸۰ درخواست و ماهانه ۴۰ تصویر.",
+      ckb: "پرۆ: مانگانە €14.99. ڕۆژانە ٣٢ داواکاری، مانگانە ٤٨٠ داواکاری و مانگانە ٤٠ وێنە.",
+      kmr: "Pro: mehê €14.99. Rojê 32 daxwaz, mehê 480 daxwaz û mehê 40 wêne.",
+      ar: "برو: €14.99 شهريًا. 32 طلبًا في اليوم، و480 في الشهر، و40 صورة في الشهر.",
+      de: "Pro: €14,99 pro Monat. 32 Anfragen am Tag, 480 im Monat und 40 Bilder im Monat.",
+      fr: "Pro : €14,99 par mois. 32 demandes par jour, 480 par mois et 40 images par mois.",
+      es: "Pro: €14,99 al mes. 32 solicitudes al día, 480 al mes y 40 imágenes al mes.",
+      pt: "Pro: €14,99 por mês. 32 pedidos por dia, 480 por mês e 40 imagens por mês.",
+      nl: "Pro: €14,99 per maand. 32 verzoeken per dag, 480 per maand en 40 afbeeldingen per maand.",
+      sv: "Pro: €14,99 per månad. 32 förfrågningar per dag, 480 per månad och 40 bilder per månad.",
+      pl: "Pro: €14,99 miesięcznie. 32 żądania dziennie, 480 miesięcznie i 40 obrazów miesięcznie.",
+      id: "Pro: €14,99 sebulan. 32 permintaan sehari, 480 sebulan, dan 40 gambar sebulan.",
+      zh: "Pro：每月 €14.99。每天 32 次请求、每月 480 次请求、每月 40 张图像。",
+      ja: "Pro: 月額 €14.99。1日32件、月480件、画像は月40枚。",
+      ko: "Pro: 월 €14.99. 하루 32회 요청, 한 달 480회 요청, 한 달 40개 이미지.",
+      hi: "प्रो: €14.99 प्रति माह। प्रति दिन 32 अनुरोध, प्रति माह 480 अनुरोध और प्रति माह 40 चित्र।",
+      ru: "Про: €14,99 в месяц. 32 запроса в день, 480 в месяц и 40 изображений в месяц.",
+      tr: "Pro: ayda €14,99. Günde 32 istek, ayda 480 istek ve ayda 40 görsel.",
+      ur: "پرو: ماہانہ €14.99۔ روزانہ 32 درخواستیں، ماہانہ 480 درخواستیں اور ماہانہ 40 تصاویر۔"
+    },
+    "Business: €29.99 a month. 60 requests a day, 900 a month, and 80 images a month.": {
+      it: "Business: €29,99 al mese. 60 richieste al giorno, 900 al mese e 80 immagini al mese.",
+      fa: "تجاری: ماهانه €29.99. روزانه ۶۰ درخواست، ماهانه ۹۰۰ درخواست و ماهانه ۸۰ تصویر.",
+      ckb: "بازرگانی: مانگانە €29.99. ڕۆژانە ٦٠ داواکاری، مانگانە ٩٠٠ داواکاری و مانگانە ٨٠ وێنە.",
+      kmr: "Bazirganî: mehê €29.99. Rojê 60 daxwaz, mehê 900 daxwaz û mehê 80 wêne.",
+      ar: "الأعمال: €29.99 شهريًا. 60 طلبًا في اليوم، و900 في الشهر، و80 صورة في الشهر.",
+      de: "Business: €29,99 pro Monat. 60 Anfragen am Tag, 900 im Monat und 80 Bilder im Monat.",
+      fr: "Business : €29,99 par mois. 60 demandes par jour, 900 par mois et 80 images par mois.",
+      es: "Business: €29,99 al mes. 60 solicitudes al día, 900 al mes y 80 imágenes al mes.",
+      pt: "Business: €29,99 por mês. 60 pedidos por dia, 900 por mês e 80 imagens por mês.",
+      nl: "Business: €29,99 per maand. 60 verzoeken per dag, 900 per maand en 80 afbeeldingen per maand.",
+      sv: "Business: €29,99 per månad. 60 förfrågningar per dag, 900 per månad och 80 bilder per månad.",
+      pl: "Business: €29,99 miesięcznie. 60 żądań dziennie, 900 miesięcznie i 80 obrazów miesięcznie.",
+      id: "Bisnis: €29,99 sebulan. 60 permintaan sehari, 900 sebulan, dan 80 gambar sebulan.",
+      zh: "商务：每月 €29.99。每天 60 次请求、每月 900 次请求、每月 80 张图像。",
+      ja: "ビジネス: 月額 €29.99。1日60件、月900件、画像は月80枚。",
+      ko: "비즈니스: 월 €29.99. 하루 60회 요청, 한 달 900회 요청, 한 달 80개 이미지.",
+      hi: "बिज़नेस: €29.99 प्रति माह। प्रति दिन 60 अनुरोध, प्रति माह 900 अनुरोध और प्रति माह 80 चित्र।",
+      ru: "Бизнес: €29,99 в месяц. 60 запросов в день, 900 в месяц и 80 изображений в месяц.",
+      tr: "Business: ayda €29,99. Günde 60 istek, ayda 900 istek ve ayda 80 görsel.",
+      ur: "کاروبار: ماہانہ €29.99۔ روزانہ 60 درخواستیں، ماہانہ 900 درخواستیں اور ماہانہ 80 تصاویر۔"
+    },
+    "View Plus": {
+      it: "Vedi Plus", fa: "مشاهده پلاس", ckb: "بینینی پڵەس", kmr: "Plus bibîne", ar: "عرض بلس", de: "Plus ansehen",
+      fr: "Voir Plus", es: "Ver Plus", pt: "Ver Plus", nl: "Plus bekijken", sv: "Visa Plus", pl: "Zobacz Plus",
+      id: "Lihat Plus", zh: "查看 Plus", ja: "Plus を見る", ko: "Plus 보기", hi: "प्लस देखें", ru: "Смотреть Плюс", tr: "Plus'ı gör", ur: "پلس دیکھیں"
+    },
+    "View Pro": {
+      it: "Vedi Pro", fa: "مشاهده پرو", ckb: "بینینی پرۆ", kmr: "Pro bibîne", ar: "عرض برو", de: "Pro ansehen",
+      fr: "Voir Pro", es: "Ver Pro", pt: "Ver Pro", nl: "Pro bekijken", sv: "Visa Pro", pl: "Zobacz Pro",
+      id: "Lihat Pro", zh: "查看 Pro", ja: "Pro を見る", ko: "Pro 보기", hi: "प्रो देखें", ru: "Смотреть Про", tr: "Pro'yu gör", ur: "پرو دیکھیں"
+    },
+    "View Business": {
+      it: "Vedi Business", fa: "مشاهده تجاری", ckb: "بینینی بازرگانی", kmr: "Bazirganî bibîne", ar: "عرض الأعمال", de: "Business ansehen",
+      fr: "Voir Business", es: "Ver Business", pt: "Ver Business", nl: "Business bekijken", sv: "Visa Business", pl: "Zobacz Business",
+      id: "Lihat Bisnis", zh: "查看商务", ja: "ビジネスを見る", ko: "비즈니스 보기", hi: "बिज़नेस देखें", ru: "Смотреть Бизнес", tr: "Business'ı gör", ur: "کاروبار دیکھیں"
+    },
+    "Free plan": {
+      it: "Piano gratuito", fa: "طرح رایگان", ckb: "پلانی خۆڕایی", kmr: "Plana belaş", ar: "الخطة المجانية", de: "Kostenloser Tarif",
+      fr: "Forfait gratuit", es: "Plan gratuito", pt: "Plano gratuito", nl: "Gratis abonnement", sv: "Gratisplan", pl: "Plan darmowy",
+      id: "Paket gratis", zh: "免费方案", ja: "無料プラン", ko: "무료 요금제", hi: "निःशुल्क योजना", ru: "Бесплатный план", tr: "Ücretsiz plan", ur: "مفت منصوبہ"
+    },
+    "Plus plan": {
+      it: "Piano Plus", fa: "طرح پلاس", ckb: "پلانی پڵەس", kmr: "Plana Plus", ar: "خطة بلس", de: "Plus-Tarif",
+      fr: "Forfait Plus", es: "Plan Plus", pt: "Plano Plus", nl: "Plus-abonnement", sv: "Plus-plan", pl: "Plan Plus",
+      id: "Paket Plus", zh: "Plus 方案", ja: "Plusプラン", ko: "Plus 요금제", hi: "प्लस योजना", ru: "План Плюс", tr: "Plus planı", ur: "پلس منصوبہ"
+    },
+    "Pro plan": {
+      it: "Piano Pro", fa: "طرح پرو", ckb: "پلانی پرۆ", kmr: "Plana Pro", ar: "خطة برو", de: "Pro-Tarif",
+      fr: "Forfait Pro", es: "Plan Pro", pt: "Plano Pro", nl: "Pro-abonnement", sv: "Pro-plan", pl: "Plan Pro",
+      id: "Paket Pro", zh: "Pro 方案", ja: "Proプラン", ko: "Pro 요금제", hi: "प्रो योजना", ru: "План Про", tr: "Pro planı", ur: "پرو منصوبہ"
+    },
+    "Business plan": {
+      it: "Piano Business", fa: "طرح تجاری", ckb: "پلانی بازرگانی", kmr: "Plana bazirganî", ar: "خطة الأعمال", de: "Business-Tarif",
+      fr: "Forfait Business", es: "Plan Business", pt: "Plano Business", nl: "Business-abonnement", sv: "Business-plan", pl: "Plan Business",
+      id: "Paket Bisnis", zh: "商务方案", ja: "ビジネスプラン", ko: "비즈니스 요금제", hi: "बिज़नेस योजना", ru: "Бизнес-план", tr: "Business planı", ur: "کاروباری منصوبہ"
+    },
+    "© 2026 HAVKAR. All rights reserved.": {
+      it: "© 2026 HAVKAR. Tutti i diritti riservati.", fa: "© ۲۰۲۶ هاوکار. همه حقوق محفوظ است.", ckb: "© ٢٠٢٦ هاوکار. هەموو مافەکان پارێزراون.", kmr: "© 2026 HAVKAR. Hemû maf parastî ne.", ar: "© 2026 هافكار. جميع الحقوق محفوظة.", de: "© 2026 HAVKAR. Alle Rechte vorbehalten.",
+      fr: "© 2026 HAVKAR. Tous droits réservés.", es: "© 2026 HAVKAR. Todos los derechos reservados.", pt: "© 2026 HAVKAR. Todos os direitos reservados.", nl: "© 2026 HAVKAR. Alle rechten voorbehouden.", sv: "© 2026 HAVKAR. Alla rättigheter förbehållna.", pl: "© 2026 HAVKAR. Wszelkie prawa zastrzeżone.",
+      id: "© 2026 HAVKAR. Hak cipta dilindungi.", zh: "© 2026 HAVKAR。保留所有权利。", ja: "© 2026 HAVKAR. 無断転載を禁じます。", ko: "© 2026 HAVKAR. 모든 권리 보유.", hi: "© 2026 HAVKAR. सर्वाधिकार सुरक्षित।", ru: "© 2026 HAVKAR. Все права защищены.", tr: "© 2026 HAVKAR. Tüm hakları saklıdır.", ur: "© 2026 ہاوکار۔ جملہ حقوق محفوظ ہیں۔"
+    },
+    "Safe & Secure": {
+      it: "Sicuro e protetto", fa: "ایمن و مطمئن", ckb: "سەلامەت و پارێزراو", kmr: "Ewle û parastî", ar: "آمن ومحمي", de: "Sicher und geschützt",
+      fr: "Sûr et sécurisé", es: "Seguro y protegido", pt: "Seguro e protegido", nl: "Veilig en beschermd", sv: "Säker och trygg", pl: "Bezpieczne i chronione",
+      id: "Aman dan terlindungi", zh: "安全可靠", ja: "安全で安心", ko: "안전하고 보안됨", hi: "सुरक्षित और संरक्षित", ru: "Безопасно и надёжно", tr: "Güvenli ve korumalı", ur: "محفوظ اور محفوظ شدہ"
+    },
+    "Safe &amp; Secure": {
+      it: "Sicuro e protetto", fa: "ایمن و مطمئن", ckb: "سەلامەت و پارێزراو", kmr: "Ewle û parastî", ar: "آمن ومحمي", de: "Sicher und geschützt",
+      fr: "Sûr et sécurisé", es: "Seguro y protegido", pt: "Seguro e protegido", nl: "Veilig en beschermd", sv: "Säker och trygg", pl: "Bezpieczne i chronione",
+      id: "Aman dan terlindungi", zh: "安全可靠", ja: "安全で安心", ko: "안전하고 보안됨", hi: "सुरक्षित और संरक्षित", ru: "Безопасно и надёжно", tr: "Güvenli ve korumalı", ur: "محفوظ اور محفوظ شدہ"
+    },
+    "Powered by AI": {
+      it: "Basato sull'IA", fa: "قدرت‌گرفته از هوش مصنوعی", ckb: "بە زیرەکی دەستکرد", kmr: "Bi AI-ê dixebite", ar: "مدعوم بالذكاء الاصطناعي", de: "Mit KI betrieben",
+      fr: "Propulsé par l'IA", es: "Impulsado por IA", pt: "Com tecnologia de IA", nl: "Aangedreven door AI", sv: "Drivs av AI", pl: "Napędzane przez AI",
+      id: "Didukung AI", zh: "由人工智能驱动", ja: "AI搭載", ko: "AI 기반", hi: "एआई द्वारा संचालित", ru: "На базе ИИ", tr: "Yapay zekâ ile çalışır", ur: "مصنوعی ذہانت سے چلتا ہے"
+    },
+    "Help for this section": {
+      it: "Aiuto per questa sezione", fa: "راهنمای این بخش", ckb: "یارمەتی بۆ ئەم بەشە", kmr: "Alîkarî ji bo vê beşê", ar: "مساعدة لهذا القسم", de: "Hilfe zu diesem Bereich",
+      fr: "Aide pour cette section", es: "Ayuda para esta sección", pt: "Ajuda para esta secção", nl: "Help voor dit onderdeel", sv: "Hjälp för det här avsnittet", pl: "Pomoc dla tej sekcji",
+      id: "Bantuan untuk bagian ini", zh: "本部分帮助", ja: "このセクションのヘルプ", ko: "이 섹션 도움말", hi: "इस खंड के लिए सहायता", ru: "Справка по этому разделу", tr: "Bu bölüm için yardım", ur: "اس حصے کے لیے مدد"
+    },
+    "Voice input is not available for this language.": {
+      it: "L'input vocale non è disponibile per questa lingua.",
+      fa: "ورود صوتی برای این زبان در دسترس نیست.",
+      ckb: "نووسینی دەنگی بۆ ئەم زمانە بەردەست نییە.",
+      kmr: "Têketina dengî ji bo vê zimanê tune ye.",
+      ar: "الإدخال الصوتي غير متاح لهذه اللغة.",
+      de: "Spracheingabe ist für diese Sprache nicht verfügbar.",
+      fr: "La saisie vocale n'est pas disponible pour cette langue.",
+      es: "La entrada de voz no está disponible para este idioma.",
+      pt: "A entrada de voz não está disponível para este idioma.",
+      nl: "Spraakinvoer is niet beschikbaar voor deze taal.",
+      sv: "Röstinmatning är inte tillgänglig för det här språket.",
+      pl: "Wprowadzanie głosowe nie jest dostępne dla tego języka.",
+      id: "Input suara tidak tersedia untuk bahasa ini.",
+      zh: "此语言无法使用语音输入。",
+      ja: "この言語では音声入力を利用できません。",
+      ko: "이 언어에서는 음성 입력을 사용할 수 없습니다.",
+      hi: "इस भाषा के लिए वॉइस इनपुट उपलब्ध नहीं है।",
+      ru: "Голосовой ввод для этого языка недоступен.",
+      tr: "Bu dil için sesli giriş kullanılamıyor.",
+      ur: "اس زبان کے لیے صوتی ان پٹ دستیاب نہیں۔"
+    },
+    "Checking your HAVKAR session...": {
+      it: "Controllo della sessione HAVKAR...", fa: "در حال بررسی نشست HAVKAR...", ckb: "پشکنینی دانیشتنی HAVKAR...", kmr: "Danişîna HAVKAR tê kontrolkirin...",
+      ar: "جارٍ التحقق من جلسة HAVKAR...", de: "HAVKAR-Sitzung wird geprüft...", fr: "Vérification de la session HAVKAR...", es: "Comprobando la sesión de HAVKAR...",
+      pt: "A verificar a sessão HAVKAR...", nl: "HAVKAR-sessie wordt gecontroleerd...", sv: "Kontrollerar HAVKAR-sessionen...", pl: "Sprawdzanie sesji HAVKAR...",
+      id: "Memeriksa sesi HAVKAR...", zh: "正在检查 HAVKAR 会话...", ja: "HAVKARセッションを確認しています...", ko: "HAVKAR 세션을 확인하는 중...",
+      hi: "HAVKAR सत्र जाँचा जा रहा है...", ru: "Проверка сеанса HAVKAR...", tr: "HAVKAR oturumu denetleniyor...", ur: "HAVKAR سیشن چیک ہو رہا ہے..."
+    },
+    "Sign in before using HAVKAR AI.": {
+      it: "Accedi prima di usare HAVKAR AI.", fa: "پیش از استفاده از HAVKAR AI وارد شوید.", ckb: "پێش بەکارهێنانی HAVKAR AI بچۆ ژوورەوە.", kmr: "Berî bikaranîna HAVKAR AI têkeve.",
+      ar: "سجّل الدخول قبل استخدام HAVKAR AI.", de: "Melden Sie sich an, bevor Sie HAVKAR AI nutzen.", fr: "Connectez-vous avant d'utiliser HAVKAR AI.", es: "Inicia sesión antes de usar HAVKAR AI.",
+      pt: "Inicie sessão antes de usar o HAVKAR AI.", nl: "Meld u aan voordat u HAVKAR AI gebruikt.", sv: "Logga in innan du använder HAVKAR AI.", pl: "Zaloguj się przed użyciem HAVKAR AI.",
+      id: "Masuk sebelum memakai HAVKAR AI.", zh: "使用 HAVKAR AI 前请先登录。", ja: "HAVKAR AIを使う前にサインインしてください。", ko: "HAVKAR AI를 사용하기 전에 로그인하세요.",
+      hi: "HAVKAR AI उपयोग करने से पहले साइन इन करें।", ru: "Войдите, прежде чем пользоваться HAVKAR AI.", tr: "HAVKAR AI kullanmadan önce giriş yapın.", ur: "HAVKAR AI استعمال کرنے سے پہلے سائن ان کریں۔"
+    },
+    "No saved conversations on this browser.": {
+      it: "Nessuna conversazione salvata su questo browser.", fa: "در این مرورگر گفتگوی ذخیره‌شده‌ای نیست.", ckb: "لەم وێبگەڕەدا هیچ گفتوگۆیەکی پاشەکەوتکراو نییە.", kmr: "Di vê gerokê de ti gotûbêjek tomarkirî tune.",
+      ar: "لا توجد محادثات محفوظة في هذا المتصفح.", de: "Keine gespeicherten Gespräche in diesem Browser.", fr: "Aucune conversation enregistrée dans ce navigateur.", es: "No hay conversaciones guardadas en este navegador.",
+      pt: "Não há conversas guardadas neste navegador.", nl: "Geen opgeslagen gesprekken in deze browser.", sv: "Inga sparade samtal i den här webbläsaren.", pl: "Brak zapisanych rozmów w tej przeglądarce.",
+      id: "Tidak ada percakapan tersimpan di peramban ini.", zh: "此浏览器中没有已保存的对话。", ja: "このブラウザに保存された会話はありません。", ko: "이 브라우저에 저장된 대화가 없습니다.",
+      hi: "इस ब्राउज़र में कोई सहेजी गई बातचीत नहीं है।", ru: "В этом браузере нет сохранённых разговоров.", tr: "Bu tarayıcıda kayıtlı konuşma yok.", ur: "اس براؤزر میں کوئی محفوظ گفتگو نہیں۔"
+    },
+    "Image attached.": {
+      it: "Immagine allegata.", fa: "تصویر پیوست شد.", ckb: "وێنە هاوپێچ کرا.", kmr: "Wêne hate pêvekirin.",
+      ar: "تم إرفاق الصورة.", de: "Bild angehängt.", fr: "Image jointe.", es: "Imagen adjuntada.",
+      pt: "Imagem anexada.", nl: "Afbeelding toegevoegd.", sv: "Bild bifogad.", pl: "Obraz załączony.",
+      id: "Gambar dilampirkan.", zh: "图像已附加。", ja: "画像を添付しました。", ko: "이미지를 첨부했습니다.",
+      hi: "चित्र संलग्न हो गया।", ru: "Изображение прикреплено.", tr: "Görsel eklendi.", ur: "تصویر منسلک ہو گئی۔"
+    }
+  };
+  Object.keys(publicCopy).forEach((english) => {
+    Object.keys(publicCopy[english]).forEach((code) => {
+      extra[code] = extra[code] || {};
+      extra[code][english] = publicCopy[english][code];
+    });
+  });
+  const freePlanFix = {
+    ar: "مجاني: €0 شهريًا. 8 طلبات في اليوم، و40 في الشهر، و0 صور قابلة للتنزيل. الشعار والصور يحتاجان خطة مدفوعة.",
+    de: "Kostenlos: €0 pro Monat. 8 Anfragen am Tag, 40 im Monat und 0 herunterladbare Bilder. Logo und Bilder brauchen einen bezahlten Tarif.",
+    es: "Gratis: €0 al mes. 8 solicitudes al día, 40 al mes y 0 imágenes descargables. El logo y las imágenes requieren un plan de pago.",
+    nl: "Gratis: €0 per maand. 8 verzoeken per dag, 40 per maand en 0 downloadbare afbeeldingen. Logo en afbeeldingen vereisen een betaald abonnement.",
+    sv: "Gratis: €0 per månad. 8 förfrågningar per dag, 40 per månad och 0 nedladdningsbara bilder. Logotyp och bilder kräver en betald plan.",
+    pl: "Bezpłatnie: €0 miesięcznie. 8 żądań dziennie, 40 miesięcznie i 0 obrazów do pobrania. Logo i obrazy wymagają płatnego planu.",
+    id: "Gratis: €0 sebulan. 8 permintaan sehari, 40 sebulan, dan 0 gambar yang dapat diunduh. Logo dan gambar memerlukan paket berbayar.",
+    zh: "免费：每月 €0。每天 8 次请求、每月 40 次请求、0 张可下载图像。标志和图像需要付费方案。",
+    ja: "無料: 月額 €0。1日8件、月40件、ダウンロードできる画像は0枚。ロゴと画像には有料プランが必要です。",
+    ko: "무료: 월 €0. 하루 8회 요청, 한 달 40회 요청, 다운로드 가능한 이미지 0개. 로고와 이미지는 유료 요금제가 필요합니다.",
+    hi: "निःशुल्क: €0 प्रति माह। प्रति दिन 8 अनुरोध, प्रति माह 40 अनुरोध और 0 डाउनलोड योग्य चित्र। लोगो और चित्र के लिए सशुल्क योजना चाहिए।",
+    ru: "Бесплатно: €0 в месяц. 8 запросов в день, 40 в месяц и 0 изображений для скачивания. Для логотипа и изображений нужен платный план.",
+    tr: "Ücretsiz: ayda €0. Günde 8 istek, ayda 40 istek ve indirilebilir 0 görsel. Logo ve görseller ücretli plan ister.",
+    ur: "مفت: ماہانہ €0۔ روزانہ 8 درخواستیں، ماہانہ 40 درخواستیں اور 0 ڈاؤن لوڈ تصاویر۔ لوگو اور تصویر کے لیے ادائیگی والا منصوبہ چاہیے۔"
+  };
+  const freePlanKey = "Free: €0 a month. 8 requests a day, 40 a month, and 0 downloadable images. Logo and image generation require a paid plan.";
+  Object.keys(freePlanFix).forEach((code) => {
+    extra[code] = extra[code] || {};
+    extra[code][freePlanKey] = freePlanFix[code];
+  });
+
+  const ownerFixes = {
+    "Start voice input": {
+      it: "Avvia input vocale", fa: "شروع ورودی صوتی", ckb: "دەستپێکردنی نووسینی دەنگی", kmr: "Têketina dengî dest pê bike",
+      ar: "بدء الإدخال الصوتي", de: "Spracheingabe starten", fr: "Démarrer la saisie vocale", es: "Iniciar entrada de voz",
+      pt: "Iniciar entrada de voz", nl: "Spraakinvoer starten", sv: "Starta röstinmatning", pl: "Rozpocznij wprowadzanie głosowe",
+      id: "Mulai input suara", zh: "开始语音输入", ja: "音声入力を開始", ko: "음성 입력 시작", hi: "वॉइस इनपुट शुरू करें",
+      ru: "Начать голосовой ввод", tr: "Sesli girişi başlat", ur: "صوتی ان پٹ شروع کریں"
+    },
+    "Stop voice input": {
+      it: "Interrompi input vocale", fa: "توقف ورودی صوتی", ckb: "ڕاگرتنی نووسینی دەنگی", kmr: "Têketina dengî rawestîne",
+      ar: "إيقاف الإدخال الصوتي", de: "Spracheingabe stoppen", fr: "Arrêter la saisie vocale", es: "Detener entrada de voz",
+      pt: "Parar entrada de voz", nl: "Spraakinvoer stoppen", sv: "Stoppa röstinmatning", pl: "Zatrzymaj wprowadzanie głosowe",
+      id: "Hentikan input suara", zh: "停止语音输入", ja: "音声入力を停止", ko: "음성 입력 중지", hi: "वॉइस इनपुट रोकें",
+      ru: "Остановить голосовой ввод", tr: "Sesli girişi durdur", ur: "صوتی ان پٹ روکیں"
+    },
+    "Voice input needs a secure HTTPS page.": {
+      it: "L'input vocale richiede una pagina HTTPS sicura.", fa: "ورودی صوتی به صفحه امن HTTPS نیاز دارد.", ckb: "نووسینی دەنگی پێویستی بە پەڕەی پارێزراوی HTTPS هەیە.", kmr: "Têketina dengî hewceyê rûpeleke HTTPS ya ewle ye.",
+      ar: "الإدخال الصوتي يحتاج صفحة HTTPS آمنة.", de: "Spracheingabe braucht eine sichere HTTPS-Seite.", fr: "La saisie vocale nécessite une page HTTPS sécurisée.", es: "La entrada de voz necesita una página HTTPS segura.",
+      pt: "A entrada de voz precisa de uma página HTTPS segura.", nl: "Spraakinvoer heeft een beveiligde HTTPS-pagina nodig.", sv: "Röstinmatning kräver en säker HTTPS-sida.", pl: "Wprowadzanie głosowe wymaga bezpiecznej strony HTTPS.",
+      id: "Input suara memerlukan halaman HTTPS yang aman.", zh: "语音输入需要安全的 HTTPS 页面。", ja: "音声入力には安全なHTTPSページが必要です。", ko: "음성 입력에는 보안 HTTPS 페이지가 필요합니다.", hi: "वॉइस इनपुट के लिए सुरक्षित HTTPS पेज चाहिए।",
+      ru: "Для голосового ввода нужна защищённая страница HTTPS.", tr: "Sesli giriş için güvenli bir HTTPS sayfası gerekir.", ur: "صوتی ان پٹ کے لیے محفوظ HTTPS صفحہ درکار ہے۔"
+    },
+    "This browser does not support speech recognition.": {
+      it: "Questo browser non supporta il riconoscimento vocale.", fa: "این مرورگر تشخیص گفتار را پشتیبانی نمی‌کند.", ckb: "ئەم وێبگەڕە ناسینەوەی قسە پشتگیری ناکات.", kmr: "Ev gerok naskirina axaftinê piştgirî nake.",
+      ar: "هذا المتصفح لا يدعم التعرّف على الكلام.", de: "Dieser Browser unterstützt keine Spracherkennung.", fr: "Ce navigateur ne prend pas en charge la reconnaissance vocale.", es: "Este navegador no admite el reconocimiento de voz.",
+      pt: "Este navegador não suporta o reconhecimento de voz.", nl: "Deze browser ondersteunt geen spraakherkenning.", sv: "Den här webbläsaren stöder inte taligenkänning.", pl: "Ta przeglądarka nie obsługuje rozpoznawania mowy.",
+      id: "Peramban ini tidak mendukung pengenalan ucapan.", zh: "此浏览器不支持语音识别。", ja: "このブラウザは音声認識に対応していません。", ko: "이 브라우저는 음성 인식을 지원하지 않습니다.", hi: "यह ब्राउज़र वाक् पहचान का समर्थन नहीं करता।",
+      ru: "Этот браузер не поддерживает распознавание речи.", tr: "Bu tarayıcı konuşma tanımayı desteklemiyor.", ur: "یہ براؤزر تقریر کی شناخت کی حمایت نہیں کرتا۔"
+    },
+    "This browser cannot transcribe the selected language.": {
+      it: "Questo browser non può trascrivere la lingua selezionata.", fa: "این مرورگر نمی‌تواند زبان انتخاب‌شده را پیاده کند.", ckb: "ئەم وێبگەڕە ناتوانێت زمانی هەڵبژێردراو بنووسێتەوە.", kmr: "Ev gerok nikare zimanê hilbijartî veguherîne nivîsê.",
+      ar: "لا يستطيع هذا المتصفح تفريغ اللغة المحددة.", de: "Dieser Browser kann die gewählte Sprache nicht transkribieren.", fr: "Ce navigateur ne peut pas transcrire la langue sélectionnée.", es: "Este navegador no puede transcribir el idioma seleccionado.",
+      pt: "Este navegador não consegue transcrever o idioma selecionado.", nl: "Deze browser kan de gekozen taal niet omzetten.", sv: "Den här webbläsaren kan inte transkribera det valda språket.", pl: "Ta przeglądarka nie może zapisać wybranego języka.",
+      id: "Peramban ini tidak dapat mentranskripsi bahasa yang dipilih.", zh: "此浏览器无法转写所选语言。", ja: "このブラウザは選択した言語を文字起こしできません。", ko: "이 브라우저는 선택한 언어를 받아쓸 수 없습니다.", hi: "यह ब्राउज़र चुनी गई भाषा को लिख नहीं सकता।",
+      ru: "Этот браузер не может расшифровать выбранный язык.", tr: "Bu tarayıcı seçilen dili yazıya dökemiyor.", ur: "یہ براؤزر منتخب زبان کو نہیں لکھ سکتا۔"
+    },
+    "Listening. Select the microphone to keep the text, or press Escape to cancel.": {
+      it: "In ascolto. Seleziona di nuovo il microfono per tenere il testo, oppure premi Esc per annullare.", fa: "در حال شنیدن. برای نگه داشتن متن دوباره میکروفون را انتخاب کنید، یا برای لغو Escape را بزنید.", ckb: "گوێگرتن. بۆ هێشتنەوەی دەق دووبارە مایکرۆفۆن هەڵبژێرە، یان بۆ هەڵوەشاندنەوە Escape دابگرە.", kmr: "Tê guhdarkirin. Ji bo hiştina nivîsê dîsa mîkrofonê hilbijêre, an jî ji bo betalkirinê Escape bitikîne.",
+      ar: "جارٍ الاستماع. اختر الميكروفون مرة أخرى للاحتفاظ بالنص، أو اضغط Escape للإلغاء.", de: "Hört zu. Wähle das Mikrofon erneut, um den Text zu behalten, oder drücke Escape zum Abbrechen.", fr: "Écoute en cours. Sélectionnez à nouveau le micro pour conserver le texte, ou appuyez sur Échap pour annuler.", es: "Escuchando. Vuelve a seleccionar el micrófono para conservar el texto, o pulsa Escape para cancelar.",
+      pt: "A ouvir. Selecione o microfone outra vez para manter o texto, ou prima Escape para cancelar.", nl: "Luisteren. Kies de microfoon opnieuw om de tekst te houden, of druk op Escape om te annuleren.", sv: "Lyssnar. Välj mikrofonen igen för att behålla texten, eller tryck på Escape för att avbryta.", pl: "Słucham. Wybierz mikrofon ponownie, aby zachować tekst, albo naciśnij Escape, aby anulować.",
+      id: "Sedang mendengarkan. Pilih mikrofon lagi untuk menyimpan teks, atau tekan Escape untuk membatalkan.", zh: "正在聆听。再次选择麦克风以保留文字，或按 Escape 取消。", ja: "聞いています。テキストを残すにはマイクをもう一度選び、取り消すにはEscapeを押してください。", ko: "듣는 중입니다. 텍스트를 유지하려면 마이크를 다시 선택하고, 취소하려면 Escape를 누르세요.", hi: "सुन रहा है। पाठ रखने के लिए माइक्रोफ़ोन फिर चुनें, या रद्द करने के लिए Escape दबाएँ।",
+      ru: "Слушаю. Снова выберите микрофон, чтобы сохранить текст, или нажмите Escape для отмены.", tr: "Dinleniyor. Metni tutmak için mikrofonu yeniden seçin veya iptal için Escape tuşuna basın.", ur: "سن رہا ہے۔ متن رکھنے کے لیے مائیکروفون دوبارہ منتخب کریں، یا منسوخ کے لیے Escape دبائیں۔"
+    },
+    "Microphone permission was denied.": {
+      it: "Autorizzazione al microfono negata.", fa: "اجازه میکروفون داده نشد.", ckb: "مۆڵەتی مایکرۆفۆن ڕەتکرایەوە.", kmr: "Destûra mîkrofonê hate redkirin.",
+      ar: "تم رفض إذن الميكروفون.", de: "Mikrofonberechtigung wurde verweigert.", fr: "L'autorisation du micro a été refusée.", es: "Se denegó el permiso del micrófono.",
+      pt: "A permissão do microfone foi recusada.", nl: "Microfoontoestemming is geweigerd.", sv: "Mikrofonbehörighet nekades.", pl: "Odmówiono uprawnienia do mikrofonu.",
+      id: "Izin mikrofon ditolak.", zh: "麦克风权限被拒绝。", ja: "マイクの許可が拒否されました。", ko: "마이크 권한이 거부되었습니다.", hi: "माइक्रोफ़ोन अनुमति अस्वीकार कर दी गई।",
+      ru: "Доступ к микрофону запрещён.", tr: "Mikrofon izni reddedildi.", ur: "مائیکروفون کی اجازت مسترد ہو گئی۔"
+    },
+    "No microphone was found.": {
+      it: "Nessun microfono trovato.", fa: "میکروفونی پیدا نشد.", ckb: "هیچ مایکرۆفۆنێک نەدۆزرایەوە.", kmr: "Tu mîkrofon nehat dîtin.",
+      ar: "لم يتم العثور على ميكروفون.", de: "Kein Mikrofon gefunden.", fr: "Aucun micro n'a été trouvé.", es: "No se encontró ningún micrófono.",
+      pt: "Nenhum microfone foi encontrado.", nl: "Er is geen microfoon gevonden.", sv: "Ingen mikrofon hittades.", pl: "Nie znaleziono mikrofonu.",
+      id: "Tidak ada mikrofon yang ditemukan.", zh: "未找到麦克风。", ja: "マイクが見つかりませんでした。", ko: "마이크를 찾을 수 없습니다.", hi: "कोई माइक्रोफ़ोन नहीं मिला।",
+      ru: "Микрофон не найден.", tr: "Mikrofon bulunamadı.", ur: "کوئی مائیکروفون نہیں ملا۔"
+    },
+    "No speech was heard.": {
+      it: "Nessun parlato rilevato.", fa: "گفتاری شنیده نشد.", ckb: "هیچ قسەیەک نەبیسترا.", kmr: "Tu axaftin nehat bihîstin.",
+      ar: "لم يُسمع أي كلام.", de: "Keine Sprache erkannt.", fr: "Aucune parole n'a été entendue.", es: "No se oyó ninguna voz.",
+      pt: "Nenhuma fala foi ouvida.", nl: "Er is geen spraak gehoord.", sv: "Inget tal hördes.", pl: "Nie usłyszano mowy.",
+      id: "Tidak ada ucapan yang terdengar.", zh: "没有听到语音。", ja: "音声が聞き取れませんでした。", ko: "음성이 들리지 않았습니다.", hi: "कोई वाणी नहीं सुनी गई।",
+      ru: "Речь не распознана.", tr: "Konuşma duyulmadı.", ur: "کوئی تقریر نہیں سنی گئی۔"
+    },
+    "Speech recognition stopped.": {
+      it: "Il riconoscimento vocale si è interrotto.", fa: "تشخیص گفتار متوقف شد.", ckb: "ناسینەوەی قسە ڕاگیرا.", kmr: "Naskirina axaftinê rawestiya.",
+      ar: "توقف التعرّف على الكلام.", de: "Spracherkennung wurde gestoppt.", fr: "La reconnaissance vocale s'est arrêtée.", es: "El reconocimiento de voz se detuvo.",
+      pt: "O reconhecimento de voz parou.", nl: "Spraakherkenning is gestopt.", sv: "Taligenkänningen stoppades.", pl: "Rozpoznawanie mowy zostało zatrzymane.",
+      id: "Pengenalan ucapan berhenti.", zh: "语音识别已停止。", ja: "音声認識が停止しました。", ko: "음성 인식이 중지되었습니다.", hi: "वाक् पहचान रुक गई।",
+      ru: "Распознавание речи остановилось.", tr: "Konuşma tanıma durdu.", ur: "تقریر کی شناخت رک گئی۔"
+    },
+    "Voice input cancelled.": {
+      it: "Input vocale annullato.", fa: "ورودی صوتی لغو شد.", ckb: "نووسینی دەنگی هەڵوەشایەوە.", kmr: "Têketina dengî hat betalkirin.",
+      ar: "تم إلغاء الإدخال الصوتي.", de: "Spracheingabe abgebrochen.", fr: "Saisie vocale annulée.", es: "Entrada de voz cancelada.",
+      pt: "Entrada de voz cancelada.", nl: "Spraakinvoer geannuleerd.", sv: "Röstinmatning avbröts.", pl: "Wprowadzanie głosowe anulowane.",
+      id: "Input suara dibatalkan.", zh: "语音输入已取消。", ja: "音声入力をキャンセルしました。", ko: "음성 입력이 취소되었습니다.", hi: "वॉइस इनपुट रद्द किया गया।",
+      ru: "Голосовой ввод отменён.", tr: "Sesli giriş iptal edildi.", ur: "صوتی ان پٹ منسوخ ہو گیا۔"
+    },
+    "Speech recognition could not start.": {
+      it: "Il riconoscimento vocale non è partito.", fa: "تشخیص گفتار شروع نشد.", ckb: "ناسینەوەی قسە دەستی پێنەکرد.", kmr: "Naskirina axaftinê dest pê nekir.",
+      ar: "تعذّر بدء التعرّف على الكلام.", de: "Spracherkennung konnte nicht starten.", fr: "La reconnaissance vocale n'a pas pu démarrer.", es: "No se pudo iniciar el reconocimiento de voz.",
+      pt: "O reconhecimento de voz não pôde começar.", nl: "Spraakherkenning kon niet starten.", sv: "Taligenkänningen kunde inte starta.", pl: "Nie udało się uruchomić rozpoznawania mowy.",
+      id: "Pengenalan ucapan tidak dapat dimulai.", zh: "语音识别无法启动。", ja: "音声認識を開始できませんでした。", ko: "음성 인식을 시작할 수 없습니다.", hi: "वाक् पहचान शुरू नहीं हो सकी।",
+      ru: "Не удалось запустить распознавание речи.", tr: "Konuşma tanıma başlatılamadı.", ur: "تقریر کی شناخت شروع نہیں ہو سکی۔"
+    },
+    "Stop voice input before sending.": {
+      it: "Interrompi l'input vocale prima di inviare.", fa: "پیش از ارسال، ورودی صوتی را متوقف کنید.", ckb: "پێش ناردن نووسینی دەنگی ڕابگرە.", kmr: "Berî şandinê têketina dengî rawestîne.",
+      ar: "أوقف الإدخال الصوتي قبل الإرسال.", de: "Stoppe die Spracheingabe vor dem Senden.", fr: "Arrêtez la saisie vocale avant d'envoyer.", es: "Detén la entrada de voz antes de enviar.",
+      pt: "Pare a entrada de voz antes de enviar.", nl: "Stop spraakinvoer voordat u verzendt.", sv: "Stoppa röstinmatningen innan du skickar.", pl: "Zatrzymaj wprowadzanie głosowe przed wysłaniem.",
+      id: "Hentikan input suara sebelum mengirim.", zh: "发送前请先停止语音输入。", ja: "送信する前に音声入力を停止してください。", ko: "보내기 전에 음성 입력을 중지하세요.", hi: "भेजने से पहले वॉइस इनपुट रोकें।",
+      ru: "Остановите голосовой ввод перед отправкой.", tr: "Göndermeden önce sesli girişi durdurun.", ur: "بھیجنے سے پہلے صوتی ان پٹ روکیں۔"
+    },
+    "The assistant limit has been reached. Next request is allowed at {time}.": {
+      it: "Il limite dell'assistente è stato raggiunto. La prossima richiesta è consentita alle {time}.", fa: "سقف درخواست دستیار پر شده است. درخواست بعدی در {time} مجاز است.", ckb: "سنووری یاریدەدەر پڕ بووە. داواکاری داهاتوو لە {time} ڕێگەپێدراوە.", kmr: "Sînorê alîkar hatiye dagirtin. Daxwaza din di {time} de destûr heye.",
+      ar: "تم بلوغ حد المساعد. يُسمح بالطلب التالي في {time}.", de: "Das Assistentenlimit ist erreicht. Die nächste Anfrage ist um {time} möglich.", fr: "La limite de l'assistant est atteinte. La prochaine demande est autorisée à {time}.", es: "Se alcanzó el límite del asistente. La siguiente solicitud se permite a las {time}.",
+      pt: "O limite do assistente foi atingido. O próximo pedido é permitido às {time}.", nl: "De assistentlimiet is bereikt. Het volgende verzoek is toegestaan om {time}.", sv: "Assistentgränsen är nådd. Nästa begäran tillåts {time}.", pl: "Osiągnięto limit asystenta. Następne żądanie jest dozwolone o {time}.",
+      id: "Batas asisten telah tercapai. Permintaan berikutnya diizinkan pada {time}.", zh: "已达到助手上限。下次请求允许时间为 {time}。", ja: "アシスタントの上限に達しました。次のリクエストは {time} から可能です。", ko: "도우미 한도에 도달했습니다. 다음 요청은 {time}에 가능합니다.", hi: "सहायक सीमा पूरी हो गई है। अगला अनुरोध {time} पर मान्य है।",
+      ru: "Лимит ассистента исчерпан. Следующий запрос разрешён в {time}.", tr: "Asistan sınırına ulaşıldı. Sonraki istek {time} itibarıyla yapılabilir.", ur: "اسسٹنٹ کی حد پوری ہو گئی ہے۔ اگلی درخواست {time} پر جائز ہے۔"
+    },
+    "The assistant spending limit has been reached. Next request is allowed at {time}.": {
+      it: "Il limite di spesa dell'assistente è stato raggiunto. La prossima richiesta è consentita alle {time}.", fa: "سقف هزینه دستیار پر شده است. درخواست بعدی در {time} مجاز است.", ckb: "سنووری خەرجی یاریدەدەر پڕ بووە. داواکاری داهاتوو لە {time} ڕێگەپێدراوە.", kmr: "Sînorê xerckirina alîkar hatiye dagirtin. Daxwaza din di {time} de destûr heye.",
+      ar: "تم بلوغ حد إنفاق المساعد. يُسمح بالطلب التالي في {time}.", de: "Das Ausgabenlimit des Assistenten ist erreicht. Die nächste Anfrage ist um {time} möglich.", fr: "La limite de dépense de l'assistant est atteinte. La prochaine demande est autorisée à {time}.", es: "Se alcanzó el límite de gasto del asistente. La siguiente solicitud se permite a las {time}.",
+      pt: "O limite de gasto do assistente foi atingido. O próximo pedido é permitido às {time}.", nl: "De uitgavenlimiet van de assistent is bereikt. Het volgende verzoek is toegestaan om {time}.", sv: "Assistentens utgiftsgräns är nådd. Nästa begäran tillåts {time}.", pl: "Osiągnięto limit wydatków asystenta. Następne żądanie jest dozwolone o {time}.",
+      id: "Batas pengeluaran asisten telah tercapai. Permintaan berikutnya diizinkan pada {time}.", zh: "已达到助手支出上限。下次请求允许时间为 {time}。", ja: "アシスタントの支出上限に達しました。次のリクエストは {time} から可能です。", ko: "도우미 지출 한도에 도달했습니다. 다음 요청은 {time}에 가능합니다.", hi: "सहायक खर्च सीमा पूरी हो गई है। अगला अनुरोध {time} पर मान्य है।",
+      ru: "Лимит расходов ассистента исчерпан. Следующий запрос разрешён в {time}.", tr: "Asistan harcama sınırına ulaşıldı. Sonraki istek {time} itibarıyla yapılabilir.", ur: "اسسٹنٹ خرچ کی حد پوری ہو گئی ہے۔ اگلی درخواست {time} پر جائز ہے۔"
+    },
+    "The assistant limit has been reached. Please wait and try again.": {
+      it: "Il limite dell'assistente è stato raggiunto. Attendi e riprova.", fa: "سقف درخواست دستیار پر شده است. کمی صبر کنید و دوباره تلاش کنید.", ckb: "سنووری یاریدەدەر پڕ بووە. تکایە چاوەڕێ بکە و دووبارە هەوڵ بدەرەوە.", kmr: "Sînorê alîkar hatiye dagirtin. Ji kerema xwe bisekine û dîsa biceribîne.",
+      ar: "تم بلوغ حد المساعد. يرجى الانتظار ثم المحاولة مرة أخرى.", de: "Das Assistentenlimit ist erreicht. Bitte warte und versuche es erneut.", fr: "La limite de l'assistant est atteinte. Veuillez patienter puis réessayer.", es: "Se alcanzó el límite del asistente. Espera e inténtalo de nuevo.",
+      pt: "O limite do assistente foi atingido. Aguarde e tente novamente.", nl: "De assistentlimiet is bereikt. Wacht even en probeer het opnieuw.", sv: "Assistentgränsen är nådd. Vänta och försök igen.", pl: "Osiągnięto limit asystenta. Poczekaj i spróbuj ponownie.",
+      id: "Batas asisten telah tercapai. Harap tunggu lalu coba lagi.", zh: "已达到助手上限。请稍后再试。", ja: "アシスタントの上限に達しました。しばらくしてから再試行してください。", ko: "도우미 한도에 도달했습니다. 잠시 후 다시 시도하세요.", hi: "सहायक सीमा पूरी हो गई है। कृपया प्रतीक्षा करें और फिर कोशिश करें।",
+      ru: "Лимит ассистента исчерпан. Подождите и попробуйте снова.", tr: "Asistan sınırına ulaşıldı. Lütfen bekleyip yeniden deneyin.", ur: "اسسٹنٹ کی حد پوری ہو گئی ہے۔ براہ کرم انتظار کریں اور دوبارہ کوشش کریں۔"
+    },
+    "HAVKAR AI could not be reached.": {
+      it: "Impossibile raggiungere HAVKAR AI.", fa: "دسترسی به HAVKAR AI ممکن نشد.", ckb: "نەتوانرا پەیوەندی بە HAVKAR AI بکرێت.", kmr: "Gihîştina HAVKAR AI nehat kirin.",
+      ar: "تعذّر الوصول إلى HAVKAR AI.", de: "HAVKAR AI konnte nicht erreicht werden.", fr: "Impossible de joindre HAVKAR AI.", es: "No se pudo contactar con HAVKAR AI.",
+      pt: "Não foi possível contactar o HAVKAR AI.", nl: "HAVKAR AI kon niet worden bereikt.", sv: "HAVKAR AI kunde inte nås.", pl: "Nie udało się połączyć z HAVKAR AI.",
+      id: "HAVKAR AI tidak dapat dihubungi.", zh: "无法连接 HAVKAR AI。", ja: "HAVKAR AIに接続できませんでした。", ko: "HAVKAR AI에 연결할 수 없습니다.", hi: "HAVKAR AI तक नहीं पहुँचा जा सका।",
+      ru: "Не удалось связаться с HAVKAR AI.", tr: "HAVKAR AI'ya ulaşılamadı.", ur: "HAVKAR AI تک رسائی نہیں ہو سکی۔"
+    }
+  };
+  Object.keys(ownerFixes).forEach((english) => {
+    Object.keys(ownerFixes[english]).forEach((code) => {
+      extra[code] = extra[code] || {};
+      extra[code][english] = ownerFixes[english][code];
+    });
+  });
+  const memoryCopy = {
+    "Memory": { it: "Memoria", fa: "حافظه", ckb: "بیرگە", kmr: "Bîr", ar: "الذاكرة", de: "Gedächtnis", fr: "Mémoire", es: "Memoria", pt: "Memória", nl: "Geheugen", sv: "Minne", pl: "Pamięć", id: "Memori", zh: "记忆", ja: "記憶", ko: "기억", hi: "स्मृति", ru: "Память", tr: "Bellek", ur: "یادداشت" },
+    "Saved memories are used across chats for this account only.": { it: "Le memorie salvate valgono per tutte le chat di questo account.", fa: "حافظه‌های ذخیره‌شده فقط برای گفتگوهای همین حساب استفاده می‌شوند.", ar: "تُستخدم الذكريات المحفوظة عبر المحادثات لهذا الحساب فقط.", de: "Gespeicherte Erinnerungen gelten für alle Chats dieses Kontos.", fr: "Les souvenirs enregistrés servent à toutes les discussions de ce compte.", es: "Los recuerdos guardados se usan en todos los chats de esta cuenta.", sv: "Sparade minnen används i alla chattar för detta konto." },
+    "Use saved memory": { it: "Usa la memoria salvata", fa: "استفاده از حافظه ذخیره‌شده", ar: "استخدام الذاكرة المحفوظة", de: "Gespeichertes Gedächtnis verwenden", fr: "Utiliser la mémoire enregistrée", es: "Usar la memoria guardada", sv: "Använd sparat minne" },
+    "No saved memories yet.": { it: "Nessuna memoria salvata.", fa: "هنوز حافظه‌ای ذخیره نشده است.", ar: "لا توجد ذكريات محفوظة بعد.", de: "Noch keine gespeicherten Erinnerungen.", fr: "Aucun souvenir enregistré.", es: "Aún no hay recuerdos guardados.", sv: "Inga sparade minnen ännu." },
+    "Add a memory": { it: "Aggiungi una memoria", fa: "افزودن حافظه", ar: "إضافة ذكرى", de: "Erinnerung hinzufügen", fr: "Ajouter un souvenir", es: "Añadir un recuerdo", sv: "Lägg till ett minne" },
+    "Save memory": { it: "Salva memoria", fa: "ذخیره حافظه", ar: "حفظ الذكرى", de: "Erinnerung speichern", fr: "Enregistrer le souvenir", es: "Guardar recuerdo", sv: "Spara minne" },
+    "Delete memory": { it: "Elimina memoria", fa: "حذف حافظه", ar: "حذف الذكرى", de: "Erinnerung löschen", fr: "Supprimer le souvenir", es: "Eliminar recuerdo", sv: "Ta bort minne" },
+    "Edit memory": { it: "Modifica memoria", fa: "ویرایش حافظه", ar: "تعديل الذكرى", de: "Erinnerung bearbeiten", fr: "Modifier le souvenir", es: "Editar recuerdo", sv: "Redigera minne" },
+    "Memory could not be loaded.": { it: "Impossibile caricare la memoria.", fa: "حافظه بارگذاری نشد.", ar: "تعذر تحميل الذاكرة.", de: "Gedächtnis konnte nicht geladen werden.", fr: "La mémoire n'a pas pu être chargée.", es: "No se pudo cargar la memoria.", sv: "Minnet kunde inte laddas." },
+    "Memory could not be saved.": { it: "Impossibile salvare la memoria.", fa: "حافظه ذخیره نشد.", ar: "تعذر حفظ الذكرى.", de: "Erinnerung konnte nicht gespeichert werden.", fr: "Le souvenir n'a pas pu être enregistré.", es: "No se pudo guardar el recuerdo.", sv: "Minnet kunde inte sparas." },
+    "Sign in to manage memory.": { it: "Accedi per gestire la memoria.", fa: "برای مدیریت حافظه وارد شوید.", ar: "سجّل الدخول لإدارة الذاكرة.", de: "Melden Sie sich an, um das Gedächtnis zu verwalten.", fr: "Connectez-vous pour gérer la mémoire.", es: "Inicia sesión para gestionar la memoria.", sv: "Logga in för att hantera minnet." }
+  };
+  Object.keys(memoryCopy).forEach((english) => {
+    Object.keys(memoryCopy[english]).forEach((code) => {
+      extra[code] = extra[code] || {};
+      extra[code][english] = memoryCopy[english][code];
+    });
+  });
+  const finalCopy = {
+    "Photo": { fa: "عکس", it: "Foto", ckb: "وێنە", kmr: "Wêne", ar: "صورة", sv: "Foto", de: "Foto", fr: "Photo", es: "Foto" },
+    "PDF document": { fa: "سند PDF", it: "Documento PDF", ckb: "بەڵگەنامەی PDF", kmr: "Belgeya PDF", ar: "مستند PDF", sv: "PDF-dokument", de: "PDF-Dokument", fr: "Document PDF", es: "Documento PDF" },
+    "Word document": { fa: "سند Word", it: "Documento Word", ckb: "بەڵگەنامەی Word", kmr: "Belgeya Word", ar: "مستند Word", sv: "Word-dokument", de: "Word-Dokument", fr: "Document Word", es: "Documento Word" },
+    "Remove attachment": { fa: "حذف پیوست", it: "Rimuovi allegato", ckb: "سڕینەوەی هاوپێچ", kmr: "Pêvekeyê rake", ar: "إزالة المرفق", sv: "Ta bort bilaga", de: "Anhang entfernen", fr: "Retirer la pièce jointe", es: "Quitar adjunto" },
+    "Attach": { fa: "پیوست", it: "Allega", sv: "Bifoga", de: "Anhängen", fr: "Joindre", es: "Adjuntar", ar: "إرفاق" },
+    "Tools": { fa: "ابزارها", it: "Strumenti", sv: "Verktyg", de: "Werkzeuge", fr: "Outils", es: "Herramientas", ar: "أدوات" },
+    "Create two design options": { fa: "دو طرح بساز", it: "Crea due opzioni di design", sv: "Skapa två designalternativ", de: "Zwei Designoptionen erstellen", fr: "Créer deux options de design", es: "Crear dos opciones de diseño", ar: "إنشاء خيارين للتصميم", ckb: "دوو هەڵبژاردەی دیزاین دروست بکە", kmr: "Du vebijarkên sêwiranê çêke" },
+    "Request a transparent background": { fa: "درخواست پس‌زمینه شفاف", it: "Richiedi uno sfondo trasparente", sv: "Begär transparent bakgrund", de: "Transparenten Hintergrund anfordern", fr: "Demander un fond transparent", es: "Pedir fondo transparente", ar: "طلب خلفية شفافة" },
+    "Aspect ratio": { fa: "نسبت تصویر", it: "Proporzioni", sv: "Bildformat", de: "Seitenverhältnis", fr: "Format d'image", es: "Relación de aspecto", ar: "نسبة العرض إلى الارتفاع" },
+    "Uploading file.": { fa: "در حال بارگذاری فایل.", it: "Caricamento file.", sv: "Laddar upp fil.", de: "Datei wird hochgeladen.", fr: "Téléversement du fichier.", es: "Subiendo archivo.", ar: "جارٍ رفع الملف." },
+    "File attached.": { fa: "فایل پیوست شد.", it: "File allegato.", sv: "Fil bifogad.", de: "Datei angehängt.", fr: "Fichier joint.", es: "Archivo adjunto.", ar: "تم إرفاق الملف." },
+    "The file could not be uploaded.": { fa: "فایل بارگذاری نشد.", it: "Impossibile caricare il file.", sv: "Filen kunde inte laddas upp.", de: "Die Datei konnte nicht hochgeladen werden.", fr: "Le fichier n'a pas pu être téléversé.", es: "No se pudo subir el archivo.", ar: "تعذر رفع الملف." },
+    "The file is larger than 4 MB.": { fa: "حجم فایل بیشتر از ۴ مگابایت است.", it: "Il file supera i 4 MB.", sv: "Filen är större än 4 MB.", de: "Die Datei ist größer als 4 MB.", fr: "Le fichier dépasse 4 Mo.", es: "El archivo supera 4 MB.", ar: "حجم الملف أكبر من ٤ ميغابايت." },
+    "Only JPEG, PNG, WebP, PDF, DOCX, and TXT files can be attached.": { fa: "فقط فایل‌های JPEG، PNG، WebP، PDF، DOCX و TXT قابل پیوست هستند.", it: "Si possono allegare solo JPEG, PNG, WebP, PDF, DOCX e TXT.", sv: "Endast JPEG, PNG, WebP, PDF, DOCX och TXT kan bifogas.", de: "Nur JPEG, PNG, WebP, PDF, DOCX und TXT können angehängt werden.", fr: "Seuls JPEG, PNG, WebP, PDF, DOCX et TXT peuvent être joints.", es: "Solo se pueden adjuntar JPEG, PNG, WebP, PDF, DOCX y TXT.", ar: "يمكن إرفاق ملفات JPEG وPNG وWebP وPDF وDOCX وTXT فقط." },
+    "Open / download": { fa: "باز کردن / دانلود", it: "Apri / scarica", sv: "Öppna / ladda ner", de: "Öffnen / herunterladen", fr: "Ouvrir / télécharger", es: "Abrir / descargar", ar: "فتح / تنزيل" },
+    "Attachment could not be restored.": { fa: "پیوست بازیابی نشد.", it: "Impossibile ripristinare l'allegato.", sv: "Bilagan kunde inte återställas.", de: "Anhang konnte nicht wiederhergestellt werden.", fr: "La pièce jointe n'a pas pu être restaurée.", es: "No se pudo restaurar el adjunto.", ar: "تعذر استعادة المرفق." },
+    "Close": { fa: "بستن", it: "Chiudi", sv: "Stäng", de: "Schließen", fr: "Fermer", es: "Cerrar", ar: "إغلاق" },
+    "The assistant request limit has been reached. Next request is allowed at {time}.": { fa: "سقف تعداد درخواست دستیار پر شده است. درخواست بعدی در {time} مجاز است.", it: "Il limite di richieste dell'assistente è stato raggiunto. Prossima richiesta consentita alle {time}.", sv: "Assistentens begäransegräns är nådd. Nästa begäran tillåts {time}.", de: "Das Anfragelimit des Assistenten ist erreicht. Nächste Anfrage erlaubt um {time}.", fr: "La limite de demandes de l'assistant est atteinte. Prochaine demande autorisée à {time}.", es: "Se alcanzó el límite de solicitudes del asistente. Próxima solicitud permitida a las {time}.", ar: "تم بلوغ حد طلبات المساعد. الطلب التالي مسموح في {time}." },
+    "This request exceeded the character limit for one turn. Next request is allowed at {time}.": { fa: "این درخواست از سقف تعداد نویسه‌های یک نوبت بیشتر بود. درخواست بعدی در {time} مجاز است.", it: "Questa richiesta ha superato il limite di caratteri per un turno. Prossima richiesta consentita alle {time}.", sv: "Denna begäran överskred teckengränsen för en tur. Nästa begäran tillåts {time}.", de: "Diese Anfrage hat das Zeichenlimit für einen Turn überschritten. Nächste Anfrage erlaubt um {time}.", fr: "Cette demande dépasse la limite de caractères pour un tour. Prochaine demande autorisée à {time}.", es: "Esta solicitud superó el límite de caracteres de un turno. Próxima solicitud permitida a las {time}.", ar: "تجاوز هذا الطلب حد الأحرف لجولة واحدة. الطلب التالي مسموح في {time}." },
+    "Saved to your HAVKAR AI memory.": { fa: "در حافظه HAVKAR AI شما ذخیره شد.", it: "Salvato nella memoria HAVKAR AI.", sv: "Sparat i ditt HAVKAR AI-minne.", de: "In Ihrem HAVKAR-AI-Gedächtnis gespeichert.", fr: "Enregistré dans votre mémoire HAVKAR AI.", es: "Guardado en tu memoria de HAVKAR AI.", ar: "تم الحفظ في ذاكرة HAVKAR AI الخاصة بك." },
+    "Updated your HAVKAR AI memory.": { fa: "حافظه HAVKAR AI شما به‌روز شد.", it: "Memoria HAVKAR AI aggiornata.", sv: "Ditt HAVKAR AI-minne uppdaterades.", de: "Ihr HAVKAR-AI-Gedächtnis wurde aktualisiert.", fr: "Votre mémoire HAVKAR AI a été mise à jour.", es: "Se actualizó tu memoria de HAVKAR AI.", ar: "تم تحديث ذاكرة HAVKAR AI الخاصة بك." },
+    "That memory was already saved.": { fa: "این مورد از قبل در حافظه ذخیره شده بود.", it: "Questo ricordo era già salvato.", sv: "Det minnet fanns redan sparat.", de: "Diese Erinnerung war bereits gespeichert.", fr: "Ce souvenir était déjà enregistré.", es: "Ese recuerdo ya estaba guardado.", ar: "كانت هذه الذكرى محفوظة مسبقاً." },
+    "Your HAVKAR AI memories were cleared.": { fa: "حافظه‌های HAVKAR AI شما پاک شدند.", it: "Le memorie HAVKAR AI sono state cancellate.", sv: "Dina HAVKAR AI-minnen rensades.", de: "Ihre HAVKAR-AI-Erinnerungen wurden gelöscht.", fr: "Vos mémoires HAVKAR AI ont été effacées.", es: "Se borraron tus memorias de HAVKAR AI.", ar: "تم مسح ذكريات HAVKAR AI الخاصة بك." },
+    "Matching memories were removed.": { fa: "حافظه‌های منطبق حذف شدند.", it: "Le memorie corrispondenti sono state rimosse.", sv: "Matchande minnen togs bort.", de: "Passende Erinnerungen wurden entfernt.", fr: "Les souvenirs correspondants ont été supprimés.", es: "Se eliminaron los recuerdos coincidentes.", ar: "تمت إزالة الذكريات المطابقة." },
+    "No matching memory was found.": { fa: "حافظهٔ منطبقی پیدا نشد.", it: "Nessuna memoria corrispondente trovata.", sv: "Inget matchande minne hittades.", de: "Keine passende Erinnerung gefunden.", fr: "Aucun souvenir correspondant trouvé.", es: "No se encontró un recuerdo coincidente.", ar: "لم يتم العثور على ذكرى مطابقة." },
+    "Memory could not be updated.": { fa: "حافظه به‌روز نشد.", it: "Impossibile aggiornare la memoria.", sv: "Minnet kunde inte uppdateras.", de: "Gedächtnis konnte nicht aktualisiert werden.", fr: "La mémoire n'a pas pu être mise à jour.", es: "No se pudo actualizar la memoria.", ar: "تعذر تحديث الذاكرة." },
+    "Passwords, secret keys, and sensitive financial data are not saved to memory.": { fa: "رمزها، کلیدهای محرمانه و داده‌های مالی حساس در حافظه ذخیره نمی‌شوند.", it: "Password, chiavi segrete e dati finanziari sensibili non vengono salvati.", sv: "Lösenord, hemliga nycklar och känsliga ekonomiska uppgifter sparas inte.", de: "Passwörter, Geheimschlüssel und sensible Finanzdaten werden nicht gespeichert.", fr: "Les mots de passe, clés secrètes et données financières sensibles ne sont pas enregistrés.", es: "No se guardan contraseñas, claves secretas ni datos financieros sensibles.", ar: "لا تُحفظ كلمات المرور والمفاتيح السرية والبيانات المالية الحساسة." },
+    "Financial, banking, or identity details need your permission before they are saved to memory. Reply with: yes, save this to memory.": { fa: "جزئیات مالی، بانکی یا هویتی فقط با اجازه شما در حافظه ذخیره می‌شوند. پاسخ دهید: بله، در حافظه ذخیره کن.", it: "Dettagli finanziari, bancari o di identità richiedono il permesso. Rispondi: yes, save this to memory.", sv: "Finansiella, bank- eller identitetsuppgifter kräver ditt tillstånd. Svara: yes, save this to memory.", de: "Finanz-, Bank- oder Identitätsdaten brauchen Ihre Erlaubnis. Antworten Sie: yes, save this to memory.", fr: "Les détails financiers, bancaires ou d'identité nécessitent votre autorisation. Répondez : yes, save this to memory.", es: "Los datos financieros, bancarios o de identidad necesitan tu permiso. Responde: yes, save this to memory.", ar: "تفاصيل مالية أو مصرفية أو هوياتية تحتاج إذنك. أجب: yes, save this to memory." },
+    "Document contents are not saved wholesale. Name the specific detail you want remembered after granting permission.": { fa: "محتوای کامل سند یکجا ذخیره نمی‌شود. پس از اجازه، جزئیات مشخص را نام ببرید.", it: "Il contenuto del documento non viene salvato per intero. Dopo il permesso, indica il dettaglio specifico.", sv: "Dokumentinnehåll sparas inte i sin helhet. Ange den specifika detaljen efter tillstånd.", de: "Dokumentinhalte werden nicht vollständig gespeichert. Nennen Sie nach Erlaubnis die konkrete Angabe.", fr: "Le contenu du document n'est pas enregistré en entier. Après autorisation, précisez le détail.", es: "No se guarda el documento completo. Tras el permiso, indica el detalle concreto.", ar: "لا يُحفظ محتوى المستند بالكامل. بعد الإذن، حدّد التفصيل المطلوب." },
+    "This reply was cut short and is not complete.": { fa: "این پاسخ ناتمام قطع شد و کامل نیست.", it: "Questa risposta è stata interrotta e non è completa.", sv: "Detta svar avbröts och är inte komplett.", de: "Diese Antwort wurde abgeschnitten und ist nicht vollständig.", fr: "Cette réponse a été coupée et n'est pas complète.", es: "Esta respuesta se cortó y no está completa.", ar: "قُطعت هذه الإجابة وهي غير مكتملة." },
+    "Continue": {
+      fa: "ادامه",
+      it: "Continua",
+      sv: "Fortsätt",
+      de: "Weiter",
+      fr: "Continuer",
+      es: "Continuar",
+      ar: "متابعة",
+      pt: "Continuar",
+      nl: "Doorgaan",
+      pl: "Kontynuuj",
+      id: "Lanjutkan",
+      zh: "继续",
+      ja: "続ける",
+      ko: "계속",
+      hi: "जारी रखें",
+      ru: "Продолжить",
+      ckb: "بەردەوامبە",
+      kmr: "Berdewam bike",
+      tr: "Devam",
+      ur: "جاری رکھیں"
+    },
+    "This incomplete reply can no longer be continued safely.": { fa: "این پاسخ ناتمام دیگر به‌صورت امن قابل ادامه نیست.", it: "Questa risposta incompleta non può più essere continuata in modo sicuro.", sv: "Detta ofullständiga svar kan inte längre fortsättas säkert.", de: "Diese unvollständige Antwort kann nicht mehr sicher fortgesetzt werden.", fr: "Cette réponse incomplète ne peut plus être poursuivie en toute sécurité.", es: "Esta respuesta incompleta ya no se puede continuar de forma segura.", ar: "لا يمكن متابعة هذه الإجابة غير المكتملة بأمان." },
+    "Generating image.": { fa: "در حال ساخت تصویر.", it: "Generazione immagine.", sv: "Genererar bild.", de: "Bild wird erzeugt.", fr: "Génération de l'image.", es: "Generando imagen.", ar: "جارٍ إنشاء الصورة." },
+    "The image is ready.": { fa: "تصویر آماده است.", it: "L'immagine è pronta.", sv: "Bilden är klar.", de: "Das Bild ist fertig.", fr: "L'image est prête.", es: "La imagen está lista.", ar: "الصورة جاهزة." },
+    "Stopped on this device. The provider may still finish the request that was already sent.": { fa: "در این دستگاه متوقف شد. ارائه‌دهنده ممکن است درخواست ارسال‌شده را همچنان تمام کند.", it: "Interrotto su questo dispositivo. Il provider potrebbe comunque completare la richiesta già inviata.", sv: "Stoppades på den här enheten. Leverantören kan fortfarande slutföra den redan skickade begäran.", de: "Auf diesem Gerät gestoppt. Der Anbieter kann die bereits gesendete Anfrage noch beenden.", fr: "Arrêté sur cet appareil. Le fournisseur peut encore terminer la demande déjà envoyée.", es: "Detenido en este dispositivo. El proveedor puede seguir completando la solicitud ya enviada.", ar: "توقّف على هذا الجهاز. قد يُكمل المزوّد الطلب المُرسَل بالفعل." }
+  };
+  Object.keys(finalCopy).forEach((english) => {
+    Object.keys(finalCopy[english]).forEach((code) => {
+      extra[code] = extra[code] || {};
+      extra[code][english] = finalCopy[english][code];
+    });
+  });
   const base = window.HAVKAR_UI_DICTIONARY || {};
   Object.keys(extra).forEach((code) => {
     base[code] = Object.assign({}, base[code], extra[code]);
