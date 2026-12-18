@@ -227,6 +227,54 @@ async function fetchEurRates() {
   return { date: primary.date || null, rates, source: "frankfurter.app" };
 }
 
+function stripeSecretMode() {
+  const raw = String(Deno.env.get("STRIPE_SECRET_KEY") || "");
+  if (raw.startsWith("sk_live_")) return "live";
+  if (raw.startsWith("sk_test_")) return "test";
+  return "missing";
+}
+
+async function verifyConfiguredPrices(key, prices) {
+  const out = { plus: false, pro: false, business: false };
+  if (!key || !pricesConfigured(prices)) {
+    return { prices_reachable: false, plans: out };
+  }
+  for (const plan of ["plus", "pro", "business"]) {
+    const configured = priceId(plan, prices);
+    if (!configured) continue;
+    const direct = await stripeGet("prices/" + encodeURIComponent(configured) + "?expand[]=product", key);
+    if (!direct.ok) continue;
+    const liveMode = key.startsWith("sk_live_");
+    out[plan] = catalogMatch([direct.payload], expectedPrice(plan), liveMode) === configured;
+  }
+  return {
+    prices_reachable: out.plus === true && out.pro === true && out.business === true,
+    plans: out
+  };
+}
+
+async function billingReadiness() {
+  const prices = priceEnv();
+  const key = stripeSecretKey();
+  const mode = stripeSecretMode();
+  const env = envMap();
+  const webhook = String(Deno.env.get("STRIPE_WEBHOOK_SECRET") || "");
+  const priceCheck = await verifyConfiguredPrices(key, prices);
+  return {
+    stripe_secret_present: mode === "live" || mode === "test",
+    stripe_secret_mode: mode,
+    // sk_live_ is only usable when HAVKAR_STRIPE_LIVE_ENABLED=true (reuse existing key; no new key).
+    stripe_secret_usable: Boolean(key),
+    stripe_live_flag: env.HAVKAR_STRIPE_LIVE_ENABLED === "true",
+    stripe_ai_prices_configured: pricesConfigured(prices),
+    stripe_ai_prices_reachable: priceCheck.prices_reachable,
+    stripe_ai_price_plans: priceCheck.plans,
+    stripe_webhook_secret_present: webhook.startsWith("whsec_"),
+    // Never arm from catalog; checkout still requires HAVKAR_AI_PAID_SALES_ENABLED.
+    sales_enabled: salesArmed()
+  };
+}
+
 async function catalog(headers) {
   const fx = await fetchEurRates();
   const rates = fx && fx.rates ? fx.rates : { EUR: 1 };
@@ -245,10 +293,12 @@ async function catalog(headers) {
     env.HAVKAR_STELLAR_MAINNET_PAYMENTS_ENABLED === "true" &&
     env.HAVKAR_STELLAR_MAINNET_LIVE_COLLECTION === "true";
   const payableNow = fiat.filter((row) => row.payable_now).length + (xlmLive ? 1 : 0);
+  const readiness = await billingReadiness();
   return json(200, {
     ok: true,
     sales_enabled: salesOn,
     checkout_paused: !salesOn,
+    billing_readiness: readiness,
     presentment_count: PRESENTMENT_CODES.length,
     displayable_count: fiat.filter((row) => row.displayable).length + 1,
     payable_supported_count: fiat.filter((row) => row.payable).length,

@@ -37,7 +37,16 @@ assert.match(billing, /function stripeSecretKey/);
 assert.match(billing, /sk_live_/);
 assert.match(billing, /sales_enabled: salesOn/);
 assert.match(billing, /Paid AI subscriptions are paused/);
+assert.match(billing, /billing_readiness/);
+assert.match(billing, /stripe_ai_prices_configured/);
+assert.match(billing, /stripe_ai_prices_reachable/);
+assert.match(billing, /stripe_webhook_secret_present/);
+assert.match(billing, /stripe_secret_mode/);
+assert.match(billing, /stripe_secret_usable/);
+assert.match(billing, /stripe_live_flag/);
 assert.doesNotMatch(billing, /sales_enabled: false,\n\s*checkout_paused: true/);
+assert.doesNotMatch(billing, /sk_live_[A-Za-z0-9]{8,}/);
+assert.doesNotMatch(billing, /whsec_[A-Za-z0-9]/);
 
 assert.match(page, /havkar-ai-billing/);
 assert.match(page, /refreshAiSalesGate/);
