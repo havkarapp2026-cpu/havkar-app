@@ -1481,7 +1481,8 @@ function saveThread() {
       attachmentPath: item.attachmentPath || "",
       attachmentMeta: item.attachmentMeta || null,
       task: item.task || currentTool,
-      saved: item.saved === true
+      saved: item.saved === true,
+      persistedStatus: item.persistedStatus || ""
     }))
   };
   all[currentUserId] = [next, ...existing.filter((item) => item.id !== activeThreadId)].slice(0, 40);
@@ -1513,15 +1514,32 @@ async function syncThread(thread) {
     await supabase.from("ai_conversations").update({ title: thread.title }).eq("id", serverId).eq("user_id", currentUserId);
   }
   for (const message of thread.messages) {
-    if (message.saved || !message.content) continue;
+    if (!message.content) continue;
     if (!message.clientId) message.clientId = crypto.randomUUID();
+    const dbStatus = statusForDatabase(message.status);
+    if (message.saved === true) {
+      // Upserts use ignoreDuplicates, so completed Continue parts need an explicit status update.
+      if (message.persistedStatus === dbStatus) continue;
+      const updated = await supabase.from("ai_messages").update({ status: dbStatus })
+        .eq("conversation_id", serverId)
+        .eq("client_id", message.clientId)
+        .eq("user_id", currentUserId);
+      if (updated.error) {
+        setStatus("Could not save this conversation on the server. It remains on this device.");
+        return;
+      }
+      message.persistedStatus = dbStatus;
+      const live = history.find((item) => item.clientId === message.clientId);
+      if (live) live.persistedStatus = dbStatus;
+      continue;
+    }
     const saved = await supabase.from("ai_messages").upsert({
       conversation_id: serverId,
       user_id: currentUserId,
       client_id: message.clientId,
       role: message.role,
       content: String(message.content || "").slice(0, 12000),
-      status: statusForDatabase(message.status),
+      status: dbStatus,
       task: message.task || "general",
       image_path: message.imagePath || null,
       attachment_path: message.attachmentPath || null
@@ -1531,8 +1549,12 @@ async function syncThread(thread) {
       return;
     }
     message.saved = true;
+    message.persistedStatus = dbStatus;
     const live = history.find((item) => item.clientId === message.clientId);
-    if (live) live.saved = true;
+    if (live) {
+      live.saved = true;
+      live.persistedStatus = dbStatus;
+    }
   }
   const allSaved = readThreads();
   const rowsSaved = Array.isArray(allSaved[currentUserId]) ? allSaved[currentUserId] : [];
@@ -1621,7 +1643,8 @@ async function openThread(id) {
         name: /\.pdf$/i.test(item.attachment_path) ? "document.pdf" : /\.docx$/i.test(item.attachment_path) ? "document.docx" : /\.txt$/i.test(item.attachment_path) ? "document.txt" : "photo"
       } : null,
       task: item.task,
-      saved: true
+      saved: true,
+      persistedStatus: statusForDatabase(statusFromDatabase(item.status))
     })) : [];
   }
   if (!Array.isArray(thread.messages)) return;
@@ -1629,12 +1652,16 @@ async function openThread(id) {
   history.splice(0, history.length, ...thread.messages.filter((item) => item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string"));
   const restoredTask = [...history].reverse().find((item) => item.task && limits[item.task])?.task || "general";
   selectTool(restoredTask);
+  // Parts already continued past must not keep incomplete chrome after reopen/refresh.
+  const clearedSuperseded = normalizeCompletedSections();
   transcript.replaceChildren();
-  for (const item of history) {
+  for (let index = 0; index < history.length; index += 1) {
+    const item = history[index];
     const bubble = addBubble(item.role, item.content, false);
     if (item.clientId) bubble.dataset.clientId = item.clientId;
     if (item.role === "assistant") {
-      addAssistantActions(bubble, item.content, item.task || restoredTask, messageLooksIncomplete(item), item.clientId || "");
+      const showIncomplete = messageLooksIncomplete(item) && canContinueIncomplete(index);
+      addAssistantActions(bubble, item.content, item.task || restoredTask, showIncomplete, item.clientId || "");
     }
     if (item.imagePath) await showGeneratedImage(bubble, item.imagePath);
     if (item.attachmentPath || (item.attachmentMeta && item.attachmentMeta.path)) {
@@ -1647,6 +1674,7 @@ async function openThread(id) {
   }
   document.querySelector(".history-menu").open = false;
   fitHistoryPanel();
+  if (clearedSuperseded) saveThread();
 }
 
 function newConversation() {
@@ -2091,6 +2119,52 @@ function markIncompleteBubble(bubble, truncated) {
   bubble.appendChild(note);
 }
 
+function assistantBubbleByClientId(clientId) {
+  if (!clientId) return null;
+  return transcript.querySelector('.bubble.assistant[data-client-id="' + CSS.escape(String(clientId)) + '"]');
+}
+
+function clearIncompleteChrome(bubble) {
+  if (!bubble) return;
+  bubble.classList.remove("incomplete");
+  const note = bubble.querySelector(".incomplete-note");
+  if (note) note.remove();
+  const cont = bubble.querySelector(".continue-reply");
+  if (cont) cont.remove();
+}
+
+function markHistoryMessageComplete(clientId) {
+  if (!clientId) return null;
+  const item = history.find((entry) => entry && entry.clientId === clientId && entry.role === "assistant");
+  if (!item) return null;
+  if (item.status !== "complete") {
+    item.status = "complete";
+    item.saved = false;
+  }
+  clearIncompleteChrome(assistantBubbleByClientId(clientId));
+  return item;
+}
+
+/** Mark superseded incomplete parts complete once a later assistant part exists. */
+function normalizeCompletedSections() {
+  let changed = false;
+  history.forEach((item, index) => {
+    if (!item || item.role !== "assistant") return;
+    if (!messageLooksIncomplete(item)) return;
+    if (canContinueIncomplete(index)) return;
+    item.status = "complete";
+    item.saved = false;
+    clearIncompleteChrome(assistantBubbleByClientId(item.clientId));
+    changed = true;
+  });
+  return changed;
+}
+
+function finalizeContinuedSections(continueOfClientId) {
+  if (continueOfClientId) markHistoryMessageComplete(continueOfClientId);
+  normalizeCompletedSections();
+}
+
 function originalUserForIncomplete(index) {
   for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
     if (history[cursor] && history[cursor].role === "user") return history[cursor];
@@ -2348,6 +2422,7 @@ async function askAssistant(content, reuse, draft) {
       addAssistantActions(pending, partial || "The image is ready.", currentTool, true, stoppedId);
       if (partial || imagePath) history.push({ role: "assistant", content: partial || "The image is ready.", status: "incomplete", imagePath, task: currentTool, clientId: stoppedId });
       else pending.parentElement.remove();
+      if (reuse && reuse.silentContinue && (partial || imagePath)) finalizeContinuedSections(reuse.continueOfClientId || "");
       setStatus(interfaceText("Stopped on this device. The provider may still finish the request that was already sent."));
       saveThread();
       return;
@@ -2370,6 +2445,10 @@ async function askAssistant(content, reuse, draft) {
       task: currentTool,
       clientId: replyId
     });
+    if (reuse && reuse.silentContinue) {
+      // Prior incomplete part was continued; clear yellow box / Continue once a later part exists.
+      finalizeContinuedSections(reuse.continueOfClientId || "");
+    }
     if (!reuse && !preserveComposer) question.value = "";
     preserveComposer = false;
     if (!imageTool) clearAttachmentView();
@@ -2392,6 +2471,7 @@ async function askAssistant(content, reuse, draft) {
       addAssistantActions(pending, partial || "The image is ready.", currentTool, true, abortedId);
       if (partial || imagePath) history.push({ role: "assistant", content: partial || "The image is ready.", status: "incomplete", imagePath, task: currentTool, clientId: abortedId });
       else pending.parentElement.remove();
+      if (reuse && reuse.silentContinue && (partial || imagePath)) finalizeContinuedSections(reuse.continueOfClientId || "");
       setStatus(interfaceText("Stopped on this device. The provider may still finish the request that was already sent."));
       if (partial || imagePath) saveThread();
       return;
