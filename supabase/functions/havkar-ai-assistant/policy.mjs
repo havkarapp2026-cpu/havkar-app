@@ -1238,9 +1238,17 @@ function subscriptionCheckoutStatus(env) {
   if (!paidAiServicesEnabled(source)) {
     return { ok: false, status: 403, error: "Paid AI subscriptions are paused." };
   }
+  if (source.HAVKAR_AI_PAID_SALES_ENABLED !== "true") {
+    return { ok: false, status: 403, error: "Paid AI subscriptions are paused." };
+  }
   const key = String(source.STRIPE_SECRET_KEY || "");
-  if (!key.startsWith("sk_test_")) {
-    return { ok: false, status: 503, error: "Stripe test mode is not configured for HAVKAR AI subscriptions." };
+  const live = source.HAVKAR_STRIPE_LIVE_ENABLED === "true" && key.startsWith("sk_live_");
+  if (!live && !key.startsWith("sk_test_")) {
+    return {
+      ok: false,
+      status: 503,
+      error: "Stripe is not configured for HAVKAR AI subscriptions."
+    };
   }
   const plus = String(source.STRIPE_AI_PLUS_PRICE_ID || "");
   const pro = String(source.STRIPE_AI_PRO_PRICE_ID || "");
