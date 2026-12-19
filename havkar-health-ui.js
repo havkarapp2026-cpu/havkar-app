@@ -15,5 +15,21 @@
   function countryCode(value) {
     return String(value || "").trim().toUpperCase().slice(0, 2);
   }
-  root.HAVKAR_HEALTH_UI = { cfg: cfg, client: client, countryCode: countryCode };
+  function setLiveText(el, text) {
+    if (!el) return;
+    el.removeAttribute("data-i18n");
+    el.textContent = text == null ? "" : String(text);
+  }
+  function setLiveHtml(el, html) {
+    if (!el) return;
+    el.removeAttribute("data-i18n");
+    el.innerHTML = html == null ? "" : String(html);
+  }
+  root.HAVKAR_HEALTH_UI = {
+    cfg: cfg,
+    client: client,
+    countryCode: countryCode,
+    setLiveText: setLiveText,
+    setLiveHtml: setLiveHtml
+  };
 })(typeof globalThis !== "undefined" ? globalThis : this);

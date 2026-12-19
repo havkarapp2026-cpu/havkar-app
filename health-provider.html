@@ -86,6 +86,15 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   var sbClient = null;
   var I18N = window.HAVKAR_HEALTH_I18N;
   function ht(key, vars) { return I18N && I18N.t ? I18N.t(key, vars) : key; }
+  function setLive(id, text) {
+    var el = document.getElementById(id);
+    var ui = window.HAVKAR_HEALTH_UI;
+    if (ui && ui.setLiveText) ui.setLiveText(el, text);
+    else if (el) {
+      el.removeAttribute("data-i18n");
+      el.textContent = text || "";
+    }
+  }
   if (I18N) I18N.apply(document.body);
 
   function getSupabaseClient() {
@@ -125,16 +134,21 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
 
   async function load() {
     if (!id) {
-      document.getElementById("profile").textContent = ht("health.missing_provider");
+      setLive("profile", ht("health.missing_provider"));
+      setLive("slots", ht("health.missing_provider"));
+      setLive("reviews", ht("health.missing_provider"));
       return;
     }
     var res = await api("health_provider_get", { id: id });
     if (!res.json.ok) {
-      document.getElementById("profile").textContent = res.json.error || ht("health.provider_not_found");
+      var err = String((res.json && res.json.error) || "");
+      setLive("profile", /uuid|invalid input/i.test(err) ? ht("health.provider_not_found") : (err || ht("health.provider_not_found")));
+      setLive("slots", ht("health.no_slots"));
+      setLive("reviews", ht("health.no_reviews"));
       return;
     }
     var p = res.json.provider;
-    document.getElementById("title").textContent = p.display_name;
+    setLive("title", p.display_name);
     document.getElementById("subtitle").textContent =
       [I18N && I18N.categoryLabel ? I18N.categoryLabel(p.category_id, p.category_id) : p.category_id, p.city].filter(Boolean).join(" · ");
     if (p.country_code) {
@@ -147,6 +161,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     }
     var verified = p.license_status === "verified";
     var profile = document.getElementById("profile");
+    profile.removeAttribute("data-i18n");
     profile.innerHTML =
       "<span class=\"badge " + (verified ? "ok" : "warn") + "\"></span>" +
       "<p></p><p></p><p></p><p class=\"notice\"></p>";
@@ -184,9 +199,10 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     var res = await api("health_availability_list", { provider_id: id });
     var slots = (res.json && res.json.slots) || [];
     if (!slots.length) {
-      box.textContent = ht("health.no_slots");
+      setLive("slots", ht("health.no_slots"));
       return;
     }
+    box.removeAttribute("data-i18n");
     box.innerHTML = "";
     slots.forEach(function (s) {
       var row = document.createElement("div");
@@ -216,9 +232,10 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     var res = await api("health_reviews_list", { provider_id: id });
     var rows = (res.json && res.json.reviews) || [];
     if (!rows.length) {
-      box.textContent = ht("health.no_reviews");
+      setLive("reviews", ht("health.no_reviews"));
       return;
     }
+    box.removeAttribute("data-i18n");
     box.innerHTML = "";
     rows.forEach(function (r) {
       var card = document.createElement("div");
@@ -260,9 +277,9 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   document.getElementById("marketMsgBtn").onclick = async function () {
     if (!(await ensureAuth())) return;
     var status = document.getElementById("marketMsgStatus");
-    status.textContent = "Opening Messenger Market…";
+    status.textContent = ht("health.market_opening");
     if (!window.HAVKAR_MARKET_CONTACT || !window.HAVKAR_MARKET_CONTACT.open) {
-      status.textContent = "Messenger Market contact unavailable.";
+      status.textContent = ht("health.market_unavailable");
       return;
     }
     var title =
@@ -271,7 +288,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       "Health provider";
     var client = getSupabaseClient();
     if (!client) {
-      status.textContent = "supabase_unavailable";
+      status.textContent = ht("health.supabase_missing");
       return;
     }
     var result = await window.HAVKAR_MARKET_CONTACT.open({
@@ -285,7 +302,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       client: client
     });
     if (!result || !result.ok) {
-      status.textContent = (result && result.error) || "Could not open Market conversation.";
+      status.textContent = (result && result.error) || ht("health.market_failed");
     }
   };
 
@@ -303,6 +320,9 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   };
 
   load();
+  document.addEventListener("havkar:language-changed", function () {
+    load();
+  });
 })();
 </script>
 <script src="/havkar-theme.js"></script>

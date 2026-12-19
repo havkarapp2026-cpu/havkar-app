@@ -131,6 +131,12 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
   var I18N = window.HAVKAR_HEALTH_I18N;
   function ht(key, vars) { return I18N && I18N.t ? I18N.t(key, vars) : key; }
   function catLabel(id, fallback) { return I18N && I18N.categoryLabel ? I18N.categoryLabel(id, fallback) : (fallback || id); }
+  function setGeoLabel(text) {
+    var el = document.getElementById("geoLabel");
+    var ui = window.HAVKAR_HEALTH_UI;
+    if (ui && ui.setLiveText) ui.setLiveText(el, text);
+    else if (el) el.textContent = text || "";
+  }
 
   var params = new URLSearchParams(location.search);
   var categoryId = String(params.get("id") || params.get("category") || "").trim();
@@ -303,7 +309,7 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
     document.getElementById("distanceInput").value = "50";
     document.getElementById("verifiedOnlyBtn").setAttribute("aria-pressed", "false");
     document.getElementById("openNowBtn").setAttribute("aria-pressed", "false");
-    document.getElementById("geoLabel").textContent = ht("health.map_empty");
+    setGeoLabel(ht("health.map_empty"));
     runSearch();
   });
   document.getElementById("backButton").addEventListener("click", function () {
@@ -320,34 +326,37 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
       body: JSON.stringify({ action: "hotels_geocode", query: q })
     }).then(function (res) { return res.json(); }).then(function (geo) {
       if (!geo || geo.ok !== true || !geo.primary) {
-        document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+        setGeoLabel(ht("health.gps_denied"));
         return;
       }
       userLat = Number(geo.primary.latitude);
       userLng = Number(geo.primary.longitude);
-      document.getElementById("geoLabel").textContent = geo.primary.label || ht("health.gps_ok");
+      setGeoLabel(geo.primary.label || ht("health.gps_ok"));
       runSearch();
     }).catch(function () {
-      document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+      setGeoLabel(ht("health.gps_denied"));
     });
   });
 
   document.getElementById("gpsBtn").addEventListener("click", function () {
     if (!navigator.geolocation) {
-      document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+      setGeoLabel(ht("health.gps_denied"));
       return;
     }
     navigator.geolocation.getCurrentPosition(function (pos) {
       userLat = pos.coords.latitude;
       userLng = pos.coords.longitude;
-      document.getElementById("geoLabel").textContent = ht("health.gps_ok");
+      setGeoLabel(ht("health.gps_ok"));
       runSearch();
     }, function () {
-      document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+      setGeoLabel(ht("health.gps_denied"));
     }, { enableHighAccuracy: true, timeout: 12000 });
   });
 
   boot();
+  document.addEventListener("havkar:language-changed", function () {
+    boot();
+  });
 })();
 </script>
 <script src="/havkar-theme.js"></script>

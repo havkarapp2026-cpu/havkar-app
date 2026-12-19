@@ -209,6 +209,17 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
   function ht(key, vars) {
     return I18N && I18N.t ? I18N.t(key, vars) : key;
   }
+  function ui() { return window.HAVKAR_HEALTH_UI || {}; }
+  function setGeoLabel(text) {
+    var el = document.getElementById("geoLabel");
+    if (ui().setLiveText) ui().setLiveText(el, text);
+    else if (el) el.textContent = text || "";
+  }
+  function setApptStatus(text) {
+    var el = document.getElementById("apptStatus");
+    if (ui().setLiveText) ui().setLiveText(el, text);
+    else if (el) el.textContent = text || "";
+  }
   function catLabel(id, fallback) {
     return I18N && I18N.categoryLabel ? I18N.categoryLabel(id, fallback) : (fallback || id);
   }
@@ -431,7 +442,7 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
       btn.setAttribute("aria-pressed", "false");
       btn.classList.remove("active");
     });
-    document.getElementById("geoLabel").textContent = ht("health.map_empty");
+    setGeoLabel(ht("health.map_empty"));
     renderCategories();
     runSearch();
   });
@@ -477,33 +488,33 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
       body: JSON.stringify({ action: "hotels_geocode", query: q })
     }).then(function (res) { return res.json(); }).then(function (geo) {
       if (!geo || geo.ok !== true || !geo.primary) {
-        document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+        setGeoLabel(ht("health.gps_denied"));
         return;
       }
       userLat = Number(geo.primary.latitude);
       userLng = Number(geo.primary.longitude);
-      document.getElementById("geoLabel").textContent = geo.primary.label || ht("health.gps_ok");
+      setGeoLabel(geo.primary.label || ht("health.gps_ok"));
       if (geo.primary.address && geo.primary.address.city) {
         document.getElementById("cityInput").value = geo.primary.address.city;
       }
       runSearch();
     }).catch(function () {
-      document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+      setGeoLabel(ht("health.gps_denied"));
     });
   });
 
   document.getElementById("gpsBtn").addEventListener("click", function () {
     if (!navigator.geolocation) {
-      document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+      setGeoLabel(ht("health.gps_denied"));
       return;
     }
     navigator.geolocation.getCurrentPosition(function (pos) {
       userLat = pos.coords.latitude;
       userLng = pos.coords.longitude;
-      document.getElementById("geoLabel").textContent = ht("health.gps_ok");
+      setGeoLabel(ht("health.gps_ok"));
       runSearch();
     }, function () {
-      document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+      setGeoLabel(ht("health.gps_denied"));
     }, { enableHighAccuracy: true, timeout: 12000 });
   });
 
@@ -578,9 +589,15 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
   document.addEventListener("havkar:i18n-ready", function () {
     if (I18N) I18N.apply(document.body);
     localizeStaticGroups();
+    if (categories.length) renderCategories();
   });
   loadCatalog().then(runSearch);
   loadMyAppointments();
+  document.addEventListener("havkar:language-changed", function () {
+    if (categories.length) renderCategories();
+    runSearch();
+    loadMyAppointments();
+  });
 
   async function loadMyAppointments() {
     var box = document.getElementById("myAppointments");
@@ -588,11 +605,12 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
     var ui = window.HAVKAR_HEALTH_UI;
     var client = ui && ui.client ? ui.client() : null;
     if (!client) {
-      st.textContent = ht("health.sign_in");
+      setApptStatus(ht("health.sign_in"));
       return;
     }
     var session = (await client.auth.getSession()).data.session;
     if (!session) {
+      st.removeAttribute("data-i18n");
       st.innerHTML = "";
       var a = document.createElement("a");
       a.href = "login.html?next=health.html";
@@ -609,10 +627,10 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
     var rows = (body && body.appointments) || [];
     box.innerHTML = "";
     if (!rows.length) {
-      st.textContent = ht("health.no_appointments");
+      setApptStatus(ht("health.no_appointments"));
       return;
     }
-    st.textContent = "";
+    setApptStatus("");
     rows.forEach(function (row) {
       var card = document.createElement("article");
       card.className = "card";

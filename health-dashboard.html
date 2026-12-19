@@ -106,6 +106,22 @@ a{color:var(--g);font-weight:700}
   var authStatus = document.getElementById("authStatus");
   var I18N = window.HAVKAR_HEALTH_I18N;
   function ht(key, vars) { return I18N && I18N.t ? I18N.t(key, vars) : key; }
+  function setAuthText(text) {
+    var ui = window.HAVKAR_HEALTH_UI;
+    if (ui && ui.setLiveText) ui.setLiveText(authStatus, text);
+    else {
+      authStatus.removeAttribute("data-i18n");
+      authStatus.textContent = text || "";
+    }
+  }
+  function setAuthHtml(html) {
+    var ui = window.HAVKAR_HEALTH_UI;
+    if (ui && ui.setLiveHtml) ui.setLiveHtml(authStatus, html);
+    else {
+      authStatus.removeAttribute("data-i18n");
+      authStatus.innerHTML = html || "";
+    }
+  }
   if (I18N) I18N.apply(document.body);
 
   async function api(action, body) {
@@ -127,16 +143,16 @@ a{color:var(--g);font-weight:700}
       ? window.supabase.createClient(cfg.url, key)
       : null;
     if (!client) {
-      authStatus.textContent = ht("health.supabase_missing");
+      setAuthText(ht("health.supabase_missing"));
       return;
     }
     var session = (await client.auth.getSession()).data.session;
     if (!session) {
-      authStatus.innerHTML = ht("health.sign_in_required") + ' <a href="login.html?next=health-dashboard.html">' + ht("health.sign_in") + "</a>";
+      setAuthHtml(ht("health.sign_in_required") + ' <a href="login.html?next=health-dashboard.html">' + ht("health.sign_in") + "</a>");
       return;
     }
     token = session.access_token;
-    authStatus.textContent = ht("health.signed_in");
+    setAuthText(ht("health.signed_in"));
     var catalog = await api("health_subscriptions");
     document.getElementById("billing").textContent =
       (catalog.json && catalog.json.note) || ht("health.catalog_unavailable");
@@ -271,6 +287,9 @@ a{color:var(--g);font-weight:700}
   };
 
   boot();
+  document.addEventListener("havkar:language-changed", function () {
+    boot();
+  });
 })();
 </script>
 <script src="/havkar-theme.js"></script>

@@ -118,4 +118,20 @@ assert.equal(
   false
 );
 
+const uiSrc = fs.readFileSync(path.join(root, "havkar-health-ui.js"), "utf8");
+assert.match(uiSrc, /function setLiveText/);
+assert.match(uiSrc, /removeAttribute\("data-i18n"\)/);
+for (const file of [
+  "health.html",
+  "health-category.html",
+  "health-provider.html",
+  "health-dashboard.html",
+  "health-owner-review.html"
+]) {
+  const html = fs.readFileSync(path.join(root, file), "utf8");
+  assert.match(html, /setLiveText|setLive\(|setAuthText|setApptStatus|setGeoLabel/);
+}
+assert.match(fs.readFileSync(path.join(root, "health-provider.html"), "utf8"), /health\.missing_provider/);
+assert.match(fs.readFileSync(path.join(root, "health.html"), "utf8"), /setApptStatus/);
+
 console.log("HEALTH_UI_KEYS_TEST_OK", keys.size);
