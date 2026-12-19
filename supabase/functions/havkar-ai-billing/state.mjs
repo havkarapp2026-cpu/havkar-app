@@ -138,6 +138,28 @@ function aiPaidSalesEnabled(env) {
   return source.HAVKAR_AI_PAID_SALES_ENABLED === "true";
 }
 
+/** Never log the key. Supports standard (sk_) and restricted (rk_) Stripe secrets. */
+function normalizeStripeSecret(raw) {
+  return String(raw || "").trim().replace(/^["']|["']$/g, "");
+}
+
+function stripeSecretModeFromKey(raw) {
+  const key = normalizeStripeSecret(raw);
+  if (!key) return "missing";
+  if (/^sk_live(?:_|\b)/.test(key) || /^rk_live(?:_|\b)/.test(key)) return "live";
+  if (/^sk_test(?:_|\b)/.test(key) || /^rk_test(?:_|\b)/.test(key)) return "test";
+  if (/^pk_(?:live|test)(?:_|\b)/.test(key)) return "publishable_misconfigured";
+  return "unknown";
+}
+
+function isStripeLiveSecret(raw) {
+  return stripeSecretModeFromKey(raw) === "live";
+}
+
+function isStripeTestSecret(raw) {
+  return stripeSecretModeFromKey(raw) === "test";
+}
+
 function classifyFiat(code, rates) {
   const normalized = String(code || "").trim().toLowerCase();
   const displayable = PRESENTMENT_CODES.includes(normalized);
@@ -166,10 +188,14 @@ export {
   entitlementStatus,
   expectedPrice,
   hasCancellationState,
+  isStripeLiveSecret,
+  isStripeTestSecret,
+  normalizeStripeSecret,
   paidPlan,
   periodEndSeconds,
   priceIdFrom,
   storedCancelFlag,
   storedPeriodEnd,
+  stripeSecretModeFromKey,
   subscriptionIdFrom
 };

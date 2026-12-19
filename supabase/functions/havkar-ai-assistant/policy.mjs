@@ -1100,6 +1100,16 @@ function validateImageRequest(body) {
   };
 }
 
+function imageFactualRestraint() {
+  return [
+    "Do not invent founding dates, years founded, establishment years, slogans, taglines, mottos, catchphrases,",
+    "fake contact details, fake addresses, fake phone numbers, fake websites, or other company claims",
+    "unless the user explicitly asked for that exact text.",
+    "Only include wording the user provided or clearly requested.",
+    "If the user did not ask for a slogan or date, leave those out of the image."
+  ].join(" ");
+}
+
 function imagePrompt(validation) {
   if (validation.task === "logo") {
     const logo = validation.logo;
@@ -1112,11 +1122,17 @@ function imagePrompt(validation) {
       logo.description ? "Description: " + logo.description + "." : "",
       validation.prompt ? "Additional request: " + validation.prompt + "." : "",
       "Any words in the image should use " + validation.languageName + ".",
+      imageFactualRestraint(),
       "Use a plain background. Do not add a claim that the background is transparent."
     ].filter(Boolean).join(" ");
   }
 
-  return "Create an image for this request. The user's language is " + validation.languageName + ". Request: " + validation.prompt;
+  return [
+    "Create an image for this request.",
+    "The user's language is " + validation.languageName + ".",
+    "Request: " + validation.prompt,
+    imageFactualRestraint()
+  ].join(" ");
 }
 
 function imageBytesFromProvider(payload) {
@@ -1241,9 +1257,9 @@ function subscriptionCheckoutStatus(env) {
   if (source.HAVKAR_AI_PAID_SALES_ENABLED !== "true") {
     return { ok: false, status: 403, error: "Paid AI subscriptions are paused." };
   }
-  const key = String(source.STRIPE_SECRET_KEY || "");
-  const live = source.HAVKAR_STRIPE_LIVE_ENABLED === "true" && key.startsWith("sk_live_");
-  if (!live && !key.startsWith("sk_test_")) {
+  const key = String(source.STRIPE_SECRET_KEY || "").trim().replace(/^["']|["']$/g, "");
+  const live = source.HAVKAR_STRIPE_LIVE_ENABLED === "true" && (/^sk_live(?:_|\b)/.test(key) || /^rk_live(?:_|\b)/.test(key));
+  if (!live && !(/^sk_test(?:_|\b)/.test(key) || /^rk_test(?:_|\b)/.test(key))) {
     return {
       ok: false,
       status: 503,

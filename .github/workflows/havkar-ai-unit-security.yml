@@ -1,0 +1,33 @@
+name: HAVKAR AI unit and security tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - cursor/havkar-ai-paid-arming-e498
+
+jobs:
+  ai-unit-security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out HAVKAR
+        uses: actions/checkout@v4
+
+      - name: Use the locked Node toolchain
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install the committed lockfile
+        run: npm ci
+
+      - name: Run AI unit and billing security tests
+        run: |
+          node --test \
+            tests/ai-assistant.test.mjs \
+            tests/havkar-ai-owner-identity-image.test.mjs \
+            tests/havkar-ai-paid-final-enablement.test.mjs \
+            tests/havkar-ai-billing-probe-security.test.mjs
