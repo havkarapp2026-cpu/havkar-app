@@ -181,6 +181,47 @@ async function signedInUser(admin, request) {
   return userResult.error || !userResult.data?.user?.id ? null : userResult.data.user;
 }
 
+async function verifiedOwnerIdentity(admin, userId) {
+  if (!userId) return false;
+  try {
+    const result = await admin.rpc("havkar_ai_user_is_owner", { p_user_id: userId });
+    return result.error ? false : result.data === true;
+  } catch {
+    return false;
+  }
+}
+
+const probeHits = new Map();
+
+function allowProbeRate(userId) {
+  const now = Date.now();
+  const windowMs = 60_000;
+  const maxHits = 8;
+  const recent = (probeHits.get(userId) || []).filter((stamp) => now - stamp < windowMs);
+  if (recent.length >= maxHits) {
+    probeHits.set(userId, recent);
+    return false;
+  }
+  recent.push(now);
+  probeHits.set(userId, recent);
+  return true;
+}
+
+async function requireOwnerProbe(request, admin, headers) {
+  const user = await signedInUser(admin, request);
+  if (!user) {
+    return { ok: false, response: json(401, { ok: false, error: "Sign in before using the assistant." }, headers) };
+  }
+  const owner = await verifiedOwnerIdentity(admin, user.id);
+  if (!owner) {
+    return { ok: false, response: json(403, { ok: false, error: "Owner authorization is required." }, headers) };
+  }
+  if (!allowProbeRate(user.id)) {
+    return { ok: false, response: json(429, { ok: false, error: "Probe rate limit reached." }, headers) };
+  }
+  return { ok: true, user };
+}
+
 function toStroops(value) {
   const raw = Number(value).toFixed(7);
   if (!/^\d+(\.\d+)?$/.test(raw)) return null;
@@ -475,7 +516,9 @@ async function checkout(request, headers, admin, body) {
  * Safe unpaid permission probe: create a Checkout Session then immediately expire it.
  * Does not arm public sales. Never completes payment. Does not return a live pay URL.
  */
-async function probeUnpaidCheckout(headers, body) {
+async function probeUnpaidCheckout(request, headers, admin, body) {
+  const gate = await requireOwnerProbe(request, admin, headers);
+  if (!gate.ok) return gate.response;
   const key = stripeSecretKey();
   const prices = priceEnv();
   if (!key || !pricesConfigured(prices)) {
@@ -575,7 +618,9 @@ async function waitTestClockReady(key, clockId, attempts = 12) {
  * Staging/TEST-only lifecycle probe using Stripe test clocks + tok_visa.
  * Does not arm sales. Never returns Checkout/Portal URLs. No live mode.
  */
-async function probeTestLifecycle(headers, admin, body) {
+async function probeTestLifecycle(request, headers, admin, body) {
+  const gate = await requireOwnerProbe(request, admin, headers);
+  if (!gate.ok) return gate.response;
   const key = stripeSecretKey();
   const prices = priceEnv();
   if (!key || !isStripeTestSecret(key) || stripeLiveMode()) {
@@ -1126,7 +1171,7 @@ Deno.serve(async (request) => {
   if (action === "quote") return quote(body, headers);
   if (action === "portal") return portal(request, headers, admin);
   if (action === "checkout") return checkout(request, headers, admin, body);
-  if (action === "probe_unpaid_checkout") return probeUnpaidCheckout(headers, body);
-  if (action === "probe_test_lifecycle") return probeTestLifecycle(headers, admin, body);
+  if (action === "probe_unpaid_checkout") return probeUnpaidCheckout(request, headers, admin, body);
+  if (action === "probe_test_lifecycle") return probeTestLifecycle(request, headers, admin, body);
   return json(400, { ok: false, error: "Choose a supported assistant plan." }, headers);
 });

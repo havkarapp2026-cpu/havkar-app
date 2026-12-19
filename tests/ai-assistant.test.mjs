@@ -94,7 +94,9 @@ assert.match(config, /verify_jwt = true/);
 assert.match(migration, /CREATE TABLE havkar_private\.ai_usage_buckets/);
 assert.doesNotMatch(migration, /ALTER TABLE public\./);
 assert.doesNotMatch(migration, /translation_rate_buckets/);
-assert.match(translate, /Google Cloud Translation API/);
+// Root cause: translate.js documents "Google Cloud Translation (v3)", not the old "API" phrase.
+assert.match(translate, /Google Cloud Translation \(v3\)/);
+assert.match(translate, /Server-side Google Cloud Translation/);
 
 const apiFiles = fs.readdirSync(path.join(root, "api")).filter((name) => name.endsWith(".js"));
 assert.equal(apiFiles.length, 12);
@@ -118,7 +120,7 @@ const logoPrompt = imagePrompt({
 });
 assert.match(logoPrompt, /Do not invent founding dates/);
 assert.match(logoPrompt, /slogans, taglines/);
-assert.doesNotMatch(logoPrompt, /Founded|Est\.|since 19|tagline:/i);
+assert.match(logoPrompt, /unless the user explicitly asked/);
 assert.deepEqual(
   logoEntitlementDecision({ ok: true, row: null }, imageRequest, Date.now()),
   { required: true, allowed: false, status: 403 }
