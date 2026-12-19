@@ -34,8 +34,8 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
 .toolbar button,.primary,.secondary{min-height:42px;border-radius:10px;padding:0 12px;font-weight:700;cursor:pointer}
 .toolbar button,.secondary{border:1px solid var(--g);background:#fff;color:var(--g)}
 .primary{border:0;background:var(--g);color:#fff;width:100%;margin-top:10px}
-.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:14px 0}
-.cat{border:1px solid #d7e6db;border-radius:14px;background:linear-gradient(180deg,#fff,#f4faf5);padding:12px;text-align:start;cursor:pointer;min-height:88px}
+.cats{margin:14px 0}
+.cat{border:1px solid #d7e6db;border-radius:14px;background:linear-gradient(180deg,#fff,#f4faf5);padding:12px;text-align:start;cursor:pointer;width:100%}
 .cat.active{outline:2px solid var(--g);background:#e8f5e9}
 .cat small{display:block;margin-top:6px;color:var(--muted);font-size:12px}
 .badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;margin-top:6px}
@@ -48,8 +48,7 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
 .empty{background:#f4faf5;border:1px dashed #9ccc65;border-radius:12px;padding:14px;color:#345;line-height:1.45}
 .links{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
 .links a{color:var(--g);font-weight:700}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d7e6db;display:flex;justify-content:space-around;padding:10px 8px calc(10px + env(safe-area-inset-bottom));z-index:30}
-nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:700;text-align:center}
+.links{display:none}
 </style>
 </head>
 <body data-health-page="directory">
@@ -61,6 +60,7 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
       <h1 data-i18n="health.title">Doctors &amp; Pharmacies</h1>
       <p class="subtitle" data-i18n="health.subtitle">Global healthcare discovery. Patients use HAVKAR for free. No invented providers.</p>
     </div>
+    <span data-hk-theme-slot></span>
   </div>
 </header>
 <main>
@@ -76,76 +76,83 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
         <input id="qInput" type="search" data-i18n-placeholder="health.q_placeholder" placeholder="Cardiology, MRI, pharmacy…" autocomplete="off">
       </div>
       <div>
-        <label for="langFilter" data-i18n="health.lang_label">Provider language</label>
-        <select id="langFilter">
-          <option value="" data-i18n="health.any_language">Any language</option>
-          <option value="en">English</option>
-          <option value="it">Italiano</option>
-          <option value="de">Deutsch</option>
-          <option value="fr">Français</option>
-          <option value="es">Español</option>
-          <option value="pt">Português</option>
-          <option value="nl">Nederlands</option>
-          <option value="sv">Svenska</option>
-          <option value="pl">Polski</option>
-          <option value="id">Bahasa Indonesia</option>
-          <option value="zh">中文</option>
-          <option value="ja">日本語</option>
-          <option value="ko">한국어</option>
-          <option value="hi">हिन्दी</option>
-          <option value="ru">Русский</option>
-          <option value="ckb">کوردی سۆرانی</option>
-          <option value="kmr">Kurmancî</option>
-          <option value="tr">Türkçe</option>
-          <option value="ar">العربية</option>
-          <option value="fa">فارسی</option>
-          <option value="ur">اردو</option>
-        </select>
-      </div>
-      <div>
         <label for="placeInput" data-i18n="health.place_label">Search place</label>
         <input id="placeInput" type="search" data-i18n-placeholder="health.place_placeholder" placeholder="Country, region, city, address…" autocomplete="off">
-      </div>
-      <div>
-        <label for="countryInput" data-i18n="health.country">Country</label>
-        <input id="countryInput" class="country-code notranslate" type="text" placeholder="IT, SE" maxlength="2" translate="no" data-i18n-aria="health.country_hint" aria-label="Country code, for example IT or SE">
-      </div>
-      <div>
-        <label for="regionInput" data-i18n="health.region">Region / province</label>
-        <input id="regionInput" type="search" placeholder="Lazio, Skåne…" autocomplete="off">
-      </div>
-      <div>
-        <label for="cityInput" data-i18n="health.city">City</label>
-        <input id="cityInput" type="search" placeholder="Rome, Stockholm…" autocomplete="off">
-      </div>
-      <div>
-        <label for="distanceInput" data-i18n="health.distance">Distance km (with GPS)</label>
-        <input id="distanceInput" type="number" min="1" max="500" value="50">
-      </div>
-      <div>
-        <label for="groupFilter" data-i18n="health.group_label">Category group</label>
-        <select id="groupFilter">
-          <option value="" data-i18n="health.all_groups">All groups</option>
-          <option value="doctors" data-i18n-group="doctors">Doctors</option>
-          <option value="pharmacy" data-i18n-group="pharmacy">Pharmacies</option>
-          <option value="facilities" data-i18n-group="facilities">Hospitals &amp; clinics</option>
-          <option value="diagnostics" data-i18n-group="diagnostics">Labs &amp; imaging</option>
-          <option value="care" data-i18n-group="care">Rehab / mental health / addiction</option>
-          <option value="herbal" data-i18n-group="herbal">Herbal</option>
-          <option value="travel" data-i18n-group="travel">Medical travel</option>
-        </select>
       </div>
     </div>
     <div class="toolbar">
       <button type="button" id="gpsBtn" data-i18n="health.use_location">Use my location</button>
       <button type="button" id="placeBtn" data-i18n="health.search_place">Search place</button>
-      <button type="button" id="verifiedOnlyBtn" aria-pressed="false" data-i18n="health.verified_only">Verified only</button>
-      <button type="button" id="insuranceBtn" aria-pressed="false" data-i18n="health.insurance">Insurance listed</button>
-      <button type="button" id="accessBtn" aria-pressed="false" data-i18n="health.accessibility">Accessibility notes</button>
-      <button type="button" id="slotsBtn" aria-pressed="false" data-i18n="health.open_slots">Open slots</button>
-      <button type="button" id="openNowBtn" aria-pressed="false" data-i18n="health.open_now">Open now</button>
-      <button type="button" id="clearCatBtn" data-i18n="health.clear_filters">Clear filters</button>
     </div>
+    <details class="advanced-filters">
+      <summary data-i18n="health.advanced_filters">Advanced filters</summary>
+      <div class="grid2">
+        <div>
+          <label for="langFilter" data-i18n="health.lang_label">Provider language</label>
+          <select id="langFilter">
+            <option value="" data-i18n="health.any_language">Any language</option>
+            <option value="en">English</option>
+            <option value="it">Italiano</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+            <option value="es">Español</option>
+            <option value="pt">Português</option>
+            <option value="nl">Nederlands</option>
+            <option value="sv">Svenska</option>
+            <option value="pl">Polski</option>
+            <option value="id">Bahasa Indonesia</option>
+            <option value="zh">中文</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ru">Русский</option>
+            <option value="ckb">کوردی سۆرانی</option>
+            <option value="kmr">Kurmancî</option>
+            <option value="tr">Türkçe</option>
+            <option value="ar">العربية</option>
+            <option value="fa">فارسی</option>
+            <option value="ur">اردو</option>
+          </select>
+        </div>
+        <div>
+          <label for="countryInput" data-i18n="health.country">Country</label>
+          <input id="countryInput" class="country-code notranslate" type="text" placeholder="IT, SE" maxlength="2" translate="no" data-i18n-aria="health.country_hint" aria-label="Country code, for example IT or SE">
+        </div>
+        <div>
+          <label for="regionInput" data-i18n="health.region">Region / province</label>
+          <input id="regionInput" type="search" data-i18n-placeholder="health.region_placeholder" placeholder="Region or province" autocomplete="off">
+        </div>
+        <div>
+          <label for="cityInput" data-i18n="health.city">City</label>
+          <input id="cityInput" type="search" data-i18n-placeholder="health.city_placeholder" placeholder="City name" autocomplete="off">
+        </div>
+        <div>
+          <label for="distanceInput" data-i18n="health.distance">Distance km (with GPS)</label>
+          <input id="distanceInput" type="number" min="1" max="500" value="50">
+        </div>
+        <div>
+          <label for="groupFilter" data-i18n="health.group_label">Category group</label>
+          <select id="groupFilter">
+            <option value="" data-i18n="health.all_groups">All groups</option>
+            <option value="doctors" data-i18n-group="doctors">Doctors</option>
+            <option value="pharmacy" data-i18n-group="pharmacy">Pharmacies</option>
+            <option value="facilities" data-i18n-group="facilities">Hospitals &amp; clinics</option>
+            <option value="diagnostics" data-i18n-group="diagnostics">Labs &amp; imaging</option>
+            <option value="care" data-i18n-group="care">Rehab / mental health / addiction</option>
+            <option value="herbal" data-i18n-group="herbal">Herbal</option>
+            <option value="travel" data-i18n-group="travel">Medical travel</option>
+          </select>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button type="button" id="verifiedOnlyBtn" aria-pressed="false" data-i18n="health.verified_only">Verified only</button>
+        <button type="button" id="insuranceBtn" aria-pressed="false" data-i18n="health.insurance">Insurance listed</button>
+        <button type="button" id="accessBtn" aria-pressed="false" data-i18n="health.accessibility">Accessibility notes</button>
+        <button type="button" id="slotsBtn" aria-pressed="false" data-i18n="health.open_slots">Open slots</button>
+        <button type="button" id="openNowBtn" aria-pressed="false" data-i18n="health.open_now">Open now</button>
+        <button type="button" id="clearCatBtn" data-i18n="health.clear_filters">Clear filters</button>
+      </div>
+    </details>
     <p id="geoLabel" class="notice" style="margin-top:10px;margin-bottom:0" data-i18n="health.map_empty">Search by country, city, or use GPS. Provider list stays available without a map.</p>
     <button class="primary" type="button" id="searchBtn" data-i18n="health.search">Search providers</button>
     <p id="status" role="status"></p>
@@ -176,7 +183,7 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
     <div id="myAppointments"></div>
   </section>
 
-  <div class="links">
+  <nav class="health-paths" data-i18n-aria="health.paths" aria-label="Health paths">
     <a href="health-provider-apply.html" data-i18n="health.link_register">Register as a doctor or pharmacy</a>
     <a href="health-dashboard.html" data-i18n="health.link_dashboard">Provider dashboard</a>
     <a href="health-medicine.html" data-i18n="health.link_medicine">Medicine encyclopedia</a>
@@ -185,13 +192,13 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
     <a href="health-rankings.html" data-i18n="health.link_rankings">Professional rankings</a>
     <a href="reviews.html?mine=1" data-i18n="health.link_reviews">My Reviews</a>
     <a href="index.html" data-i18n="health.home">Home</a>
-  </div>
+  </nav>
 </main>
 <nav class="bottom" data-i18n-aria="health.title" aria-label="Health">
-  <a href="index.html" data-i18n="health.home">Home</a>
-  <a href="health.html" data-i18n="health.nav_directory">Directory</a>
-  <a href="health-medicine.html" data-i18n="health.nav_medicines">Medicines</a>
-  <a href="health-dashboard.html" data-i18n="health.nav_dashboard">Dashboard</a>
+  <a href="index.html"><i class="fas fa-house" aria-hidden="true"></i><span data-i18n="health.home">Home</span></a>
+  <a href="health.html"><i class="fas fa-user-doctor" aria-hidden="true"></i><span data-i18n="health.nav_directory">Directory</span></a>
+  <a href="health-medicine.html"><i class="fas fa-pills" aria-hidden="true"></i><span data-i18n="health.nav_medicines">Medicines</span></a>
+  <a href="health-dashboard.html"><i class="fas fa-clipboard-user" aria-hidden="true"></i><span data-i18n="health.nav_dashboard">Dashboard</span></a>
 </nav>
 <script src="/havkar-health-i18n.js"></script>
 <script src="/havkar-health-ui.js"></script>
@@ -255,7 +262,19 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "cat" + (selectedCategory === c.id ? " active" : "");
-      btn.innerHTML = "<strong></strong><small></small><span class=\"badge\"></span>";
+      var icons = {
+        gp: "fa-user-doctor", specialist: "fa-stethoscope", surgeon: "fa-hand-holding-medical",
+        dentist: "fa-tooth", psychiatrist: "fa-brain", psychologist: "fa-comments",
+        hospital: "fa-hospital", clinic: "fa-house-medical", lab: "fa-flask",
+        mri: "fa-magnet", ct: "fa-x-ray", ultrasound: "fa-wave-square", radiology: "fa-x-ray",
+        genetics: "fa-dna", physio: "fa-person-walking", addiction: "fa-hand-holding-heart",
+        cosmetic: "fa-spa", hair_transplant: "fa-scissors", plastic: "fa-user-doctor",
+        fertility: "fa-baby", rare_disease: "fa-notes-medical", medical_travel: "fa-plane",
+        pharmacy: "fa-prescription-bottle-medical", pharmacy_24h: "fa-clock",
+        herbal_pharmacy: "fa-leaf", herbal_shop: "fa-seedling", medicine_info: "fa-book-medical"
+      };
+      btn.innerHTML = "<span class=\"cat-icon\" aria-hidden=\"true\"><i class=\"fas\"></i></span><strong></strong><small></small><span class=\"badge\"></span>";
+      btn.querySelector("i").classList.add(icons[c.id] || "fa-notes-medical");
       btn.querySelector("strong").textContent = catLabel(c.id, c.label);
       btn.querySelector("small").textContent =
         grpLabel(c.group, c.group) +
@@ -634,7 +653,8 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
     rows.forEach(function (row) {
       var card = document.createElement("article");
       card.className = "card";
-      card.textContent = [row.status, row.modality, row.starts_at].filter(Boolean).join(" · ");
+      var statusText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) || function (v) { return v || ""; };
+      card.textContent = [statusText(row.status), row.modality, row.starts_at].filter(Boolean).join(" · ");
       if (row.status === "requested" || row.status === "confirmed") {
         var btn = document.createElement("button");
         btn.type = "button";

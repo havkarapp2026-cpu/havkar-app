@@ -63,3 +63,171 @@ html[data-theme="dark"] body[data-health-page] .secondary {
   color: var(--hk-text) !important;
   border-color: var(--hk-border) !important;
 }
+
+body[data-health-page] header .wrap,
+body[data-health-page] .header-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+body[data-health-page] [data-hk-theme-slot] {
+  margin-inline-start: auto;
+  flex: 0 0 auto;
+}
+body[data-health-page] header h1,
+body[data-health-page] header p,
+body[data-health-page] header .subtitle {
+  flex: 1 1 100%;
+}
+body[data-health-page] {
+  padding-bottom: 96px;
+  overflow-x: hidden;
+  max-width: 100%;
+}
+html {
+  overflow-x: hidden;
+}
+body[data-health-page] .cats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (min-width: 720px) {
+  body[data-health-page] .cats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1040px) {
+  body[data-health-page] .cats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+body[data-health-page] .cat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-height: 132px;
+}
+body[data-health-page] .cat-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: #e8f5e9;
+  color: #1b5e20;
+  font-size: 16px;
+}
+html[data-theme="dark"] body[data-health-page] .cat-icon {
+  background: var(--hk-surface-2);
+  color: var(--hk-brand);
+}
+body[data-health-page] details.advanced-filters {
+  margin-top: 10px;
+  border: 1px solid #d7e6db;
+  border-radius: 12px;
+  padding: 8px 10px 10px;
+  background: #f7fcf7;
+}
+body[data-health-page] details.advanced-filters > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #1b5e20;
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+}
+html[data-theme="dark"] body[data-health-page] details.advanced-filters {
+  background: var(--hk-surface-2);
+  border-color: var(--hk-border);
+}
+html[data-theme="dark"] body[data-health-page] details.advanced-filters > summary {
+  color: var(--hk-text);
+}
+body[data-health-page] nav.bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  background: #fff;
+  border-top: 1px solid #d7e6db;
+  padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+}
+body[data-health-page] nav.bottom a {
+  color: #1b5e20;
+  text-decoration: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+body[data-health-page] nav.bottom i {
+  font-size: 16px;
+}
+html[data-theme="dark"] body[data-health-page] nav.bottom {
+  background: var(--hk-surface);
+  border-color: var(--hk-border);
+}
+html[data-theme="dark"] body[data-health-page] nav.bottom a {
+  color: var(--hk-link);
+}
+body[data-health-page] .health-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px 0 8px;
+}
+@media (min-width: 800px) {
+  body[data-health-page] .health-paths {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+body[data-health-page] .health-paths a {
+  display: block;
+  border: 1px solid #d7e6db;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #fff;
+  color: #1b5e20;
+  text-decoration: none;
+  font-weight: 700;
+  line-height: 1.35;
+}
+html[data-theme="dark"] body[data-health-page] .health-paths a {
+  background: var(--hk-surface);
+  border-color: var(--hk-border);
+  color: var(--hk-link);
+}
+body[data-health-page] .file-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+body[data-health-page] .file-pick-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+body[data-health-page] .file-pick button {
+  width: auto;
+  min-height: 42px;
+  margin-top: 0;
+  padding: 0 12px;
+}
+body[data-health-page] [hidden] {
+  display: none !important;
+}

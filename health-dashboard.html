@@ -4,6 +4,7 @@
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
 <link rel="stylesheet" href="/havkar-health.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <meta charset="UTF-8">
@@ -39,7 +40,7 @@ a{color:var(--g);font-weight:700}
 <header>
   <div class="wrap" style="padding-top:0;padding-bottom:0">
     <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
-    
+    <span data-hk-theme-slot></span>
     <h1 style="margin:0;font-size:1.25rem" data-i18n="health.dash_title">Provider dashboard</h1>
     <p style="margin:6px 0 0;opacity:.95" data-i18n="health.dash_sub">Doctors &amp; pharmacies manage profiles, licenses, slots and appointments. Live billing OFF.</p>
   </div>
@@ -48,12 +49,12 @@ a{color:var(--g);font-weight:700}
   <p class="notice" data-i18n="health.patients_free">Patients stay free. Voice/video consultations are BLOCKED until contracted telehealth infrastructure exists. Text messaging requires explicit consent. Hospitals/labs/herbal shops have no mandatory monthly fee under current policy.</p>
   <p class="notice" data-i18n="health.telehealth_blocked">Voice and video consultations stay OFF. Direct links cannot bypass this.</p>
   <p id="authStatus" role="status" data-i18n="health.checking_session">Checking session…</p>
-  <div class="card">
+  <div class="card" id="profilesCard" hidden>
     <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem" data-i18n="health.my_profiles">My provider profiles</h2>
     <div id="providers"></div>
     <p><a href="health-provider-apply.html" data-i18n="health.register_another">Register another profile</a></p>
   </div>
-  <div class="card">
+  <div class="card" id="toolsCard" hidden>
     <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem" data-i18n="health.dash_tools">Selected provider tools</h2>
     <label for="providerSelect" data-i18n="health.provider">Provider</label>
     <select id="providerSelect"></select>
@@ -64,7 +65,7 @@ a{color:var(--g);font-weight:700}
       </div>
       <div>
         <label for="jurisdiction" data-i18n="health.jurisdiction">Jurisdiction</label>
-        <input id="jurisdiction" type="text" placeholder="IT / medical board…">
+        <input id="jurisdiction" type="text" data-i18n-placeholder="health.jurisdiction_placeholder" placeholder="Country code and licensing board">
       </div>
     </div>
     <button type="button" id="licenseBtn" data-i18n="health.submit_for_review">Submit license for verification</button>
@@ -89,12 +90,23 @@ a{color:var(--g);font-weight:700}
     <div id="appts"></div>
     <p id="toolStatus" role="status"></p>
   </div>
-  <div class="card">
+  <div class="card" id="billingCard" hidden>
     <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem" data-i18n="health.subscription_catalog">Subscription catalog (proposed)</h2>
     <p id="billing" class="notice" style="margin:0"></p>
   </div>
-  <p><a href="health.html" data-i18n="health.nav_directory">Directory</a> · <a href="health-rankings.html" data-i18n="health.link_rankings">Rankings</a> · <a href="reviews.html?mine=1" data-i18n="health.link_reviews">My Reviews</a></p>
+  <nav class="health-paths" data-i18n-aria="health.paths" aria-label="Health paths">
+    <a href="health.html" data-i18n="health.nav_directory">Directory</a>
+    <a href="health-rankings.html" data-i18n="health.link_rankings">Rankings</a>
+    <a href="reviews.html?mine=1" data-i18n="health.link_reviews">My Reviews</a>
+    <a href="index.html" data-i18n="health.home">Home</a>
+  </nav>
 </main>
+<nav class="bottom" data-i18n-aria="health.title" aria-label="Health">
+  <a href="index.html"><i class="fas fa-house" aria-hidden="true"></i><span data-i18n="health.home">Home</span></a>
+  <a href="health.html"><i class="fas fa-user-doctor" aria-hidden="true"></i><span data-i18n="health.nav_directory">Directory</span></a>
+  <a href="health-medicine.html"><i class="fas fa-pills" aria-hidden="true"></i><span data-i18n="health.nav_medicines">Medicines</span></a>
+  <a href="health-dashboard.html"><i class="fas fa-clipboard-user" aria-hidden="true"></i><span data-i18n="health.nav_dashboard">Dashboard</span></a>
+</nav>
 <script src="/havkar-supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -124,6 +136,16 @@ a{color:var(--g);font-weight:700}
   }
   if (I18N) I18N.apply(document.body);
 
+  function setDashboardVisible(signedIn, hasProfiles) {
+    var profilesCard = document.getElementById("profilesCard");
+    var toolsCard = document.getElementById("toolsCard");
+    var billingCard = document.getElementById("billingCard");
+    if (profilesCard) profilesCard.hidden = !signedIn;
+    if (toolsCard) toolsCard.hidden = !(signedIn && hasProfiles);
+    if (billingCard) billingCard.hidden = !(signedIn && hasProfiles);
+  }
+  setDashboardVisible(false, false);
+
   async function api(action, body) {
     var res = await fetch("/api/health", {
       method: "POST",
@@ -148,15 +170,19 @@ a{color:var(--g);font-weight:700}
     }
     var session = (await client.auth.getSession()).data.session;
     if (!session) {
+      setDashboardVisible(false, false);
       setAuthHtml(ht("health.sign_in_required") + ' <a href="login.html?next=health-dashboard.html">' + ht("health.sign_in") + "</a>");
       return;
     }
     token = session.access_token;
     setAuthText(ht("health.signed_in"));
-    var catalog = await api("health_subscriptions");
-    document.getElementById("billing").textContent =
-      (catalog.json && catalog.json.note) || ht("health.catalog_unavailable");
     await refreshProviders();
+    var toolsCard = document.getElementById("toolsCard");
+    if (toolsCard && !toolsCard.hidden) {
+      var catalog = await api("health_subscriptions");
+      document.getElementById("billing").textContent =
+        (catalog.json && catalog.json.note) || ht("health.catalog_unavailable");
+    }
   }
 
   async function refreshProviders() {
@@ -164,10 +190,12 @@ a{color:var(--g);font-weight:700}
     providersEl.innerHTML = "";
     select.innerHTML = "";
     if (!res.json.ok) {
+      setDashboardVisible(true, false);
       providersEl.textContent = res.json.error || ht("health.failed");
       return;
     }
     var rows = res.json.providers || [];
+    setDashboardVisible(true, rows.length > 0);
     if (!rows.length) {
       providersEl.textContent = ht("health.no_profiles");
       return;
@@ -177,7 +205,8 @@ a{color:var(--g);font-weight:700}
       div.style.margin = "8px 0";
       div.innerHTML = "<strong></strong> <span class='badge'></span><div></div>";
       div.querySelector("strong").textContent = p.display_name;
-      div.querySelector(".badge").textContent = p.license_status + " · " + p.publication_status;
+      var statusText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) || function (v) { return v || ""; };
+      div.querySelector(".badge").textContent = statusText(p.license_status) + " · " + statusText(p.publication_status);
       div.querySelector("div").textContent = [I18N && I18N.categoryLabel ? I18N.categoryLabel(p.category_id, p.category_id) : p.category_id, p.city, p.country_code].filter(Boolean).join(" · ");
       providersEl.appendChild(div);
       var opt = document.createElement("option");
@@ -195,7 +224,7 @@ a{color:var(--g);font-weight:700}
       license_jurisdiction: document.getElementById("jurisdiction").value
     });
     toolStatus.textContent = res.json.ok
-      ? ht("health.unverified") + ": " + res.json.provider.license_status
+      ? ht("health.unverified") + ": " + ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) ? window.HAVKAR_HEALTH_UI.statusLabel(res.json.provider.license_status) : res.json.provider.license_status)
       : (res.json.error || ht("health.failed")) + (res.json.note ? " — " + res.json.note : "");
     refreshProviders();
   };
@@ -270,7 +299,8 @@ a{color:var(--g);font-weight:700}
       var row = document.createElement("div");
       row.style.margin = "8px 0";
       row.innerHTML = "<div></div><button type='button'></button> <button type='button'></button>";
-      row.querySelector("div").textContent = a.status + " · " + a.modality + " · " + a.starts_at;
+      var statusText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) || function (v) { return v || ""; };
+      row.querySelector("div").textContent = statusText(a.status) + " · " + a.modality + " · " + a.starts_at;
       row.querySelectorAll("button")[0].textContent = ht("health.confirm");
       row.querySelectorAll("button")[1].textContent = ht("health.cancel");
       var buttons = row.querySelectorAll("button");

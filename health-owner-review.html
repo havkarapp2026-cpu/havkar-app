@@ -4,6 +4,7 @@
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
 <link rel="stylesheet" href="/havkar-health.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <meta charset="UTF-8">
@@ -40,6 +41,7 @@ a{color:var(--g);font-weight:700}
 <header>
   <div class="wrap" style="padding-top:0;padding-bottom:0">
     <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
+    <span data-hk-theme-slot></span>
     
     <h1 style="margin:0;font-size:1.25rem" data-i18n="health.owner_review">Owner credential review</h1>
     <p style="margin:6px 0 0;opacity:.95" data-i18n="health.owner_sub">Approve, reject or suspend only after jurisdiction checks. Audit notes are required for rejection/suspension.</p>
@@ -49,8 +51,19 @@ a{color:var(--g);font-weight:700}
   <p class="notice" data-i18n="health.owner_notice">Owner-only. Unverified medical claims must not be published. Voice/video telehealth remains BLOCKED. Live health billing remains OFF.</p>
   <p id="authStatus" role="status" data-i18n="health.checking_session">Checking session…</p>
   <div id="queue"></div>
-  <p><a href="health.html" data-i18n="health.nav_directory">Directory</a> · <a href="admin.html" data-i18n="health.admin">Admin</a> · <a href="index.html" data-i18n="health.home">Home</a></p>
+  <nav class="health-paths" data-i18n-aria="health.paths" aria-label="Health paths">
+    <a href="health.html" data-i18n="health.nav_directory">Directory</a>
+    <a href="admin.html" data-i18n="health.admin">Admin</a>
+    <a href="index.html" data-i18n="health.home">Home</a>
+  </nav>
 </main>
+<nav class="bottom" data-i18n-aria="health.title" aria-label="Health">
+  <a href="index.html"><i class="fas fa-house" aria-hidden="true"></i><span data-i18n="health.home">Home</span></a>
+  <a href="health.html"><i class="fas fa-user-doctor" aria-hidden="true"></i><span data-i18n="health.nav_directory">Directory</span></a>
+  <a href="health-medicine.html"><i class="fas fa-pills" aria-hidden="true"></i><span data-i18n="health.nav_medicines">Medicines</span></a>
+  <a href="health-dashboard.html"><i class="fas fa-clipboard-user" aria-hidden="true"></i><span data-i18n="health.nav_dashboard">Dashboard</span></a>
+</nav>
+
 <script src="/havkar-supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -125,9 +138,9 @@ a{color:var(--g);font-weight:700}
       card.querySelectorAll("p")[1].textContent =
         ht("health.license_number") + ": " + (p.license_number || "—") +
         " / " + (p.license_jurisdiction || "—") +
-        " · status=" + p.license_status +
-        " · publication=" + p.publication_status +
-        (p.license_document_path ? " · document=" + p.license_document_path : "");
+        " · " + ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) ? window.HAVKAR_HEALTH_UI.statusLabel(p.license_status) : p.license_status) +
+        " · " + ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) ? window.HAVKAR_HEALTH_UI.statusLabel(p.publication_status) : p.publication_status) +
+        (p.license_document_path ? " · " + ht("health.license_file") : "");
       var notes = card.querySelector(".notes");
       var status = card.querySelector(".status");
       async function decide(toStatus, publish) {

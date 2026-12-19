@@ -37,7 +37,7 @@ a{color:var(--g);font-weight:700}
 <header>
   <div class="wrap" style="padding-top:0;padding-bottom:0">
     <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
-    
+    <span data-hk-theme-slot></span>
     <button type="button" id="backButton" style="width:auto;background:rgba(255,255,255,.2)" data-i18n="health.back">Back</button>
     <h1 style="margin:8px 0 0;font-size:1.25rem" data-i18n="health.apply_title">Provider registration</h1>
     <p style="margin:6px 0 0;opacity:.95" data-i18n="health.apply_sub">License verification required for regulated roles. Live subscription billing is OFF.</p>
@@ -65,11 +65,15 @@ a{color:var(--g);font-weight:700}
     <label for="license" data-i18n="health.license_number">License / credential number</label>
     <input id="license" type="text" maxlength="120">
     <label for="jurisdiction" data-i18n="health.jurisdiction">License jurisdiction</label>
-    <input id="jurisdiction" type="text" maxlength="120" placeholder="Italy / Ordine…">
+    <input id="jurisdiction" type="text" maxlength="120" data-i18n-placeholder="health.jurisdiction_placeholder" placeholder="Country code and licensing board">
     <label for="licenseFile" data-i18n="health.license_file">Credential document (PDF/JPG/PNG, private)</label>
-    <input id="licenseFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
+    <div class="file-pick">
+      <input id="licenseFile" class="file-pick-input" type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
+      <button type="button" id="licenseFileBtn" data-i18n="health.choose_file">Choose file</button>
+      <span id="licenseFileName" data-i18n="health.no_file">No file chosen</span>
+    </div>
     <label for="languages" data-i18n="health.languages_field">Languages (comma-separated codes)</label>
-    <input id="languages" type="text" placeholder="en, fa, it">
+    <input id="languages" type="text" data-i18n-placeholder="health.languages_placeholder" placeholder="Language codes, for example fa, it">
     <label for="specialties" data-i18n="health.specialties">Specialties (comma-separated)</label>
     <input id="specialties" type="text">
     <label for="bio" data-i18n="health.bio">Public bio (no cure guarantees)</label>
@@ -78,8 +82,19 @@ a{color:var(--g);font-weight:700}
     <button type="button" id="submitBtn" data-i18n="health.submit_for_review">Submit for verification</button>
     <p id="status" role="status"></p>
   </div>
-  <p><a href="health.html" data-i18n="health.nav_directory">Back to directory</a> · <a href="login.html" data-i18n="health.sign_in">Sign in</a></p>
+  <nav class="health-paths" data-i18n-aria="health.paths" aria-label="Health paths">
+    <a href="health.html" data-i18n="health.nav_directory">Back to directory</a>
+    <a href="login.html" data-i18n="health.sign_in">Sign in</a>
+    <a href="health-dashboard.html" data-i18n="health.link_dashboard">Provider dashboard</a>
+    <a href="index.html" data-i18n="health.home">Home</a>
+  </nav>
 </main>
+<nav class="bottom" data-i18n-aria="health.title" aria-label="Health">
+  <a href="index.html"><i class="fas fa-house" aria-hidden="true"></i><span data-i18n="health.home">Home</span></a>
+  <a href="health.html"><i class="fas fa-user-doctor" aria-hidden="true"></i><span data-i18n="health.nav_directory">Directory</span></a>
+  <a href="health-medicine.html"><i class="fas fa-pills" aria-hidden="true"></i><span data-i18n="health.nav_medicines">Medicines</span></a>
+  <a href="health-dashboard.html"><i class="fas fa-clipboard-user" aria-hidden="true"></i><span data-i18n="health.nav_dashboard">Dashboard</span></a>
+</nav>
 <script src="/havkar-supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/havkar-page-back.js"></script>
@@ -98,6 +113,25 @@ a{color:var(--g);font-weight:700}
   var I18N = window.HAVKAR_HEALTH_I18N;
   function ht(key, vars) { return I18N && I18N.t ? I18N.t(key, vars) : key; }
   if (I18N) I18N.apply(document.body);
+  var fileBtn = document.getElementById("licenseFileBtn");
+  var fileName = document.getElementById("licenseFileName");
+  var licenseInput = document.getElementById("licenseFile");
+  function refreshFileName() {
+    if (!fileName) return;
+    var chosen = licenseInput && licenseInput.files && licenseInput.files[0];
+    if (chosen && chosen.name) {
+      if (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.setLiveText) window.HAVKAR_HEALTH_UI.setLiveText(fileName, chosen.name);
+      else fileName.textContent = chosen.name;
+    } else if (I18N) {
+      fileName.setAttribute("data-i18n", "health.no_file");
+      fileName.textContent = ht("health.no_file");
+    }
+  }
+  if (fileBtn && licenseInput) {
+    fileBtn.addEventListener("click", function () { licenseInput.click(); });
+    licenseInput.addEventListener("change", refreshFileName);
+  }
+  document.addEventListener("havkar:language-changed", refreshFileName);
 
   fetch("/api/health", {
     method: "POST",
@@ -177,9 +211,11 @@ a{color:var(--g);font-weight:700}
         setStatus((body.error || ht("health.failed")) + (body.note ? " — " + body.note : ""));
         return;
       }
+      var ui = window.HAVKAR_HEALTH_UI || {};
+      var statusText = ui.statusLabel || function (v) { return v || ""; };
       setStatus(
-        ht("health.submit_for_review") + " · " + body.provider.publication_status +
-          " / " + body.provider.license_status +
+        ht("health.submit_for_review") + " · " + statusText(body.provider.publication_status) +
+          " / " + statusText(body.provider.license_status) +
           " · " + ht("health.billing_off")
       );
     } catch (e) {

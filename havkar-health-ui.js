@@ -25,11 +25,32 @@
     el.removeAttribute("data-i18n");
     el.innerHTML = html == null ? "" : String(html);
   }
+  function statusLabel(value) {
+    var raw = String(value || "").trim();
+    var key = {
+      pending: "health.status_pending",
+      pending_review: "health.status_pending_review",
+      published: "health.status_published",
+      verified: "health.status_verified",
+      rejected: "health.status_rejected",
+      suspended: "health.status_suspended",
+      requested: "health.appt_requested",
+      confirmed: "health.appt_confirmed",
+      cancelled: "health.appt_cancelled"
+    }[raw];
+    var i18n = root.HAVKAR_HEALTH_I18N;
+    if (key && i18n && i18n.t) {
+      var text = i18n.t(key);
+      if (text && text !== key) return text;
+    }
+    return raw;
+  }
   root.HAVKAR_HEALTH_UI = {
     cfg: cfg,
     client: client,
     countryCode: countryCode,
     setLiveText: setLiveText,
-    setLiveHtml: setLiveHtml
+    setLiveHtml: setLiveHtml,
+    statusLabel: statusLabel
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

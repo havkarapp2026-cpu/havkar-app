@@ -4,6 +4,7 @@
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
 <link rel="stylesheet" href="/havkar-health.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <meta charset="UTF-8">
@@ -38,6 +39,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
 <header>
   <div class="wrap" style="padding-top:0;padding-bottom:0">
     <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
+    <span data-hk-theme-slot></span>
     
     <h1 id="title" style="margin:0;font-size:1.25rem" data-i18n="health.provider">Provider</h1>
     <p id="subtitle" style="margin:6px 0 0;opacity:.95"></p>
@@ -74,8 +76,19 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     <button type="button" id="reviewBtn" data-i18n="health.submit_review">Submit review</button>
     <p id="reviewStatus" role="status"></p>
   </div>
-  <p><a href="health.html" data-i18n="health.nav_directory">Directory</a> · <a href="reviews.html?mine=1" data-i18n="health.link_reviews">My Reviews</a> · <a href="health-rankings.html" data-i18n="health.rankings_title">Rankings</a></p>
+  <nav class="health-paths" data-i18n-aria="health.paths" aria-label="Health paths">
+    <a href="health.html" data-i18n="health.nav_directory">Directory</a>
+    <a href="reviews.html?mine=1" data-i18n="health.link_reviews">My Reviews</a>
+    <a href="health-rankings.html" data-i18n="health.rankings_title">Rankings</a>
+  </nav>
 </main>
+<nav class="bottom" data-i18n-aria="health.title" aria-label="Health">
+  <a href="index.html"><i class="fas fa-house" aria-hidden="true"></i><span data-i18n="health.home">Home</span></a>
+  <a href="health.html"><i class="fas fa-user-doctor" aria-hidden="true"></i><span data-i18n="health.nav_directory">Directory</span></a>
+  <a href="health-medicine.html"><i class="fas fa-pills" aria-hidden="true"></i><span data-i18n="health.nav_medicines">Medicines</span></a>
+  <a href="health-dashboard.html"><i class="fas fa-clipboard-user" aria-hidden="true"></i><span data-i18n="health.nav_dashboard">Dashboard</span></a>
+</nav>
+
 <script src="/havkar-supabase-config.js"></script>
 <script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
