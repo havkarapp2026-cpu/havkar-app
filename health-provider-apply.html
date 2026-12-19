@@ -14,7 +14,7 @@
 <style>
 :root{--g:#1b5e20;--bg:#eef6f0}
 *{box-sizing:border-box}
-body{margin:0;font-family:Georgia,"Iowan Old Style",serif;background:linear-gradient(180deg,#f4faf5,#e6f0e8);color:#123;min-height:100vh;padding-bottom:132px}
+body{margin:0;font-family:Georgia,"Iowan Old Style",serif;background:linear-gradient(180deg,#f4faf5,#e6f0e8);color:#123;min-height:100vh;padding-bottom:calc(104px + env(safe-area-inset-bottom, 0px))}
 header{background:linear-gradient(135deg,#1b5e20,#2e7d32);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 16px}
 .wrap{max-width:720px;margin:0 auto;padding:14px 16px}
 .card{background:#fff;border:1px solid #d7e6db;border-radius:14px;padding:14px;box-shadow:0 8px 24px rgba(27,94,32,.08)}

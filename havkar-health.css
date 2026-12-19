@@ -81,9 +81,31 @@ body[data-health-page] header .subtitle {
   flex: 1 1 100%;
 }
 body[data-health-page] {
-  padding-bottom: 132px;
+  --health-nav-clearance: calc(76px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(var(--health-nav-clearance) + 28px);
   overflow-x: hidden;
   max-width: 100%;
+}
+body[data-health-page] .search-actions {
+  margin-top: 4px;
+}
+@media (max-width: 800px) {
+  body[data-health-page] .search-actions {
+    position: sticky;
+    bottom: var(--health-nav-clearance);
+    z-index: 20;
+    margin-top: 8px;
+    padding: 8px 0 6px;
+    background: #fff;
+  }
+  html[data-theme="dark"] body[data-health-page] .search-actions {
+    background: var(--hk-surface);
+  }
+  html[dir="rtl"] body[data-health-page] .search-actions .primary,
+  html[dir="rtl"] body[data-health-page] .toolbar button {
+    white-space: normal;
+    line-height: 1.3;
+  }
 }
 body[data-health-page] button,
 body[data-health-page] a,

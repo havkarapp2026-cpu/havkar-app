@@ -174,6 +174,16 @@ async function invoke(action, body) {
   });
   assert.equal(previewRegister.status, 503);
   assert.equal(previewRegister.json.error, "staging_supabase_config_missing");
+  process.env.HAVKAR_HEALTH_LOCAL_STAGING_USER_CLIENT = "1";
+  const previewStillClosed = await invoke("health_provider_register", {
+    display_name: "Preview isolation",
+    category_id: "gp",
+    license_number: "X",
+    license_jurisdiction: "IT"
+  });
+  assert.equal(previewStillClosed.status, 503);
+  assert.equal(previewStillClosed.json.error, "staging_supabase_config_missing");
+  delete process.env.HAVKAR_HEALTH_LOCAL_STAGING_USER_CLIENT;
   if (previousEnv == null) delete process.env.VERCEL_ENV;
   else process.env.VERCEL_ENV = previousEnv;
   if (previousStagingKey == null) delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
