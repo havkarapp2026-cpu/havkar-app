@@ -16,6 +16,10 @@ const migrationOps = fs.readFileSync(
   path.join(root, "supabase/migrations/20261116010000_health_platform_operations.sql"),
   "utf8"
 );
+const migrationStagingGrants = fs.readFileSync(
+  path.join(root, "supabase/migrations/20261219183000_health_staging_grants_and_patient_cancel.sql"),
+  "utf8"
+);
 const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
 const health = require(path.join(root, "lib/havkar-health.cjs"));
 const healthApi = require(path.join(root, "lib/havkar-health-api.cjs"));
@@ -42,6 +46,14 @@ assert.ok(migrationOps.includes("CREATE TABLE IF NOT EXISTS public.health_messag
 assert.ok(migrationOps.includes("CREATE TABLE IF NOT EXISTS public.health_reviews"));
 assert.ok(migrationOps.includes("Existing legacy public.reviews table is intentionally untouched"));
 assert.ok(!/DELETE\s+FROM\s+public\.reviews/i.test(migrationOps));
+assert.ok(migrationStagingGrants.includes("Do not apply to Production"));
+assert.ok(migrationStagingGrants.includes("GRANT SELECT ON TABLE public.health_providers TO anon"));
+assert.ok(migrationStagingGrants.includes("GRANT SELECT, INSERT, UPDATE ON TABLE public.health_appointments TO authenticated"));
+assert.ok(migrationStagingGrants.includes("GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.health_providers TO service_role"));
+assert.ok(!/GRANT\s+INSERT[\s\S]*TO anon/i.test(migrationStagingGrants));
+assert.ok(migrationStagingGrants.includes('CREATE POLICY "health_appointments_patient_cancel"'));
+assert.ok(migrationStagingGrants.includes("status = 'cancelled'"));
+assert.ok(!/health_reviewer|role_assignments/i.test(migrationStagingGrants));
 assert.ok(fs.existsSync(path.join(root, "health-dashboard.html")));
 assert.ok(fs.existsSync(path.join(root, "health-herbal.html")));
 assert.ok(fs.existsSync(path.join(root, "health-rankings.html")));
