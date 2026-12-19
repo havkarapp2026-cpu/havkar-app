@@ -155,6 +155,34 @@ async function invoke(action, body) {
     ) !== -1
   );
 
+  const previousEnv = process.env.VERCEL_ENV;
+  const previousStagingKey = process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
+  const previousUrl = process.env.SUPABASE_URL;
+  const previousService = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  process.env.VERCEL_ENV = "preview";
+  process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
+  delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
+  const previewSearch = await invoke("health_search", { q: "cardiology" });
+  assert.equal(previewSearch.json.ok, true);
+  assert.deepEqual(previewSearch.json.results, []);
+  const previewRegister = await invoke("health_provider_register", {
+    display_name: "Preview isolation",
+    category_id: "gp",
+    license_number: "X",
+    license_jurisdiction: "IT"
+  });
+  assert.equal(previewRegister.status, 503);
+  assert.equal(previewRegister.json.error, "staging_supabase_config_missing");
+  if (previousEnv == null) delete process.env.VERCEL_ENV;
+  else process.env.VERCEL_ENV = previousEnv;
+  if (previousStagingKey == null) delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
+  else process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY = previousStagingKey;
+  if (previousUrl == null) delete process.env.SUPABASE_URL;
+  else process.env.SUPABASE_URL = previousUrl;
+  if (previousService == null) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  else process.env.SUPABASE_SERVICE_ROLE_KEY = previousService;
+
   console.log("HEALTH_PLATFORM_TEST_OK");
 })().catch((err) => {
   console.error(err);

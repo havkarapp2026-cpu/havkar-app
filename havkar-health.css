@@ -81,9 +81,16 @@ body[data-health-page] header .subtitle {
   flex: 1 1 100%;
 }
 body[data-health-page] {
-  padding-bottom: 96px;
+  padding-bottom: 132px;
   overflow-x: hidden;
   max-width: 100%;
+}
+body[data-health-page] button,
+body[data-health-page] a,
+body[data-health-page] input,
+body[data-health-page] select,
+body[data-health-page] summary {
+  scroll-margin-bottom: 120px;
 }
 html {
   overflow-x: hidden;
