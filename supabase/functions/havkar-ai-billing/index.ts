@@ -191,20 +191,15 @@ async function verifiedOwnerIdentity(admin, userId) {
   }
 }
 
-const probeHits = new Map();
-
-function allowProbeRate(userId) {
-  const now = Date.now();
-  const windowMs = 60_000;
-  const maxHits = 8;
-  const recent = (probeHits.get(userId) || []).filter((stamp) => now - stamp < windowMs);
-  if (recent.length >= maxHits) {
-    probeHits.set(userId, recent);
+async function allowProbeRate(admin, userId) {
+  try {
+    const result = await admin.rpc("consume_ai_billing_probe_rate", { p_user_id: userId });
+    if (result.error) return false;
+    const row = Array.isArray(result.data) ? result.data[0] : result.data;
+    return row && row.allowed === true;
+  } catch {
     return false;
   }
-  recent.push(now);
-  probeHits.set(userId, recent);
-  return true;
 }
 
 async function requireOwnerProbe(request, admin, headers) {
@@ -216,7 +211,7 @@ async function requireOwnerProbe(request, admin, headers) {
   if (!owner) {
     return { ok: false, response: json(403, { ok: false, error: "Owner authorization is required." }, headers) };
   }
-  if (!allowProbeRate(user.id)) {
+  if (!(await allowProbeRate(admin, user.id))) {
     return { ok: false, response: json(429, { ok: false, error: "Probe rate limit reached." }, headers) };
   }
   return { ok: true, user };

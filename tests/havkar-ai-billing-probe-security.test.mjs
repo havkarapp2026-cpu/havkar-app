@@ -15,6 +15,9 @@ assert.match(billing, /havkar_ai_user_is_owner/);
 assert.match(billing, /async function requireOwnerProbe/);
 assert.match(billing, /Owner authorization is required/);
 assert.match(billing, /Probe rate limit reached/);
+assert.match(billing, /consume_ai_billing_probe_rate/);
+assert.doesNotMatch(billing, /probeHits/);
+assert.doesNotMatch(billing, /new Map\(\)/);
 
 const unpaid = billing.slice(billing.indexOf("async function probeUnpaidCheckout"));
 assert.match(unpaid.slice(0, 400), /requireOwnerProbe\(request, admin, headers\)/);
@@ -41,6 +44,17 @@ assert.match(billing, /const user = await signedInUser\(admin, request\);\n  if 
 
 assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.havkar_ai_user_is_owner/);
 assert.match(migration, /TO service_role/);
+
+const rateMigration = fs.readFileSync(
+  "supabase/migrations/20261219154500_ai_billing_probe_rate_limit.sql",
+  "utf8"
+);
+assert.match(rateMigration, /havkar_private\.ai_billing_probe_rate/);
+assert.match(rateMigration, /consume_ai_billing_probe_rate/);
+assert.match(rateMigration, /pg_advisory_xact_lock/);
+assert.match(rateMigration, /GRANT EXECUTE ON FUNCTION public\.consume_ai_billing_probe_rate/);
+assert.match(rateMigration, /TO service_role/);
+assert.doesNotMatch(rateMigration, /GRANT EXECUTE ON FUNCTION public\.consume_ai_billing_probe_rate[\s\S]*TO (anon|authenticated)/);
 assert.match(assistant, /verifiedOwnerIdentity/);
 assert.doesNotMatch(billing, /sk_live_[A-Za-z0-9]{8,}/);
 assert.doesNotMatch(billing, /whsec_[A-Za-z0-9]/);
