@@ -1569,7 +1569,15 @@
                 globalThis.HAVKAR_UI_I18N21 &&
                 typeof globalThis.HAVKAR_UI_I18N21.pack === "function"
             ) {
-                return globalThis.HAVKAR_UI_I18N21.pack(language) || {};
+                const packed =
+                    globalThis.HAVKAR_UI_I18N21.pack(language) || {};
+                const cleaned = {};
+                Object.keys(packed).forEach(function (k) {
+                    if (String(k).indexOf("health.") !== 0) {
+                        cleaned[k] = packed[k];
+                    }
+                });
+                return cleaned;
             }
         } catch (_error) {
             /* ignore */
@@ -1711,6 +1719,24 @@
             language ||
             getLanguage();
 
+        if (
+            rawKey.indexOf("health.") === 0 &&
+            typeof globalThis !== "undefined" &&
+            globalThis.HAVKAR_HEALTH_I18N &&
+            typeof globalThis.HAVKAR_HEALTH_I18N.t === "function"
+        ) {
+            const healthText =
+                globalThis.HAVKAR_HEALTH_I18N.t(
+                    rawKey
+                );
+            if (
+                healthText &&
+                healthText !== rawKey
+            ) {
+                return healthText;
+            }
+        }
+
         const english =
             resolveEnglishPhrase(
                 rawKey
@@ -1837,6 +1863,23 @@
                     );
 
                 if (
+                    textKey &&
+                    String(textKey).indexOf("health.") === 0
+                ) {
+                    const healthTranslated =
+                        phrase(
+                            textKey,
+                            language
+                        );
+                    if (
+                        healthTranslated &&
+                        healthTranslated !== textKey &&
+                        el.children.length === 0
+                    ) {
+                        el.textContent =
+                            healthTranslated;
+                    }
+                } else if (
                     textKey
                 ) {
                     const keyVariants = [

@@ -55,10 +55,10 @@ test("trip planner UI wires Accommodation and Tickets; Health has no interactive
   assert.match(health, /map-nearby-pois/);
   assert.match(health, /healthNearBtn/);
   assert.doesNotMatch(health, /havkar-map-shell|leaflet\.js/i);
-  assert.equal((read("index.html").match(/class="tile-label"/g) || []).length, 15);
+  assert.equal((read("index.html").match(/class="tile-label"/g) || []).length, 12);
   assert.match(
     read("sw.js"),
-    /map-final-dock-v1|live-cameras-restore-v1|map-search-destination-v1|map-i18n-complete-v1|map-surroundings-bari-v1|smart-travel-health-v1|havkar-sw-20261123-home-start-v1/
+    /map-final-dock-v1|live-cameras-restore-v1|map-search-destination-v1|map-i18n-complete-v1|map-surroundings-bari-v1|smart-travel-health-v1|havkar-sw-20261123-home-start-v1|havkar-sw-20261217-text-s/
   );
 });
 

@@ -1570,5 +1570,22 @@
     } catch(_e){}
   })();
 
+  // Dotted health.* keys were machine-translated as opaque tokens
+  // (e.g. health.title → "عنوان سلامت"). Health UI owns those strings.
+  (function dropMachineTranslatedHealthKeys() {
+    try {
+      var api = root.HAVKAR_UI_I18N21;
+      if (!api || typeof api.pack !== "function") return;
+      var orig = api.pack.bind(api);
+      api.pack = function (lang) {
+        var base = orig(lang) || {};
+        Object.keys(base).forEach(function (k) {
+          if (String(k).indexOf("health.") === 0) delete base[k];
+        });
+        return base;
+      };
+    } catch (_e) {}
+  })();
+
 
 })(typeof globalThis !== "undefined" ? globalThis : this);

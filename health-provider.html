@@ -3,6 +3,7 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
+<link rel="stylesheet" href="/havkar-health.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <meta charset="UTF-8">
@@ -26,15 +27,18 @@ input,textarea,select{border:1px solid #cfd}
 button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;margin-top:8px}
 </style>
 <script src="/havkar-health-i18n.js"></script>
+<script src="/havkar-health-ui.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-page-back.js"></script>
 </head>
-<body>
+<body data-health-page="provider">
 <header>
   <div class="wrap" style="padding-top:0;padding-bottom:0">
+    <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
+    
     <h1 id="title" style="margin:0;font-size:1.25rem">Provider</h1>
     <p id="subtitle" style="margin:6px 0 0;opacity:.95"></p>
   </div>
@@ -42,17 +46,17 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
 <main class="wrap">
   <div class="card" id="profile">Loading…</div>
   <div class="card">
-    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)">Open appointment slots</h2>
+    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)" data-i18n="health.slots_title">Open appointment slots</h2>
     <div id="slots">Loading slots…</div>
     <p id="bookStatus" role="status"></p>
   </div>
   <div class="card">
-    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)">Secure text messaging</h2>
-    <p class="notice" style="margin-top:0">Voice/video are BLOCKED. Text only. Minimize health details. Explicit consent required. Patients: free.</p>
-    <label><input id="consent" type="checkbox"> I consent to platform messaging and will minimize sensitive health data.</label>
+    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)" data-i18n="health.messaging_title">Secure text messaging</h2>
+    <p class="notice" style="margin-top:0" data-i18n="health.telehealth_blocked">Voice/video are BLOCKED. Text only. Minimize health details. Explicit consent required. Patients: free.</p>
+    <label><input id="consent" type="checkbox"> <span data-i18n="health.consent">I consent to platform messaging and will minimize sensitive health data.</span></label>
     <label for="msg">Message</label>
     <textarea id="msg" maxlength="2000"></textarea>
-    <button type="button" id="msgBtn">Send message</button>
+    <button type="button" id="msgBtn" data-i18n="health.send_message">Send message</button>
     <div id="thread"></div>
     <p id="msgStatus" role="status"></p>
     <hr style="border:none;border-top:1px solid #d7e6dc;margin:14px 0">
@@ -61,7 +65,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     <p id="marketMsgStatus" role="status"></p>
   </div>
   <div class="card">
-    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)">Patient reviews</h2>
+    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)" data-i18n="health.reviews_title">Patient reviews</h2>
     <div id="reviews">Loading…</div>
     <label for="rating">Your rating (1–5)</label>
     <select id="rating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
@@ -70,7 +74,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     <button type="button" id="reviewBtn">Submit review</button>
     <p id="reviewStatus" role="status"></p>
   </div>
-  <p><a href="health.html">Directory</a> · <a href="reviews.html?mine=1">My Reviews</a> · <a href="health-rankings.html">Rankings</a></p>
+  <p><a href="health.html" data-i18n="health.nav_directory">Directory</a> · <a href="reviews.html?mine=1" data-i18n="health.link_reviews">My Reviews</a> · <a href="health-rankings.html" data-i18n="health.rankings_title">Rankings</a></p>
 </main>
 <script src="/havkar-supabase-config.js"></script>
 <script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
@@ -80,10 +84,11 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   var id = new URLSearchParams(location.search).get("id") || "";
   var token = "";
   var sbClient = null;
+  if (window.HAVKAR_HEALTH_I18N) window.HAVKAR_HEALTH_I18N.apply(document.body);
 
   function getSupabaseClient() {
     if (sbClient) return sbClient;
-    var cfg = window.HAVKAR_SUPABASE_CONFIG || {};
+    var cfg = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.cfg ? window.HAVKAR_HEALTH_UI.cfg() : (window.HAVKAR_SUPABASE_CONFIG || {}));
     var key = cfg.publishableKey || cfg.anonKey;
     if (!(window.supabase && cfg.url && key)) return null;
     sbClient = window.supabase.createClient(cfg.url, key);
@@ -129,7 +134,15 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     var p = res.json.provider;
     document.getElementById("title").textContent = p.display_name;
     document.getElementById("subtitle").textContent =
-      [p.category_id, p.city, p.country_code].filter(Boolean).join(" · ");
+      [p.category_id, p.city].filter(Boolean).join(" · ");
+    if (p.country_code) {
+      document.getElementById("subtitle").textContent += " · ";
+      var codeEl = document.createElement("span");
+      codeEl.className = "country-code notranslate";
+      codeEl.setAttribute("translate", "no");
+      codeEl.textContent = String(p.country_code).toUpperCase();
+      document.getElementById("subtitle").appendChild(codeEl);
+    }
     var verified = p.license_status === "verified";
     var profile = document.getElementById("profile");
     profile.innerHTML =
@@ -143,6 +156,13 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     ps[1].textContent = "Languages: " + ((p.languages || []).join(", ") || "—");
     ps[2].textContent = p.bio || "No public bio yet.";
     ps[3].textContent = res.json.self_reported_label;
+    var hoursP = document.createElement("p");
+    if (p.opening_hours && p.opening_hours.note) {
+      hoursP.textContent = (window.HAVKAR_HEALTH_I18N ? window.HAVKAR_HEALTH_I18N.t("health.opening_hours") : "Opening hours") + ": " + p.opening_hours.note;
+    } else {
+      hoursP.textContent = window.HAVKAR_HEALTH_I18N ? window.HAVKAR_HEALTH_I18N.t("health.hours_unknown") : "Opening hours not published";
+    }
+    profile.appendChild(hoursP);
     if (p.latitude != null && p.longitude != null) {
       var a = document.createElement("a");
       a.href =

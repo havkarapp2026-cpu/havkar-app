@@ -3,6 +3,7 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
+<link rel="stylesheet" href="/havkar-health.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <meta charset="UTF-8">
@@ -10,6 +11,7 @@
 <meta name="theme-color" content="#1b5e20">
 <title>HAVKAR | Telehealth</title>
 <script src="/havkar-health-i18n.js"></script>
+<script src="/havkar-health-ui.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
@@ -40,16 +42,18 @@ video{width:100%;height:100%;object-fit:cover;background:#000;display:block;min-
 a{color:var(--g);font-weight:700}
 </style>
 </head>
-<body>
+<body data-health-page="telehealth">
 <header>
   <div class="wrap" style="padding-top:0;padding-bottom:0">
+    <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
+    
     <h1 style="margin:0;font-size:1.25rem" data-i18n-tele="Telehealth consultation">Telehealth consultation</h1>
     <p style="margin:6px 0 0;opacity:.95" data-i18n-tele="Secure appointment-linked voice and video">Secure appointment-linked voice and video</p>
   </div>
 </header>
 <main class="wrap">
-  <p id="gateNotice" class="notice blocked" role="status">Public clinical voice/video remains gated until clinical contract, licensing, privacy safeguards and Owner authorization are verified. Infrastructure and controls are ready.</p>
-  <div class="card">
+  <p id="gateNotice" class="notice blocked" role="status" data-i18n="health.telehealth_blocked">Voice and video consultations stay OFF. Direct links cannot bypass this.</p>
+  <div class="card" id="setupCard">
     <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem" data-i18n-tele="Session setup">Session setup</h2>
     <div class="grid">
       <div>
@@ -130,8 +134,13 @@ a{color:var(--g);font-weight:700}
         notice.textContent='Authorized test mode only. Public clinical sessions remain gated.';
       }else{
         notice.className='notice blocked';
-        var missing=(body&&body.readiness&&body.readiness.missing_requirements)||[];
-        notice.textContent='Public clinical voice/video gated. Missing: '+(missing.join(', ')||'Owner clinical authorization checklist');
+        notice.textContent=(window.HAVKAR_HEALTH_I18N&&window.HAVKAR_HEALTH_I18N.t)?window.HAVKAR_HEALTH_I18N.t('health.telehealth_blocked'):'Voice and video consultations stay OFF. Direct links cannot bypass this.';
+        var setup=document.getElementById('setupCard');
+        var call=document.getElementById('callCard');
+        if(setup) setup.hidden=true;
+        if(call) call.hidden=true;
+        var createBtn=document.getElementById('createBtn');
+        if(createBtn) createBtn.disabled=true;
       }
     }catch(e){}
   }
@@ -139,6 +148,17 @@ a{color:var(--g);font-weight:700}
 
   document.getElementById('createBtn').addEventListener('click', async function(){
     var status=document.getElementById('setupStatus');
+    try{
+      var gate=await fetch('/api/health',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'health_telehealth_status'})});
+      var gateBody=await gate.json();
+      if(!(gateBody&& (gateBody.public_clinical_sessions_allowed || gateBody.authorized_test_sessions_allowed))){
+        status.textContent=(window.HAVKAR_HEALTH_I18N&&window.HAVKAR_HEALTH_I18N.t)?window.HAVKAR_HEALTH_I18N.t('health.telehealth_blocked'):'Voice and video consultations stay OFF.';
+        return;
+      }
+    }catch(_e){
+      status.textContent='Voice and video consultations stay OFF.';
+      return;
+    }
     status.textContent='Requesting session…';
     var payload={
       action:'health_telehealth_session_create',

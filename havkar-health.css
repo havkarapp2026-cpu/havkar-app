@@ -1,0 +1,65 @@
+/* Shared Doctors & Pharmacies chrome. Light + dark. Theme toggle must not cover titles. */
+body[data-health-page] header,
+body[data-health-page] .header-inner,
+body[data-health-page] header .wrap {
+  padding-inline-end: 64px;
+}
+body[data-health-page] .hk-health-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: rgba(255,255,255,.16);
+  flex: 0 0 auto;
+}
+html[data-theme="dark"] body[data-health-page] {
+  background: var(--hk-bg) !important;
+  color: var(--hk-text) !important;
+}
+html[data-theme="dark"] body[data-health-page] .search-panel,
+html[data-theme="dark"] body[data-health-page] .card,
+html[data-theme="dark"] body[data-health-page] .panel,
+html[data-theme="dark"] body[data-health-page] .empty,
+html[data-theme="dark"] body[data-health-page] .notice,
+html[data-theme="dark"] body[data-health-page] nav.bottom {
+  background: var(--hk-surface) !important;
+  color: var(--hk-text) !important;
+  border-color: var(--hk-border) !important;
+}
+html[data-theme="dark"] body[data-health-page] input,
+html[data-theme="dark"] body[data-health-page] select,
+html[data-theme="dark"] body[data-health-page] textarea {
+  background: var(--hk-input-bg) !important;
+  color: var(--hk-text) !important;
+  border-color: var(--hk-input-border) !important;
+}
+html[data-theme="dark"] body[data-health-page] label,
+html[data-theme="dark"] body[data-health-page] .subtitle,
+html[data-theme="dark"] body[data-health-page] .notice {
+  color: var(--hk-text-secondary) !important;
+}
+html[data-theme="dark"] body[data-health-page] a,
+html[data-theme="dark"] body[data-health-page] nav.bottom a {
+  color: var(--hk-link) !important;
+}
+html[data-theme="dark"] body[data-health-page] h1,
+html[data-theme="dark"] body[data-health-page] h2 {
+  color: inherit;
+}
+body[data-health-page] .country-code {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+}
+body[data-health-page] {
+  overflow-x: hidden;
+}
+html[dir="rtl"] body[data-health-page] .back i {
+  transform: scaleX(-1);
+}
+html[data-theme="dark"] body[data-health-page] .cat,
+html[data-theme="dark"] body[data-health-page] .toolbar button,
+html[data-theme="dark"] body[data-health-page] .secondary {
+  background: var(--hk-surface) !important;
+  color: var(--hk-text) !important;
+  border-color: var(--hk-border) !important;
+}

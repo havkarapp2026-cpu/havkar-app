@@ -3,6 +3,7 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
+<link rel="stylesheet" href="/havkar-health.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <meta charset="UTF-8">
@@ -23,21 +24,24 @@ a{color:var(--g);font-weight:700}
 ul{padding-left:18px}
 </style>
 <script src="/havkar-health-i18n.js"></script>
+<script src="/havkar-health-ui.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-page-back.js"></script>
 </head>
-<body>
+<body data-health-page="medicine">
 <header>
   <div class="wrap" style="padding-top:0;padding-bottom:0">
-    <h1 style="margin:0;font-size:1.25rem">Medicine encyclopedia</h1>
-    <p style="margin:6px 0 0;opacity:.95">Evidence-oriented information. HAVKAR does not sell medicines or prescribe.</p>
+    <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
+    
+    <h1 style="margin:0;font-size:1.25rem" data-i18n="health.medicine_title">Medicine encyclopedia</h1>
+    <p style="margin:6px 0 0;opacity:.95" data-i18n="health.medicine_sub">Evidence-oriented information. HAVKAR does not sell medicines or prescribe.</p>
   </div>
 </header>
 <main class="wrap">
-  <p class="notice"><strong>Not medical advice.</strong> No autonomous diagnosis, prescriptions, personalized dosing or cure claims. Always read official product information and consult a licensed professional. For emergencies contact local emergency services.</p>
+  <p class="notice" data-i18n="health.not_medical_advice">Not medical advice. For emergencies contact local emergency services.</p>
   <label for="q" style="display:block;margin-bottom:6px">Search generic or brand name</label>
   <input id="q" type="search" placeholder="Paracetamol, Ibuprofen…">
   <button type="button" id="searchBtn">Search</button>
@@ -47,6 +51,7 @@ ul{padding-left:18px}
 </main>
 <script>
 (function () {
+  if (window.HAVKAR_HEALTH_I18N) window.HAVKAR_HEALTH_I18N.apply(document.body);
   var results = document.getElementById("results");
   var statusEl = document.getElementById("status");
   async function run() {
