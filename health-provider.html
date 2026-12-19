@@ -116,7 +116,9 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       ),
       body: JSON.stringify(Object.assign({ action: action }, body || {}))
     });
-    return { status: res.status, json: await res.json() };
+    var json = {};
+    try { json = await res.json(); } catch (_e) { json = { ok: false, error: ht("health.failed") }; }
+    return { status: res.status, json: json };
   }
 
   async function ensureAuth() {
@@ -133,6 +135,16 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   }
 
   async function load() {
+    try {
+      await loadProvider();
+    } catch (_e) {
+      setLive("profile", ht("health.failed"));
+      setLive("slots", ht("health.failed"));
+      setLive("reviews", ht("health.failed"));
+    }
+  }
+
+  async function loadProvider() {
     if (!id) {
       setLive("profile", ht("health.missing_provider"));
       setLive("slots", ht("health.missing_provider"));
@@ -196,7 +208,9 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
 
   async function loadSlots() {
     var box = document.getElementById("slots");
-    var res = await api("health_availability_list", { provider_id: id });
+    var res;
+    try { res = await api("health_availability_list", { provider_id: id }); }
+    catch (_e) { setLive("slots", ht("health.failed")); return; }
     var slots = (res.json && res.json.slots) || [];
     if (!slots.length) {
       setLive("slots", ht("health.no_slots"));
@@ -229,7 +243,9 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
 
   async function loadReviews() {
     var box = document.getElementById("reviews");
-    var res = await api("health_reviews_list", { provider_id: id });
+    var res;
+    try { res = await api("health_reviews_list", { provider_id: id }); }
+    catch (_e) { setLive("reviews", ht("health.failed")); return; }
     var rows = (res.json && res.json.reviews) || [];
     if (!rows.length) {
       setLive("reviews", ht("health.no_reviews"));
