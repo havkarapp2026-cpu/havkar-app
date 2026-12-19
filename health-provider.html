@@ -39,39 +39,39 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   <div class="wrap" style="padding-top:0;padding-bottom:0">
     <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
     
-    <h1 id="title" style="margin:0;font-size:1.25rem">Provider</h1>
+    <h1 id="title" style="margin:0;font-size:1.25rem" data-i18n="health.provider">Provider</h1>
     <p id="subtitle" style="margin:6px 0 0;opacity:.95"></p>
   </div>
 </header>
 <main class="wrap">
-  <div class="card" id="profile">Loading…</div>
+  <div class="card" id="profile" data-i18n="health.loading">Loading…</div>
   <div class="card">
     <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)" data-i18n="health.slots_title">Open appointment slots</h2>
-    <div id="slots">Loading slots…</div>
+    <div id="slots" data-i18n="health.loading">Loading slots…</div>
     <p id="bookStatus" role="status"></p>
   </div>
   <div class="card">
     <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)" data-i18n="health.messaging_title">Secure text messaging</h2>
     <p class="notice" style="margin-top:0" data-i18n="health.telehealth_blocked">Voice/video are BLOCKED. Text only. Minimize health details. Explicit consent required. Patients: free.</p>
     <label><input id="consent" type="checkbox"> <span data-i18n="health.consent">I consent to platform messaging and will minimize sensitive health data.</span></label>
-    <label for="msg">Message</label>
+    <label for="msg" data-i18n="health.message_label">Message</label>
     <textarea id="msg" maxlength="2000"></textarea>
     <button type="button" id="msgBtn" data-i18n="health.send_message">Send message</button>
     <div id="thread"></div>
     <p id="msgStatus" role="status"></p>
     <hr style="border:none;border-top:1px solid #d7e6dc;margin:14px 0">
-    <p class="notice">Commercial inquiry only (no clinical details) opens in Messenger Market with the 2-message anti-harassment rule. Clinical messaging stays in the secure health channel above.</p>
-    <button type="button" id="marketMsgBtn" class="secondary">Messenger Market contact</button>
+    <p class="notice" data-i18n="health.commercial_note">Commercial inquiry only (no clinical details) opens in Messenger Market with the 2-message anti-harassment rule. Clinical messaging stays in the secure health channel above.</p>
+    <button type="button" id="marketMsgBtn" class="secondary" data-i18n="health.market_contact">Messenger Market contact</button>
     <p id="marketMsgStatus" role="status"></p>
   </div>
   <div class="card">
     <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)" data-i18n="health.reviews_title">Patient reviews</h2>
-    <div id="reviews">Loading…</div>
-    <label for="rating">Your rating (1–5)</label>
+    <div id="reviews" data-i18n="health.loading">Loading…</div>
+    <label for="rating" data-i18n="health.rating_label">Your rating (1–5)</label>
     <select id="rating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
-    <label for="reviewText">Review text</label>
+    <label for="reviewText" data-i18n="health.review_text">Review text</label>
     <textarea id="reviewText" maxlength="2000"></textarea>
-    <button type="button" id="reviewBtn">Submit review</button>
+    <button type="button" id="reviewBtn" data-i18n="health.submit_review">Submit review</button>
     <p id="reviewStatus" role="status"></p>
   </div>
   <p><a href="health.html" data-i18n="health.nav_directory">Directory</a> · <a href="reviews.html?mine=1" data-i18n="health.link_reviews">My Reviews</a> · <a href="health-rankings.html" data-i18n="health.rankings_title">Rankings</a></p>
@@ -84,7 +84,9 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   var id = new URLSearchParams(location.search).get("id") || "";
   var token = "";
   var sbClient = null;
-  if (window.HAVKAR_HEALTH_I18N) window.HAVKAR_HEALTH_I18N.apply(document.body);
+  var I18N = window.HAVKAR_HEALTH_I18N;
+  function ht(key, vars) { return I18N && I18N.t ? I18N.t(key, vars) : key; }
+  if (I18N) I18N.apply(document.body);
 
   function getSupabaseClient() {
     if (sbClient) return sbClient;
@@ -123,18 +125,18 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
 
   async function load() {
     if (!id) {
-      document.getElementById("profile").textContent = "Missing provider id.";
+      document.getElementById("profile").textContent = ht("health.missing_provider");
       return;
     }
     var res = await api("health_provider_get", { id: id });
     if (!res.json.ok) {
-      document.getElementById("profile").textContent = res.json.error || "Provider not found";
+      document.getElementById("profile").textContent = res.json.error || ht("health.provider_not_found");
       return;
     }
     var p = res.json.provider;
     document.getElementById("title").textContent = p.display_name;
     document.getElementById("subtitle").textContent =
-      [p.category_id, p.city].filter(Boolean).join(" · ");
+      [I18N && I18N.categoryLabel ? I18N.categoryLabel(p.category_id, p.category_id) : p.category_id, p.city].filter(Boolean).join(" · ");
     if (p.country_code) {
       document.getElementById("subtitle").textContent += " · ";
       var codeEl = document.createElement("span");
@@ -149,12 +151,12 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       "<span class=\"badge " + (verified ? "ok" : "warn") + "\"></span>" +
       "<p></p><p></p><p></p><p class=\"notice\"></p>";
     profile.querySelector(".badge").textContent = verified
-      ? "Verified license"
-      : "Unverified — not labeled as a verified doctor/pharmacy";
+      ? ht("health.verified_license")
+      : ht("health.badge_unlabeled");
     var ps = profile.querySelectorAll("p");
-    ps[0].textContent = "Specialties: " + ((p.specialties || []).join(", ") || "—");
-    ps[1].textContent = "Languages: " + ((p.languages || []).join(", ") || "—");
-    ps[2].textContent = p.bio || "No public bio yet.";
+    ps[0].textContent = ht("health.specialties") + ": " + ((p.specialties || []).join(", ") || "—");
+    ps[1].textContent = ht("health.lang_label") + ": " + ((p.languages || []).join(", ") || "—");
+    ps[2].textContent = p.bio || ht("health.no_bio");
     ps[3].textContent = res.json.self_reported_label;
     var hoursP = document.createElement("p");
     if (p.opening_hours && p.opening_hours.note) {
@@ -170,7 +172,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
         encodeURIComponent(p.latitude + "," + p.longitude);
       a.target = "_blank";
       a.rel = "noopener";
-      a.textContent = "Directions";
+      a.textContent = ht("health.directions");
       profile.appendChild(a);
     }
     loadSlots();
@@ -182,18 +184,19 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     var res = await api("health_availability_list", { provider_id: id });
     var slots = (res.json && res.json.slots) || [];
     if (!slots.length) {
-      box.textContent = "No open slots published.";
+      box.textContent = ht("health.no_slots");
       return;
     }
     box.innerHTML = "";
     slots.forEach(function (s) {
       var row = document.createElement("div");
       row.style.margin = "8px 0";
-      row.innerHTML = "<div></div><button type='button'>Request this slot</button>";
+      row.innerHTML = "<div></div><button type='button'></button>";
       row.querySelector("div").textContent = s.modality + " · " + s.starts_at + " → " + s.ends_at;
+      row.querySelector("button").textContent = ht("health.request_slot");
       row.querySelector("button").onclick = async function () {
         if (!(await ensureAuth())) return;
-        document.getElementById("bookStatus").textContent = "Requesting…";
+        document.getElementById("bookStatus").textContent = ht("health.submitting");
         var book = await api("health_appointment_request", {
           provider_id: id,
           starts_at: s.starts_at,
@@ -201,8 +204,8 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
           modality: s.modality
         });
         document.getElementById("bookStatus").textContent = book.json.ok
-          ? "Requested · patient fee: free · status " + book.json.appointment.status
-          : (book.json.error || "Failed") + (book.json.note ? " — " + book.json.note : "");
+          ? ht("health.request_slot") + " · " + book.json.appointment.status
+          : (book.json.error || ht("health.failed")) + (book.json.note ? " — " + book.json.note : "");
       };
       box.appendChild(row);
     });
@@ -213,7 +216,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     var res = await api("health_reviews_list", { provider_id: id });
     var rows = (res.json && res.json.reviews) || [];
     if (!rows.length) {
-      box.textContent = "No published health reviews yet.";
+      box.textContent = ht("health.no_reviews");
       return;
     }
     box.innerHTML = "";
@@ -222,10 +225,10 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       card.style.margin = "8px 0";
       card.innerHTML = "<strong></strong><p></p><p></p>";
       card.querySelector("strong").textContent =
-        r.rating + " ★" + (r.verified_visit ? " · verified visit" : "");
+        r.rating + " ★" + (r.verified_visit ? " · " + ht("health.verified_visit") : "");
       card.querySelectorAll("p")[0].textContent = r.review_text || "";
       card.querySelectorAll("p")[1].textContent = r.provider_reply
-        ? "Provider reply: " + r.provider_reply
+        ? ht("health.provider_reply") + ": " + r.provider_reply
         : "";
       box.appendChild(card);
     });
@@ -233,15 +236,15 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
 
   document.getElementById("msgBtn").onclick = async function () {
     if (!(await ensureAuth())) return;
-    document.getElementById("msgStatus").textContent = "Sending…";
+    document.getElementById("msgStatus").textContent = ht("health.submitting");
     var res = await api("health_message_send", {
       provider_id: id,
       body: document.getElementById("msg").value,
       consent_acknowledged: document.getElementById("consent").checked
     });
     document.getElementById("msgStatus").textContent = res.json.ok
-      ? "Message sent (text only). Voice/video BLOCKED."
-      : (res.json.error || "Failed") + (res.json.note ? " — " + res.json.note : "");
+      ? ht("health.message_sent")
+      : (res.json.error || ht("health.failed")) + (res.json.note ? " — " + res.json.note : "");
     if (res.json.ok) {
       var list = await api("health_message_list", { provider_id: id });
       var thread = document.getElementById("thread");
@@ -294,8 +297,8 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       review_text: document.getElementById("reviewText").value
     });
     document.getElementById("reviewStatus").textContent = res.json.ok
-      ? "Review saved. Legacy Reviews data unchanged."
-      : (res.json.error || "Failed");
+      ? ht("health.submit_review")
+      : (res.json.error || ht("health.failed"));
     loadReviews();
   };
 

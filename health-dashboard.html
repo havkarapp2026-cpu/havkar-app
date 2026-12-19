@@ -51,11 +51,11 @@ a{color:var(--g);font-weight:700}
   <div class="card">
     <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem" data-i18n="health.my_profiles">My provider profiles</h2>
     <div id="providers"></div>
-    <p><a href="health-provider-apply.html">Register another profile</a></p>
+    <p><a href="health-provider-apply.html" data-i18n="health.register_another">Register another profile</a></p>
   </div>
   <div class="card">
-    <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem">Selected provider tools</h2>
-    <label for="providerSelect">Provider</label>
+    <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem" data-i18n="health.dash_tools">Selected provider tools</h2>
+    <label for="providerSelect" data-i18n="health.provider">Provider</label>
     <select id="providerSelect"></select>
     <div class="grid">
       <div>
@@ -70,11 +70,11 @@ a{color:var(--g);font-weight:700}
     <button type="button" id="licenseBtn" data-i18n="health.submit_for_review">Submit license for verification</button>
     <div class="grid" style="margin-top:10px">
       <div>
-        <label for="slotStart">Open slot start</label>
+        <label for="slotStart" data-i18n="health.slot_start">Open slot start</label>
         <input id="slotStart" type="datetime-local">
       </div>
       <div>
-        <label for="slotEnd">Open slot end</label>
+        <label for="slotEnd" data-i18n="health.slot_end">Open slot end</label>
         <input id="slotEnd" type="datetime-local">
       </div>
     </div>
@@ -90,10 +90,10 @@ a{color:var(--g);font-weight:700}
     <p id="toolStatus" role="status"></p>
   </div>
   <div class="card">
-    <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem">Subscription catalog (proposed)</h2>
+    <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem" data-i18n="health.subscription_catalog">Subscription catalog (proposed)</h2>
     <p id="billing" class="notice" style="margin:0"></p>
   </div>
-  <p><a href="health.html">Directory</a> · <a href="health-rankings.html">Rankings</a> · <a href="reviews.html?mine=1">My Reviews</a></p>
+  <p><a href="health.html" data-i18n="health.nav_directory">Directory</a> · <a href="health-rankings.html" data-i18n="health.link_rankings">Rankings</a> · <a href="reviews.html?mine=1" data-i18n="health.link_reviews">My Reviews</a></p>
 </main>
 <script src="/havkar-supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -105,6 +105,7 @@ a{color:var(--g);font-weight:700}
   var toolStatus = document.getElementById("toolStatus");
   var authStatus = document.getElementById("authStatus");
   var I18N = window.HAVKAR_HEALTH_I18N;
+  function ht(key, vars) { return I18N && I18N.t ? I18N.t(key, vars) : key; }
   if (I18N) I18N.apply(document.body);
 
   async function api(action, body) {
@@ -126,19 +127,19 @@ a{color:var(--g);font-weight:700}
       ? window.supabase.createClient(cfg.url, key)
       : null;
     if (!client) {
-      authStatus.textContent = "Supabase not configured in this environment.";
+      authStatus.textContent = ht("health.supabase_missing");
       return;
     }
     var session = (await client.auth.getSession()).data.session;
     if (!session) {
-      authStatus.innerHTML = 'Sign in required. <a href="login.html?next=health-dashboard.html">Log in</a>';
+      authStatus.innerHTML = ht("health.sign_in_required") + ' <a href="login.html?next=health-dashboard.html">' + ht("health.sign_in") + "</a>";
       return;
     }
     token = session.access_token;
-    authStatus.textContent = "Signed in. Patients: free. Live health billing: OFF.";
+    authStatus.textContent = ht("health.signed_in");
     var catalog = await api("health_subscriptions");
     document.getElementById("billing").textContent =
-      (catalog.json && catalog.json.note) || "Catalog unavailable";
+      (catalog.json && catalog.json.note) || ht("health.catalog_unavailable");
     await refreshProviders();
   }
 
@@ -147,12 +148,12 @@ a{color:var(--g);font-weight:700}
     providersEl.innerHTML = "";
     select.innerHTML = "";
     if (!res.json.ok) {
-      providersEl.textContent = res.json.error || "Could not load providers";
+      providersEl.textContent = res.json.error || ht("health.failed");
       return;
     }
     var rows = res.json.providers || [];
     if (!rows.length) {
-      providersEl.textContent = "No provider profiles yet.";
+      providersEl.textContent = ht("health.no_profiles");
       return;
     }
     rows.forEach(function (p) {
@@ -161,30 +162,30 @@ a{color:var(--g);font-weight:700}
       div.innerHTML = "<strong></strong> <span class='badge'></span><div></div>";
       div.querySelector("strong").textContent = p.display_name;
       div.querySelector(".badge").textContent = p.license_status + " · " + p.publication_status;
-      div.querySelector("div").textContent = [p.category_id, p.city, p.country_code].filter(Boolean).join(" · ");
+      div.querySelector("div").textContent = [I18N && I18N.categoryLabel ? I18N.categoryLabel(p.category_id, p.category_id) : p.category_id, p.city, p.country_code].filter(Boolean).join(" · ");
       providersEl.appendChild(div);
       var opt = document.createElement("option");
       opt.value = p.id;
-      opt.textContent = p.display_name + " (" + p.category_id + ")";
+      opt.textContent = p.display_name + " (" + (I18N && I18N.categoryLabel ? I18N.categoryLabel(p.category_id, p.category_id) : p.category_id) + ")";
       select.appendChild(opt);
     });
   }
 
   document.getElementById("licenseBtn").onclick = async function () {
-    toolStatus.textContent = "Submitting license…";
+    toolStatus.textContent = ht("health.submitting");
     var res = await api("health_license_submit", {
       provider_id: select.value,
       license_number: document.getElementById("licenseNumber").value,
       license_jurisdiction: document.getElementById("jurisdiction").value
     });
     toolStatus.textContent = res.json.ok
-      ? "License pending verification: " + res.json.provider.license_status
-      : (res.json.error || "Failed") + (res.json.note ? " — " + res.json.note : "");
+      ? ht("health.unverified") + ": " + res.json.provider.license_status
+      : (res.json.error || ht("health.failed")) + (res.json.note ? " — " + res.json.note : "");
     refreshProviders();
   };
 
   document.getElementById("slotBtn").onclick = async function () {
-    toolStatus.textContent = "Saving slot…";
+    toolStatus.textContent = ht("health.saving");
     var starts = document.getElementById("slotStart").value;
     var ends = document.getElementById("slotEnd").value;
     var res = await api("health_availability_set", {
@@ -194,8 +195,8 @@ a{color:var(--g);font-weight:700}
       modality: "in_person"
     });
     toolStatus.textContent = res.json.ok
-      ? "Slot open: " + res.json.slot.starts_at
-      : (res.json.error || "Failed") + (res.json.reason ? " — " + res.json.reason : "");
+      ? ht("health.open_slots") + ": " + res.json.slot.starts_at
+      : (res.json.error || ht("health.failed")) + (res.json.reason ? " — " + res.json.reason : "");
   };
 
   (function buildHoursWeek() {
@@ -203,11 +204,11 @@ a{color:var(--g);font-weight:700}
     ["mon","tue","wed","thu","fri","sat","sun"].forEach(function (day) {
       var startWrap = document.createElement("div");
       startWrap.innerHTML = "<label></label><input type=\"time\">";
-      startWrap.querySelector("label").textContent = day + " start";
+      startWrap.querySelector("label").textContent = ht("health.day_" + day) + " · " + ht("health.hours_start");
       startWrap.querySelector("input").id = day + "Start";
       var endWrap = document.createElement("div");
       endWrap.innerHTML = "<label></label><input type=\"time\">";
-      endWrap.querySelector("label").textContent = day + " end";
+      endWrap.querySelector("label").textContent = ht("health.day_" + day) + " · " + ht("health.hours_end");
       endWrap.querySelector("input").id = day + "End";
       box.appendChild(startWrap);
       box.appendChild(endWrap);
@@ -231,29 +232,31 @@ a{color:var(--g);font-weight:700}
       }
     });
     toolStatus.textContent = res.json.ok
-      ? "Hours saved. Open-now uses only published weekly hours plus timezone."
-      : (res.json.error || "Failed");
+      ? ht("health.hours_saved")
+      : (res.json.error || ht("health.failed"));
   };
 
   document.getElementById("apptsBtn").onclick = async function () {
     var box = document.getElementById("appts");
-    box.textContent = "Loading…";
+    box.textContent = ht("health.loading");
     var res = await api("health_appointments_list", { provider_id: select.value });
     if (!res.json.ok) {
-      box.textContent = res.json.error || "Failed";
+      box.textContent = res.json.error || ht("health.failed");
       return;
     }
     var rows = res.json.appointments || [];
     if (!rows.length) {
-      box.textContent = "No appointments yet.";
+      box.textContent = ht("health.no_appointments");
       return;
     }
     box.innerHTML = "";
     rows.forEach(function (a) {
       var row = document.createElement("div");
       row.style.margin = "8px 0";
-      row.innerHTML = "<div></div><button type='button'>Confirm</button> <button type='button'>Cancel</button>";
+      row.innerHTML = "<div></div><button type='button'></button> <button type='button'></button>";
       row.querySelector("div").textContent = a.status + " · " + a.modality + " · " + a.starts_at;
+      row.querySelectorAll("button")[0].textContent = ht("health.confirm");
+      row.querySelectorAll("button")[1].textContent = ht("health.cancel");
       var buttons = row.querySelectorAll("button");
       buttons[0].onclick = async function () {
         await api("health_appointment_update", { appointment_id: a.id, status: "confirmed" });

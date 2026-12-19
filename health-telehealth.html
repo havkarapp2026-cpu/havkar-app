@@ -53,7 +53,7 @@ a{color:var(--g);font-weight:700}
 </header>
 <main class="wrap">
   <p id="gateNotice" class="notice blocked" role="status" data-i18n="health.telehealth_blocked">Voice and video consultations stay OFF. Direct links cannot bypass this.</p>
-  <div class="card" id="setupCard">
+  <div class="card" id="setupCard" hidden>
     <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem" data-i18n-tele="Session setup">Session setup</h2>
     <div class="grid">
       <div>
@@ -92,7 +92,7 @@ a{color:var(--g);font-weight:700}
     </div>
     <p id="callStatus" role="status"></p>
   </div>
-  <p><a href="health-dashboard.html">Provider dashboard</a> · <a href="health.html">Health directory</a></p>
+  <p><a href="health-dashboard.html" data-i18n="health.link_dashboard">Provider dashboard</a> · <a href="health.html" data-i18n="health.nav_directory">Health directory</a></p>
 </main>
 <script>
 (function(){
@@ -112,6 +112,7 @@ a{color:var(--g);font-weight:700}
     });
   }
   applyI18n();
+  if(window.HAVKAR_HEALTH_I18N) window.HAVKAR_HEALTH_I18N.apply(document.body);
 
   function authHeaders(){
     var token='';
@@ -126,20 +127,22 @@ a{color:var(--g);font-weight:700}
       var res=await fetch('/api/health',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'health_telehealth_status'})});
       var body=await res.json();
       var notice=document.getElementById('gateNotice');
+      var setup=document.getElementById('setupCard');
+      var call=document.getElementById('callCard');
+      var createBtn=document.getElementById('createBtn');
       if(body&&body.public_clinical_sessions_allowed){
         notice.className='notice';
         notice.textContent='Clinical telehealth sessions are Owner-authorized for production.';
+        if(setup) setup.hidden=false;
       }else if(body&&body.authorized_test_sessions_allowed){
         notice.className='notice';
         notice.textContent='Authorized test mode only. Public clinical sessions remain gated.';
+        if(setup) setup.hidden=false;
       }else{
         notice.className='notice blocked';
         notice.textContent=(window.HAVKAR_HEALTH_I18N&&window.HAVKAR_HEALTH_I18N.t)?window.HAVKAR_HEALTH_I18N.t('health.telehealth_blocked'):'Voice and video consultations stay OFF. Direct links cannot bypass this.';
-        var setup=document.getElementById('setupCard');
-        var call=document.getElementById('callCard');
         if(setup) setup.hidden=true;
         if(call) call.hidden=true;
-        var createBtn=document.getElementById('createBtn');
         if(createBtn) createBtn.disabled=true;
       }
     }catch(e){}

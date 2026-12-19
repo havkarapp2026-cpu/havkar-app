@@ -42,20 +42,27 @@ ul{padding-left:18px}
 </header>
 <main class="wrap">
   <p class="notice" data-i18n="health.not_medical_advice">Not medical advice. For emergencies contact local emergency services.</p>
-  <label for="q" style="display:block;margin-bottom:6px">Search generic or brand name</label>
-  <input id="q" type="search" placeholder="Paracetamol, Ibuprofen…">
-  <button type="button" id="searchBtn">Search</button>
+  <label for="q" style="display:block;margin-bottom:6px" data-i18n="health.medicine_search_label">Search generic or brand name</label>
+  <input id="q" type="search" data-i18n-placeholder="health.medicine_placeholder" placeholder="Paracetamol, Ibuprofen…">
+  <button type="button" id="searchBtn" data-i18n="health.search_btn">Search</button>
   <p id="status" role="status"></p>
   <div id="results"></div>
-  <p style="margin-top:18px"><a href="health.html">Health directory</a> · <a href="index.html">Home</a></p>
+  <p style="margin-top:18px"><a href="health.html" data-i18n="health.nav_directory">Health directory</a> · <a href="index.html" data-i18n="health.home">Home</a></p>
 </main>
 <script>
 (function () {
-  if (window.HAVKAR_HEALTH_I18N) window.HAVKAR_HEALTH_I18N.apply(document.body);
+  var I18N = window.HAVKAR_HEALTH_I18N;
+  function ht(key, vars) { return I18N && I18N.t ? I18N.t(key, vars) : key; }
+  if (I18N) I18N.apply(document.body);
   var results = document.getElementById("results");
   var statusEl = document.getElementById("status");
+  function addLine(card, label, value) {
+    var p = document.createElement("p");
+    p.textContent = label + ": " + (value == null ? "" : String(value));
+    card.appendChild(p);
+  }
   async function run() {
-    statusEl.textContent = "Searching curated encyclopedia…";
+    statusEl.textContent = ht("health.medicine_searching");
     results.innerHTML = "";
     try {
       var res = await fetch("/api/health", {
@@ -65,29 +72,28 @@ ul{padding-left:18px}
       });
       var body = await res.json();
       if (!body.ok) {
-        statusEl.textContent = body.error || "Search failed";
+        statusEl.textContent = body.error || ht("health.search_failed");
         return;
       }
       if (!body.results || !body.results.length) {
-        statusEl.textContent = body.empty_note || "No match. HAVKAR does not invent medicines.";
+        statusEl.textContent = ht("health.medicine_empty");
         return;
       }
-      statusEl.textContent = body.results.length + " curated entr" + (body.results.length === 1 ? "y" : "ies") + ". Sales: never.";
+      statusEl.textContent = ht("health.medicine_count", { n: body.results.length });
       body.results.forEach(function (e) {
         var card = document.createElement("article");
         card.className = "card";
-        card.innerHTML =
-          "<h2></h2><p></p><p></p><p></p><p></p><p></p><p></p><ul></ul><p><em></em></p><p><small></small></p>";
-        card.querySelector("h2").textContent = e.generic_name;
-        var ps = card.querySelectorAll("p");
-        ps[0].textContent = "Brand examples: " + (e.brand_examples || []).join(", ");
-        ps[1].textContent = "Active ingredients: " + (e.active_ingredients || []).join(", ");
-        ps[2].textContent = "Indications: " + e.approved_indications;
-        ps[3].textContent = "Contraindications: " + e.contraindications;
-        ps[4].textContent = "Side effects: " + e.side_effects;
-        ps[5].textContent = "Interactions: " + e.interactions;
-        ps[6].textContent = "Pregnancy / pediatric: " + e.pregnancy_pediatric;
-        var ul = card.querySelector("ul");
+        var title = document.createElement("h2");
+        title.textContent = e.generic_name;
+        card.appendChild(title);
+        addLine(card, ht("health.brand_examples"), (e.brand_examples || []).join(", "));
+        addLine(card, ht("health.active_ingredients"), (e.active_ingredients || []).join(", "));
+        addLine(card, ht("health.indications"), e.approved_indications);
+        addLine(card, ht("health.contraindications"), e.contraindications);
+        addLine(card, ht("health.side_effects"), e.side_effects);
+        addLine(card, ht("health.interactions"), e.interactions);
+        addLine(card, ht("health.pregnancy"), e.pregnancy_pediatric);
+        var ul = document.createElement("ul");
         (e.sources || []).forEach(function (s) {
           var li = document.createElement("li");
           var a = document.createElement("a");
@@ -98,15 +104,28 @@ ul{padding-left:18px}
           li.appendChild(a);
           ul.appendChild(li);
         });
-        card.querySelector("em").textContent = e.disclaimer;
-        card.querySelector("small").textContent = "Last verified update: " + e.last_verified_update;
+        card.appendChild(ul);
+        var disc = document.createElement("p");
+        var em = document.createElement("em");
+        em.textContent = e.disclaimer || "";
+        disc.appendChild(em);
+        card.appendChild(disc);
+        var smallWrap = document.createElement("p");
+        var small = document.createElement("small");
+        small.textContent = ht("health.last_verified") + ": " + (e.last_verified_update || "");
+        smallWrap.appendChild(small);
+        card.appendChild(smallWrap);
         results.appendChild(card);
       });
     } catch (err) {
-      statusEl.textContent = "Request failed";
+      statusEl.textContent = ht("health.search_request_failed");
     }
   }
   document.getElementById("searchBtn").onclick = run;
+  document.addEventListener("havkar:language-changed", function () {
+    if (I18N) I18N.apply(document.body);
+    run();
+  });
   run();
 })();
 </script>
