@@ -397,8 +397,31 @@
       localStorage.setItem("havkar_language_dir", dir);
     } catch (_e) {}
   }
+  var PAGE_TITLES = {
+    directory: "health.title",
+    category: "health.category",
+    provider: "health.provider",
+    apply: "health.apply_title",
+    dashboard: "health.dash_title",
+    owner: "health.owner_review",
+    medicine: "health.medicine_title",
+    herbal: "health.herbal_title",
+    travel: "health.travel_title",
+    rankings: "health.rankings_title",
+    telehealth: "health.messaging_title"
+  };
+  function applyDocumentTitle() {
+    try {
+      var page = document.body && document.body.getAttribute("data-health-page");
+      var key = page && PAGE_TITLES[page];
+      if (!key) return;
+      var translated = t(key);
+      if (translated && translated !== key) document.title = "HAVKAR | " + translated;
+    } catch (_e) {}
+  }
   function apply(root) {
     applyDir();
+    applyDocumentTitle();
     var scope = root && root.nodeType === 1 ? root : document.body;
     if (!scope) return;
     scope.querySelectorAll("[data-i18n]").forEach(function (el) {
