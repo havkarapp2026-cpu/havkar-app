@@ -561,10 +561,23 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
         var groupLabel = (I18N && I18N.categoryLabel && (g.id === "hospital" || g.id === "pharmacy"))
           ? I18N.categoryLabel(g.id, g.label)
           : (g.label || "");
-        card.querySelector("p").textContent =
-          groupLabel +
-          (p.distance_m != null ? " · " + p.distance_m + " m" : "") +
-          (p.address ? " · " + p.address : "");
+        var meta = document.createElement("p");
+        meta.textContent = groupLabel;
+        if (p.distance_m != null) {
+          meta.appendChild(document.createTextNode(" · "));
+          var distance = document.createElement("span");
+          distance.className = "health-ltr";
+          distance.textContent = p.distance_m + " m";
+          meta.appendChild(distance);
+        }
+        if (p.address) {
+          meta.appendChild(document.createTextNode(" · "));
+          var address = document.createElement("span");
+          address.className = "health-ltr";
+          address.textContent = p.address;
+          meta.appendChild(address);
+        }
+        card.replaceChild(meta, card.querySelector("p"));
         box.appendChild(card);
       });
     });

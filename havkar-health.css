@@ -299,3 +299,7 @@ body[data-health-page] #myAppointmentsPanel .card {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+body[data-health-page] .health-ltr {
+  unicode-bidi: isolate;
+  direction: ltr;
+}
