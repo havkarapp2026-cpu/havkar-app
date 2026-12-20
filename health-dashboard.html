@@ -240,7 +240,9 @@ a{color:var(--g);font-weight:700}
       modality: "in_person"
     });
     toolStatus.textContent = res.json.ok
-      ? ht("health.open_slots") + ": " + res.json.slot.starts_at
+      ? ht("health.open_slots") + ": " + ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.formatInstant)
+        ? window.HAVKAR_HEALTH_UI.formatInstant(res.json.slot.starts_at)
+        : "")
       : (res.json.error || ht("health.failed")) + (res.json.reason ? " — " + res.json.reason : "");
   };
 
@@ -300,7 +302,9 @@ a{color:var(--g);font-weight:700}
       row.style.margin = "8px 0";
       row.innerHTML = "<div></div><button type='button'></button> <button type='button'></button>";
       var statusText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) || function (v) { return v || ""; };
-      row.querySelector("div").textContent = statusText(a.status) + " · " + a.modality + " · " + a.starts_at;
+      var modalityText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.modalityLabel) || function (v) { return v || ""; };
+      var slotText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.formatInstant) || function (v) { return v || ""; };
+      row.querySelector("div").textContent = statusText(a.status) + " · " + modalityText(a.modality) + " · " + slotText(a.starts_at);
       row.querySelectorAll("button")[0].textContent = ht("health.confirm");
       row.querySelectorAll("button")[1].textContent = ht("health.cancel");
       var buttons = row.querySelectorAll("button");

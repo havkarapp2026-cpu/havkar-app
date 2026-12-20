@@ -133,5 +133,14 @@ for (const file of [
 }
 assert.match(fs.readFileSync(path.join(root, "health-provider.html"), "utf8"), /health\.missing_provider/);
 assert.match(fs.readFileSync(path.join(root, "health.html"), "utf8"), /setApptStatus/);
+assert.match(fs.readFileSync(path.join(root, "health-provider.html"), "utf8"), /health\.specialties_label/);
+assert.match(fs.readFileSync(path.join(root, "health.html"), "utf8"), /health\.nearby_count/);
+for (const code of LANGS21) {
+  sandbox.localStorage.store.havkar_language = code;
+  for (const key of ["health.specialties_label", "health.self_reported", "health.modality_in_person", "health.nearby_count"]) {
+    const text = api.t(key, { n: 3 });
+    assert.ok(text && text !== key, code + " missing " + key);
+  }
+}
 
 console.log("HEALTH_UI_KEYS_TEST_OK", keys.size);

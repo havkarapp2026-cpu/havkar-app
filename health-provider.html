@@ -194,10 +194,11 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       ? ht("health.verified_license")
       : ht("health.badge_unlabeled");
     var ps = profile.querySelectorAll("p");
-    ps[0].textContent = ht("health.specialties") + ": " + ((p.specialties || []).join(", ") || "—");
-    ps[1].textContent = ht("health.lang_label") + ": " + ((p.languages || []).join(", ") || "—");
+    var ui = window.HAVKAR_HEALTH_UI || {};
+    ps[0].textContent = ht("health.specialties_label") + ": " + (ui.specialtyList ? ui.specialtyList(p.specialties) : ((p.specialties || []).join(", ") || "—"));
+    ps[1].textContent = ht("health.lang_label") + ": " + (ui.languageList ? ui.languageList(p.languages) : ((p.languages || []).join(", ") || "—"));
     ps[2].textContent = p.bio || ht("health.no_bio");
-    ps[3].textContent = res.json.self_reported_label;
+    ps[3].textContent = ui.selfReportedLabel ? ui.selfReportedLabel() : ht("health.self_reported");
     var hoursP = document.createElement("p");
     if (p.opening_hours && p.opening_hours.note) {
       hoursP.textContent = (window.HAVKAR_HEALTH_I18N ? window.HAVKAR_HEALTH_I18N.t("health.opening_hours") : "Opening hours") + ": " + p.opening_hours.note;
@@ -234,8 +235,14 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     slots.forEach(function (s) {
       var row = document.createElement("div");
       row.style.margin = "8px 0";
-      row.innerHTML = "<div></div><button type='button'></button>";
-      row.querySelector("div").textContent = s.modality + " · " + s.starts_at + " → " + s.ends_at;
+      row.innerHTML = "<div class=\"health-slot-line\"></div><button type='button'></button>";
+      var modalityText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.modalityLabel)
+        ? window.HAVKAR_HEALTH_UI.modalityLabel(s.modality)
+        : s.modality;
+      var slotText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.formatSlotRange)
+        ? window.HAVKAR_HEALTH_UI.formatSlotRange(s.starts_at, s.ends_at)
+        : "";
+      row.querySelector("div").textContent = [modalityText, slotText].filter(Boolean).join(" · ");
       row.querySelector("button").textContent = ht("health.request_slot");
       row.querySelector("button").onclick = async function () {
         if (!(await ensureAuth())) return;
@@ -246,8 +253,11 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
           ends_at: s.ends_at,
           modality: s.modality
         });
+        var statusText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel && book.json.appointment)
+          ? window.HAVKAR_HEALTH_UI.statusLabel(book.json.appointment.status)
+          : ((book.json.appointment && book.json.appointment.status) || "");
         document.getElementById("bookStatus").textContent = book.json.ok
-          ? ht("health.request_slot") + " · " + book.json.appointment.status
+          ? ht("health.request_slot") + " · " + statusText
           : (book.json.error || ht("health.failed")) + (book.json.note ? " — " + book.json.note : "");
       };
       box.appendChild(row);

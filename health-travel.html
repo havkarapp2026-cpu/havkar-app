@@ -115,7 +115,9 @@ a{color:var(--g);font-weight:700}
         card.querySelectorAll("p")[0].textContent =
           [r.city, r.country_code, (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel ? window.HAVKAR_HEALTH_UI.statusLabel(r.license_status) : r.license_status)].filter(Boolean).join(" · ");
         card.querySelectorAll("p")[1].textContent =
-          ht("health.lang_label") + ": " + ((r.languages || []).join(", ") || ht("health.not_listed")) +
+          ht("health.lang_label") + ": " + ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.languageList)
+            ? window.HAVKAR_HEALTH_UI.languageList(r.languages)
+            : ((r.languages || []).join(", ") || ht("health.not_listed"))) +
           ". " + ht("health.travel_cost_note");
         results.appendChild(card);
       });

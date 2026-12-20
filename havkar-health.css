@@ -288,3 +288,14 @@ body[data-health-page] .file-pick button {
 body[data-health-page] [hidden] {
   display: none !important;
 }
+body[data-health-page] #healthNearPanel > p.notice,
+body[data-health-page] #healthNearStatus {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+body[data-health-page] .health-slot-line,
+body[data-health-page] #slots,
+body[data-health-page] #myAppointmentsPanel .card {
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
