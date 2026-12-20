@@ -356,10 +356,13 @@
     var blob = tokens.join(" ").toLowerCase();
     var name = String(row.name || "").toLowerCase();
     var supermarketName = /supermarket|ipermercato|iper\s|hypermarket|grocery/.test(name);
-    if (/supermarket|hypermarket|grocery|ipermercato/.test(blob) || (supermarketName && !/pharmacy|farmacia|drugstore/.test(blob))) {
+    var pharmacyName = /farmac|pharmac|pharma|farma|apotek|drugstore|chemist/.test(name);
+    if (/supermarket|hypermarket|grocery|ipermercato/.test(blob) || supermarketName) {
       return nearbyLabel("supermarket");
     }
-    if (/pharmacy|drugstore|chemist/.test(blob)) return categoryLabel("pharmacy");
+    if (/pharmacy|drugstore|chemist/.test(blob)) {
+      return pharmacyName ? categoryLabel("pharmacy") : nearbyLabel("public_place");
+    }
     if (/hospital/.test(blob)) return categoryLabel("hospital");
     if (/clinic|doctor|general practitioner|medical center|health center|physician/.test(blob)) return categoryLabel("clinic");
     if (/restaurant|cafe|café/.test(blob)) return nearbyLabel("restaurant");
