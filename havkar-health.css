@@ -2,7 +2,7 @@
 body[data-health-page] header,
 body[data-health-page] .header-inner,
 body[data-health-page] header .wrap {
-  padding-inline-end: 64px;
+  padding-inline-end: 16px;
 }
 body[data-health-page] .hk-health-logo {
   width: 36px;
@@ -79,10 +79,37 @@ body[data-health-page] [data-hk-theme-slot] {
   margin-inline-start: auto;
   flex: 0 0 auto;
 }
-body[data-health-page] header h1,
-body[data-health-page] header p,
-body[data-health-page] header .subtitle {
-  flex: 1 1 100%;
+body[data-health-page] button.back,
+body[data-health-page] header #backButton.back {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  min-height: 42px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,.18);
+  color: #fff;
+  flex: 0 0 auto;
+}
+@media (max-width: 900px) {
+  body[data-health-page] .header-inner > .back,
+  body[data-health-page] .header-inner > .hk-health-logo,
+  body[data-health-page] header .wrap > .back,
+  body[data-health-page] header .wrap > .hk-health-logo,
+  body[data-health-page] header .wrap > #backButton,
+  body[data-health-page] header [data-hk-theme-slot] {
+    order: 1;
+  }
+  body[data-health-page] .header-inner > div,
+  body[data-health-page] header .wrap > h1,
+  body[data-health-page] header .wrap > p {
+    order: 2;
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
 }
 body[data-health-page] {
   --health-nav-clearance: calc(76px + env(safe-area-inset-bottom, 0px));
