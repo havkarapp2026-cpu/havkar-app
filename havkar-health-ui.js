@@ -145,7 +145,14 @@
     var date = new Date(value);
     if (!value || isNaN(date.getTime())) return "";
     try {
-      return new Intl.DateTimeFormat(localeTag(), { dateStyle: "medium", timeStyle: "short" }).format(date);
+      return new Intl.DateTimeFormat(localeTag(), {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false
+      }).format(date);
     } catch (_e) {
       return date.toLocaleString();
     }

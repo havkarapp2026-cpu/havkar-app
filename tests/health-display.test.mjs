@@ -75,6 +75,13 @@ assert.ok(slot);
 assert.doesNotMatch(slot, /T\d{2}:\d{2}/);
 assert.doesNotMatch(slot, /\+00:00|Z$/);
 assert.doesNotMatch(slot, /2026-12-22T/);
+sandbox.localStorage.store.havkar_language = "ar";
+const arSlot = ui.formatSlotRange("2026-12-22T09:00:00.000Z", "2026-12-22T09:30:00.000Z");
+assert.ok(arSlot);
+assert.doesNotMatch(arSlot, /T\d{2}:\d{2}|\+00:00/);
+assert.match(arSlot, /09:00/);
+assert.match(arSlot, /09:30/);
+sandbox.localStorage.store.havkar_language = "fa";
 
 sandbox.localStorage.store.havkar_language = "en";
 assert.equal(ui.specialtyList(["general practice"]), "General practitioners");
