@@ -182,16 +182,21 @@
     return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   }
   function formatSlotRange(start, end) {
+    var parts = formatSlotParts(start, end);
+    if (parts.date && parts.time) return parts.date + " · " + parts.time;
+    return parts.time || parts.date || "";
+  }
+  function formatSlotParts(start, end) {
     if (sameLocalDay(start, end)) {
       var day = formatDatePart(start);
       var fromTime = formatTimePart(start);
       var toTime = formatTimePart(end);
-      if (day && fromTime && toTime) return day + " · " + fromTime + " – " + toTime;
+      if (day && fromTime && toTime) return { date: day, time: fromTime + " – " + toTime };
     }
     var from = formatInstant(start);
     var to = formatInstant(end);
-    if (from && to) return from + " – " + to;
-    return from || to || "";
+    if (from && to) return { date: "", time: from + " – " + to };
+    return { date: "", time: from || to || "" };
   }
   function selfReportedLabel() {
     return ht("health.self_reported");
@@ -210,6 +215,9 @@
     modalityLabel: modalityLabel,
     formatInstant: formatInstant,
     formatSlotRange: formatSlotRange,
+    formatSlotParts: formatSlotParts,
+    formatDatePart: formatDatePart,
+    formatTimePart: formatTimePart,
     selfReportedLabel: selfReportedLabel
   };
 })(typeof globalThis !== "undefined" ? globalThis : this);

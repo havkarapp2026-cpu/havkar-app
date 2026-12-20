@@ -89,7 +89,28 @@ assert.equal(ui.specialtyList(["general practice"]), "General practitioners");
 assert.equal(ui.languageList(["fa", "it"]), "Persian, Italian");
 assert.match(ui.formatSlotRange("2026-12-22T09:00:00.000Z", "2026-12-22T09:30:00.000Z"), /2026/);
 
+sandbox.localStorage.store.havkar_language = "fa";
+assert.equal(i18n.nearbyPlaceLabel({ name: "Ipermercato CONAD", tomtom_categories: ["supermarket"] }), "سوپرمارکت");
+assert.equal(i18n.nearbyPlaceLabel({ name: "Ipermercato CONAD" }), "سوپرمارکت");
+assert.equal(i18n.nearbyPlaceLabel({ name: "Pardo Anna" }), "مکان نقشه عمومی");
+assert.equal(i18n.nearbyPlaceLabel({ name: "Afg Farma SRL", tomtom_categories: ["pharmacy"] }), "داروخانه‌ها");
+assert.doesNotMatch(i18n.nearbyPlaceLabel({ name: "Pardo Anna" }), /داروخانه/);
+sandbox.localStorage.store.havkar_language = "en";
+assert.equal(i18n.nearbyPlaceLabel({ name: "Pardo Anna" }), "Public map place");
+assert.equal(i18n.nearbyPlaceLabel({ name: "Ipermercato CONAD", tomtom_category_codes: ["SUPERMARKET"] }), "Supermarket");
+sandbox.localStorage.store.havkar_language = "ar";
+assert.equal(i18n.nearbyPlaceLabel({ name: "Pardo Anna" }), "مكان على الخريطة العامة");
+assert.equal(i18n.nearbyPlaceLabel({ name: "Ipermercato CONAD" }), "سوبرماركت");
+const arParts = ui.formatSlotParts("2026-12-22T09:00:00.000Z", "2026-12-22T09:30:00.000Z");
+assert.ok(arParts.date);
+assert.equal(arParts.time, "09:00 – 09:30");
+assert.match(arParts.date, /22|٢٢/);
+assert.doesNotMatch(arParts.date, /09:00|09:30/);
+sandbox.localStorage.store.havkar_language = "fa";
+
 assert.match(healthHtml, /health\.nearby_count/);
+assert.match(healthHtml, /nearbyPlaceLabel/);
+assert.doesNotMatch(healthHtml, /I18N\.categoryLabel\(g\.id/);
 assert.doesNotMatch(healthHtml, /card\.innerHTML = "<h2><\/h2><p><\/p><p class=\\"notice\\"/);
 assert.doesNotMatch(healthHtml, /ht\("health\.nearby_note"\) \+\s*" · " \+ count/);
 assert.doesNotMatch(healthHtml, /ht\("health\.nearby_note"\) \+/);
@@ -97,8 +118,9 @@ assert.match(healthHtml, /id="healthNearPanel"[\s\S]*data-i18n="health\.nearby_n
 assert.match(providerHtml, /health\.specialties_label/);
 assert.match(providerHtml, /languageList/);
 assert.match(providerHtml, /selfReportedLabel/);
-assert.match(providerHtml, /formatSlotRange/);
-assert.match(providerHtml, /health-ltr/);
+assert.match(providerHtml, /formatSlotParts/);
+assert.match(providerHtml, /health-slot-date/);
+assert.match(providerHtml, /health-slot-time/);
 assert.doesNotMatch(providerHtml, /s\.modality \+ " · " \+ s\.starts_at/);
 assert.doesNotMatch(providerHtml, /res\.json\.self_reported_label/);
 

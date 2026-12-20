@@ -558,11 +558,11 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
         card.className = "card";
         card.innerHTML = "<h2></h2><p></p>";
         card.querySelector("h2").textContent = p.name || g.label;
-        var groupLabel = (I18N && I18N.categoryLabel && (g.id === "hospital" || g.id === "pharmacy"))
-          ? I18N.categoryLabel(g.id, g.label)
-          : (g.label || "");
+        var placeLabel = (I18N && I18N.nearbyPlaceLabel)
+          ? I18N.nearbyPlaceLabel(p)
+          : ((I18N && I18N.nearbyLabel) ? I18N.nearbyLabel("public_place") : "");
         var meta = document.createElement("p");
-        meta.textContent = groupLabel;
+        meta.textContent = placeLabel;
         if (p.distance_m != null) {
           meta.appendChild(document.createTextNode(" · "));
           var distance = document.createElement("span");

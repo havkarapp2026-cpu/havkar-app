@@ -55,6 +55,8 @@ for (const code of langs) {
   const title = api.t("health.title");
   assert.ok(title && title.length > 2, code + " title");
   assert.ok(api.categoryLabel("gp").length > 2, code + " gp");
+  assert.ok(api.nearbyPlaceLabel({ name: "Unknown place" }).length > 2, code + " nearby public");
+  assert.doesNotMatch(api.nearbyPlaceLabel({ name: "Ipermercato CONAD" }), /pharmac|داروخان|صيدل/i);
   assert.ok(api.groupLabel("doctors").length > 2, code + " doctors group");
   if (code === "fa" || code === "ar" || code === "ckb") {
     assert.equal(!!api.rtl[code], true, code + " rtl");

@@ -239,16 +239,26 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       var modalityText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.modalityLabel)
         ? window.HAVKAR_HEALTH_UI.modalityLabel(s.modality)
         : s.modality;
-      var slotText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.formatSlotRange)
-        ? window.HAVKAR_HEALTH_UI.formatSlotRange(s.starts_at, s.ends_at)
-        : "";
+      var slotParts = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.formatSlotParts)
+        ? window.HAVKAR_HEALTH_UI.formatSlotParts(s.starts_at, s.ends_at)
+        : { date: "", time: "" };
       var slotLine = row.querySelector("div");
+      slotLine.className = "health-slot-line";
       slotLine.textContent = modalityText || "";
-      if (slotText) {
+      if (slotParts.date) {
+        if (slotLine.textContent) slotLine.appendChild(document.createTextNode(" · "));
+        var slotDate = document.createElement("span");
+        slotDate.className = "health-slot-date";
+        slotDate.setAttribute("dir", (I18N && I18N.rtl && I18N.rtl[I18N.lang()]) ? "rtl" : "ltr");
+        slotDate.textContent = slotParts.date;
+        slotLine.appendChild(slotDate);
+      }
+      if (slotParts.time) {
         if (slotLine.textContent) slotLine.appendChild(document.createTextNode(" · "));
         var slotTime = document.createElement("span");
-        slotTime.className = "health-ltr";
-        slotTime.textContent = slotText;
+        slotTime.className = "health-slot-time";
+        slotTime.setAttribute("dir", "ltr");
+        slotTime.textContent = slotParts.time;
         slotLine.appendChild(slotTime);
       }
       row.querySelector("button").textContent = ht("health.request_slot");

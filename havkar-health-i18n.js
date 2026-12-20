@@ -336,7 +336,36 @@
     }
     return text;
   }
+  var NEARBY_LABELS = {
+    public_place: { en: "Public map place", it: "Luogo della mappa pubblica", de: "Öffentlicher Kartenort", fr: "Lieu de carte publique", es: "Lugar del mapa público", pt: "Local do mapa público", nl: "Openbare kaartlocatie", sv: "Offentlig kartplats", pl: "Miejsce z mapy publicznej", id: "Tempat peta publik", zh: "公共地图地点", ja: "公開地図の場所", ko: "공개 지도 장소", hi: "सार्वजनिक मानचित्र स्थान", ru: "Место с публичной карты", ckb: "شوێنی نەخشەی گشتی", kmr: "Cihê nexşeya giştî", tr: "Herkese açık harita yeri", ar: "مكان على الخريطة العامة", fa: "مکان نقشه عمومی", ur: "عوامی نقشے کی جگہ" },
+    supermarket: { en: "Supermarket", it: "Supermercato", de: "Supermarkt", fr: "Supermarché", es: "Supermercado", pt: "Supermercado", nl: "Supermarkt", sv: "Stormarknad", pl: "Supermarket", id: "Supermarket", zh: "超市", ja: "スーパーマーケット", ko: "슈퍼마켓", hi: "सुपरमार्केट", ru: "Супермаркет", ckb: "سوپەرمارکێت", kmr: "Supermarket", tr: "Süpermarket", ar: "سوبرماركت", fa: "سوپرمارکت", ur: "سپر مارکیٹ" },
+    shop: { en: "Shop", it: "Negozio", de: "Geschäft", fr: "Magasin", es: "Tienda", pt: "Loja", nl: "Winkel", sv: "Butik", pl: "Sklep", id: "Toko", zh: "商店", ja: "店舗", ko: "상점", hi: "दुकान", ru: "Магазин", ckb: "دوکان", kmr: "Dikan", tr: "Dükkân", ar: "متجر", fa: "فروشگاه", ur: "دکان" },
+    restaurant: { en: "Restaurant", it: "Ristorante", de: "Restaurant", fr: "Restaurant", es: "Restaurante", pt: "Restaurante", nl: "Restaurant", sv: "Restaurang", pl: "Restauracja", id: "Restoran", zh: "餐厅", ja: "レストラン", ko: "레스토랑", hi: "रेस्तरां", ru: "Ресторан", ckb: "چێشتخانە", kmr: "Restoran", tr: "Restoran", ar: "مطعم", fa: "رستوران", ur: "ریستوران" }
+  };
   function categoryLabel(id, fallback) { var entry = CATEGORIES[id]; if (entry) return pick(entry, lang()); return fallback || id || ""; }
+  function nearbyLabel(kind) {
+    var entry = NEARBY_LABELS[kind];
+    if (entry) return pick(entry, lang());
+    return pick(NEARBY_LABELS.public_place, lang());
+  }
+  function nearbyPlaceLabel(place) {
+    var row = place || {};
+    var tokens = [];
+    (row.tomtom_category_codes || []).forEach(function (item) { tokens.push(String(item || "")); });
+    (row.tomtom_categories || []).forEach(function (item) { tokens.push(String(item || "")); });
+    var blob = tokens.join(" ").toLowerCase();
+    var name = String(row.name || "").toLowerCase();
+    var supermarketName = /supermarket|ipermercato|iper\s|hypermarket|grocery/.test(name);
+    if (/supermarket|hypermarket|grocery|ipermercato/.test(blob) || (supermarketName && !/pharmacy|farmacia|drugstore/.test(blob))) {
+      return nearbyLabel("supermarket");
+    }
+    if (/pharmacy|drugstore|chemist/.test(blob)) return categoryLabel("pharmacy");
+    if (/hospital/.test(blob)) return categoryLabel("hospital");
+    if (/clinic|doctor|general practitioner|medical center|health center|physician/.test(blob)) return categoryLabel("clinic");
+    if (/restaurant|cafe|café/.test(blob)) return nearbyLabel("restaurant");
+    if (/\bshop\b|\bstore\b|retail/.test(blob)) return nearbyLabel("shop");
+    return nearbyLabel("public_place");
+  }
   function groupLabel(id, fallback) { var entry = GROUPS[id]; if (entry) return pick(entry, lang()); return fallback || id || ""; }
   function categoryDescription(id) {
     var label = categoryLabel(id, id);
@@ -372,6 +401,7 @@
   root.HAVKAR_HEALTH_I18N = {
     t: t, lang: lang, apply: apply, applyDir: applyDir,
     categoryLabel: categoryLabel, groupLabel: groupLabel, categoryDescription: categoryDescription,
+    nearbyLabel: nearbyLabel, nearbyPlaceLabel: nearbyPlaceLabel,
     categories: CATEGORIES, groups: GROUPS, ui: UI, rtl: RTL, selectable: SELECTABLE
   };
   function reapply() { apply(document.body); }

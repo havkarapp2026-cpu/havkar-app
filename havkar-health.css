@@ -303,3 +303,11 @@ body[data-health-page] .health-ltr {
   unicode-bidi: isolate;
   direction: ltr;
 }
+body[data-health-page] .health-slot-date,
+body[data-health-page] .health-slot-time {
+  unicode-bidi: isolate;
+  display: inline-block;
+}
+body[data-health-page] .health-slot-time {
+  direction: ltr;
+}
