@@ -54,6 +54,15 @@ assert.ok(!/GRANT\s+INSERT[\s\S]*TO anon/i.test(migrationStagingGrants));
 assert.ok(migrationStagingGrants.includes('CREATE POLICY "health_appointments_patient_cancel"'));
 assert.ok(migrationStagingGrants.includes("status = 'cancelled'"));
 assert.ok(!/health_reviewer|role_assignments/i.test(migrationStagingGrants));
+const healthApiSrc = fs.readFileSync(path.join(root, "lib/havkar-health-api.cjs"), "utf8");
+assert.ok(healthApiSrc.includes('type: "system"'));
+assert.ok(!healthApiSrc.includes('type: "health"'));
+const migrationEvidenceDelete = fs.readFileSync(
+  path.join(root, "supabase/migrations/20261220005000_health_evidence_owner_delete.sql"),
+  "utf8"
+);
+assert.ok(migrationEvidenceDelete.includes("health_evidence_owner_delete_own"));
+assert.ok(migrationEvidenceDelete.includes("Do not apply to Production"));
 assert.ok(fs.existsSync(path.join(root, "health-dashboard.html")));
 assert.ok(fs.existsSync(path.join(root, "health-herbal.html")));
 assert.ok(fs.existsSync(path.join(root, "health-rankings.html")));
