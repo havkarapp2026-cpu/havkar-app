@@ -57,6 +57,8 @@ assert.ok(!/health_reviewer|role_assignments/i.test(migrationStagingGrants));
 const healthApiSrc = fs.readFileSync(path.join(root, "lib/havkar-health-api.cjs"), "utf8");
 assert.ok(healthApiSrc.includes('type: "system"'));
 assert.ok(!healthApiSrc.includes('type: "health"'));
+assert.ok(healthApiSrc.includes("A patient cancelled an appointment."));
+assert.ok(healthApiSrc.includes('isPatient && toStatus === "cancelled"'));
 const migrationEvidenceDelete = fs.readFileSync(
   path.join(root, "supabase/migrations/20261220005000_health_evidence_owner_delete.sql"),
   "utf8"
