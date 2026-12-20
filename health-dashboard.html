@@ -304,7 +304,16 @@ a{color:var(--g);font-weight:700}
       var statusText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) || function (v) { return v || ""; };
       var modalityText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.modalityLabel) || function (v) { return v || ""; };
       var slotText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.formatInstant) || function (v) { return v || ""; };
-      row.querySelector("div").textContent = statusText(a.status) + " · " + modalityText(a.modality) + " · " + slotText(a.starts_at);
+      var apptLine = row.querySelector("div");
+      apptLine.textContent = statusText(a.status) + " · " + modalityText(a.modality);
+      var apptTime = slotText(a.starts_at);
+      if (apptTime) {
+        apptLine.appendChild(document.createTextNode(" · "));
+        var apptTimeEl = document.createElement("span");
+        apptTimeEl.className = "health-ltr";
+        apptTimeEl.textContent = apptTime;
+        apptLine.appendChild(apptTimeEl);
+      }
       row.querySelectorAll("button")[0].textContent = ht("health.confirm");
       row.querySelectorAll("button")[1].textContent = ht("health.cancel");
       var buttons = row.querySelectorAll("button");

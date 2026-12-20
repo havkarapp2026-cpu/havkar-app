@@ -90,6 +90,7 @@ assert.match(providerHtml, /health\.specialties_label/);
 assert.match(providerHtml, /languageList/);
 assert.match(providerHtml, /selfReportedLabel/);
 assert.match(providerHtml, /formatSlotRange/);
+assert.match(providerHtml, /health-ltr/);
 assert.doesNotMatch(providerHtml, /s\.modality \+ " · " \+ s\.starts_at/);
 assert.doesNotMatch(providerHtml, /res\.json\.self_reported_label/);
 

@@ -242,7 +242,15 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       var slotText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.formatSlotRange)
         ? window.HAVKAR_HEALTH_UI.formatSlotRange(s.starts_at, s.ends_at)
         : "";
-      row.querySelector("div").textContent = [modalityText, slotText].filter(Boolean).join(" · ");
+      var slotLine = row.querySelector("div");
+      slotLine.textContent = modalityText || "";
+      if (slotText) {
+        if (slotLine.textContent) slotLine.appendChild(document.createTextNode(" · "));
+        var slotTime = document.createElement("span");
+        slotTime.className = "health-ltr";
+        slotTime.textContent = slotText;
+        slotLine.appendChild(slotTime);
+      }
       row.querySelector("button").textContent = ht("health.request_slot");
       row.querySelector("button").onclick = async function () {
         if (!(await ensureAuth())) return;

@@ -671,7 +671,17 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
       var statusText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) || function (v) { return v || ""; };
       var modalityText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.modalityLabel) || function (v) { return v || ""; };
       var slotText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.formatInstant) || function (v) { return v || ""; };
-      card.textContent = [statusText(row.status), modalityText(row.modality), slotText(row.starts_at)].filter(Boolean).join(" · ");
+      card.textContent = "";
+      var apptParts = [statusText(row.status), modalityText(row.modality)].filter(Boolean);
+      if (apptParts.length) card.appendChild(document.createTextNode(apptParts.join(" · ")));
+      var apptTime = slotText(row.starts_at);
+      if (apptTime) {
+        if (card.childNodes.length) card.appendChild(document.createTextNode(" · "));
+        var apptTimeEl = document.createElement("span");
+        apptTimeEl.className = "health-ltr";
+        apptTimeEl.textContent = apptTime;
+        card.appendChild(apptTimeEl);
+      }
       if (row.status === "requested" || row.status === "confirmed") {
         var btn = document.createElement("button");
         btn.type = "button";
