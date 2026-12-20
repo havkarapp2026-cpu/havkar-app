@@ -51,7 +51,7 @@ a{color:var(--g);font-weight:700}
   <div class="grid">
     <div>
       <label for="dest" data-i18n="health.travel_dest">Destination country</label>
-      <input id="dest" class="country-code notranslate" type="text" maxlength="2" placeholder="IT" translate="no" data-i18n-aria="health.country_hint">
+      <select id="dest" data-health-country="health.country_select" data-i18n-aria="health.country_hint" aria-label="Country"></select>
     </div>
     <div>
       <label for="spec" data-i18n="health.specialty_procedure">Specialty / procedure</label>
@@ -113,7 +113,7 @@ a{color:var(--g);font-weight:700}
         card.innerHTML = "<h2></h2><p></p><p></p>";
         card.querySelector("h2").textContent = r.display_name;
         card.querySelectorAll("p")[0].textContent =
-          [r.city, r.country_code, (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel ? window.HAVKAR_HEALTH_UI.statusLabel(r.license_status) : r.license_status)].filter(Boolean).join(" · ");
+          [r.city, (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.countryName ? window.HAVKAR_HEALTH_UI.countryName(r.country_code) : ""), (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel ? window.HAVKAR_HEALTH_UI.statusLabel(r.license_status) : r.license_status)].filter(Boolean).join(" · ");
         card.querySelectorAll("p")[1].textContent =
           ht("health.lang_label") + ": " + ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.languageList)
             ? window.HAVKAR_HEALTH_UI.languageList(r.languages)

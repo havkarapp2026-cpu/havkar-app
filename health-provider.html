@@ -54,7 +54,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   </div>
   <div class="card">
     <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)" data-i18n="health.messaging_title">Secure text messaging</h2>
-    <p class="notice" style="margin-top:0" data-i18n="health.telehealth_blocked">Voice/video are BLOCKED. Text only. Minimize health details. Explicit consent required. Patients: free.</p>
+    <p class="notice" style="margin-top:0" data-i18n="health.telehealth_blocked">Text messaging only. Minimize health details. Explicit consent required. Patients: free.</p>
     <label><input id="consent" type="checkbox"> <span data-i18n="health.consent">I consent to platform messaging and will minimize sensitive health data.</span></label>
     <label for="msg" data-i18n="health.message_label">Message</label>
     <textarea id="msg" maxlength="2000"></textarea>
@@ -181,7 +181,12 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       var codeEl = document.createElement("span");
       codeEl.className = "country-code notranslate";
       codeEl.setAttribute("translate", "no");
-      codeEl.textContent = String(p.country_code).toUpperCase();
+      codeEl.textContent = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.countryName)
+        ? window.HAVKAR_HEALTH_UI.countryName(p.country_code)
+        : "";
+      if (!codeEl.textContent) {
+        document.getElementById("subtitle").textContent = document.getElementById("subtitle").textContent.replace(/ · $/, "");
+      }
       document.getElementById("subtitle").appendChild(codeEl);
     }
     var verified = p.license_status === "verified";

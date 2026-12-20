@@ -50,6 +50,10 @@ body[data-health-page] .country-code {
   font-variant-numeric: tabular-nums;
   letter-spacing: .04em;
 }
+body[data-health-page] select[data-health-languages] {
+  min-height: 148px;
+  padding: 8px 10px;
+}
 body[data-health-page] {
   overflow-x: hidden;
 }

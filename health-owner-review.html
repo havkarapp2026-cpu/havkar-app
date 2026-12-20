@@ -48,7 +48,7 @@ a{color:var(--g);font-weight:700}
   </div>
 </header>
 <main class="wrap">
-  <p class="notice" data-i18n="health.owner_notice">Owner-only. Unverified medical claims must not be published. Voice/video telehealth remains BLOCKED. Live health billing remains OFF.</p>
+  <p class="notice" data-i18n="health.owner_notice">Owner-only. Unverified medical claims must not be published. Patient contact stays text messaging. Live health billing remains OFF.</p>
   <p id="authStatus" role="status" data-i18n="health.checking_session">Checking session…</p>
   <div id="queue"></div>
   <nav class="health-paths" data-i18n-aria="health.paths" aria-label="Health paths">
@@ -134,7 +134,7 @@ a{color:var(--g);font-weight:700}
       card.querySelector(".suspend").textContent = ht("health.suspend");
       card.querySelector("h2").textContent = p.display_name || p.id;
       card.querySelectorAll("p")[0].textContent =
-        [catLabel(p.category_id), p.city, p.country_code, p.provider_kind].filter(Boolean).join(" · ");
+        [catLabel(p.category_id), p.city, (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.countryName ? window.HAVKAR_HEALTH_UI.countryName(p.country_code) : ""), p.provider_kind].filter(Boolean).join(" · ");
       card.querySelectorAll("p")[1].textContent =
         ht("health.license_number") + ": " + (p.license_number || "—") +
         " / " + (p.license_jurisdiction || "—") +

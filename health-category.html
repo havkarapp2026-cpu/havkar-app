@@ -82,7 +82,7 @@ input,select{width:100%;min-height:44px;border:1px solid #cfd;border-radius:10px
         </div>
         <div>
           <label for="countryInput" data-i18n="health.country">Country</label>
-          <input id="countryInput" class="country-code notranslate" type="text" maxlength="2" placeholder="IT" translate="no" data-i18n-aria="health.country_hint">
+          <select id="countryInput" data-health-country="health.country_any" data-i18n-aria="health.country_hint" aria-label="Country"></select>
         </div>
         <div>
           <label for="regionInput" data-i18n="health.region">Region / province</label>
@@ -184,7 +184,11 @@ input,select{width:100%;min-height:44px;border:1px solid #cfd;border-radius:10px
         var codeEl = document.createElement("span");
         codeEl.className = "country-code notranslate";
         codeEl.setAttribute("translate", "no");
-        codeEl.textContent = " · " + String(row.country_code).toUpperCase();
+        var countryLabel = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.countryName)
+          ? window.HAVKAR_HEALTH_UI.countryName(row.country_code)
+          : "";
+        codeEl.textContent = countryLabel ? " · " + countryLabel : "";
+        if (!countryLabel) codeEl.hidden = true;
         card.querySelector("p").appendChild(codeEl);
       }
       card.querySelector(".notice").textContent = verified ? ht("health.license_verified") : ht("health.license_unverified");

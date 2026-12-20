@@ -130,16 +130,17 @@ test("telehealth authorized test mode can create session without public clinical
   assert.ok(created.signaling.token.startsWith("th_"));
 });
 
-test("telehealth client and page expose WebRTC controls", () => {
+test("telehealth client stays unused and the page offers text messaging only", () => {
   const client = fs.readFileSync(path.join(root, "havkar-telehealth.js"), "utf8");
   assert.match(client, /RTCPeerConnection/);
   assert.match(client, /getUserMedia/);
-  assert.match(client, /toggleMute/);
-  assert.match(client, /switchCamera/);
   const page = fs.readFileSync(path.join(root, "health-telehealth.html"), "utf8");
-  assert.match(page, /waiting room/i);
-  assert.match(page, /health_telehealth_session_create/);
-  assert.match(page, /consent/);
+  assert.match(page, /health\.messaging_title/);
+  assert.match(page, /health\.telehealth_blocked/);
+  assert.doesNotMatch(page, /waiting room/i);
+  assert.doesNotMatch(page, /health_telehealth_session_create/);
+  assert.doesNotMatch(page, /option value="video"|option value="voice"|<video/i);
+  assert.doesNotMatch(page, /havkar-telehealth\.js/);
   assert.doesNotMatch(page, /mediaRecorder|MediaRecorder/i);
 });
 

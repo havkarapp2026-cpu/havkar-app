@@ -141,6 +141,74 @@
     if (raw === "message") return ht("health.modality_message");
     return raw;
   }
+  var COUNTRY_CODES = "AF AX AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI CV KH CM CA KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW".split(" ");
+  function activeLang() {
+    var i18n = healthI18n();
+    return i18n && i18n.lang ? i18n.lang() : "en";
+  }
+  function countryName(code) {
+    var raw = String(code || "").trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(raw)) return "";
+    var lang = activeLang();
+    var tag = lang === "kmr" ? "ku" : lang;
+    try {
+      var localized = new Intl.DisplayNames([tag, "en"], { type: "region" }).of(raw);
+      if (localized && localized !== raw) return localized;
+    } catch (_e) {}
+    try {
+      var english = new Intl.DisplayNames(["en"], { type: "region" }).of(raw);
+      if (english && english !== raw) return english;
+    } catch (_e2) {}
+    return "";
+  }
+  function fillCountrySelect(select) {
+    if (!select) return;
+    var current = String(select.value || "").trim().toUpperCase();
+    var anyKey = select.getAttribute("data-health-country") || "health.country_any";
+    var anyLabel = ht(anyKey);
+    if (!anyLabel || anyLabel === anyKey) anyLabel = anyKey === "health.country_select" ? "Select country" : "Any country";
+    select.innerHTML = "";
+    var empty = document.createElement("option");
+    empty.value = "";
+    empty.textContent = anyLabel;
+    select.appendChild(empty);
+    COUNTRY_CODES.map(function (code) {
+      return { code: code, name: countryName(code) };
+    }).filter(function (row) {
+      return row.name;
+    }).sort(function (a, b) {
+      return a.name.localeCompare(b.name, activeLang() === "kmr" ? "ku" : activeLang());
+    }).forEach(function (row) {
+      var opt = document.createElement("option");
+      opt.value = row.code;
+      opt.textContent = row.name;
+      select.appendChild(opt);
+    });
+    select.value = current && COUNTRY_CODES.indexOf(current) !== -1 ? current : "";
+  }
+  function fillLanguageSelect(select) {
+    if (!select) return;
+    var selected = Array.prototype.map.call(select.selectedOptions || [], function (opt) { return opt.value; });
+    var i18n = healthI18n();
+    var codes = i18n && i18n.selectable ? i18n.selectable.slice() : [];
+    select.innerHTML = "";
+    codes.forEach(function (code) {
+      var opt = document.createElement("option");
+      opt.value = code;
+      opt.textContent = languageName(code) || code;
+      if (selected.indexOf(code) !== -1) opt.selected = true;
+      select.appendChild(opt);
+    });
+  }
+  function bootPickers() {
+    if (!document || typeof document.querySelectorAll !== "function") return;
+    document.querySelectorAll("select[data-health-country]").forEach(fillCountrySelect);
+    document.querySelectorAll("select[data-health-languages]").forEach(fillLanguageSelect);
+  }
+  function selectedLanguages(select) {
+    if (!select) return [];
+    return Array.prototype.map.call(select.selectedOptions || [], function (opt) { return opt.value; }).filter(Boolean);
+  }
   function formatInstant(value) {
     var date = new Date(value);
     if (!value || isNaN(date.getTime())) return "";
@@ -205,6 +273,11 @@
     cfg: cfg,
     client: client,
     countryCode: countryCode,
+    countryName: countryName,
+    fillCountrySelect: fillCountrySelect,
+    fillLanguageSelect: fillLanguageSelect,
+    selectedLanguages: selectedLanguages,
+    bootPickers: bootPickers,
     setLiveText: setLiveText,
     setLiveHtml: setLiveHtml,
     statusLabel: statusLabel,
@@ -220,4 +293,8 @@
     formatTimePart: formatTimePart,
     selfReportedLabel: selfReportedLabel
   };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPickers);
+  else bootPickers();
+  document.addEventListener("havkar:i18n-ready", bootPickers);
+  document.addEventListener("havkar:language-changed", bootPickers);
 })(typeof globalThis !== "undefined" ? globalThis : this);

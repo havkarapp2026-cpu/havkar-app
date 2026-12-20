@@ -46,8 +46,7 @@ a{color:var(--g);font-weight:700}
   </div>
 </header>
 <main class="wrap">
-  <p class="notice" data-i18n="health.patients_free">Patients stay free. Voice/video consultations are BLOCKED until contracted telehealth infrastructure exists. Text messaging requires explicit consent. Hospitals/labs/herbal shops have no mandatory monthly fee under current policy.</p>
-  <p class="notice" data-i18n="health.telehealth_blocked">Voice and video consultations stay OFF. Direct links cannot bypass this.</p>
+  <p class="notice" data-i18n="health.patients_free">Patients stay free. Text messaging requires explicit consent. Hospitals/labs/herbal shops have no mandatory monthly fee under current policy.</p>
   <p id="authStatus" role="status" data-i18n="health.checking_session">Checking session…</p>
   <div class="card" id="profilesCard" hidden>
     <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem" data-i18n="health.my_profiles">My provider profiles</h2>
@@ -207,7 +206,7 @@ a{color:var(--g);font-weight:700}
       div.querySelector("strong").textContent = p.display_name;
       var statusText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) || function (v) { return v || ""; };
       div.querySelector(".badge").textContent = statusText(p.license_status) + " · " + statusText(p.publication_status);
-      div.querySelector("div").textContent = [I18N && I18N.categoryLabel ? I18N.categoryLabel(p.category_id, p.category_id) : p.category_id, p.city, p.country_code].filter(Boolean).join(" · ");
+      div.querySelector("div").textContent = [I18N && I18N.categoryLabel ? I18N.categoryLabel(p.category_id, p.category_id) : p.category_id, p.city, (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.countryName ? window.HAVKAR_HEALTH_UI.countryName(p.country_code) : "")].filter(Boolean).join(" · ");
       providersEl.appendChild(div);
       var opt = document.createElement("option");
       opt.value = p.id;
