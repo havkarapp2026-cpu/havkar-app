@@ -321,6 +321,85 @@
   function selfReportedLabel() {
     return ht("health.self_reported");
   }
+  function loginHref(nextPath) {
+    return "login.html?next=" + encodeURIComponent(nextPath || "health-dashboard.html");
+  }
+  async function readSession(client, timeoutMs) {
+    var wait = Number(timeoutMs) > 0 ? Number(timeoutMs) : 8000;
+    var timed = new Promise(function (resolve) {
+      setTimeout(function () {
+        resolve({ session: null, timedOut: true });
+      }, wait);
+    });
+    var live = Promise.resolve()
+      .then(function () {
+        return client.auth.getSession();
+      })
+      .then(function (result) {
+        return {
+          session: result && result.data ? result.data.session : null,
+          timedOut: false
+        };
+      })
+      .catch(function () {
+        return { session: null, timedOut: true };
+      });
+    return Promise.race([live, timed]);
+  }
+  function nearbyBlob(place) {
+    var row = place || {};
+    return [row.name, row.address, (row.tomtom_categories || []).join(" "), (row.tomtom_category_codes || []).join(" ")]
+      .join(" ")
+      .toLowerCase();
+  }
+  function isUnrelatedNearbyPlace(place) {
+    var blob = nearbyBlob(place);
+    return /carabinieri|polizia|police|questura|gendarmerie|commissariat|guardia di finanza|municipio|comune di|town hall|city hall/.test(blob);
+  }
+  function nearbyKind(place, requested) {
+    var blob = nearbyBlob(place);
+    var placeName = String(place && place.name || "").toLowerCase();
+    if (isUnrelatedNearbyPlace(place)) return "";
+    if (/supermarket|ipermercato|hypermarket|grocery/.test(placeName)) return "";
+    if (requested === "pharmacy") {
+      if (/parafarmac|erborister|herbal shop/.test(blob) && !/\bfarmacia\b|\bpharmacy\b/.test(placeName)) {
+        return "";
+      }
+      if (/farmac|pharmac|pharma|farma|apotek|drugstore|chemist/.test(placeName)) return "pharmacy";
+      if (/\bpharmacy\b|\bfarmacia\b|\bfarmacie\b|7326/.test(blob) && /farmac|pharmac|pharma|farma|apotek/.test(placeName)) {
+        return "pharmacy";
+      }
+      return "";
+    }
+    if (requested === "hospital") {
+      if (/hospital|ospedale|casa di cura|polyclinic|policlinico|7321/.test(blob)) return "hospital";
+      return "";
+    }
+    return "";
+  }
+  function dedupeNearbyPlaces(places) {
+    var seen = {};
+    var out = [];
+    var ranked = (places || []).slice().sort(function (a, b) {
+      var score = function (place) {
+        return /\bfarmacia\b|\bpharmacy\b|\bospedale\b|\bhospital\b/.test(String(place.name || "").toLowerCase()) ? 0 : 1;
+      };
+      return score(a) - score(b);
+    });
+    ranked.forEach(function (place) {
+      var key = [
+        String(place.name || "").trim().toLowerCase(),
+        String(place.address || "").trim().toLowerCase()
+      ].join("|");
+      var addrKey = String(place.address || "").trim().toLowerCase();
+      if (seen[key]) return;
+      if (addrKey && seen["addr:" + addrKey]) return;
+      seen[key] = true;
+      if (addrKey) seen["addr:" + addrKey] = true;
+      out.push(place);
+    });
+    return out;
+  }
   root.HAVKAR_HEALTH_UI = {
     cfg: cfg,
     client: client,
@@ -343,7 +422,12 @@
     formatSlotParts: formatSlotParts,
     formatDatePart: formatDatePart,
     formatTimePart: formatTimePart,
-    selfReportedLabel: selfReportedLabel
+    selfReportedLabel: selfReportedLabel,
+    loginHref: loginHref,
+    readSession: readSession,
+    nearbyKind: nearbyKind,
+    isUnrelatedNearbyPlace: isUnrelatedNearbyPlace,
+    dedupeNearbyPlaces: dedupeNearbyPlaces
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bootPickers);
   else bootPickers();

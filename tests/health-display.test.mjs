@@ -112,6 +112,18 @@ sandbox.localStorage.store.havkar_language = "fa";
 
 assert.match(healthHtml, /health\.nearby_count/);
 assert.match(healthHtml, /nearbyPlaceLabel/);
+assert.match(healthHtml, /health\.distance_from_you/);
+assert.match(healthHtml, /health\.distance_from_place/);
+assert.match(healthHtml, /health\.need_city_or_gps/);
+assert.equal(ui.nearbyKind({ name: "Carabinieri Sezione Polizia Giudiziaria", tomtom_categories: ["hospital"] }, "hospital"), "");
+assert.equal(ui.nearbyKind({ name: "Margherita L'Erboristeria", tomtom_categories: ["pharmacy"] }, "pharmacy"), "");
+assert.equal(ui.nearbyKind({ name: "Farmacia Centrale", tomtom_categories: ["pharmacy"] }, "pharmacy"), "pharmacy");
+assert.equal(ui.nearbyKind({ name: "Ospedale San Giovanni", tomtom_categories: ["hospital"] }, "hospital"), "hospital");
+assert.equal(ui.dedupeNearbyPlaces([
+  { name: "Farmacia Uno", address: "Piazza Pitagora 1" },
+  { name: "Farmacia Uno Duplicate", address: "Piazza Pitagora 1" }
+]).length, 1);
+assert.match(ui.loginHref("health-dashboard.html"), /login\.html\?next=health-dashboard\.html/);
 assert.doesNotMatch(healthHtml, /I18N\.categoryLabel\(g\.id/);
 assert.doesNotMatch(healthHtml, /card\.innerHTML = "<h2><\/h2><p><\/p><p class=\\"notice\\"/);
 assert.doesNotMatch(healthHtml, /ht\("health\.nearby_note"\) \+\s*" · " \+ count/);

@@ -138,11 +138,16 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     if (token) return true;
     var client = getSupabaseClient();
     if (!client) return false;
-    var session = (await client.auth.getSession()).data.session;
-    if (!session) {
-      location.href = "login.html?next=" + encodeURIComponent(location.pathname + location.search);
+    var sessionResult = window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.readSession
+      ? await window.HAVKAR_HEALTH_UI.readSession(client, 8000)
+      : { session: (await client.auth.getSession()).data.session, timedOut: false };
+    if (sessionResult.timedOut || !sessionResult.session) {
+      location.href = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.loginHref)
+        ? window.HAVKAR_HEALTH_UI.loginHref(location.pathname.replace(/^\//, "") + location.search)
+        : "login.html?next=" + encodeURIComponent(location.pathname + location.search);
       return false;
     }
+    var session = sessionResult.session;
     token = session.access_token;
     return true;
   }
@@ -376,7 +381,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       review_text: document.getElementById("reviewText").value
     });
     document.getElementById("reviewStatus").textContent = res.json.ok
-      ? ht("health.submit_review")
+      ? ht("health.review_pending")
       : (res.json.error || ht("health.failed"));
     loadReviews();
   };

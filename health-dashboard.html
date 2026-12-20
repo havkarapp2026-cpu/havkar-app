@@ -141,7 +141,7 @@ a{color:var(--g);font-weight:700}
     var billingCard = document.getElementById("billingCard");
     if (profilesCard) profilesCard.hidden = !signedIn;
     if (toolsCard) toolsCard.hidden = !(signedIn && hasProfiles);
-    if (billingCard) billingCard.hidden = !(signedIn && hasProfiles);
+    if (billingCard) billingCard.hidden = !signedIn;
   }
   setDashboardVisible(false, false);
 
@@ -167,21 +167,59 @@ a{color:var(--g);font-weight:700}
       setAuthText(ht("health.supabase_missing"));
       return;
     }
-    var session = (await client.auth.getSession()).data.session;
+    var sessionResult = window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.readSession
+      ? await window.HAVKAR_HEALTH_UI.readSession(client, 8000)
+      : { session: (await client.auth.getSession()).data.session, timedOut: false };
+    if (sessionResult.timedOut) {
+      setDashboardVisible(false, false);
+      setAuthText(ht("health.session_timeout"));
+      return;
+    }
+    var session = sessionResult.session;
     if (!session) {
       setDashboardVisible(false, false);
-      setAuthHtml(ht("health.sign_in_required") + ' <a href="login.html?next=health-dashboard.html">' + ht("health.sign_in") + "</a>");
+      setAuthHtml(ht("health.sign_in_required") + ' <a href="' + ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.loginHref) ? window.HAVKAR_HEALTH_UI.loginHref("health-dashboard.html") : "login.html?next=health-dashboard.html") + '">' + ht("health.sign_in") + "</a>");
       return;
     }
     token = session.access_token;
     setAuthText(ht("health.signed_in"));
     await refreshProviders();
-    var toolsCard = document.getElementById("toolsCard");
-    if (toolsCard && !toolsCard.hidden) {
-      var catalog = await api("health_subscriptions");
-      document.getElementById("billing").textContent =
-        (catalog.json && catalog.json.note) || ht("health.catalog_unavailable");
+    await renderBilling();
+  }
+
+  async function renderBilling() {
+    var billingCard = document.getElementById("billingCard");
+    var billing = document.getElementById("billing");
+    if (!billingCard || !billing) return;
+    billingCard.hidden = false;
+    var catalog = await api("health_subscriptions");
+    var body = catalog.json || {};
+    if (!body.ok && !body.plans) {
+      billing.textContent = ht("health.catalog_unavailable");
+      return;
     }
+    billing.textContent = body.note || "";
+    var list = document.getElementById("billingPlans");
+    if (!list) {
+      list = document.createElement("div");
+      list.id = "billingPlans";
+      billingCard.appendChild(list);
+    }
+    list.innerHTML = "";
+    (body.plans || []).forEach(function (plan) {
+      var row = document.createElement("p");
+      row.textContent = (plan.name || plan.id) + " · €" + plan.list_price_eur + " · " + ht("health.billing_off");
+      list.appendChild(row);
+    });
+    var free = document.createElement("p");
+    var freeLabels = (body.free_under_current_policy || []).map(function (id) {
+      if (id === "patients") return ht("health.patients_free");
+      return (window.HAVKAR_HEALTH_I18N && window.HAVKAR_HEALTH_I18N.categoryLabel)
+        ? window.HAVKAR_HEALTH_I18N.categoryLabel(id, id)
+        : id;
+    });
+    free.textContent = ht("health.free_policy") + ": " + freeLabels.join(", ");
+    list.appendChild(free);
   }
 
   async function refreshProviders() {

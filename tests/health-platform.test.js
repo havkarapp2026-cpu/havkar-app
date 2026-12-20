@@ -65,6 +65,13 @@ const migrationEvidenceDelete = fs.readFileSync(
 );
 assert.ok(migrationEvidenceDelete.includes("health_evidence_owner_delete_own"));
 assert.ok(migrationEvidenceDelete.includes("Do not apply to Production"));
+const migrationReviewGuard = fs.readFileSync(
+  path.join(root, "supabase/migrations/20261220223000_health_review_moderation_guard.sql"),
+  "utf8"
+);
+assert.ok(migrationReviewGuard.includes("pending_moderation"));
+assert.ok(migrationReviewGuard.includes("Do not apply to Production"));
+assert.ok(migrationReviewGuard.includes("health_reviews_one_per_patient_uidx"));
 assert.ok(fs.existsSync(path.join(root, "health-dashboard.html")));
 assert.ok(fs.existsSync(path.join(root, "health-herbal.html")));
 assert.ok(fs.existsSync(path.join(root, "health-rankings.html")));
@@ -74,6 +81,26 @@ const catalog = health.subscriptionCatalog({});
 assert.equal(catalog.patients_platform_fee, "free");
 assert.equal(catalog.live_billing_enabled, false);
 assert.ok(catalog.plans.every((p) => p.charge_allowed_now === false));
+assert.deepEqual(
+  catalog.plans.map((p) => [p.id, p.list_price_eur]),
+  [
+    ["health_gp_monthly", 19.99],
+    ["health_specialist_monthly", 29.99],
+    ["health_subspecialist_monthly", 39.99],
+    ["health_cosmetic_monthly", 49.99],
+    ["health_psychiatrist_monthly", 29.99],
+    ["health_pharmacy_monthly", 24.99],
+    ["health_pharmacy_24h_monthly", 34.99]
+  ]
+);
+assert.ok(health.FREE_UNDER_POLICY.includes("hospital"));
+assert.ok(health.FREE_UNDER_POLICY.includes("clinic"));
+assert.ok(health.FREE_UNDER_POLICY.includes("lab"));
+assert.ok(health.FREE_UNDER_POLICY.includes("addiction"));
+assert.ok(health.FREE_UNDER_POLICY.includes("herbal_pharmacy"));
+assert.ok(health.FREE_UNDER_POLICY.includes("herbal_shop"));
+assert.ok(!health.HEALTH_CATEGORIES.find((c) => c.id === "hospital").subscription_required);
+assert.ok(!health.HEALTH_CATEGORIES.find((c) => c.id === "herbal_shop").subscription_required);
 assert.ok(health.HEALTH_CATEGORIES.length >= 25);
 assert.ok(health.FREE_UNDER_POLICY.includes("patients"));
 assert.ok(health.FREE_UNDER_POLICY.includes("hospital"));
@@ -89,6 +116,13 @@ assert.ok(vercel.rewrites.some((r) => r.source === "/api/health"));
 const dash = fs.readFileSync(path.join(root, "health-dashboard.html"), "utf8");
 assert.ok(dash.includes("havkar-supabase-config.js"));
 assert.ok(!dash.includes('src="/supabase-config.js"'));
+assert.ok(dash.includes("readSession"));
+assert.ok(dash.includes("health.session_timeout"));
+const loginHtml = fs.readFileSync(path.join(root, "login.html"), "utf8");
+assert.ok(loginHtml.includes("function goAllowedHealthNext"));
+assert.ok(loginHtml.includes("if (goAllowedHealthNext())"));
+const bridge = fs.readFileSync(path.join(root, "havkar-messenger-auth-bridge.js"), "utf8");
+assert.ok(bridge.includes("health(?:-[a-z0-9-]+)?"));
 
 function mockRes() {
   return {
@@ -132,6 +166,18 @@ async function invoke(action, body) {
   assert.equal(med.json.ok, true);
   assert.equal(med.json.sells_medicines, false);
   assert.ok(med.json.results.length >= 1);
+
+  const nurofen = await invoke("health_medicine_search", { q: "Nurofen" });
+  assert.equal(nurofen.json.ok, true);
+  assert.ok(nurofen.json.results.some((row) => row.id === "ibuprofen"));
+
+  const ginger = await invoke("health_medicine_search", { q: "Zingiber officinale" });
+  assert.equal(ginger.json.ok, true);
+  assert.ok(ginger.json.results.some((row) => row.id === "ginger" && row.kind === "herbal"));
+  assert.ok(ginger.json.results[0].sources && ginger.json.results[0].sources.length >= 1);
+
+  const encyclopedia = await invoke("health_medicine_search", { q: "" });
+  assert.ok(encyclopedia.json.results.length >= 8);
 
   const emptyMed = await invoke("health_medicine_search", { q: "xyz-not-a-real-drug-999" });
   assert.equal(emptyMed.json.ok, true);

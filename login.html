@@ -813,6 +813,7 @@ function goAllowedOwnerFinanceNext() {
 function isMessengerLoginFlow() {
   try {
     if (getAllowedOwnerFinanceNextFromUrl()) return false;
+    if (healthNextPath(new URLSearchParams(location.search || "").get("next"))) return false;
     const params = new URLSearchParams(location.search || "");
     return (
       HAVKAR_DB_ENV === "staging" ||
@@ -845,9 +846,35 @@ function showAccountMode(user) {
   }
 }
 
+function healthNextPath(raw) {
+  const cleaned = window.HAVKAR_CANONICAL && typeof HAVKAR_CANONICAL.safeNextPath === "function"
+    ? HAVKAR_CANONICAL.safeNextPath(raw)
+    : "";
+  if (!cleaned) return "";
+  try {
+    const parsed = new URL(cleaned, window.location.origin);
+    if (!/^\/health(?:-[a-z0-9-]+)?\.html$/i.test(parsed.pathname)) return "";
+    return parsed.pathname + parsed.search;
+  } catch (_e) {
+    return "";
+  }
+}
+
+function goAllowedHealthNext() {
+  const nextPath = healthNextPath(new URLSearchParams(location.search || "").get("next"));
+  if (!nextPath) return false;
+  const target =
+    window.HAVKAR_CANONICAL && typeof HAVKAR_CANONICAL.sameOriginPathUrl === "function"
+      ? HAVKAR_CANONICAL.sameOriginPathUrl(nextPath)
+      : new URL(nextPath, window.location.origin).href;
+  window.location.replace(target);
+  return true;
+}
+
 function signedInPublicDestination() {
   try {
     if (goAllowedOwnerFinanceNext()) return true;
+    if (goAllowedHealthNext()) return true;
     const params = new URLSearchParams(location.search || "");
     const nextRaw = String(params.get("next") || "");
     const messengerNext = /chat\.html|messenger/i.test(nextRaw);
@@ -1179,7 +1206,8 @@ googleBtn.addEventListener("click", async () => {
             HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(nextPath)
                 ? nextPath
                 : "";
-        const messengerNext = financeNext
+        const healthNext = !financeNext && typeof healthNextPath === "function" ? healthNextPath(nextPath) : "";
+        const messengerNext = financeNext || healthNext
             ? ""
             : nextPath ||
               (HAVKAR_DB_ENV === "staging"
@@ -1199,9 +1227,9 @@ googleBtn.addEventListener("click", async () => {
         if (financeNext && window.HAVKAR_MESSENGER_AUTH &&
             typeof HAVKAR_MESSENGER_AUTH.previewLoginUrl === "function") {
             redirectTo = HAVKAR_MESSENGER_AUTH.previewLoginUrl(financeNext);
-        } else if (financeNext) {
+        } else if (financeNext || healthNext) {
             const u = new URL("/login.html", window.location.origin);
-            u.searchParams.set("next", financeNext);
+            u.searchParams.set("next", financeNext || healthNext);
             if (HAVKAR_DB_ENV === "staging") u.searchParams.set("havkar_db", "staging");
             redirectTo = u.href;
         } else if (HAVKAR_DB_ENV === "staging" || messengerNext) {
@@ -1428,6 +1456,11 @@ async function login() {
             function(){
                 // Owner Finance allowlisted next wins over Staging→Messenger hijack.
                 if (goAllowedOwnerFinanceNext()) {
+                    return;
+                }
+
+                // Doctors & Pharmacies must return to the requested health page.
+                if (goAllowedHealthNext()) {
                     return;
                 }
 
@@ -2223,7 +2256,7 @@ function authCallbackMessage(){
                     );
                 } catch (_hist) {}
                 // OAuth hash return: go immediately. Valid session keeps messenger/notification dest.
-                if (hashHasAuth) {
+                if (hashHasAuth && !healthNextPath(new URLSearchParams(location.search || "").get("next"))) {
                     HAVKAR_MESSENGER_AUTH.goMessengerAfterAuth();
                     return;
                 }

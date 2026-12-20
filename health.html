@@ -249,6 +249,7 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
   var openSlotsOnly = false;
   var openNowOnly = false;
   var userLat = null;
+  var originKind = "";
   var userLng = null;
   var categories = [];
   var statusEl = document.getElementById("status");
@@ -518,7 +519,8 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
       }
       userLat = Number(geo.primary.latitude);
       userLng = Number(geo.primary.longitude);
-      setGeoLabel(geo.primary.label || ht("health.gps_ok"));
+      originKind = "place";
+      setGeoLabel(geo.primary.label || ht("health.place_origin"));
       if (geo.primary.address && geo.primary.address.city) {
         document.getElementById("cityInput").value = geo.primary.address.city;
       }
@@ -536,6 +538,7 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
     navigator.geolocation.getCurrentPosition(function (pos) {
       userLat = pos.coords.latitude;
       userLng = pos.coords.longitude;
+      originKind = "gps";
       setGeoLabel(ht("health.gps_ok"));
       runSearch();
     }, function () {
@@ -543,35 +546,35 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
     }, { enableHighAccuracy: true, timeout: 12000 });
   });
 
-  function renderNearPois(body) {
+  function renderNearPois(groups) {
     var box = document.getElementById("healthNearResults");
     var st = document.getElementById("healthNearStatus");
+    var ui = window.HAVKAR_HEALTH_UI || {};
     box.innerHTML = "";
-    if (!body || body.ok !== true) {
-      st.textContent = (body && (body.message || body.error)) || ht("health.search_failed");
-      return;
-    }
-    var groups = (body.groups || []).filter(function (g) {
-      return g.id === "hospital" || g.id === "pharmacy";
-    });
     var count = 0;
-    groups.forEach(function (g) {
-      count += (g.places || []).length;
-      (g.places || []).slice(0, 5).forEach(function (p) {
+    (groups || []).forEach(function (g) {
+      var places = (g.places || []).filter(function (p) {
+        return ui.nearbyKind ? ui.nearbyKind(p, g.id) === g.id : true;
+      });
+      if (ui.dedupeNearbyPlaces) places = ui.dedupeNearbyPlaces(places);
+      count += places.length;
+      places.slice(0, 8).forEach(function (p) {
         var card = document.createElement("article");
         card.className = "card";
         card.innerHTML = "<h2></h2><p></p>";
         card.querySelector("h2").textContent = p.name || g.label;
         var placeLabel = (I18N && I18N.nearbyPlaceLabel)
           ? I18N.nearbyPlaceLabel(p)
-          : ((I18N && I18N.nearbyLabel) ? I18N.nearbyLabel("public_place") : "");
+          : (g.id === "pharmacy" ? "Pharmacy" : "Hospital");
         var meta = document.createElement("p");
         meta.textContent = placeLabel;
         if (p.distance_m != null) {
           meta.appendChild(document.createTextNode(" · "));
           var distance = document.createElement("span");
           distance.className = "health-ltr";
-          distance.textContent = p.distance_m + " m";
+          distance.textContent = originKind === "gps"
+            ? ht("health.distance_from_you", { m: p.distance_m })
+            : ht("health.distance_from_place", { m: p.distance_m });
           meta.appendChild(distance);
         }
         if (p.address) {
@@ -588,35 +591,58 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
     st.textContent =
       count > 0
         ? ht("health.nearby_count", { n: count })
-        : (body.message || ht("health.empty_title"));
+        : ht("health.empty_title");
+  }
+
+  function geocodeOrigin(query) {
+    return fetch("/api/hotels", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "hotels_geocode", query: query })
+    }).then(function (res) { return res.json(); }).then(function (geo) {
+      if (!geo || geo.ok !== true || !geo.primary) return false;
+      userLat = Number(geo.primary.latitude);
+      userLng = Number(geo.primary.longitude);
+      originKind = "place";
+      setGeoLabel(geo.primary.label || ht("health.place_origin"));
+      return true;
+    });
   }
 
   document.getElementById("healthNearBtn").addEventListener("click", function () {
     var st = document.getElementById("healthNearStatus");
-    if (userLat == null || userLng == null) {
-      st.textContent = ht("health.gps_denied");
-      return;
-    }
-    st.textContent = ht("health.loading");
-    var radiusKm = Number(document.getElementById("distanceInput").value) || 5;
-    var radiusM = Math.min(Math.max(Math.round(radiusKm * 1000), 500), 20000);
-    fetch(
-      "/api/map-nearby-pois?lat=" +
+    var city = String(document.getElementById("cityInput").value || document.getElementById("placeInput").value || "").trim();
+    var ready = (userLat != null && userLng != null)
+      ? Promise.resolve(true)
+      : (city.length >= 2 ? geocodeOrigin(city) : Promise.resolve(false));
+    ready.then(function (ok) {
+      if (!ok) {
+        st.textContent = ht("health.need_city_or_gps");
+        return;
+      }
+      st.textContent = ht("health.loading");
+      var radiusKm = Number(document.getElementById("distanceInput").value) || 5;
+      var radiusM = Math.min(Math.max(Math.round(radiusKm * 1000), 500), 20000);
+      var base =
+        "/api/map-nearby-pois?lat=" +
         encodeURIComponent(userLat) +
         "&lng=" +
         encodeURIComponent(userLng) +
         "&radius_m=" +
         encodeURIComponent(radiusM) +
-        "&limit=5&category=all",
-      { headers: { Accept: "application/json" }, cache: "no-store" }
-    )
-      .then(function (r) {
-        return r.json();
-      })
-      .then(renderNearPois)
-      .catch(function () {
-        st.textContent = ht("health.search_request_failed");
+        "&limit=8&category=";
+      return Promise.all([
+        fetch(base + "hospital", { headers: { Accept: "application/json" }, cache: "no-store" }).then(function (r) { return r.json(); }),
+        fetch(base + "pharmacy", { headers: { Accept: "application/json" }, cache: "no-store" }).then(function (r) { return r.json(); })
+      ]).then(function (parts) {
+        renderNearPois([
+          { id: "hospital", label: "Hospital", places: (parts[0] && parts[0].places) || [] },
+          { id: "pharmacy", label: "Pharmacy", places: (parts[1] && parts[1].places) || [] }
+        ]);
       });
+    }).catch(function () {
+      st.textContent = ht("health.search_request_failed");
+    });
   });
 
   if (I18N) {

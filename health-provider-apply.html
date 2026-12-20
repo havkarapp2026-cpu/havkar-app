@@ -161,10 +161,19 @@ a{color:var(--g);font-weight:700}
         setStatus(ht("health.sign_in_required"));
         return;
       }
-      var session = (await client.auth.getSession()).data.session;
+      var sessionResult = window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.readSession
+        ? await window.HAVKAR_HEALTH_UI.readSession(client, 8000)
+        : { session: (await client.auth.getSession()).data.session, timedOut: false };
+      if (sessionResult.timedOut) {
+        setStatus(ht("health.session_timeout"));
+        return;
+      }
+      var session = sessionResult.session;
       if (!session) {
         setStatus(ht("health.sign_in_required"));
-        location.href = "login.html?next=" + encodeURIComponent(location.pathname + location.search);
+        location.href = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.loginHref)
+          ? window.HAVKAR_HEALTH_UI.loginHref(location.pathname.replace(/^\//, "") + location.search)
+          : "login.html?next=" + encodeURIComponent(location.pathname + location.search);
         return;
       }
       var licenseDocumentPath = null;
