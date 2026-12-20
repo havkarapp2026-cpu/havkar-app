@@ -157,7 +157,37 @@
       return date.toLocaleString();
     }
   }
+  function formatDatePart(value) {
+    var date = new Date(value);
+    if (!value || isNaN(date.getTime())) return "";
+    try {
+      return new Intl.DateTimeFormat(localeTag(), { year: "numeric", month: "short", day: "numeric" }).format(date);
+    } catch (_e) {
+      return "";
+    }
+  }
+  function formatTimePart(value) {
+    var date = new Date(value);
+    if (!value || isNaN(date.getTime())) return "";
+    try {
+      return new Intl.DateTimeFormat(localeTag(), { hour: "2-digit", minute: "2-digit", hour12: false }).format(date);
+    } catch (_e) {
+      return "";
+    }
+  }
+  function sameLocalDay(start, end) {
+    var a = new Date(start);
+    var b = new Date(end);
+    if (isNaN(a.getTime()) || isNaN(b.getTime())) return false;
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
   function formatSlotRange(start, end) {
+    if (sameLocalDay(start, end)) {
+      var day = formatDatePart(start);
+      var fromTime = formatTimePart(start);
+      var toTime = formatTimePart(end);
+      if (day && fromTime && toTime) return day + " · " + fromTime + " – " + toTime;
+    }
     var from = formatInstant(start);
     var to = formatInstant(end);
     if (from && to) return from + " – " + to;

@@ -81,6 +81,7 @@ assert.ok(arSlot);
 assert.doesNotMatch(arSlot, /T\d{2}:\d{2}|\+00:00/);
 assert.match(arSlot, /09:00/);
 assert.match(arSlot, /09:30/);
+assert.equal((arSlot.match(/2026|۲۰۲۶/g) || []).length <= 1, true);
 sandbox.localStorage.store.havkar_language = "fa";
 
 sandbox.localStorage.store.havkar_language = "en";
