@@ -119,6 +119,8 @@ assert.equal(
 );
 
 const uiSrc = fs.readFileSync(path.join(root, "havkar-health-ui.js"), "utf8");
+assert.match(uiSrc, /function ensureChromeRow/);
+assert.match(fs.readFileSync(path.join(root, "havkar-health.css"), "utf8"), /health-chrome-row/);
 assert.match(uiSrc, /function setLiveText/);
 assert.match(uiSrc, /removeAttribute\("data-i18n"\)/);
 for (const file of [

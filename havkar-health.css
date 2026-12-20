@@ -93,7 +93,35 @@ body[data-health-page] header #backButton.back {
   color: #fff;
   flex: 0 0 auto;
 }
+body[data-health-page] .health-chrome-row {
+  display: contents;
+}
+body[data-health-page="category"] #catDesc,
+body[data-health-page] .header-inner .subtitle {
+  line-height: 1.5;
+  overflow: visible;
+  white-space: normal;
+  max-width: 100%;
+}
 @media (max-width: 900px) {
+  body[data-health-page] .health-chrome-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  body[data-health-page] .health-chrome-row .hk-health-logo,
+  body[data-health-page] .health-chrome-row .back,
+  body[data-health-page] .health-chrome-row [data-hk-theme-slot] {
+    flex: 0 0 auto;
+  }
+  body[data-health-page] .health-chrome-row [data-hk-theme-slot] {
+    margin-inline-start: auto;
+  }
   body[data-health-page] .header-inner > .back,
   body[data-health-page] .header-inner > .hk-health-logo,
   body[data-health-page] header .wrap > .back,

@@ -203,6 +203,30 @@
       select.appendChild(opt);
     });
   }
+  function ensureChromeRow() {
+    if (!document || !document.body || typeof document.querySelector !== "function") return;
+    if (!document.body.getAttribute || document.body.getAttribute("data-health-page") == null) return;
+    var header = document.querySelector("body[data-health-page] header .wrap, body[data-health-page] .header-inner");
+    if (!header || typeof header.insertBefore !== "function") return;
+    if (header.querySelector && header.querySelector(".health-chrome-row")) return;
+    var back = null;
+    var logo = null;
+    var theme = null;
+    var kids = header.children || [];
+    for (var i = 0; i < kids.length; i++) {
+      var el = kids[i];
+      if (!back && el.id === "backButton" && el.classList && el.classList.contains("back")) back = el;
+      else if (!logo && el.classList && el.classList.contains("hk-health-logo")) logo = el;
+      else if (!theme && el.getAttribute && el.getAttribute("data-hk-theme-slot") != null) theme = el;
+    }
+    if (!back || !logo || !theme || typeof document.createElement !== "function") return;
+    var row = document.createElement("div");
+    row.className = "health-chrome-row";
+    row.appendChild(back);
+    row.appendChild(logo);
+    row.appendChild(theme);
+    header.insertBefore(row, header.firstChild);
+  }
   function ensureBackButton() {
     if (!document || !document.body || typeof document.getElementById !== "function") return;
     if (!document.body.getAttribute || document.body.getAttribute("data-health-page") == null) return;
@@ -225,6 +249,7 @@
   function bootPickers() {
     if (!document || typeof document.querySelectorAll !== "function") return;
     ensureBackButton();
+    ensureChromeRow();
     document.querySelectorAll("select[data-health-country]").forEach(fillCountrySelect);
     document.querySelectorAll("select[data-health-languages]").forEach(fillLanguageSelect);
     var back = document.getElementById("backButton");
