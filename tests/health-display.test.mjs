@@ -123,6 +123,15 @@ assert.equal(ui.dedupeNearbyPlaces([
   { name: "Farmacia Uno", address: "Piazza Pitagora 1" },
   { name: "Farmacia Uno Duplicate", address: "Piazza Pitagora 1" }
 ]).length, 1);
+assert.equal(ui.dedupeNearbyPlaces([
+  { name: "Hospital San Giovanni di Dio", address: "Via Bologna 2, 88900 Crotone" },
+  { name: "Ospedale Civile San Giovanni di Dio", address: "Via Bologna, 88900 Crotone" },
+  { name: "Marrelli Hospital", address: "Via Gioacchino da Fiore 5, 88900 Crotone" }
+]).map(function (row) { return row.name; }).join("|"), "Ospedale Civile San Giovanni di Dio|Marrelli Hospital");
+assert.equal(ui.dedupeNearbyPlaces([
+  { name: "Farmacia Morrone Dr. Francesco", address: "Via Silvio Messinetti 18, 88900 Crotone" },
+  { name: "Farmacia De Vennera", address: "Via Silvio Messinetti 5, 88900 Crotone" }
+]).length, 2);
 assert.match(ui.loginHref("health-dashboard.html"), /login\.html\?next=health-dashboard\.html/);
 assert.doesNotMatch(healthHtml, /I18N\.categoryLabel\(g\.id/);
 assert.doesNotMatch(healthHtml, /card\.innerHTML = "<h2><\/h2><p><\/p><p class=\\"notice\\"/);

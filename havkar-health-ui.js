@@ -377,12 +377,44 @@
     }
     return "";
   }
+  function nearbyStreetKey(address) {
+    return String(address || "")
+      .toLowerCase()
+      .replace(/\b\d+[a-z]?\b/g, " ")
+      .replace(/\b\d{4,}\b/g, " ")
+      .replace(/[^a-z0-9àèéìòù]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  function nearbyNameTokens(name) {
+    var stop = {
+      hospital: 1, hospitals: 1, ospedale: 1, civile: 1, casa: 1, cura: 1,
+      istituto: 1, clinic: 1, clinica: 1, pharmacy: 1, farmacia: 1, farmacie: 1,
+      the: 1, and: 1, del: 1, della: 1, di: 1, da: 1, san: 1, santa: 1
+    };
+    return String(name || "")
+      .toLowerCase()
+      .replace(/[^a-z0-9àèéìòù]+/g, " ")
+      .split(" ")
+      .filter(function (token) {
+        return token.length >= 3 && !stop[token];
+      });
+  }
+  function nearbyNamesOverlap(a, b) {
+    var left = nearbyNameTokens(a);
+    var right = nearbyNameTokens(b);
+    if (!left.length || !right.length) return false;
+    var shared = left.filter(function (token) { return right.indexOf(token) !== -1; });
+    return shared.length >= 2 || (shared.length === 1 && shared[0].length >= 6);
+  }
   function dedupeNearbyPlaces(places) {
     var seen = {};
     var out = [];
     var ranked = (places || []).slice().sort(function (a, b) {
       var score = function (place) {
-        return /\bfarmacia\b|\bpharmacy\b|\bospedale\b|\bhospital\b/.test(String(place.name || "").toLowerCase()) ? 0 : 1;
+        var name = String(place.name || "");
+        var official = /\bfarmacia\b|\bpharmacy\b|\bospedale\b|\bhospital\b/i.test(name) ? 0 : 1;
+        return official * 1000 - name.length;
       };
       return score(a) - score(b);
     });
@@ -392,8 +424,15 @@
         String(place.address || "").trim().toLowerCase()
       ].join("|");
       var addrKey = String(place.address || "").trim().toLowerCase();
+      var streetKey = nearbyStreetKey(place.address);
       if (seen[key]) return;
       if (addrKey && seen["addr:" + addrKey]) return;
+      var duplicate = out.some(function (kept) {
+        return streetKey &&
+          streetKey === nearbyStreetKey(kept.address) &&
+          nearbyNamesOverlap(place.name, kept.name);
+      });
+      if (duplicate) return;
       seen[key] = true;
       if (addrKey) seen["addr:" + addrKey] = true;
       out.push(place);
