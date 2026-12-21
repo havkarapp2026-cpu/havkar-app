@@ -146,4 +146,42 @@ assert.equal(fs.existsSync("cookies.html"), true);
 assert.equal(fs.existsSync("i18n/ui21-de.json"), true);
 assert.equal(fs.readFileSync("index.html", "utf8").includes("havkar-ui-i18n21-generated.js"), false);
 
+const notifySrc = fs.readFileSync("lib/havkar-chat-notify-api.cjs", "utf8");
+assert.equal(notifySrc.includes("Unauthenticated probes are denied."), true);
+assert.equal(notifySrc.includes("rate-limited anonymous dry-run"), false);
+assert.equal(
+  fs.readFileSync("privacy.html", "utf8").includes("real payments are paused"),
+  false
+);
+assert.equal(
+  fs.readFileSync("privacy.html", "utf8").includes("Customer payment collection is armed"),
+  true
+);
+assert.equal(
+  fs.readFileSync("terms.html", "utf8").includes("Real payments stay off"),
+  false
+);
+assert.equal(
+  fs.readFileSync("ads.html", "utf8").includes('<pre class="hk-ads-pay-matrix"'),
+  false
+);
+assert.equal(
+  fs
+    .readFileSync("supabase/migrations/20261221140000_prelaunch_messenger_security_privacy.sql", "utf8")
+    .includes("provider := coalesce(provider, p_provider_id)"),
+  false
+);
+const dePack = JSON.parse(fs.readFileSync("i18n/ui21-de.json", "utf8"));
+assert.equal(typeof dePack["Market inbox"], "string");
+assert.equal(typeof dePack["Owner Finance"], "string");
+assert.equal(
+  fs.readFileSync("havkar-messenger-screens.js", "utf8").includes("Markt-Posteingang"),
+  true
+);
+
+const pageGateLib = require("../lib/havkar-page-gate.cjs");
+const denied = await pageGateLib.authorizePage({ headers: {} }, "admin.html");
+assert.equal(denied.ok, false);
+assert.equal(denied.status, 401);
+
 console.log("PRELAUNCH_FIXES_TEST_OK");

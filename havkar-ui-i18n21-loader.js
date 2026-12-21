@@ -18,22 +18,26 @@
   }
 
   var FIXES = {
-    it: { Ms: "Sig.ra" },
-    de: { Ms: "Frau" },
-    fr: { Ms: "Mme", Back: "Retour", Kind: "Type", File: "Fichier" },
-    es: { Ms: "Sra.", Kind: "Tipo" },
-    pt: { Ms: "Sra.", Shop: "Loja" },
-    nl: { Back: "Terug", Kind: "Type" },
-    pl: { Ms: "Pani", Back: "Wstecz", Kind: "Rodzaj" },
-    id: { Ms: "Nyonya", Kind: "Jenis", File: "Berkas" },
-    zh: { Ms: "女士", CIN: "CIN", FCO: "FCO" },
-    ja: { Ms: "さん", Kind: "種類" },
-    ko: { Back: "뒤로", Kind: "종류" },
-    hi: { Ms: "सुश्री", Kind: "प्रकार" },
-    ru: { Ms: "Г-жа", Kind: "Тип" },
-    ar: { Back: "رجوع", Kind: "النوع" },
-    fa: { Ms: "خانم", Kind: "نوع", CIN: "CIN", FCO: "FCO", "B&B": "اقامت با صبحانه" },
-    ur: { Ms: "محترمہ", Kind: "قسم" }
+    it: { "Market inbox": "Posta del mercato", "Personal inbox": "Posta personale", "Owner Finance": "Finanza titolare", "Owner finance": "Finanza titolare", Ms: "Sig.ra" },
+    de: { "Market inbox": "Markt-Posteingang", "Personal inbox": "Persönlicher Posteingang", "Owner Finance": "Inhaberfinanzen", "Owner finance": "Inhaberfinanzen", Ms: "Frau" },
+    fr: { "Market inbox": "Boîte du marché", "Personal inbox": "Boîte personnelle", "Owner Finance": "Finances du propriétaire", "Owner finance": "Finances du propriétaire", Ms: "Mme", Back: "Retour", Kind: "Type", File: "Fichier" },
+    es: { "Market inbox": "Bandeja del mercado", "Personal inbox": "Bandeja personal", "Owner Finance": "Finanzas del propietario", "Owner finance": "Finanzas del propietario", Ms: "Sra.", Kind: "Tipo" },
+    pt: { "Market inbox": "Caixa do mercado", "Personal inbox": "Caixa pessoal", "Owner Finance": "Finanças do proprietário", "Owner finance": "Finanças do proprietário", Ms: "Sra.", Shop: "Loja" },
+    nl: { "Market inbox": "Marktinbox", "Personal inbox": "Persoonlijke inbox", "Owner Finance": "Eigenaarsfinanciën", "Owner finance": "Eigenaarsfinanciën", Back: "Terug", Kind: "Type" },
+    pl: { "Market inbox": "Skrzynka rynku", "Personal inbox": "Skrzynka osobista", "Owner Finance": "Finanse właściciela", "Owner finance": "Finanse właściciela", Ms: "Pani", Back: "Wstecz", Kind: "Rodzaj" },
+    id: { "Market inbox": "Kotak masuk pasar", "Personal inbox": "Kotak masuk pribadi", "Owner Finance": "Keuangan pemilik", "Owner finance": "Keuangan pemilik", Ms: "Nyonya", Kind: "Jenis", File: "Berkas" },
+    zh: { "Market inbox": "市集收件箱", "Personal inbox": "个人收件箱", "Owner Finance": "业主财务", "Owner finance": "业主财务", Ms: "女士", CIN: "CIN", FCO: "FCO" },
+    ja: { "Market inbox": "マーケット受信箱", "Personal inbox": "個人受信箱", "Owner Finance": "オーナー財務", "Owner finance": "オーナー財務", Ms: "さん", Kind: "種類" },
+    ko: { "Market inbox": "마켓 받은편지함", "Personal inbox": "개인 받은편지함", "Owner Finance": "소유자 재무", "Owner finance": "소유자 재무", Back: "뒤로", Kind: "종류" },
+    hi: { "Market inbox": "बाज़ार इनबॉक्स", "Personal inbox": "व्यक्तिगत इनबॉक्स", "Owner Finance": "स्वामी वित्त", "Owner finance": "स्वामी वित्त", Ms: "सुश्री", Kind: "प्रकार" },
+    ru: { "Market inbox": "Входящие рынка", "Personal inbox": "Личные входящие", "Owner Finance": "Финансы владельца", "Owner finance": "Финансы владельца", Ms: "Г-жа", Kind: "Тип" },
+    ar: { "Market inbox": "صندوق السوق", "Personal inbox": "الصندوق الشخصي", "Owner Finance": "مالية المالك", "Owner finance": "مالية المالك", Back: "رجوع", Kind: "النوع" },
+    fa: { "Market inbox": "صندوق بازار", "Personal inbox": "صندوق شخصی", "Owner Finance": "مالی مالک", "Owner finance": "مالی مالک", Ms: "خانم", Kind: "نوع", CIN: "CIN", FCO: "FCO", "B&B": "اقامت با صبحانه" },
+    ur: { "Market inbox": "مارکیٹ ان باکس", "Personal inbox": "ذاتی ان باکس", "Owner Finance": "مالک مالیات", "Owner finance": "مالک مالیات", Ms: "محترمہ", Kind: "قسم" },
+    sv: { "Market inbox": "Marknadsinkorg", "Personal inbox": "Personlig inkorg", "Owner Finance": "Ägarfinans", "Owner finance": "Ägarfinans" },
+    ckb: { "Market inbox": "سندوقی بازاڕ", "Personal inbox": "سندوقی کەسی", "Owner Finance": "دارایی خاوەن", "Owner finance": "دارایی خاوەن" },
+    kmr: { "Market inbox": "Qutiya bazarê", "Personal inbox": "Qutiya kesane", "Owner Finance": "Darayiya xwedî", "Owner finance": "Darayiya xwedî" },
+    tr: { "Market inbox": "Pazar gelen kutusu", "Personal inbox": "Kişisel gelen kutusu", "Owner Finance": "Sahip finansı", "Owner finance": "Sahip finansı" }
   };
 
   var CLEAR_ALL = {

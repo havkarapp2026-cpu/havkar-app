@@ -2019,6 +2019,18 @@
     }
   };
 
+  (function addInboxLanguagePacks() {
+    var labels = {"it": {"personal": "Personale", "market": "Mercato", "personalInbox": "Posta personale", "marketInbox": "Posta del mercato"}, "de": {"personal": "Persönlich", "market": "Markt", "personalInbox": "Persönlicher Posteingang", "marketInbox": "Markt-Posteingang"}, "fr": {"personal": "Personnel", "market": "Marché", "personalInbox": "Boîte personnelle", "marketInbox": "Boîte du marché"}, "es": {"personal": "Personal", "market": "Mercado", "personalInbox": "Bandeja personal", "marketInbox": "Bandeja del mercado"}, "pt": {"personal": "Pessoal", "market": "Mercado", "personalInbox": "Caixa pessoal", "marketInbox": "Caixa do mercado"}, "nl": {"personal": "Persoonlijk", "market": "Markt", "personalInbox": "Persoonlijke inbox", "marketInbox": "Marktinbox"}, "sv": {"personal": "Personligt", "market": "Marknad", "personalInbox": "Personlig inkorg", "marketInbox": "Marknadsinkorg"}, "pl": {"personal": "Osobiste", "market": "Rynek", "personalInbox": "Skrzynka osobista", "marketInbox": "Skrzynka rynku"}, "id": {"personal": "Pribadi", "market": "Pasar", "personalInbox": "Kotak masuk pribadi", "marketInbox": "Kotak masuk pasar"}, "zh": {"personal": "个人", "market": "市集", "personalInbox": "个人收件箱", "marketInbox": "市集收件箱"}, "ja": {"personal": "個人", "market": "マーケット", "personalInbox": "個人受信箱", "marketInbox": "マーケット受信箱"}, "ko": {"personal": "개인", "market": "마켓", "personalInbox": "개인 받은편지함", "marketInbox": "마켓 받은편지함"}, "hi": {"personal": "व्यक्तिगत", "market": "बाज़ार", "personalInbox": "व्यक्तिगत इनबॉक्स", "marketInbox": "बाज़ार इनबॉक्स"}, "ru": {"personal": "Личное", "market": "Рынок", "personalInbox": "Личные входящие", "marketInbox": "Входящие рынка"}, "ckb": {"personal": "کەسی", "market": "بازاڕ", "personalInbox": "سندوقی کەسی", "marketInbox": "سندوقی بازاڕ"}, "kmr": {"personal": "Kesane", "market": "Bazar", "personalInbox": "Qutiya kesane", "marketInbox": "Qutiya bazarê"}, "tr": {"personal": "Kişisel", "market": "Pazar", "personalInbox": "Kişisel gelen kutusu", "marketInbox": "Pazar gelen kutusu"}, "ar": {"personal": "شخصي", "market": "السوق", "personalInbox": "الصندوق الشخصي", "marketInbox": "صندوق السوق"}, "fa": {"personal": "شخصی", "market": "بازار", "personalInbox": "صندوق شخصی", "marketInbox": "صندوق بازار"}, "ur": {"personal": "ذاتی", "market": "مارکیٹ", "personalInbox": "ذاتی ان باکس", "marketInbox": "مارکیٹ ان باکس"}};
+    Object.keys(labels).forEach(function (code) {
+      if (!HM_I18N.en) return;
+      if (!HM_I18N[code]) {
+        HM_I18N[code] = {};
+        Object.keys(HM_I18N.en).forEach(function (key) { HM_I18N[code][key] = HM_I18N.en[key]; });
+      }
+      Object.keys(labels[code]).forEach(function (key) { HM_I18N[code][key] = labels[code][key]; });
+    });
+  })();
+
   /* Merge shared settings chrome keys into base packs */
   (function enrichHmSettingsKeys() {
     var shared = {

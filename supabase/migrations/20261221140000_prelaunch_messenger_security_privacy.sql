@@ -194,14 +194,13 @@ BEGIN
         INTO provider, context_title
         USING ref_raw;
     EXCEPTION WHEN undefined_table OR undefined_column OR invalid_text_representation THEN
-      provider := coalesce(provider, p_provider_id);
-      context_title := coalesce(context_title, ctx->>'title', 'Accommodation');
+      RAISE EXCEPTION 'accommodation_host_unavailable' USING ERRCODE = '22023';
     END;
     IF provider IS NULL THEN
-      provider := p_provider_id;
-    END IF;
-    IF provider IS NULL THEN
       RAISE EXCEPTION 'accommodation_host_unavailable' USING ERRCODE = '22023';
+    END IF;
+    IF p_provider_id IS NOT NULL AND p_provider_id <> provider THEN
+      RAISE EXCEPTION 'accommodation_host_mismatch' USING ERRCODE = '42501';
     END IF;
     ref_raw := coalesce(NULLIF(ref_raw, ''), provider::text);
 

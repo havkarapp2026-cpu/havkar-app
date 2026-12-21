@@ -36,8 +36,8 @@ h2{font-size:1.15rem;margin:0 0 8px}
 </section>
 <section class="card">
 <h2>The free public beta</h2>
-<p>HAVKAR lets you create an account and use the features that are actually switched on. Real payments stay off until the owner turns them on for that rail. That includes Pi payments, Stellar mainnet, money transfer, currency trade, paid subscriptions, and paid AI unless a module-specific Limited Live path is documented (see <a href="#events-ticketing">Events &amp; Ticketing</a> for conditional EUR ticket sales). A button that is paused must not be treated as a way to pay.</p>
-<p class="fa" lang="fa" dir="rtl">HAVKAR امکان ساخت حساب و استفاده از قابلیت‌هایی را می‌دهد که واقعاً روشن هستند. پرداخت واقعی تا روشن‌شدن همان ریل توسط مالک بسته می‌ماند (Pi، شبکه اصلی Stellar، انتقال پول، معامله ارز، اشتراک پولی و هوش مصنوعی پولی)، مگر مسیر Limited Live جدا برای همان ماژول مستند شده باشد (برای بلیت رویداد EUR مشروط → <a href="#events-ticketing">رویداد و بلیت</a>). دکمهٔ متوقف‌شده راه پرداخت نیست.</p>
+<p>HAVKAR lets you create an account and use the features that are actually switched on. Customer payment collection is armed on the live site for the rails the public payment status reports as enabled. A paused button must not be treated as a way to pay. Paid AI checkout, official tax invoices, and SdI submission stay paused. Accountant approval is not recorded. This page is a draft pending counsel and is not legally approved. Events ticket sales stay limited to the path documented in <a href="#events-ticketing">Events &amp; Ticketing</a>.</p>
+<p class="fa" lang="fa" dir="rtl">HAVKAR امکان ساخت حساب و استفاده از قابلیت‌هایی را می‌دهد که واقعاً روشن هستند. وصول پرداخت مشتری روی سایت زنده برای ریل‌هایی که وضعیت عمومی پرداخت آن‌ها را روشن گزارش می‌کند فعال است. دکمهٔ متوقف راه پرداخت نیست. پرداخت هوش مصنوعی، فاکتور رسمی مالیاتی و ارسال SdI متوقف مانده است. تأیید حسابدار ثبت نشده است. این صفحه پیش‌نویس است و تا بررسی مشاور تأیید حقوقی ندارد. فروش بلیت رویداد فقط در مسیر بخش رویداد و بلیت توضیح داده شده است.</p>
 </section>
 <section class="card">
 <h2>Your account</h2>
@@ -45,7 +45,7 @@ h2{font-size:1.15rem;margin:0 0 8px}
 </section>
 <section class="card">
 <h2>HAVKAR AI</h2>
-<p>Text conversation can be available when you are signed in. Usable logo and image generation stays off unless a valid payment entitlement exists, and paid AI stays off while real payments are paused. Do not send passwords, private keys, or other secrets to the assistant.</p>
+<p>Text conversation can be available when you are signed in. Usable logo and image generation stays off unless a valid payment entitlement exists, and paid AI stays off while AI checkout is paused. Do not send passwords, private keys, or other secrets to the assistant.</p>
 </section>
 <section class="card">
 <h2>Acceptable use</h2>
@@ -53,14 +53,14 @@ h2{font-size:1.15rem;margin:0 0 8px}
 </section>
 <section class="card" id="marketplace-fees">
 <h2>Buy &amp; Sell marketplace — fees (draft)</h2>
-<p>Publishing a listing is free. When card or XLM checkout is actually enabled by the owner, the platform fee model encoded in HAVKAR software is:</p>
+<p>Publishing a listing is free. Customer payment collection is armed on the live site. When a checkout path is actually allowed, the platform fee model encoded in HAVKAR software is:</p>
 <ul>
 <li>Buyer fee: <strong>2%</strong> of the listed price (added to what the buyer pays).</li>
 <li>Seller fee: <strong>3%</strong> of the listed price (deducted from what the seller receives).</li>
 <li>Example: listed price €100 → buyer pays €102; seller receives €97; HAVKAR commission €5.</li>
 </ul>
 <p>Taxes, shipping, currency conversion, and payment-processor fees (Stripe / network fees) are separate and are not invented on this page. Exact live fee figures must match the server calculator in <code>lib/havkar-marketplace.js</code> at the time of charge.</p>
-<p class="fa" lang="fa" dir="rtl">انتشار آگهی رایگان است. وقتی مالک پرداخت واقعی را روشن کند، کارمزد نرم‌افزاری خریدار ۲٪ و فروشنده ۳٪ است. مثال: قیمت فهرست ۱۰۰ یورو → خریدار ۱۰۲، فروشنده ۹۷، کمیسیون HAVKAR ۵ یورو. مالیات، ارسال و کارمزد پردازشگر جداست.</p>
+<p class="fa" lang="fa" dir="rtl">انتشار آگهی رایگان است. وصول پرداخت مشتری روی سایت زنده فعال است. وقتی مسیر پرداخت واقعاً مجاز باشد، کارمزد نرم‌افزاری خریدار ۲٪ و فروشنده ۳٪ است. مثال: قیمت فهرست ۱۰۰ یورو → خریدار ۱۰۲، فروشنده ۹۷، کمیسیون HAVKAR ۵ یورو. مالیات، ارسال و کارمزد پردازشگر جداست. فاکتور رسمی متوقف مانده است.</p>
 </section>
 <section class="card" id="marketplace-tax">
 <h2>Buy &amp; Sell — tax and Italy / EU notes (draft)</h2>

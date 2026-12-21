@@ -38,8 +38,8 @@ ul{padding-left:1.2rem}
 </section>
 <section class="card">
 <h2>Who this draft covers</h2>
-<p>This draft describes the free public web app at https://havkar.online (canonical production). The operator contact name for HAVKAR is JALILNIA AMIR. Legal entity HAVKAR DI JALILNIA AMIR, registration KR234170, REA KR-234170, Partita IVA 04086440791, registered address VIA FRANCESCO ANTONIO LUCIFERO 40, 88900 CROTONE (KR), ITALIA. Bank account numbers are not published. Full legal address and registration details remain for counsel review. Questions go to support@havkar.online. Business phone is published on the Support page only.</p>
-<p class="fa" lang="fa" dir="rtl">این پیش‌نویس وب‌اپ رایگان و عمومی https://havkar.online را توضیح می‌دهد. نام تماس بهره‌بردار HAVKAR: JALILNIA AMIR. نشانی کامل و شماره ثبت همچنان پس از بازبینی مشاور تکمیل می‌شود. تماس: support@havkar.online. شماره تجاری فقط در صفحه Support منتشر می‌شود.</p>
+<p>This draft describes the public web app at https://havkar.online (canonical production). Some features are free. Customer payment collection is armed for the rails the public payment status reports as enabled. The operator contact name for HAVKAR is JALILNIA AMIR. Legal entity HAVKAR DI JALILNIA AMIR, registration KR234170, REA KR-234170, Partita IVA 04086440791, registered address VIA FRANCESCO ANTONIO LUCIFERO 40, 88900 CROTONE (KR), ITALIA. Bank account numbers are not published. Full legal address and registration details remain for counsel review. Questions go to support@havkar.online. Business phone is published on the Support page only.</p>
+<p class="fa" lang="fa" dir="rtl">این پیش‌نویس وب‌اپ عمومی https://havkar.online را توضیح می‌دهد. بعضی قابلیت‌ها رایگان‌اند. وصول پرداخت مشتری برای ریل‌هایی که وضعیت عمومی پرداخت آن‌ها را روشن گزارش می‌کند فعال است. نام تماس بهره‌بردار HAVKAR: JALILNIA AMIR. نشانی کامل و شماره ثبت همچنان پس از بازبینی مشاور تکمیل می‌شود. تماس: support@havkar.online. شماره تجاری فقط در صفحه Support منتشر می‌شود.</p>
 </section>
 <section class="card">
 <h2>Information the app handles</h2>
@@ -51,7 +51,8 @@ ul{padding-left:1.2rem}
 <li>Technical logs needed to run and protect the service.</li>
 <li>When a signed-in traveller searches or books a flight, HAVKAR may send the real device IP address and browser User-Agent to the flight supplier on a trusted server path. Those values are used for supplier fraud checks. HAVKAR does not store the raw IP or User-Agent in the ticket ledger. A declined booking shows a generic message and does not tell the traveller a security reason.</li>
 </ul>
-<p>Payment card numbers are not collected by this draft while real payments are paused. A paused payment screen must not be read as an active checkout.</p>
+<p>Customer payment collection is armed on the live site. Card numbers are entered on Stripe-hosted pages. HAVKAR does not store full card numbers. A currency shown on screen is not, by itself, a confirmed payable currency. Official tax invoices and SdI submission stay paused. Accountant approval is not recorded. This page remains a draft pending counsel and is not legally approved.</p>
+<p class="fa" lang="fa" dir="rtl">وصول پرداخت مشتری در سایت زنده فعال است. شماره کارت در صفحه میزبانی‌شده Stripe وارد می‌شود. HAVKAR شماره کامل کارت را ذخیره نمی‌کند. ارزی که روی صفحه نشان داده می‌شود، به‌خودی‌خود ارز قابل پرداخت تأییدشده نیست. فاکتور رسمی مالیاتی و ارسال SdI متوقف مانده است. تأیید حسابدار ثبت نشده است. این صفحه پیش‌نویس است و تا بررسی مشاور تأیید حقوقی ندارد.</p>
 </section>
 <section class="card">
 <h2>Why it is used</h2>
@@ -73,7 +74,8 @@ ul{padding-left:1.2rem}
 <li>Duffel is the flight supplier. Search, offer checks, and any later booking send traveller and itinerary data needed to price or issue a ticket. Fraud review of suspicious flight transactions is Owner-only. A suggested fraud-alert mailbox is info@havkar.online; that mailbox is not contacted until the Owner confirms.</li>
 <li>Signed-in HAVKAR AI text is sent to Google’s Gemini API at generativelanguage.googleapis.com. The provider key stays on the server.</li>
 </ul>
-<p>When the owner enables card payments, Stripe processes Checkout and Stripe Connect seller onboarding (identity and payout details stay with Stripe; HAVKAR stores Connect account ids and capability flags). Card numbers are entered on Stripe-hosted pages, not on HAVKAR HTML forms. While marketplace public live payments remain off, Buy Now must not complete a real charge. Stellar receive public keys may be stored for XLM direct-split; private keys and seed phrases are not collected by HAVKAR.</p>
+<p>Customer card collection is armed on the live site. Stripe processes Checkout and Stripe Connect seller onboarding. Identity and payout details stay with Stripe. HAVKAR stores Connect account ids and capability flags. Card numbers are entered on Stripe-hosted pages, not on HAVKAR HTML forms. A paused checkout button must not complete a real charge. Official tax invoices and SdI submission stay paused. Accountant approval is not recorded. Stellar receive public keys may be stored for XLM direct-split. Private keys and seed phrases are not collected by HAVKAR.</p>
+<p>See the <a href="cookies.html">cookie notice</a> for essential storage and the consent choice. Non-essential cookies stay off until accepted.</p>
 <p>See also <a href="terms.html#marketplace-fees">marketplace fees</a> and <a href="terms.html#marketplace-refunds">refunds/disputes</a> in the Terms (not legally approved).</p>
 </section>
 <section class="card">
