@@ -3,6 +3,8 @@
   "use strict";
   var STRINGS = {
     it: {
+      "Filter by country or city": "Filtra per paese o città",
+      "Restaurants": "Ristoranti",
       "Return here until card payouts are ready for this seller account.": "Torna qui finché i pagamenti con carta non sono pronti per questo account venditore.",
       "No jobs found": "Nessun lavoro trovato",
       "Try another keyword or change the job filter.": "Prova un'altra parola o cambia il filtro lavoro.",
