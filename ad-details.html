@@ -2863,7 +2863,7 @@ async function fetchListing(id){
 
     if(
         result.error &&
-        /listing_surface|expires_at|video_path|currency/i.test(
+        /listing_surface|expires_at|video_path|currency|condition|shipping_option|fulfillment_mode/i.test(
             String(result.error.message || result.error.details || "")
         )
     ){
