@@ -186,6 +186,14 @@
       "destination": "/api/create-event-checkout?havkarAction=currencyMatrix"
     },
     {
+      "source": "/api/page-access",
+      "destination": "/api/create-event-checkout?havkarAction=pageAccess"
+    },
+    {
+      "source": "/api/gated-page",
+      "destination": "/api/create-event-checkout?havkarAction=gatedPage"
+    },
+    {
       "source": "/api/travel-life",
       "destination": "/api/create-event-checkout?havkarAction=travelLife"
     },

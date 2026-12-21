@@ -44,7 +44,8 @@ export default function middleware(request) {
   const url = new URL(request.url);
   const page = url.pathname.replace(/^\//, "");
   if (!GATED.has(page)) return;
-  const dest = new URL("/api/gated-page", request.url);
+  const dest = new URL("/api/create-event-checkout", request.url);
+  dest.searchParams.set("havkarAction", "gatedPage");
   dest.searchParams.set("page", page);
   return new Response(null, {
     headers: {

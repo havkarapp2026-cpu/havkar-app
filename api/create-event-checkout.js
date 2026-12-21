@@ -2144,6 +2144,57 @@ export const config = {
 };
 
 export default async function handler(req, res) {
+  const gateAction = String((req && req.query && req.query.havkarAction) || "");
+  if (gateAction === "gatedPage" || gateAction === "pageAccess") {
+    const {
+      authorizePage,
+      readPageHtml,
+      loaderHtml,
+      isGatedPage,
+      cookieHeader,
+      bearerFromReq
+    } = require("../lib/havkar-page-gate.cjs");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    if (gateAction === "pageAccess") {
+      if (req.method !== "POST") {
+        res.setHeader("Allow", "POST");
+        return res.status(405).json({ ok: false, error: "method_not_allowed" });
+      }
+      const page = String((req.body && req.body.page) || "").trim();
+      if (!isGatedPage(page)) {
+        return res.status(404).json({ ok: false, error: "not_gated" });
+      }
+      const auth = await authorizePage(req, page);
+      if (!auth.ok) {
+        return res.status(auth.status || 403).json({ ok: false, error: auth.error });
+      }
+      res.setHeader("Set-Cookie", cookieHeader(bearerFromReq(req)));
+      return res.status(200).json({ ok: true, role: auth.role });
+    }
+    const page = String((req.query && req.query.page) || "").trim();
+    if (!isGatedPage(page)) {
+      res.statusCode = 404;
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      return res.end("Not found");
+    }
+    const auth = await authorizePage(req, page);
+    if (!auth.ok) {
+      res.statusCode = auth.status === 403 ? 403 : 401;
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      return res.end(loaderHtml(page));
+    }
+    const html = readPageHtml(page);
+    if (!html) {
+      res.statusCode = 404;
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      return res.end("Not found");
+    }
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    return res.end(html);
+  }
+
   if (isMapLayersRequest(req)) {
     const kind = mapLayersAction(req);
     const allowsPost =
