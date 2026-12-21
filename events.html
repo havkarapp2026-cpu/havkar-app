@@ -2632,8 +2632,12 @@
 <script type="module">
         import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-        const SUPABASE_URL = window.HAVKAR_SUPABASE_CONFIG.url;
-        const SUPABASE_ANON_KEY = window.HAVKAR_SUPABASE_CONFIG.publishableKey;
+        const HAVKAR_PAGE_SUPABASE =
+            typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+                ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+                : window.HAVKAR_SUPABASE_CONFIG;
+        const SUPABASE_URL = HAVKAR_PAGE_SUPABASE.url;
+        const SUPABASE_ANON_KEY = HAVKAR_PAGE_SUPABASE.publishableKey;
 
         const supabase = createClient(
             SUPABASE_URL,

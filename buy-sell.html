@@ -1473,11 +1473,16 @@ aria-label="Post a new ad"
    Saved records are user-specific and protected by RLS.
    ========================================================= */
 
+const HAVKAR_PAGE_SUPABASE =
+    typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+        ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+        : window.HAVKAR_SUPABASE_CONFIG;
+
 const SUPABASE_URL =
-    window.HAVKAR_SUPABASE_CONFIG.url;
+    HAVKAR_PAGE_SUPABASE.url;
 
 const SUPABASE_PUBLISHABLE_KEY =
-    window.HAVKAR_SUPABASE_CONFIG.publishableKey;
+    HAVKAR_PAGE_SUPABASE.publishableKey;
 
 let supabaseClient = null;
 
