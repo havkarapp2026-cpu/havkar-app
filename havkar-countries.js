@@ -1,7 +1,7 @@
 /*
  * ISO 3166-1 alpha-2 country codes for HAVKAR listings.
- * Names are the English short names from the ISO 3166 dataset.
- * This file does not translate user-written city names.
+ * Stored values stay ISO codes. Visible country names follow the selected language.
+ * This file does not translate user-written city names or person names.
  */
 (function () {
     "use strict";
@@ -276,6 +276,39 @@
         return NAMES.get(normalizeCode(code)) || "";
     }
 
+    function selectedLanguage() {
+        try {
+            return String(
+                localStorage.getItem("havkar_language") ||
+                    localStorage.getItem("selectedLanguage") ||
+                    "en"
+            )
+                .toLowerCase()
+                .split(/[-_]/)[0];
+        } catch (_e) {
+            return "en";
+        }
+    }
+
+    function displayCountryName(code) {
+        const normalized = normalizeCode(code);
+        const english = NAMES.get(normalized) || "";
+        const lang = selectedLanguage();
+
+        if (!english || !lang || lang === "en") {
+            return english;
+        }
+
+        try {
+            const label = new Intl.DisplayNames([lang], { type: "region" }).of(normalized);
+            if (label && label !== normalized) {
+                return label;
+            }
+        } catch (_e) {}
+
+        return english;
+    }
+
     function placeLabel(record) {
         const source = record || {};
         const city = String(source.city || "").trim();
@@ -412,7 +445,7 @@
         COUNTRIES.forEach(function (country) {
             const option = document.createElement("option");
             option.value = country.code;
-            option.textContent = country.name;
+            option.textContent = displayCountryName(country.code) || country.name;
             select.appendChild(option);
         });
 
@@ -425,6 +458,7 @@
         list: COUNTRIES,
         isCountryCode: isCountryCode,
         countryName: countryName,
+        displayCountryName: displayCountryName,
         placeLabel: placeLabel,
         listingCountryCode: listingCountryCode,
         fillCountrySelect: fillCountrySelect

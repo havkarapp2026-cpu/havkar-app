@@ -797,9 +797,13 @@
           : honestyText("off"));
       var cap = document.getElementById("hkMapCapabilityNote");
       if (cap) {
-        cap.textContent =
+        var capText =
           (map.truck_routing && map.truck_routing.reason) ||
           "OSM basemap + TomTom car/truck routing when configured.";
+        cap.textContent =
+          typeof window.havkarDeliveryT === "function"
+            ? window.havkarDeliveryT(capText)
+            : capText;
       }
       var trackNote = document.getElementById("hkTrackingStatusNote");
       if (trackNote) {

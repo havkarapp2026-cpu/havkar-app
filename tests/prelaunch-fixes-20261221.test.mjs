@@ -122,6 +122,26 @@ assert.equal(
   fs.readFileSync("ads.html", "utf8").includes("pack[text]"),
   true
 );
+assert.equal(
+  fs.readFileSync("havkar-public-leftover-i18n.js", "utf8").includes("Stripe presentment catalog: 133"),
+  true
+);
+assert.equal(
+  fs.readFileSync("havkar-public-leftover-i18n.js", "utf8").includes("کلید عمومی دریافت Stellar"),
+  true
+);
+assert.equal(
+  fs.readFileSync("havkar-delivery-public-i18n.js", "utf8").includes("Service type"),
+  true
+);
+assert.equal(
+  fs.readFileSync("havkar-countries.js", "utf8").includes("displayCountryName"),
+  true
+);
+assert.equal(
+  fs.readFileSync("buy-sell.html", "utf8").includes('buysellPublicText("listings")'),
+  true
+);
 assert.equal(fs.existsSync("cookies.html"), true);
 assert.equal(fs.existsSync("i18n/ui21-de.json"), true);
 assert.equal(fs.readFileSync("index.html", "utf8").includes("havkar-ui-i18n21-generated.js"), false);

@@ -99,6 +99,16 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     · <span>Live cams: licensed public streams only · never private/room cameras</span>
     · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <span>report illegal/fraud via</span> <a href="support.html?tile=accommodation">Support</a>
     <p id="activationMatrixNote" class="provider-note" style="margin:8px 0 0">Activation matrix loading…</p>
+  <script>
+    function accommodationPublicText(english) {
+      try {
+        if (window.HAVKAR_ACCOMMODATION_I18N && typeof window.HAVKAR_ACCOMMODATION_I18N.phrase === "function") {
+          return window.HAVKAR_ACCOMMODATION_I18N.phrase(english);
+        }
+      } catch (_e) {}
+      return english;
+    }
+  </script>
   </aside>
 
   <nav class="acc-pro-bar" aria-label="Hotels pro tools">
@@ -1169,23 +1179,22 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
       });
       var body = await res.json();
       if (!body || body.ok !== true) {
-        note.textContent = "Activation matrix unavailable.";
+        note.textContent = accommodationPublicText("Activation matrix unavailable.");
         return;
       }
       var caps = body.capabilities || {};
       var inv = body.inventory || {};
       note.textContent =
-        "Activation: reviewer=" + String((caps.property_reviewer_decide || {}).status || "—") +
-        " · Italy publish=" + String((caps.italy_public_publish || {}).status || "OFF") +
-        " · booking=" + String((caps.live_guest_booking || {}).status || "OFF") +
-        " · payable=" + String(body.payable_currency_count || 0) +
-        " · published listings=" + String(inv.published_listings || 0) +
-        " · badges≠legal KYC · counsel blanks keep publish/pay OFF.";
-      if (window.HAVKAR_ACCOMMODATION_I18N) {
-        window.HAVKAR_ACCOMMODATION_I18N.apply(note);
-      }
+        accommodationPublicText("Activation:") +
+        " " + accommodationPublicText("reviewer") + "=" + accommodationPublicText(String((caps.property_reviewer_decide || {}).status || "—")) +
+        " · " + accommodationPublicText("Italy publish") + "=" + accommodationPublicText(String((caps.italy_public_publish || {}).status || "OFF")) +
+        " · " + accommodationPublicText("booking") + "=" + accommodationPublicText(String((caps.live_guest_booking || {}).status || "OFF")) +
+        " · " + accommodationPublicText("payable") + "=" + String(body.payable_currency_count || 0) +
+        " · " + accommodationPublicText("published listings") + "=" + String(inv.published_listings || 0) +
+        " · " + accommodationPublicText("badges are not legal KYC") +
+        " · " + accommodationPublicText("counsel blanks keep publish and pay OFF.");
     } catch (_e) {
-      note.textContent = "Activation matrix unavailable.";
+      note.textContent = accommodationPublicText("Activation matrix unavailable.");
     }
   }
 

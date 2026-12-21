@@ -2674,7 +2674,7 @@ async function loadConnectCountries() {
                         '">' +
                         row.code +
                         " — " +
-                        row.name +
+                        ((window.HAVKAR_COUNTRIES && window.HAVKAR_COUNTRIES.displayCountryName && window.HAVKAR_COUNTRIES.displayCountryName(row.code)) || row.name) +
                         " (" +
                         row.currency +
                         ")</option>"
