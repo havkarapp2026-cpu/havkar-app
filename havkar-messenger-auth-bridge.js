@@ -275,6 +275,13 @@
     if (host !== "staging.havkar.online") return false;
 
     var path = location.pathname || "/";
+    var nextParam = "";
+    try {
+      nextParam = String(new URLSearchParams(location.search || "").get("next") || "");
+    } catch (_next) {}
+    if (/^\/?health(?:-[a-z0-9-]+)?\.html(?:[?#].*)?$/i.test(nextParam)) {
+      return false;
+    }
     var messengerLike =
       /chat\.html|login\.html|messenger/i.test(path) ||
       /havkar_db=staging|hm_deliv|next=.*chat/i.test(String(location.search || ""));

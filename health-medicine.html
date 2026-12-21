@@ -3,6 +3,8 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
+<link rel="stylesheet" href="/havkar-health.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <meta charset="UTF-8">
@@ -23,34 +25,56 @@ a{color:var(--g);font-weight:700}
 ul{padding-left:18px}
 </style>
 <script src="/havkar-health-i18n.js"></script>
+<script src="/havkar-health-ui.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-page-back.js"></script>
 </head>
-<body>
+<body data-health-page="medicine">
 <header>
   <div class="wrap" style="padding-top:0;padding-bottom:0">
-    <h1 style="margin:0;font-size:1.25rem">Medicine encyclopedia</h1>
-    <p style="margin:6px 0 0;opacity:.95">Evidence-oriented information. HAVKAR does not sell medicines or prescribe.</p>
+    <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
+    <span data-hk-theme-slot></span>
+    
+    <h1 style="margin:0;font-size:1.25rem" data-i18n="health.medicine_title">Medicine encyclopedia</h1>
+    <p style="margin:6px 0 0;opacity:.95" data-i18n="health.medicine_sub">Evidence-oriented information. HAVKAR does not sell medicines or prescribe.</p>
   </div>
 </header>
 <main class="wrap">
-  <p class="notice"><strong>Not medical advice.</strong> No autonomous diagnosis, prescriptions, personalized dosing or cure claims. Always read official product information and consult a licensed professional. For emergencies contact local emergency services.</p>
-  <label for="q" style="display:block;margin-bottom:6px">Search generic or brand name</label>
-  <input id="q" type="search" placeholder="Paracetamol, Ibuprofen…">
-  <button type="button" id="searchBtn">Search</button>
+  <p class="notice" data-i18n="health.not_medical_advice">Not medical advice. For emergencies contact local emergency services.</p>
+  <label for="q" style="display:block;margin-bottom:6px" data-i18n="health.medicine_search_label">Search generic or brand name</label>
+  <input id="q" type="search" data-i18n-placeholder="health.medicine_placeholder" placeholder="Paracetamol, Ibuprofen…">
+  <button type="button" id="searchBtn" data-i18n="health.search_btn">Search</button>
   <p id="status" role="status"></p>
   <div id="results"></div>
-  <p style="margin-top:18px"><a href="health.html">Health directory</a> · <a href="index.html">Home</a></p>
+  <nav class="health-paths" data-i18n-aria="health.paths" aria-label="Health paths">
+    <a href="health.html" data-i18n="health.nav_directory">Health directory</a>
+    <a href="index.html" data-i18n="health.home">Home</a>
+  </nav>
 </main>
+<nav class="bottom" data-i18n-aria="health.title" aria-label="Health">
+  <a href="index.html"><i class="fas fa-house" aria-hidden="true"></i><span data-i18n="health.home">Home</span></a>
+  <a href="health.html"><i class="fas fa-user-doctor" aria-hidden="true"></i><span data-i18n="health.nav_directory">Directory</span></a>
+  <a href="health-medicine.html"><i class="fas fa-pills" aria-hidden="true"></i><span data-i18n="health.nav_medicines">Medicines</span></a>
+  <a href="health-dashboard.html"><i class="fas fa-clipboard-user" aria-hidden="true"></i><span data-i18n="health.nav_dashboard">Dashboard</span></a>
+</nav>
+
 <script>
 (function () {
+  var I18N = window.HAVKAR_HEALTH_I18N;
+  function ht(key, vars) { return I18N && I18N.t ? I18N.t(key, vars) : key; }
+  if (I18N) I18N.apply(document.body);
   var results = document.getElementById("results");
   var statusEl = document.getElementById("status");
+  function addLine(card, label, value) {
+    var p = document.createElement("p");
+    p.textContent = label + ": " + (value == null ? "" : String(value));
+    card.appendChild(p);
+  }
   async function run() {
-    statusEl.textContent = "Searching curated encyclopedia…";
+    statusEl.textContent = ht("health.medicine_searching");
     results.innerHTML = "";
     try {
       var res = await fetch("/api/health", {
@@ -60,29 +84,28 @@ ul{padding-left:18px}
       });
       var body = await res.json();
       if (!body.ok) {
-        statusEl.textContent = body.error || "Search failed";
+        statusEl.textContent = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(body.error, "health.search_failed") : ht("health.search_failed");
         return;
       }
       if (!body.results || !body.results.length) {
-        statusEl.textContent = body.empty_note || "No match. HAVKAR does not invent medicines.";
+        statusEl.textContent = ht("health.medicine_empty");
         return;
       }
-      statusEl.textContent = body.results.length + " curated entr" + (body.results.length === 1 ? "y" : "ies") + ". Sales: never.";
+      statusEl.textContent = ht("health.medicine_count", { n: body.results.length });
       body.results.forEach(function (e) {
         var card = document.createElement("article");
         card.className = "card";
-        card.innerHTML =
-          "<h2></h2><p></p><p></p><p></p><p></p><p></p><p></p><ul></ul><p><em></em></p><p><small></small></p>";
-        card.querySelector("h2").textContent = e.generic_name;
-        var ps = card.querySelectorAll("p");
-        ps[0].textContent = "Brand examples: " + (e.brand_examples || []).join(", ");
-        ps[1].textContent = "Active ingredients: " + (e.active_ingredients || []).join(", ");
-        ps[2].textContent = "Indications: " + e.approved_indications;
-        ps[3].textContent = "Contraindications: " + e.contraindications;
-        ps[4].textContent = "Side effects: " + e.side_effects;
-        ps[5].textContent = "Interactions: " + e.interactions;
-        ps[6].textContent = "Pregnancy / pediatric: " + e.pregnancy_pediatric;
-        var ul = card.querySelector("ul");
+        var title = document.createElement("h2");
+        title.textContent = e.generic_name;
+        card.appendChild(title);
+        addLine(card, ht("health.brand_examples"), (e.brand_examples || []).join(", "));
+        addLine(card, ht("health.active_ingredients"), (e.active_ingredients || []).join(", "));
+        addLine(card, ht("health.indications"), e.approved_indications);
+        addLine(card, ht("health.contraindications"), e.contraindications);
+        addLine(card, ht("health.side_effects"), e.side_effects);
+        addLine(card, ht("health.interactions"), e.interactions);
+        addLine(card, ht("health.pregnancy"), e.pregnancy_pediatric);
+        var ul = document.createElement("ul");
         (e.sources || []).forEach(function (s) {
           var li = document.createElement("li");
           var a = document.createElement("a");
@@ -93,15 +116,28 @@ ul{padding-left:18px}
           li.appendChild(a);
           ul.appendChild(li);
         });
-        card.querySelector("em").textContent = e.disclaimer;
-        card.querySelector("small").textContent = "Last verified update: " + e.last_verified_update;
+        card.appendChild(ul);
+        var disc = document.createElement("p");
+        var em = document.createElement("em");
+        em.textContent = e.disclaimer || "";
+        disc.appendChild(em);
+        card.appendChild(disc);
+        var smallWrap = document.createElement("p");
+        var small = document.createElement("small");
+        small.textContent = ht("health.last_verified") + ": " + (e.last_verified_update || "");
+        smallWrap.appendChild(small);
+        card.appendChild(smallWrap);
         results.appendChild(card);
       });
     } catch (err) {
-      statusEl.textContent = "Request failed";
+      statusEl.textContent = ht("health.search_request_failed");
     }
   }
   document.getElementById("searchBtn").onclick = run;
+  document.addEventListener("havkar:language-changed", function () {
+    if (I18N) I18N.apply(document.body);
+    run();
+  });
   run();
 })();
 </script>

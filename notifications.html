@@ -230,7 +230,7 @@ button {
 }
 
 .notification-icon.message {
-    color: #43a047;
+    color: #8a4b08;
 }
 
 .notification-icon.job {
@@ -680,11 +680,16 @@ button {
    Source of truth: public.notifications in Supabase
 ========================================================= */
 
+const HAVKAR_ACTIVE_SUPABASE =
+    typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+        ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+        : window.HAVKAR_SUPABASE_CONFIG;
+
 const SUPABASE_URL =
-    window.HAVKAR_SUPABASE_CONFIG.url;
+    HAVKAR_ACTIVE_SUPABASE.url;
 
 const SUPABASE_PUBLISHABLE_KEY =
-    window.HAVKAR_SUPABASE_CONFIG.publishableKey;
+    HAVKAR_ACTIVE_SUPABASE.publishableKey;
 
 const supabaseClient =
     window.supabase.createClient(

@@ -30,6 +30,8 @@ assert.match(healthHtml, /map-nearby-pois|healthNearBtn/);
 assert.match(categoryHtml, /health\.empty_title/);
 assert.match(ownerHtml, /health_owner_queue/);
 assert.match(ownerHtml, /health_owner_verify_license/);
+assert.match(ownerHtml, /decide\("verified", false\)/);
+assert.match(ownerHtml, /health\.verify_only/);
 assert.match(applyHtml, /health-evidence/);
 assert.match(applyHtml, /license_document_path/);
 assert.match(applyHtml, /organization_legal_name/);

@@ -3,6 +3,7 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
+<link rel="stylesheet" href="/havkar-health.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/icons/havkar-icon-180-20261022-v3.png">
@@ -14,7 +15,7 @@
 <style>
 :root{--g:#1b5e20;--g2:#2e7d32;--g3:#66bb6a;--bg:#eef6f0;--card:#fff;--text:#123;--muted:#567;--warn:#8a4b08}
 *{box-sizing:border-box}
-body{margin:0;font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;background:radial-gradient(1200px 600px at 10% -10%,#dcedc8 0%,transparent 55%),linear-gradient(180deg,#f4faf5,#e6f0e8 45%,#dfe8e1);color:var(--text);min-height:100vh;padding-bottom:84px}
+body{margin:0;font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif;background:radial-gradient(1200px 600px at 10% -10%,#dcedc8 0%,transparent 55%),linear-gradient(180deg,#f4faf5,#e6f0e8 45%,#dfe8e1);color:var(--text);min-height:100vh;padding-bottom:calc(104px + env(safe-area-inset-bottom, 0px))}
 header{background:linear-gradient(135deg,var(--g),var(--g2) 55%,#388e3c);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 16px;box-shadow:0 10px 28px rgba(27,94,32,.22)}
 .header-inner{max-width:1100px;margin:0 auto;display:flex;gap:12px;align-items:center}
 .back{width:42px;height:42px;border:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;cursor:pointer}
@@ -33,8 +34,8 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
 .toolbar button,.primary,.secondary{min-height:42px;border-radius:10px;padding:0 12px;font-weight:700;cursor:pointer}
 .toolbar button,.secondary{border:1px solid var(--g);background:#fff;color:var(--g)}
 .primary{border:0;background:var(--g);color:#fff;width:100%;margin-top:10px}
-.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:14px 0}
-.cat{border:1px solid #d7e6db;border-radius:14px;background:linear-gradient(180deg,#fff,#f4faf5);padding:12px;text-align:start;cursor:pointer;min-height:88px}
+.cats{margin:14px 0}
+.cat{border:1px solid #d7e6db;border-radius:14px;background:linear-gradient(180deg,#fff,#f4faf5);padding:12px;text-align:start;cursor:pointer;width:100%}
 .cat.active{outline:2px solid var(--g);background:#e8f5e9}
 .cat small{display:block;margin-top:6px;color:var(--muted);font-size:12px}
 .badge{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px;margin-top:6px}
@@ -47,18 +48,19 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
 .empty{background:#f4faf5;border:1px dashed #9ccc65;border-radius:12px;padding:14px;color:#345;line-height:1.45}
 .links{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0}
 .links a{color:var(--g);font-weight:700}
-nav.bottom{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #d7e6db;display:flex;justify-content:space-around;padding:10px 8px calc(10px + env(safe-area-inset-bottom));z-index:30}
-nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:700;text-align:center}
+.links{display:none}
 </style>
 </head>
 <body data-health-page="directory">
 <header>
   <div class="header-inner">
     <button class="back" type="button" id="backButton" data-i18n-aria="health.back" aria-label="Back"><i class="fas fa-arrow-left"></i></button>
+    <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
     <div>
       <h1 data-i18n="health.title">Doctors &amp; Pharmacies</h1>
       <p class="subtitle" data-i18n="health.subtitle">Global healthcare discovery. Patients use HAVKAR for free. No invented providers.</p>
     </div>
+    <span data-hk-theme-slot></span>
   </div>
 </header>
 <main>
@@ -74,77 +76,87 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
         <input id="qInput" type="search" data-i18n-placeholder="health.q_placeholder" placeholder="Cardiology, MRI, pharmacy…" autocomplete="off">
       </div>
       <div>
-        <label for="langFilter" data-i18n="health.lang_label">Provider language</label>
-        <select id="langFilter">
-          <option value="" data-i18n="health.any_language">Any language</option>
-          <option value="en">English</option>
-          <option value="it">Italiano</option>
-          <option value="de">Deutsch</option>
-          <option value="fr">Français</option>
-          <option value="es">Español</option>
-          <option value="pt">Português</option>
-          <option value="nl">Nederlands</option>
-          <option value="sv">Svenska</option>
-          <option value="pl">Polski</option>
-          <option value="id">Bahasa Indonesia</option>
-          <option value="zh">中文</option>
-          <option value="ja">日本語</option>
-          <option value="ko">한국어</option>
-          <option value="hi">हिन्दी</option>
-          <option value="ru">Русский</option>
-          <option value="ckb">کوردی سۆرانی</option>
-          <option value="kmr">Kurmancî</option>
-          <option value="tr">Türkçe</option>
-          <option value="ar">العربية</option>
-          <option value="fa">فارسی</option>
-          <option value="ur">اردو</option>
-        </select>
-      </div>
-      <div>
-        <label for="placeInput">Search place</label>
-        <input id="placeInput" type="search" placeholder="Country, region, city, address…" autocomplete="off">
-      </div>
-      <div>
-        <label for="countryInput" data-i18n="health.country">Country</label>
-        <input id="countryInput" type="text" placeholder="IT, SE, IR…" maxlength="2">
-      </div>
-      <div>
-        <label for="regionInput" data-i18n="health.region">Region / province</label>
-        <input id="regionInput" type="search" placeholder="Lazio, Skåne…" autocomplete="off">
-      </div>
-      <div>
-        <label for="cityInput" data-i18n="health.city">City</label>
-        <input id="cityInput" type="search" placeholder="Rome, Stockholm…" autocomplete="off">
-      </div>
-      <div>
-        <label for="distanceInput" data-i18n="health.distance">Distance km (with GPS)</label>
-        <input id="distanceInput" type="number" min="1" max="500" value="50">
-      </div>
-      <div>
-        <label for="groupFilter" data-i18n="health.group_label">Category group</label>
-        <select id="groupFilter">
-          <option value="" data-i18n="health.all_groups">All groups</option>
-          <option value="doctors" data-i18n-group="doctors">Doctors</option>
-          <option value="pharmacy" data-i18n-group="pharmacy">Pharmacies</option>
-          <option value="facilities" data-i18n-group="facilities">Hospitals &amp; clinics</option>
-          <option value="diagnostics" data-i18n-group="diagnostics">Labs &amp; imaging</option>
-          <option value="care" data-i18n-group="care">Rehab / mental health / addiction</option>
-          <option value="herbal" data-i18n-group="herbal">Herbal</option>
-          <option value="travel" data-i18n-group="travel">Medical travel</option>
-        </select>
+        <label for="placeInput" data-i18n="health.place_label">Search place</label>
+        <input id="placeInput" type="search" data-i18n-placeholder="health.place_placeholder" placeholder="Country, region, city, address…" autocomplete="off">
       </div>
     </div>
     <div class="toolbar">
       <button type="button" id="gpsBtn" data-i18n="health.use_location">Use my location</button>
-      <button type="button" id="placeBtn">Search place</button>
-      <button type="button" id="verifiedOnlyBtn" aria-pressed="false" data-i18n="health.verified_only">Verified only</button>
-      <button type="button" id="insuranceBtn" aria-pressed="false" data-i18n="health.insurance">Insurance listed</button>
-      <button type="button" id="accessBtn" aria-pressed="false" data-i18n="health.accessibility">Accessibility notes</button>
-      <button type="button" id="slotsBtn" aria-pressed="false" data-i18n="health.open_slots">Open slots</button>
-      <button type="button" id="clearCatBtn" data-i18n="health.all_categories">All categories</button>
+      <button type="button" id="placeBtn" data-i18n="health.search_place">Search place</button>
     </div>
-    <p id="geoLabel" class="notice" style="margin-top:10px;margin-bottom:0" data-i18n="health.map_empty">Search by country, city, or use GPS. Provider list stays available without a map.</p>
-    <button class="primary" type="button" id="searchBtn" data-i18n="health.search">Search providers</button>
+    <details class="advanced-filters">
+      <summary data-i18n="health.advanced_filters">Advanced filters</summary>
+      <div class="grid2">
+        <div>
+          <label for="langFilter" data-i18n="health.lang_label">Provider language</label>
+          <select id="langFilter">
+            <option value="" data-i18n="health.any_language">Any language</option>
+            <option value="en">English</option>
+            <option value="it">Italiano</option>
+            <option value="de">Deutsch</option>
+            <option value="fr">Français</option>
+            <option value="es">Español</option>
+            <option value="pt">Português</option>
+            <option value="nl">Nederlands</option>
+            <option value="sv">Svenska</option>
+            <option value="pl">Polski</option>
+            <option value="id">Bahasa Indonesia</option>
+            <option value="zh">中文</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="hi">हिन्दी</option>
+            <option value="ru">Русский</option>
+            <option value="ckb">کوردی سۆرانی</option>
+            <option value="kmr">Kurmancî</option>
+            <option value="tr">Türkçe</option>
+            <option value="ar">العربية</option>
+            <option value="fa">فارسی</option>
+            <option value="ur">اردو</option>
+          </select>
+        </div>
+        <div>
+          <label for="countryInput" data-i18n="health.country">Country</label>
+          <select id="countryInput" data-health-country="health.country_any" data-i18n-aria="health.country_hint" aria-label="Country"></select>
+        </div>
+        <div>
+          <label for="regionInput" data-i18n="health.region">Region / province</label>
+          <input id="regionInput" type="search" data-i18n-placeholder="health.region_placeholder" placeholder="Region or province" autocomplete="off">
+        </div>
+        <div>
+          <label for="cityInput" data-i18n="health.city">City</label>
+          <input id="cityInput" type="search" data-i18n-placeholder="health.city_placeholder" placeholder="City name" autocomplete="off">
+        </div>
+        <div>
+          <label for="distanceInput" data-i18n="health.distance">Distance km (with GPS)</label>
+          <input id="distanceInput" type="number" min="1" max="500" value="50">
+        </div>
+        <div>
+          <label for="groupFilter" data-i18n="health.group_label">Category group</label>
+          <select id="groupFilter">
+            <option value="" data-i18n="health.all_groups">All groups</option>
+            <option value="doctors" data-i18n-group="doctors">Doctors</option>
+            <option value="pharmacy" data-i18n-group="pharmacy">Pharmacies</option>
+            <option value="facilities" data-i18n-group="facilities">Hospitals &amp; clinics</option>
+            <option value="diagnostics" data-i18n-group="diagnostics">Labs &amp; imaging</option>
+            <option value="care" data-i18n-group="care">Rehab / mental health / addiction</option>
+            <option value="herbal" data-i18n-group="herbal">Herbal</option>
+            <option value="travel" data-i18n-group="travel">Medical travel</option>
+          </select>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button type="button" id="verifiedOnlyBtn" aria-pressed="false" data-i18n="health.verified_only">Verified only</button>
+        <button type="button" id="insuranceBtn" aria-pressed="false" data-i18n="health.insurance">Insurance listed</button>
+        <button type="button" id="accessBtn" aria-pressed="false" data-i18n="health.accessibility">Accessibility notes</button>
+        <button type="button" id="slotsBtn" aria-pressed="false" data-i18n="health.open_slots">Open slots</button>
+        <button type="button" id="openNowBtn" aria-pressed="false" data-i18n="health.open_now">Open now</button>
+        <button type="button" id="clearCatBtn" data-i18n="health.clear_filters">Clear filters</button>
+      </div>
+    </details>
+    <div class="search-actions">
+      <p id="geoLabel" class="notice" style="margin-top:10px;margin-bottom:0" data-i18n="health.map_empty">Search by country, city, or use GPS. Provider list stays available without a map.</p>
+      <button class="primary" type="button" id="searchBtn" data-i18n="health.search">Search providers</button>
+    </div>
     <p id="status" role="status"></p>
   </section>
 
@@ -157,21 +169,23 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
     <span data-i18n="health.empty_body">HAVKAR never invents doctors, pharmacies, prices or availability. Licensed professionals can register for verification.</span>
   </div>
 
-  <section class="search-panel" id="healthNearPanel" aria-label="Nearby health places" style="margin-top:14px">
-    <h2 style="margin:0 0 8px;color:var(--g);font-size:1.1rem">Nearby hospitals &amp; pharmacies (map data)</h2>
-    <p class="notice" style="margin:0 0 10px">Uses the shared TomTom POI service around your search place or GPS. This is not a HAVKAR verified-provider badge and is not an interactive map tile. For map layers open Accommodation or Tickets.</p>
+  <section class="search-panel" id="healthNearPanel" data-i18n-aria="health.nearby_title" aria-label="Nearby hospitals and pharmacies (public map data)" style="margin-top:14px">
+    <h2 style="margin:0 0 8px;color:var(--g);font-size:1.1rem" data-i18n="health.nearby_title">Nearby hospitals and pharmacies (public map data)</h2>
+    <p class="notice" style="margin:0 0 10px" data-i18n="health.nearby_note">Uses the existing TomTom place search. These results are not HAVKAR verified providers and are not a live map tile.</p>
     <div class="toolbar">
-      <button type="button" id="healthNearBtn">Find nearby health POIs</button>
-      <a class="secondary" style="display:inline-flex;align-items:center;text-decoration:none;padding:8px 12px" href="accommodation.html">Open Accommodation map</a>
-      <a class="secondary" style="display:inline-flex;align-items:center;text-decoration:none;padding:8px 12px" href="tickets.html">Open Tickets map</a>
+      <button type="button" id="healthNearBtn" data-i18n="health.find_nearby">Find nearby public map places</button>
     </div>
     <p id="healthNearStatus" role="status"></p>
     <div id="healthNearResults"></div>
   </section>
 
-  <div class="links">
-    <a href="calls.html">Calls (voice/video — requires TURN)</a>
-    <a href="health-telehealth.html">Telehealth</a>
+  <section class="search-panel" id="myAppointmentsPanel" style="margin-top:14px">
+    <h2 style="margin:0 0 8px;color:var(--g);font-size:1.1rem" data-i18n="health.my_appointments">My appointments</h2>
+    <p id="apptStatus" class="notice" data-i18n="health.loading">Loading…</p>
+    <div id="myAppointments"></div>
+  </section>
+
+  <nav class="health-paths" data-i18n-aria="health.paths" aria-label="Health paths">
     <a href="health-provider-apply.html" data-i18n="health.link_register">Register as a doctor or pharmacy</a>
     <a href="health-dashboard.html" data-i18n="health.link_dashboard">Provider dashboard</a>
     <a href="health-medicine.html" data-i18n="health.link_medicine">Medicine encyclopedia</a>
@@ -180,15 +194,18 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
     <a href="health-rankings.html" data-i18n="health.link_rankings">Professional rankings</a>
     <a href="reviews.html?mine=1" data-i18n="health.link_reviews">My Reviews</a>
     <a href="index.html" data-i18n="health.home">Home</a>
-  </div>
+  </nav>
 </main>
 <nav class="bottom" data-i18n-aria="health.title" aria-label="Health">
-  <a href="index.html" data-i18n="health.home">Home</a>
-  <a href="health.html" data-i18n="health.nav_directory">Directory</a>
-  <a href="health-medicine.html" data-i18n="health.nav_medicines">Medicines</a>
-  <a href="health-dashboard.html" data-i18n="health.nav_dashboard">Dashboard</a>
+  <a href="index.html"><i class="fas fa-house" aria-hidden="true"></i><span data-i18n="health.home">Home</span></a>
+  <a href="health.html"><i class="fas fa-user-doctor" aria-hidden="true"></i><span data-i18n="health.nav_directory">Directory</span></a>
+  <a href="health-medicine.html"><i class="fas fa-pills" aria-hidden="true"></i><span data-i18n="health.nav_medicines">Medicines</span></a>
+  <a href="health-dashboard.html"><i class="fas fa-clipboard-user" aria-hidden="true"></i><span data-i18n="health.nav_dashboard">Dashboard</span></a>
 </nav>
 <script src="/havkar-health-i18n.js"></script>
+<script src="/havkar-health-ui.js"></script>
+<script src="/havkar-supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/havkar-premium-i18n.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
@@ -200,6 +217,17 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
   var I18N = window.HAVKAR_HEALTH_I18N;
   function ht(key, vars) {
     return I18N && I18N.t ? I18N.t(key, vars) : key;
+  }
+  function ui() { return window.HAVKAR_HEALTH_UI || {}; }
+  function setGeoLabel(text) {
+    var el = document.getElementById("geoLabel");
+    if (ui().setLiveText) ui().setLiveText(el, text);
+    else if (el) el.textContent = text || "";
+  }
+  function setApptStatus(text) {
+    var el = document.getElementById("apptStatus");
+    if (ui().setLiveText) ui().setLiveText(el, text);
+    else if (el) el.textContent = text || "";
   }
   function catLabel(id, fallback) {
     return I18N && I18N.categoryLabel ? I18N.categoryLabel(id, fallback) : (fallback || id);
@@ -219,7 +247,9 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
   var insuranceOnly = false;
   var accessOnly = false;
   var openSlotsOnly = false;
+  var openNowOnly = false;
   var userLat = null;
+  var originKind = "";
   var userLng = null;
   var categories = [];
   var statusEl = document.getElementById("status");
@@ -235,7 +265,19 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "cat" + (selectedCategory === c.id ? " active" : "");
-      btn.innerHTML = "<strong></strong><small></small><span class=\"badge\"></span>";
+      var icons = {
+        gp: "fa-user-doctor", specialist: "fa-stethoscope", surgeon: "fa-hand-holding-medical",
+        dentist: "fa-tooth", psychiatrist: "fa-brain", psychologist: "fa-comments",
+        hospital: "fa-hospital", clinic: "fa-house-medical", lab: "fa-flask",
+        mri: "fa-magnet", ct: "fa-x-ray", ultrasound: "fa-wave-square", radiology: "fa-x-ray",
+        genetics: "fa-dna", physio: "fa-person-walking", addiction: "fa-hand-holding-heart",
+        cosmetic: "fa-spa", hair_transplant: "fa-scissors", plastic: "fa-user-doctor",
+        fertility: "fa-baby", rare_disease: "fa-notes-medical", medical_travel: "fa-plane",
+        pharmacy: "fa-prescription-bottle-medical", pharmacy_24h: "fa-clock",
+        herbal_pharmacy: "fa-leaf", herbal_shop: "fa-seedling", medicine_info: "fa-book-medical"
+      };
+      btn.innerHTML = "<span class=\"cat-icon\" aria-hidden=\"true\"><i class=\"fas\"></i></span><strong></strong><small></small><span class=\"badge\"></span>";
+      btn.querySelector("i").classList.add(icons[c.id] || "fa-notes-medical");
       btn.querySelector("strong").textContent = catLabel(c.id, c.label);
       btn.querySelector("small").textContent =
         grpLabel(c.group, c.group) +
@@ -280,7 +322,29 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
         "<div class=\"toolbar\" style=\"margin-top:8px\"></div>";
       card.querySelector("h2").textContent = row.display_name || ht("health.provider");
       card.querySelector("p").textContent =
-        [catLabel(row.category_id, row.category_id), row.city, row.country_code].filter(Boolean).join(" · ");
+        [catLabel(row.category_id, row.category_id), row.city, row.address].filter(Boolean).join(" · ");
+      if (row.country_code) {
+        var codeEl = document.createElement("span");
+        codeEl.className = "country-code notranslate";
+        codeEl.setAttribute("translate", "no");
+        var countryLabel = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.countryName)
+          ? window.HAVKAR_HEALTH_UI.countryName(row.country_code)
+          : "";
+        codeEl.textContent = countryLabel ? " · " + countryLabel : "";
+        if (!countryLabel) codeEl.hidden = true;
+        card.querySelector("p").appendChild(codeEl);
+      }
+      var hours = document.createElement("p");
+      hours.className = "notice";
+      hours.style.margin = "8px 0 0";
+      if (row.opening_hours && typeof row.opening_hours === "object" && row.opening_hours.note) {
+        hours.textContent = ht("health.opening_hours") + ": " + String(row.opening_hours.note);
+      } else if (typeof row.opening_hours === "string" && row.opening_hours.trim()) {
+        hours.textContent = ht("health.opening_hours") + ": " + row.opening_hours;
+      } else {
+        hours.textContent = ht("health.hours_unknown");
+      }
+      card.appendChild(hours);
       card.querySelector(".notice").textContent =
         verified ? ht("health.license_verified") : ht("health.license_unverified");
       var b = card.querySelector(".badge");
@@ -316,16 +380,12 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
     });
     var body = await res.json();
     if (!body || body.ok !== true) {
-      setStatus((body && body.error) || ht("health.catalog_unavailable"));
+      setStatus((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(body && body.error, "health.catalog_unavailable") : ht("health.catalog_unavailable"));
       return;
     }
     categories = body.categories || [];
-    var code = I18N && I18N.lang ? I18N.lang() : "en";
-    var notice =
-      (body.platform_role && (body.platform_role[code] || body.platform_role.en)) ||
-      ht("health.platform_notice");
     document.getElementById("platformNotice").innerHTML =
-      "<strong>" + ht("health.platform_role_label") + "</strong> " + notice;
+      "<strong>" + ht("health.platform_role_label") + "</strong> " + ht("health.platform_notice");
     renderCategories();
     var flagOn = !!(
       (body.subscriptions && body.subscriptions.live_billing_enabled) ||
@@ -338,7 +398,7 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
       ? ht("health.billing_off")
       : chargeAllowed
         ? ht("health.billing_on")
-        : "flag ON · charge still OFF";
+        : ht("health.billing_flag_charge_off");
     setStatus(
       ht("health.billing_status", {
         status: billingLabel
@@ -357,7 +417,7 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
           q: document.getElementById("qInput").value,
           city: document.getElementById("cityInput").value,
           region: document.getElementById("regionInput").value,
-          country_code: document.getElementById("countryInput").value,
+          country_code: String(document.getElementById("countryInput").value || "").trim().toUpperCase(),
           language: document.getElementById("langFilter").value,
           category_id: selectedCategory,
           category_group: document.getElementById("groupFilter").value,
@@ -365,6 +425,8 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
           accepts_insurance: insuranceOnly,
           accessibility_required: accessOnly,
           has_open_slots: openSlotsOnly,
+          open_now: openNowOnly,
+          address: document.getElementById("placeInput").value,
           distance_km: document.getElementById("distanceInput").value,
           latitude: userLat,
           longitude: userLng
@@ -372,7 +434,7 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
       });
       var body = await res.json();
       if (!body || body.ok !== true) {
-        setStatus((body && body.error) || ht("health.search_failed"));
+        setStatus((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(body && body.error, "health.search_failed") : ht("health.search_failed"));
         renderProviders([]);
         return;
       }
@@ -388,7 +450,32 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
   document.getElementById("searchBtn").addEventListener("click", runSearch);
   document.getElementById("clearCatBtn").addEventListener("click", function () {
     selectedCategory = "";
+    verifiedOnly = false;
+    insuranceOnly = false;
+    accessOnly = false;
+    openSlotsOnly = false;
+    openNowOnly = false;
+    userLat = null;
+    userLng = null;
+    ["qInput","placeInput","countryInput","regionInput","cityInput"].forEach(function (id) {
+      document.getElementById(id).value = "";
+    });
+    document.getElementById("langFilter").value = "";
+    document.getElementById("groupFilter").value = "";
+    document.getElementById("distanceInput").value = "50";
+    ["verifiedOnlyBtn","insuranceBtn","accessBtn","slotsBtn","openNowBtn"].forEach(function (id) {
+      var btn = document.getElementById(id);
+      btn.setAttribute("aria-pressed", "false");
+      btn.classList.remove("active");
+    });
+    setGeoLabel(ht("health.map_empty"));
     renderCategories();
+    runSearch();
+  });
+  document.getElementById("openNowBtn").addEventListener("click", function () {
+    openNowOnly = !openNowOnly;
+    this.setAttribute("aria-pressed", openNowOnly ? "true" : "false");
+    this.classList.toggle("active", openNowOnly);
     runSearch();
   });
   document.getElementById("verifiedOnlyBtn").addEventListener("click", function () {
@@ -427,106 +514,135 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
       body: JSON.stringify({ action: "hotels_geocode", query: q })
     }).then(function (res) { return res.json(); }).then(function (geo) {
       if (!geo || geo.ok !== true || !geo.primary) {
-        document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+        setGeoLabel(ht("health.gps_denied"));
         return;
       }
       userLat = Number(geo.primary.latitude);
       userLng = Number(geo.primary.longitude);
-      document.getElementById("geoLabel").textContent = geo.primary.label || ht("health.gps_ok");
+      originKind = "place";
+      setGeoLabel(geo.primary.label || ht("health.place_origin"));
       if (geo.primary.address && geo.primary.address.city) {
         document.getElementById("cityInput").value = geo.primary.address.city;
       }
       runSearch();
     }).catch(function () {
-      document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+      setGeoLabel(ht("health.gps_denied"));
     });
   });
 
   document.getElementById("gpsBtn").addEventListener("click", function () {
     if (!navigator.geolocation) {
-      document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+      setGeoLabel(ht("health.gps_denied"));
       return;
     }
     navigator.geolocation.getCurrentPosition(function (pos) {
       userLat = pos.coords.latitude;
       userLng = pos.coords.longitude;
-      document.getElementById("geoLabel").textContent = ht("health.gps_ok");
+      originKind = "gps";
+      setGeoLabel(ht("health.gps_ok"));
       runSearch();
     }, function () {
-      document.getElementById("geoLabel").textContent = ht("health.gps_denied");
+      setGeoLabel(ht("health.gps_denied"));
     }, { enableHighAccuracy: true, timeout: 12000 });
   });
 
-  function renderNearPois(body) {
+  function renderNearPois(groups) {
     var box = document.getElementById("healthNearResults");
     var st = document.getElementById("healthNearStatus");
+    var ui = window.HAVKAR_HEALTH_UI || {};
     box.innerHTML = "";
-    if (!body || body.ok !== true) {
-      st.textContent = (body && (body.message || body.error)) || "Nearby POI lookup failed.";
-      return;
-    }
-    var groups = (body.groups || []).filter(function (g) {
-      return g.id === "hospital" || g.id === "pharmacy";
-    });
     var count = 0;
-    groups.forEach(function (g) {
-      count += (g.places || []).length;
-      (g.places || []).slice(0, 5).forEach(function (p) {
+    (groups || []).forEach(function (g) {
+      var places = (g.places || []).filter(function (p) {
+        return ui.nearbyKind ? ui.nearbyKind(p, g.id) === g.id : true;
+      });
+      if (ui.dedupeNearbyPlaces) places = ui.dedupeNearbyPlaces(places);
+      count += places.length;
+      places.slice(0, 8).forEach(function (p) {
         var card = document.createElement("article");
         card.className = "card";
-        card.innerHTML = "<h2></h2><p></p><p class=\"notice\" style=\"margin:0\"></p>";
+        card.innerHTML = "<h2></h2><p></p>";
         card.querySelector("h2").textContent = p.name || g.label;
-        card.querySelector("p").textContent =
-          (g.label || "") +
-          (p.distance_m != null ? " · " + p.distance_m + " m" : "") +
-          (p.address ? " · " + p.address : "");
-        card.querySelector(".notice").textContent =
-          "Source: TomTom POI · " +
-          (p.fetched_at || body.last_updated || "") +
-          " · not a HAVKAR license verification";
-        var a = document.createElement("a");
-        a.className = "secondary";
-        a.style.cssText = "display:inline-flex;margin-top:8px;text-decoration:none;padding:8px 12px";
-        a.href =
-          "tickets.html#travelMapPanel";
-        a.textContent = "Open shared travel map";
-        card.appendChild(a);
+        var placeLabel = (I18N && I18N.nearbyPlaceLabel)
+          ? I18N.nearbyPlaceLabel(p)
+          : (g.id === "pharmacy" ? "Pharmacy" : "Hospital");
+        var meta = document.createElement("p");
+        meta.textContent = placeLabel;
+        if (p.distance_m != null) {
+          meta.appendChild(document.createTextNode(" · "));
+          var distance = document.createElement("span");
+          distance.className = "health-ltr";
+          distance.textContent = originKind === "gps"
+            ? ht("health.distance_from_you", { m: p.distance_m })
+            : ht("health.distance_from_place", { m: p.distance_m });
+          meta.appendChild(distance);
+        }
+        if (p.address) {
+          meta.appendChild(document.createTextNode(" · "));
+          var address = document.createElement("span");
+          address.className = "health-ltr";
+          address.textContent = p.address;
+          meta.appendChild(address);
+        }
+        card.replaceChild(meta, card.querySelector("p"));
         box.appendChild(card);
       });
     });
     st.textContent =
       count > 0
-        ? count + " TomTom health POIs near coordinates (radius " + (body.radius_m || "") + " m)."
-        : (body.message ||
-            "No TomTom hospital/pharmacy POIs in radius. Empty coverage is reported honestly.");
+        ? ht("health.nearby_count", { n: count })
+        : ht("health.empty_title");
+  }
+
+  function geocodeOrigin(query) {
+    return fetch("/api/hotels", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "hotels_geocode", query: query })
+    }).then(function (res) { return res.json(); }).then(function (geo) {
+      if (!geo || geo.ok !== true || !geo.primary) return false;
+      userLat = Number(geo.primary.latitude);
+      userLng = Number(geo.primary.longitude);
+      originKind = "place";
+      setGeoLabel(geo.primary.label || ht("health.place_origin"));
+      return true;
+    });
   }
 
   document.getElementById("healthNearBtn").addEventListener("click", function () {
     var st = document.getElementById("healthNearStatus");
-    if (userLat == null || userLng == null) {
-      st.textContent = "Set a place or allow GPS first — HAVKAR will not invent a location.";
-      return;
-    }
-    st.textContent = "Loading TomTom hospital/pharmacy POIs…";
-    var radiusKm = Number(document.getElementById("distanceInput").value) || 5;
-    var radiusM = Math.min(Math.max(Math.round(radiusKm * 1000), 500), 20000);
-    fetch(
-      "/api/map-nearby-pois?lat=" +
+    var city = String(document.getElementById("cityInput").value || document.getElementById("placeInput").value || "").trim();
+    var ready = (userLat != null && userLng != null)
+      ? Promise.resolve(true)
+      : (city.length >= 2 ? geocodeOrigin(city) : Promise.resolve(false));
+    ready.then(function (ok) {
+      if (!ok) {
+        st.textContent = ht("health.need_city_or_gps");
+        return;
+      }
+      st.textContent = ht("health.loading");
+      var radiusKm = Number(document.getElementById("distanceInput").value) || 5;
+      var radiusM = Math.min(Math.max(Math.round(radiusKm * 1000), 500), 20000);
+      var base =
+        "/api/map-nearby-pois?lat=" +
         encodeURIComponent(userLat) +
         "&lng=" +
         encodeURIComponent(userLng) +
         "&radius_m=" +
         encodeURIComponent(radiusM) +
-        "&limit=5&category=all",
-      { headers: { Accept: "application/json" }, cache: "no-store" }
-    )
-      .then(function (r) {
-        return r.json();
-      })
-      .then(renderNearPois)
-      .catch(function () {
-        st.textContent = "Nearby POI network error.";
+        "&limit=8&category=";
+      return Promise.all([
+        fetch(base + "hospital", { headers: { Accept: "application/json" }, cache: "no-store" }).then(function (r) { return r.json(); }),
+        fetch(base + "pharmacy", { headers: { Accept: "application/json" }, cache: "no-store" }).then(function (r) { return r.json(); })
+      ]).then(function (parts) {
+        renderNearPois([
+          { id: "hospital", label: "Hospital", places: (parts[0] && parts[0].places) || [] },
+          { id: "pharmacy", label: "Pharmacy", places: (parts[1] && parts[1].places) || [] }
+        ]);
       });
+    }).catch(function () {
+      st.textContent = ht("health.search_request_failed");
+    });
   });
 
   if (I18N) {
@@ -534,13 +650,92 @@ nav.bottom a{color:var(--g);text-decoration:none;font-size:.82rem;font-weight:70
     localizeStaticGroups();
   }
   if (window.HAVKAR_PREMIUM_I18N) window.HAVKAR_PREMIUM_I18N.apply(document.body);
+  document.addEventListener("havkar:i18n-ready", function () {
+    if (I18N) I18N.apply(document.body);
+    localizeStaticGroups();
+    if (categories.length) renderCategories();
+  });
   loadCatalog().then(runSearch);
+  loadMyAppointments();
+  document.addEventListener("havkar:language-changed", function () {
+    if (categories.length) renderCategories();
+    runSearch();
+    loadMyAppointments();
+  });
+
+  async function loadMyAppointments() {
+    var box = document.getElementById("myAppointments");
+    var st = document.getElementById("apptStatus");
+    var ui = window.HAVKAR_HEALTH_UI;
+    var client = ui && ui.client ? ui.client() : null;
+    if (!client) {
+      setApptStatus(ht("health.sign_in"));
+      return;
+    }
+    var session = (await client.auth.getSession()).data.session;
+    if (!session) {
+      st.removeAttribute("data-i18n");
+      st.innerHTML = "";
+      var a = document.createElement("a");
+      a.href = "login.html?next=health.html";
+      a.textContent = ht("health.sign_in");
+      st.appendChild(a);
+      return;
+    }
+    var res = await fetch("/api/health", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+      body: JSON.stringify({ action: "health_appointments_list" })
+    });
+    var body = await res.json();
+    var rows = (body && body.appointments) || [];
+    box.innerHTML = "";
+    if (!rows.length) {
+      setApptStatus(ht("health.no_appointments"));
+      return;
+    }
+    setApptStatus("");
+    rows.forEach(function (row) {
+      var card = document.createElement("article");
+      card.className = "card";
+      var statusText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) || function (v) { return v || ""; };
+      var modalityText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.modalityLabel) || function (v) { return v || ""; };
+      var slotText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.formatInstant) || function (v) { return v || ""; };
+      card.textContent = "";
+      var apptParts = [statusText(row.status), modalityText(row.modality)].filter(Boolean);
+      if (apptParts.length) card.appendChild(document.createTextNode(apptParts.join(" · ")));
+      var apptTime = slotText(row.starts_at);
+      if (apptTime) {
+        if (card.childNodes.length) card.appendChild(document.createTextNode(" · "));
+        var apptTimeEl = document.createElement("span");
+        apptTimeEl.className = "health-ltr";
+        apptTimeEl.textContent = apptTime;
+        card.appendChild(apptTimeEl);
+      }
+      if (row.status === "requested" || row.status === "confirmed") {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "secondary";
+        btn.textContent = ht("health.cancel");
+        btn.onclick = async function () {
+          await fetch("/api/health", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token },
+            body: JSON.stringify({ action: "health_appointment_update", appointment_id: row.id, status: "cancelled" })
+          });
+          loadMyAppointments();
+        };
+        card.appendChild(btn);
+      }
+      box.appendChild(card);
+    });
+  }
 })();
 </script>
 
 <!-- HAVKAR contextual help -->
 <p class="havkar-contextual-help" style="margin:10px 0;font-size:.85rem">
-  <a href="support.html?tile=health#tile-health">Help for this section</a>
+  <a href="support.html?tile=health#tile-health" data-i18n="health.help">Help for this section</a>
 </p>
 <script src="/havkar-theme.js"></script>
 </body>

@@ -3,6 +3,8 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
+<link rel="stylesheet" href="/havkar-health.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <meta charset="UTF-8">
@@ -10,6 +12,7 @@
 <meta name="theme-color" content="#1b5e20">
 <title>HAVKAR | Owner health credential review</title>
 <script src="/havkar-health-i18n.js"></script>
+<script src="/havkar-health-ui.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
@@ -34,24 +37,57 @@ a{color:var(--g);font-weight:700}
 @media(max-width:720px){.actions{grid-template-columns:1fr}}
 </style>
 </head>
-<body>
+<body data-health-page="owner">
 <header>
   <div class="wrap" style="padding-top:0;padding-bottom:0">
+    <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
+    <span data-hk-theme-slot></span>
+    
     <h1 style="margin:0;font-size:1.25rem" data-i18n="health.owner_review">Owner credential review</h1>
-    <p style="margin:6px 0 0;opacity:.95">Approve, reject or suspend only after jurisdiction checks. Audit notes are required for rejection/suspension.</p>
+    <p style="margin:6px 0 0;opacity:.95" data-i18n="health.owner_sub">Approve, reject or suspend only after jurisdiction checks. Audit notes are required for rejection/suspension.</p>
   </div>
 </header>
 <main class="wrap">
-  <p class="notice">Owner-only. Unverified medical claims must not be published. Voice/video telehealth remains BLOCKED. Live health billing remains OFF.</p>
-  <p id="authStatus" role="status">Checking session…</p>
+  <p class="notice" data-i18n="health.owner_notice">Owner-only. Unverified medical claims must not be published. Patient contact stays text messaging. Live health billing remains OFF.</p>
+  <p id="authStatus" role="status" data-i18n="health.checking_session">Checking session…</p>
   <div id="queue"></div>
-  <p><a href="health.html">Directory</a> · <a href="admin.html">Admin</a> · <a href="index.html">Home</a></p>
+  <h2 data-i18n="health.review_moderation">Review moderation</h2>
+  <div id="reviewQueue"></div>
+  <nav class="health-paths" data-i18n-aria="health.paths" aria-label="Health paths">
+    <a href="health.html" data-i18n="health.nav_directory">Directory</a>
+    <a href="admin.html" data-i18n="health.admin">Admin</a>
+    <a href="index.html" data-i18n="health.home">Home</a>
+  </nav>
 </main>
+<nav class="bottom" data-i18n-aria="health.title" aria-label="Health">
+  <a href="index.html"><i class="fas fa-house" aria-hidden="true"></i><span data-i18n="health.home">Home</span></a>
+  <a href="health.html"><i class="fas fa-user-doctor" aria-hidden="true"></i><span data-i18n="health.nav_directory">Directory</span></a>
+  <a href="health-medicine.html"><i class="fas fa-pills" aria-hidden="true"></i><span data-i18n="health.nav_medicines">Medicines</span></a>
+  <a href="health-dashboard.html"><i class="fas fa-clipboard-user" aria-hidden="true"></i><span data-i18n="health.nav_dashboard">Dashboard</span></a>
+</nav>
+
 <script src="/havkar-supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
   var I18N = window.HAVKAR_HEALTH_I18N;
+  function ht(key, vars) { return I18N && I18N.t ? I18N.t(key, vars) : key; }
+  function setAuthText(text) {
+    var ui = window.HAVKAR_HEALTH_UI;
+    if (ui && ui.setLiveText) ui.setLiveText(authStatus, text);
+    else {
+      authStatus.removeAttribute("data-i18n");
+      authStatus.textContent = text || "";
+    }
+  }
+  function setAuthHtml(html) {
+    var ui = window.HAVKAR_HEALTH_UI;
+    if (ui && ui.setLiveHtml) ui.setLiveHtml(authStatus, html);
+    else {
+      authStatus.removeAttribute("data-i18n");
+      authStatus.innerHTML = html || "";
+    }
+  }
   if (I18N) I18N.apply(document.body);
   var authStatus = document.getElementById("authStatus");
   var queueEl = document.getElementById("queue");
@@ -76,7 +112,10 @@ a{color:var(--g);font-weight:700}
   function render(providers) {
     queueEl.innerHTML = "";
     if (!providers.length) {
-      queueEl.innerHTML = '<div class="card">No pending license or publication reviews.</div>';
+      var empty = document.createElement("div");
+      empty.className = "card";
+      empty.textContent = ht("health.queue_empty");
+      queueEl.appendChild(empty);
       return;
     }
     providers.forEach(function (p) {
@@ -85,25 +124,31 @@ a{color:var(--g);font-weight:700}
       card.innerHTML =
         "<h2 style=\"margin:0 0 8px;color:var(--g);font-size:1.05rem\"></h2>" +
         "<p></p><p></p>" +
-        "<label>Review notes / rejection reason</label><textarea class=\"notes\"></textarea>" +
+        "<label></label><textarea class=\"notes\"></textarea>" +
         "<div class=\"actions\">" +
-        "<button type=\"button\" class=\"approve\">Verify + publish</button>" +
-        "<button type=\"button\" class=\"secondary reject\">Reject</button>" +
-        "<button type=\"button\" class=\"warn suspend\">Suspend</button>" +
+        "<button type=\"button\" class=\"verify\"></button>" +
+        "<button type=\"button\" class=\"approve\"></button>" +
+        "<button type=\"button\" class=\"secondary reject\"></button>" +
+        "<button type=\"button\" class=\"warn suspend\"></button>" +
         "</div><p class=\"status\" role=\"status\"></p>";
+      card.querySelector("label").textContent = ht("health.review_notes");
+      card.querySelector(".verify").textContent = ht("health.verify_only");
+      card.querySelector(".approve").textContent = ht("health.verify_publish");
+      card.querySelector(".reject").textContent = ht("health.reject");
+      card.querySelector(".suspend").textContent = ht("health.suspend");
       card.querySelector("h2").textContent = p.display_name || p.id;
       card.querySelectorAll("p")[0].textContent =
-        [catLabel(p.category_id), p.city, p.country_code, p.provider_kind].filter(Boolean).join(" · ");
+        [catLabel(p.category_id), p.city, (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.countryName ? window.HAVKAR_HEALTH_UI.countryName(p.country_code) : ""), p.provider_kind].filter(Boolean).join(" · ");
       card.querySelectorAll("p")[1].textContent =
-        "License: " + (p.license_number || "—") +
+        ht("health.license_number") + ": " + (p.license_number || "—") +
         " / " + (p.license_jurisdiction || "—") +
-        " · status=" + p.license_status +
-        " · publication=" + p.publication_status +
-        (p.license_document_path ? " · document=" + p.license_document_path : "");
+        " · " + ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) ? window.HAVKAR_HEALTH_UI.statusLabel(p.license_status) : p.license_status) +
+        " · " + ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel) ? window.HAVKAR_HEALTH_UI.statusLabel(p.publication_status) : p.publication_status) +
+        (p.license_document_path ? " · " + ht("health.license_file") : "");
       var notes = card.querySelector(".notes");
       var status = card.querySelector(".status");
       async function decide(toStatus, publish) {
-        status.textContent = "Saving…";
+        status.textContent = ht("health.saving");
         var out = await api("health_owner_verify_license", {
           provider_id: p.id,
           to_status: toStatus,
@@ -111,19 +156,20 @@ a{color:var(--g);font-weight:700}
           notes: notes.value
         });
         if (!out.json || out.json.ok !== true) {
-          status.textContent = (out.json && out.json.error) || "Update failed";
+          status.textContent = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(out.json && out.json.error, "health.update_failed") : ht("health.update_failed");
           return;
         }
-        status.textContent = "Updated to " + toStatus;
+        status.textContent = toStatus;
         await loadQueue();
       }
+      card.querySelector(".verify").onclick = function () { decide("verified", false); };
       card.querySelector(".approve").onclick = function () { decide("verified", true); };
       card.querySelector(".reject").onclick = function () {
-        if (!notes.value.trim()) { status.textContent = "Rejection reason required"; return; }
+        if (!notes.value.trim()) { status.textContent = ht("health.reject_reason"); return; }
         decide("rejected", false);
       };
       card.querySelector(".suspend").onclick = function () {
-        if (!notes.value.trim()) { status.textContent = "Suspension reason required"; return; }
+        if (!notes.value.trim()) { status.textContent = ht("health.suspend_reason"); return; }
         decide("suspended", false);
       };
       queueEl.appendChild(card);
@@ -133,36 +179,80 @@ a{color:var(--g);font-weight:700}
   async function loadQueue() {
     var out = await api("health_owner_queue");
     if (out.status === 403) {
-      authStatus.textContent = "Owner only.";
+      setAuthText(ht("health.owner_only"));
       queueEl.innerHTML = "";
       return;
     }
     if (!out.json || out.json.ok !== true) {
-      authStatus.textContent = (out.json && out.json.error) || "Queue unavailable";
+      setAuthText((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(out.json && out.json.error, "health.queue_unavailable") : ht("health.queue_unavailable"));
       return;
     }
-    authStatus.textContent = "Owner session active. Pending reviews: " + (out.json.providers || []).length;
+    setAuthText(ht("health.owner_active", { n: (out.json.providers || []).length }));
     render(out.json.providers || []);
   }
 
   async function boot() {
-    var cfg = window.HAVKAR_SUPABASE_CONFIG || {};
+    var cfg = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.cfg ? window.HAVKAR_HEALTH_UI.cfg() : (window.HAVKAR_SUPABASE_CONFIG || {}));
     var key = cfg.publishableKey || cfg.anonKey;
     var client = window.supabase && cfg.url && key ? window.supabase.createClient(cfg.url, key) : null;
     if (!client) {
-      authStatus.textContent = "Supabase not configured.";
+      setAuthText(ht("health.supabase_missing"));
       return;
     }
-    var session = (await client.auth.getSession()).data.session;
+    var sessionResult = window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.readSession
+      ? await window.HAVKAR_HEALTH_UI.readSession(client, 8000)
+      : { session: (await client.auth.getSession()).data.session, timedOut: false };
+    if (sessionResult.timedOut) {
+      setAuthText(ht("health.session_timeout"));
+      return;
+    }
+    var session = sessionResult.session;
     if (!session) {
-      authStatus.innerHTML = 'Sign in required. <a href="login.html?next=health-owner-review.html">Log in</a>';
+      setAuthHtml(ht("health.sign_in_required") + ' <a href="' + ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.loginHref) ? window.HAVKAR_HEALTH_UI.loginHref("health-owner-review.html") : "login.html?next=health-owner-review.html") + '">' + ht("health.sign_in") + "</a>");
       return;
     }
     token = session.access_token;
     await loadQueue();
+    await loadReviews();
+  }
+
+  async function loadReviews() {
+    var box = document.getElementById("reviewQueue");
+    if (!box) return;
+    var out = await api("health_owner_reviews");
+    box.innerHTML = "";
+    if (!out.json || out.json.ok !== true) return;
+    (out.json.reviews || []).forEach(function (review) {
+      var card = document.createElement("article");
+      card.className = "card";
+      card.innerHTML = "<p></p><div class=\"actions\"></div>";
+      card.querySelector("p").textContent = review.rating + " · " + (review.review_text || "");
+      var actions = card.querySelector(".actions");
+      if (review.publication_status !== "published") {
+        var publishBtn = document.createElement("button");
+        publishBtn.type = "button";
+        publishBtn.textContent = ht("health.review_publish");
+        publishBtn.onclick = function () { decideReview(review.id, "published"); };
+        actions.appendChild(publishBtn);
+      }
+      var hideBtn = document.createElement("button");
+      hideBtn.type = "button";
+      hideBtn.textContent = ht("health.review_hide");
+      hideBtn.onclick = function () { decideReview(review.id, "hidden"); };
+      actions.appendChild(hideBtn);
+      box.appendChild(card);
+    });
+  }
+
+  async function decideReview(id, decision) {
+    await api("health_owner_review_decide", { review_id: id, decision: decision });
+    loadReviews();
   }
 
   boot();
+  document.addEventListener("havkar:language-changed", function () {
+    boot();
+  });
 })();
 </script>
 <script src="/havkar-theme.js"></script>

@@ -3,6 +3,8 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
+<link rel="stylesheet" href="/havkar-health.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <meta charset="UTF-8">
@@ -26,52 +28,67 @@ input,textarea,select{border:1px solid #cfd}
 button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;margin-top:8px}
 </style>
 <script src="/havkar-health-i18n.js"></script>
+<script src="/havkar-health-ui.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-page-back.js"></script>
 </head>
-<body>
+<body data-health-page="provider">
 <header>
   <div class="wrap" style="padding-top:0;padding-bottom:0">
-    <h1 id="title" style="margin:0;font-size:1.25rem">Provider</h1>
+    <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
+    <span data-hk-theme-slot></span>
+    
+    <h1 id="title" style="margin:0;font-size:1.25rem" data-i18n="health.provider">Provider</h1>
     <p id="subtitle" style="margin:6px 0 0;opacity:.95"></p>
   </div>
 </header>
 <main class="wrap">
-  <div class="card" id="profile">Loading…</div>
+  <div class="card" id="profile" data-i18n="health.loading">Loading…</div>
   <div class="card">
-    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)">Open appointment slots</h2>
-    <div id="slots">Loading slots…</div>
+    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)" data-i18n="health.slots_title">Open appointment slots</h2>
+    <div id="slots" data-i18n="health.loading">Loading slots…</div>
     <p id="bookStatus" role="status"></p>
   </div>
   <div class="card">
-    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)">Secure text messaging</h2>
-    <p class="notice" style="margin-top:0">Voice/video are BLOCKED. Text only. Minimize health details. Explicit consent required. Patients: free.</p>
-    <label><input id="consent" type="checkbox"> I consent to platform messaging and will minimize sensitive health data.</label>
-    <label for="msg">Message</label>
+    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)" data-i18n="health.messaging_title">Secure text messaging</h2>
+    <p class="notice" style="margin-top:0" data-i18n="health.telehealth_blocked">Text messaging only. Minimize health details. Explicit consent required. Patients: free.</p>
+    <label><input id="consent" type="checkbox"> <span data-i18n="health.consent">I consent to platform messaging and will minimize sensitive health data.</span></label>
+    <label for="msg" data-i18n="health.message_label">Message</label>
     <textarea id="msg" maxlength="2000"></textarea>
-    <button type="button" id="msgBtn">Send message</button>
+    <button type="button" id="msgBtn" data-i18n="health.send_message">Send message</button>
     <div id="thread"></div>
     <p id="msgStatus" role="status"></p>
     <hr style="border:none;border-top:1px solid #d7e6dc;margin:14px 0">
-    <p class="notice">Commercial inquiry only (no clinical details) opens in Messenger Market with the 2-message anti-harassment rule. Clinical messaging stays in the secure health channel above.</p>
-    <button type="button" id="marketMsgBtn" class="secondary">Messenger Market contact</button>
+    <p class="notice" data-i18n="health.commercial_note">Commercial inquiry only (no clinical details) opens in Messenger Market with the 2-message anti-harassment rule. Clinical messaging stays in the secure health channel above.</p>
+    <button type="button" id="marketMsgBtn" class="secondary" data-i18n="health.market_contact">Messenger Market contact</button>
     <p id="marketMsgStatus" role="status"></p>
   </div>
   <div class="card">
-    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)">Patient reviews</h2>
-    <div id="reviews">Loading…</div>
-    <label for="rating">Your rating (1–5)</label>
+    <h2 style="margin:0 0 8px;font-size:1.05rem;color:var(--g)" data-i18n="health.reviews_title">Patient reviews</h2>
+    <div id="reviews" data-i18n="health.loading">Loading…</div>
+    <label for="rating" data-i18n="health.rating_label">Your rating (1–5)</label>
     <select id="rating"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select>
-    <label for="reviewText">Review text</label>
+    <label for="reviewText" data-i18n="health.review_text">Review text</label>
     <textarea id="reviewText" maxlength="2000"></textarea>
-    <button type="button" id="reviewBtn">Submit review</button>
+    <button type="button" id="reviewBtn" data-i18n="health.submit_review">Submit review</button>
     <p id="reviewStatus" role="status"></p>
   </div>
-  <p><a href="health.html">Directory</a> · <a href="reviews.html?mine=1">My Reviews</a> · <a href="health-rankings.html">Rankings</a></p>
+  <nav class="health-paths" data-i18n-aria="health.paths" aria-label="Health paths">
+    <a href="health.html" data-i18n="health.nav_directory">Directory</a>
+    <a href="reviews.html?mine=1" data-i18n="health.link_reviews">My Reviews</a>
+    <a href="health-rankings.html" data-i18n="health.rankings_title">Rankings</a>
+  </nav>
 </main>
+<nav class="bottom" data-i18n-aria="health.title" aria-label="Health">
+  <a href="index.html"><i class="fas fa-house" aria-hidden="true"></i><span data-i18n="health.home">Home</span></a>
+  <a href="health.html"><i class="fas fa-user-doctor" aria-hidden="true"></i><span data-i18n="health.nav_directory">Directory</span></a>
+  <a href="health-medicine.html"><i class="fas fa-pills" aria-hidden="true"></i><span data-i18n="health.nav_medicines">Medicines</span></a>
+  <a href="health-dashboard.html"><i class="fas fa-clipboard-user" aria-hidden="true"></i><span data-i18n="health.nav_dashboard">Dashboard</span></a>
+</nav>
+
 <script src="/havkar-supabase-config.js"></script>
 <script src="/havkar-market-contact.js?v=market-contact-20261213b"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -80,10 +97,22 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   var id = new URLSearchParams(location.search).get("id") || "";
   var token = "";
   var sbClient = null;
+  var I18N = window.HAVKAR_HEALTH_I18N;
+  function ht(key, vars) { return I18N && I18N.t ? I18N.t(key, vars) : key; }
+  function setLive(id, text) {
+    var el = document.getElementById(id);
+    var ui = window.HAVKAR_HEALTH_UI;
+    if (ui && ui.setLiveText) ui.setLiveText(el, text);
+    else if (el) {
+      el.removeAttribute("data-i18n");
+      el.textContent = text || "";
+    }
+  }
+  if (I18N) I18N.apply(document.body);
 
   function getSupabaseClient() {
     if (sbClient) return sbClient;
-    var cfg = window.HAVKAR_SUPABASE_CONFIG || {};
+    var cfg = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.cfg ? window.HAVKAR_HEALTH_UI.cfg() : (window.HAVKAR_SUPABASE_CONFIG || {}));
     var key = cfg.publishableKey || cfg.anonKey;
     if (!(window.supabase && cfg.url && key)) return null;
     sbClient = window.supabase.createClient(cfg.url, key);
@@ -100,49 +129,95 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       ),
       body: JSON.stringify(Object.assign({ action: action }, body || {}))
     });
-    return { status: res.status, json: await res.json() };
+    var json = {};
+    try { json = await res.json(); } catch (_e) { json = { ok: false, error: ht("health.failed") }; }
+    return { status: res.status, json: json };
   }
 
   async function ensureAuth() {
     if (token) return true;
     var client = getSupabaseClient();
     if (!client) return false;
-    var session = (await client.auth.getSession()).data.session;
-    if (!session) {
-      location.href = "login.html?next=" + encodeURIComponent(location.pathname + location.search);
+    var sessionResult = window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.readSession
+      ? await window.HAVKAR_HEALTH_UI.readSession(client, 8000)
+      : { session: (await client.auth.getSession()).data.session, timedOut: false };
+    if (sessionResult.timedOut || !sessionResult.session) {
+      location.href = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.loginHref)
+        ? window.HAVKAR_HEALTH_UI.loginHref(location.pathname.replace(/^\//, "") + location.search)
+        : "login.html?next=" + encodeURIComponent(location.pathname + location.search);
       return false;
     }
+    var session = sessionResult.session;
     token = session.access_token;
     return true;
   }
 
   async function load() {
+    try {
+      await loadProvider();
+    } catch (_e) {
+      setLive("profile", ht("health.failed"));
+      setLive("slots", ht("health.failed"));
+      setLive("reviews", ht("health.failed"));
+    }
+  }
+
+  async function loadProvider() {
     if (!id) {
-      document.getElementById("profile").textContent = "Missing provider id.";
+      setLive("profile", ht("health.missing_provider"));
+      setLive("slots", ht("health.missing_provider"));
+      setLive("reviews", ht("health.missing_provider"));
       return;
     }
     var res = await api("health_provider_get", { id: id });
     if (!res.json.ok) {
-      document.getElementById("profile").textContent = res.json.error || "Provider not found";
+      var err = String((res.json && res.json.error) || "");
+      setLive("profile", (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText)
+        ? window.HAVKAR_HEALTH_UI.errorText(err, "health.provider_not_found")
+        : ht("health.provider_not_found"));
+      setLive("slots", ht("health.no_slots"));
+      setLive("reviews", ht("health.no_reviews"));
       return;
     }
     var p = res.json.provider;
-    document.getElementById("title").textContent = p.display_name;
+    setLive("title", p.display_name);
     document.getElementById("subtitle").textContent =
-      [p.category_id, p.city, p.country_code].filter(Boolean).join(" · ");
+      [I18N && I18N.categoryLabel ? I18N.categoryLabel(p.category_id, p.category_id) : p.category_id, p.city].filter(Boolean).join(" · ");
+    if (p.country_code) {
+      document.getElementById("subtitle").textContent += " · ";
+      var codeEl = document.createElement("span");
+      codeEl.className = "country-code notranslate";
+      codeEl.setAttribute("translate", "no");
+      codeEl.textContent = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.countryName)
+        ? window.HAVKAR_HEALTH_UI.countryName(p.country_code)
+        : "";
+      if (!codeEl.textContent) {
+        document.getElementById("subtitle").textContent = document.getElementById("subtitle").textContent.replace(/ · $/, "");
+      }
+      document.getElementById("subtitle").appendChild(codeEl);
+    }
     var verified = p.license_status === "verified";
     var profile = document.getElementById("profile");
+    profile.removeAttribute("data-i18n");
     profile.innerHTML =
       "<span class=\"badge " + (verified ? "ok" : "warn") + "\"></span>" +
       "<p></p><p></p><p></p><p class=\"notice\"></p>";
     profile.querySelector(".badge").textContent = verified
-      ? "Verified license"
-      : "Unverified — not labeled as a verified doctor/pharmacy";
+      ? ht("health.verified_license")
+      : ht("health.badge_unlabeled");
     var ps = profile.querySelectorAll("p");
-    ps[0].textContent = "Specialties: " + ((p.specialties || []).join(", ") || "—");
-    ps[1].textContent = "Languages: " + ((p.languages || []).join(", ") || "—");
-    ps[2].textContent = p.bio || "No public bio yet.";
-    ps[3].textContent = res.json.self_reported_label;
+    var ui = window.HAVKAR_HEALTH_UI || {};
+    ps[0].textContent = ht("health.specialties_label") + ": " + (ui.specialtyList ? ui.specialtyList(p.specialties) : ((p.specialties || []).join(", ") || "—"));
+    ps[1].textContent = ht("health.lang_label") + ": " + (ui.languageList ? ui.languageList(p.languages) : ((p.languages || []).join(", ") || "—"));
+    ps[2].textContent = p.bio || ht("health.no_bio");
+    ps[3].textContent = ui.selfReportedLabel ? ui.selfReportedLabel() : ht("health.self_reported");
+    var hoursP = document.createElement("p");
+    if (p.opening_hours && p.opening_hours.note) {
+      hoursP.textContent = (window.HAVKAR_HEALTH_I18N ? window.HAVKAR_HEALTH_I18N.t("health.opening_hours") : "Opening hours") + ": " + p.opening_hours.note;
+    } else {
+      hoursP.textContent = window.HAVKAR_HEALTH_I18N ? window.HAVKAR_HEALTH_I18N.t("health.hours_unknown") : "Opening hours not published";
+    }
+    profile.appendChild(hoursP);
     if (p.latitude != null && p.longitude != null) {
       var a = document.createElement("a");
       a.href =
@@ -150,7 +225,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
         encodeURIComponent(p.latitude + "," + p.longitude);
       a.target = "_blank";
       a.rel = "noopener";
-      a.textContent = "Directions";
+      a.textContent = ht("health.directions");
       profile.appendChild(a);
     }
     loadSlots();
@@ -159,30 +234,61 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
 
   async function loadSlots() {
     var box = document.getElementById("slots");
-    var res = await api("health_availability_list", { provider_id: id });
+    var res;
+    try { res = await api("health_availability_list", { provider_id: id }); }
+    catch (_e) { setLive("slots", ht("health.failed")); return; }
     var slots = (res.json && res.json.slots) || [];
     if (!slots.length) {
-      box.textContent = "No open slots published.";
+      setLive("slots", ht("health.no_slots"));
       return;
     }
+    box.removeAttribute("data-i18n");
     box.innerHTML = "";
     slots.forEach(function (s) {
       var row = document.createElement("div");
       row.style.margin = "8px 0";
-      row.innerHTML = "<div></div><button type='button'>Request this slot</button>";
-      row.querySelector("div").textContent = s.modality + " · " + s.starts_at + " → " + s.ends_at;
+      row.innerHTML = "<div class=\"health-slot-line\"></div><button type='button'></button>";
+      var modalityText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.modalityLabel)
+        ? window.HAVKAR_HEALTH_UI.modalityLabel(s.modality)
+        : s.modality;
+      var slotParts = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.formatSlotParts)
+        ? window.HAVKAR_HEALTH_UI.formatSlotParts(s.starts_at, s.ends_at)
+        : { date: "", time: "" };
+      var slotLine = row.querySelector("div");
+      slotLine.className = "health-slot-line";
+      slotLine.textContent = modalityText || "";
+      if (slotParts.date) {
+        if (slotLine.textContent) slotLine.appendChild(document.createTextNode(" · "));
+        var slotDate = document.createElement("span");
+        slotDate.className = "health-slot-date";
+        slotDate.setAttribute("dir", (I18N && I18N.rtl && I18N.rtl[I18N.lang()]) ? "rtl" : "ltr");
+        slotDate.textContent = slotParts.date;
+        slotLine.appendChild(slotDate);
+      }
+      if (slotParts.time) {
+        if (slotLine.textContent) slotLine.appendChild(document.createTextNode(" · "));
+        var slotTime = document.createElement("span");
+        slotTime.className = "health-slot-time";
+        slotTime.setAttribute("dir", "ltr");
+        slotTime.textContent = slotParts.time;
+        slotLine.appendChild(slotTime);
+      }
+      row.querySelector("button").textContent = ht("health.request_slot");
       row.querySelector("button").onclick = async function () {
         if (!(await ensureAuth())) return;
-        document.getElementById("bookStatus").textContent = "Requesting…";
+        document.getElementById("bookStatus").textContent = ht("health.submitting");
         var book = await api("health_appointment_request", {
           provider_id: id,
           starts_at: s.starts_at,
           ends_at: s.ends_at,
           modality: s.modality
         });
+        var statusText = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.statusLabel && book.json.appointment)
+          ? window.HAVKAR_HEALTH_UI.statusLabel(book.json.appointment.status)
+          : ((book.json.appointment && book.json.appointment.status) || "");
         document.getElementById("bookStatus").textContent = book.json.ok
-          ? "Requested · patient fee: free · status " + book.json.appointment.status
-          : (book.json.error || "Failed") + (book.json.note ? " — " + book.json.note : "");
+          ? ht("health.request_slot") + " · " + statusText
+          : ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(book.json.error) : ht("health.failed")) + (book.json.note ? " — " + book.json.note : "");
       };
       box.appendChild(row);
     });
@@ -190,22 +296,25 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
 
   async function loadReviews() {
     var box = document.getElementById("reviews");
-    var res = await api("health_reviews_list", { provider_id: id });
+    var res;
+    try { res = await api("health_reviews_list", { provider_id: id }); }
+    catch (_e) { setLive("reviews", ht("health.failed")); return; }
     var rows = (res.json && res.json.reviews) || [];
     if (!rows.length) {
-      box.textContent = "No published health reviews yet.";
+      setLive("reviews", ht("health.no_reviews"));
       return;
     }
+    box.removeAttribute("data-i18n");
     box.innerHTML = "";
     rows.forEach(function (r) {
       var card = document.createElement("div");
       card.style.margin = "8px 0";
       card.innerHTML = "<strong></strong><p></p><p></p>";
       card.querySelector("strong").textContent =
-        r.rating + " ★" + (r.verified_visit ? " · verified visit" : "");
+        r.rating + " ★" + (r.verified_visit ? " · " + ht("health.verified_visit") : "");
       card.querySelectorAll("p")[0].textContent = r.review_text || "";
       card.querySelectorAll("p")[1].textContent = r.provider_reply
-        ? "Provider reply: " + r.provider_reply
+        ? ht("health.provider_reply") + ": " + r.provider_reply
         : "";
       box.appendChild(card);
     });
@@ -213,15 +322,15 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
 
   document.getElementById("msgBtn").onclick = async function () {
     if (!(await ensureAuth())) return;
-    document.getElementById("msgStatus").textContent = "Sending…";
+    document.getElementById("msgStatus").textContent = ht("health.submitting");
     var res = await api("health_message_send", {
       provider_id: id,
       body: document.getElementById("msg").value,
       consent_acknowledged: document.getElementById("consent").checked
     });
     document.getElementById("msgStatus").textContent = res.json.ok
-      ? "Message sent (text only). Voice/video BLOCKED."
-      : (res.json.error || "Failed") + (res.json.note ? " — " + res.json.note : "");
+      ? ht("health.message_sent")
+      : ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(res.json.error) : ht("health.failed")) + (res.json.note ? " — " + res.json.note : "");
     if (res.json.ok) {
       var list = await api("health_message_list", { provider_id: id });
       var thread = document.getElementById("thread");
@@ -237,18 +346,18 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
   document.getElementById("marketMsgBtn").onclick = async function () {
     if (!(await ensureAuth())) return;
     var status = document.getElementById("marketMsgStatus");
-    status.textContent = "Opening Messenger Market…";
+    status.textContent = ht("health.market_opening");
     if (!window.HAVKAR_MARKET_CONTACT || !window.HAVKAR_MARKET_CONTACT.open) {
-      status.textContent = "Messenger Market contact unavailable.";
+      status.textContent = ht("health.market_unavailable");
       return;
     }
     var title =
       (document.querySelector("#profile strong") &&
         document.querySelector("#profile strong").textContent) ||
-      "Health provider";
+      ht("health.provider");
     var client = getSupabaseClient();
     if (!client) {
-      status.textContent = "supabase_unavailable";
+      status.textContent = ht("health.supabase_missing");
       return;
     }
     var result = await window.HAVKAR_MARKET_CONTACT.open({
@@ -262,7 +371,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       client: client
     });
     if (!result || !result.ok) {
-      status.textContent = (result && result.error) || "Could not open Market conversation.";
+      status.textContent = (result && result.error) || ht("health.market_failed");
     }
   };
 
@@ -274,12 +383,15 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
       review_text: document.getElementById("reviewText").value
     });
     document.getElementById("reviewStatus").textContent = res.json.ok
-      ? "Review saved. Legacy Reviews data unchanged."
-      : (res.json.error || "Failed");
+      ? ht("health.review_pending")
+      : ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(res.json.error) : ht("health.failed"));
     loadReviews();
   };
 
   load();
+  document.addEventListener("havkar:language-changed", function () {
+    load();
+  });
 })();
 </script>
 <script src="/havkar-theme.js"></script>

@@ -55,6 +55,9 @@ for (const code of langs) {
   const title = api.t("health.title");
   assert.ok(title && title.length > 2, code + " title");
   assert.ok(api.categoryLabel("gp").length > 2, code + " gp");
+  assert.ok(api.nearbyPlaceLabel({ name: "Unknown place" }).length > 2, code + " nearby public");
+  assert.doesNotMatch(api.nearbyPlaceLabel({ name: "Ipermercato CONAD", tomtom_categories: ["pharmacy"] }), /pharmac|داروخان|صيدل/i);
+  assert.doesNotMatch(api.nearbyPlaceLabel({ name: "Pardo Anna", tomtom_categories: ["pharmacy"] }), /pharmac|داروخان|صيدل/i);
   assert.ok(api.groupLabel("doctors").length > 2, code + " doctors group");
   if (code === "fa" || code === "ar" || code === "ckb") {
     assert.equal(!!api.rtl[code], true, code + " rtl");
@@ -78,5 +81,31 @@ for (const cat of health.HEALTH_CATEGORIES) {
 
 assert.equal(health.healthLiveBillingEnabled({}), false);
 assert.ok(health.subscriptionCatalog({}).plans.every((p) => p.charge_allowed_now === false));
+
+const allLangs = ["en", "it", "de", "fr", "es", "pt", "nl", "sv", "pl", "id", "zh", "ja", "ko", "hi", "ru", "ckb", "kmr", "tr", "ar", "fa", "ur"];
+for (const code of allLangs) {
+  sandbox.localStorage.store.havkar_language = code;
+  const biz = api.t("health.biz_reg");
+  assert.ok(biz && biz !== "health.biz_reg", code + " biz_reg");
+  assert.doesNotMatch(biz, /REA/);
+  const desc = api.categoryDescription("gp");
+  const label = api.categoryLabel("gp");
+  assert.ok(desc.includes(label), code + " category desc label");
+  assert.doesNotMatch(desc, /\{label\}/);
+  assert.ok(/[.。۔।]$/.test(desc.trim()), code + " category desc ends with a stop");
+}
+sandbox.localStorage.store.havkar_language = "fa";
+assert.equal(
+  api.categoryDescription("gp"),
+  "ارائه‌دهندگان منتشرشده در این دسته را مرور کنید: پزشکان عمومی. استفاده برای بیماران رایگان است."
+);
+sandbox.localStorage.store.havkar_language = "en";
+assert.equal(
+  api.categoryDescription("gp"),
+  "Browse published providers in this category: General practitioners. Patients stay free."
+);
+assert.doesNotMatch(api.categoryDescription("gp"), /practitioners providers/i);
+sandbox.localStorage.store.havkar_language = "ckb";
+assert.equal(api.categoryLabel("gp"), "پزیشکی گشتی");
 
 console.log("HEALTH_I18N_TEST_OK");

@@ -3,6 +3,7 @@
 <head>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css">
+<link rel="stylesheet" href="/havkar-health.css">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <meta charset="UTF-8">
@@ -13,7 +14,7 @@
 <style>
 :root{--g:#1b5e20;--bg:#eef6f0}
 *{box-sizing:border-box}
-body{margin:0;font-family:Georgia,"Iowan Old Style",serif;background:linear-gradient(180deg,#f4faf5,#e6f0e8);color:#123;min-height:100vh;padding-bottom:40px}
+body{margin:0;font-family:Georgia,"Iowan Old Style",serif;background:linear-gradient(180deg,#f4faf5,#e6f0e8);color:#123;min-height:100vh;padding-bottom:calc(104px + env(safe-area-inset-bottom, 0px))}
 header{background:linear-gradient(135deg,#1b5e20,#2e7d32);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 16px}
 .wrap{max-width:720px;margin:0 auto;padding:14px 16px}
 .card{background:#fff;border:1px solid #d7e6db;border-radius:14px;padding:14px;box-shadow:0 8px 24px rgba(27,94,32,.08)}
@@ -25,57 +26,75 @@ button{min-height:44px;border:0;border-radius:10px;background:var(--g);color:#ff
 a{color:var(--g);font-weight:700}
 </style>
 <script src="/havkar-health-i18n.js"></script>
+<script src="/havkar-health-ui.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-generated.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-page-back.js"></script>
 </head>
-<body>
+<body data-health-page="apply">
 <header>
   <div class="wrap" style="padding-top:0;padding-bottom:0">
-    <button type="button" id="backButton" style="width:auto;background:rgba(255,255,255,.2)">Back</button>
-    <h1 style="margin:8px 0 0;font-size:1.25rem">Provider registration</h1>
-    <p style="margin:6px 0 0;opacity:.95">License verification required for regulated roles. Live subscription billing is OFF.</p>
+    <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
+    <span data-hk-theme-slot></span>
+    <button type="button" id="backButton" style="width:auto;background:rgba(255,255,255,.2)" data-i18n="health.back">Back</button>
+    <h1 style="margin:8px 0 0;font-size:1.25rem" data-i18n="health.apply_title">Provider registration</h1>
+    <p style="margin:6px 0 0;opacity:.95" data-i18n="health.apply_sub">License verification required for regulated roles. Live subscription billing is OFF.</p>
   </div>
 </header>
 <main class="wrap">
-  <p class="notice"><strong>Patients stay free.</strong> Hospitals, clinics, labs, imaging, addiction centers, herbal pharmacies and herbal shops have no mandatory monthly subscription under current Owner policy. Doctor/pharmacy plans are proposed catalog-only until final Owner billing approval.</p>
+  <p class="notice" data-i18n="health.apply_notice">Patients stay free. Hospitals, clinics, labs, imaging, addiction centers, herbal pharmacies and herbal shops have no mandatory monthly subscription under current Owner policy. Doctor/pharmacy plans are proposed catalog-only until final Owner billing approval.</p>
   <div class="card">
-    <label for="displayName">Professional / business display name</label>
+    <label for="displayName" data-i18n="health.display_name">Professional / business display name</label>
     <input id="displayName" type="text" maxlength="200" required>
-    <label for="orgLegal">Organization legal name (if company/clinic)</label>
+    <label for="orgLegal" data-i18n="health.org_legal">Organization legal name (if company/clinic)</label>
     <input id="orgLegal" type="text" maxlength="200">
-    <label for="bizReg">Business registration / REA / company ID</label>
+    <label for="bizReg" data-i18n="health.biz_reg">Business registration or company ID</label>
     <input id="bizReg" type="text" maxlength="120">
-    <label for="category">Category</label>
+    <label for="category" data-i18n="health.category">Category</label>
     <select id="category"></select>
-    <label for="country">Country code</label>
-    <input id="country" type="text" maxlength="2" placeholder="IT">
-    <label for="region">Region / province</label>
+    <label for="country" data-i18n="health.country">Country</label>
+    <select id="country" data-health-country="health.country_select" data-i18n-aria="health.country_hint" aria-label="Country"></select>
+    <label for="region" data-i18n="health.region">Region / province</label>
     <input id="region" type="text" maxlength="120">
-    <label for="city">City</label>
+    <label for="city" data-i18n="health.city">City</label>
     <input id="city" type="text" maxlength="120">
-    <label for="address">Address</label>
+    <label for="address" data-i18n="health.address">Address</label>
     <input id="address" type="text" maxlength="300">
-    <label for="license">License / credential number</label>
+    <label for="license" data-i18n="health.license_number">License / credential number</label>
     <input id="license" type="text" maxlength="120">
-    <label for="jurisdiction">License jurisdiction</label>
-    <input id="jurisdiction" type="text" maxlength="120" placeholder="Italy / Ordine…">
-    <label for="licenseFile">Credential document (PDF/JPG/PNG, private)</label>
-    <input id="licenseFile" type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
-    <label for="languages">Languages (comma-separated codes)</label>
-    <input id="languages" type="text" placeholder="en, fa, it">
-    <label for="specialties">Specialties (comma-separated)</label>
+    <label for="jurisdiction" data-i18n="health.jurisdiction">License jurisdiction</label>
+    <input id="jurisdiction" type="text" maxlength="120" data-i18n-placeholder="health.jurisdiction_placeholder" placeholder="Country and licensing board">
+    <label for="licenseFile" data-i18n="health.license_file">Credential document (PDF/JPG/PNG, private)</label>
+    <div class="file-pick">
+      <input id="licenseFile" class="file-pick-input" type="file" accept="application/pdf,image/jpeg,image/png,image/webp">
+      <button type="button" id="licenseFileBtn" data-i18n="health.choose_file">Choose file</button>
+      <span id="licenseFileName" data-i18n="health.no_file">No file chosen</span>
+    </div>
+    <label for="languages" data-i18n="health.languages_field">Languages</label>
+    <select id="languages" data-health-languages multiple size="6" data-i18n-aria="health.languages_field" aria-label="Languages"></select>
+    <label for="specialties" data-i18n="health.specialties">Specialties (comma-separated)</label>
     <input id="specialties" type="text">
-    <label for="bio">Public bio (no cure guarantees)</label>
+    <label for="bio" data-i18n="health.bio">Public bio (no cure guarantees)</label>
     <textarea id="bio" maxlength="4000"></textarea>
-    <p class="notice">Self-reported outcome statistics must be labeled as unverified. Subscription payments cannot buy better clinical rankings. Unlicensed herbal retailers are never labeled as verified doctors or pharmacies.</p>
-    <button type="button" id="submitBtn">Submit for verification</button>
+    <p class="notice" data-i18n="health.apply_policy">Self-reported outcome statistics must be labeled as unverified. Subscription payments cannot buy better clinical rankings. Unlicensed herbal retailers are never labeled as verified doctors or pharmacies.</p>
+    <button type="button" id="submitBtn" data-i18n="health.submit_for_review">Submit for verification</button>
     <p id="status" role="status"></p>
   </div>
-  <p><a href="health.html">Back to directory</a> · <a href="login.html">Sign in</a></p>
+  <nav class="health-paths" data-i18n-aria="health.paths" aria-label="Health paths">
+    <a href="health.html" data-i18n="health.nav_directory">Back to directory</a>
+    <a href="login.html" data-i18n="health.sign_in">Sign in</a>
+    <a href="health-dashboard.html" data-i18n="health.link_dashboard">Provider dashboard</a>
+    <a href="index.html" data-i18n="health.home">Home</a>
+  </nav>
 </main>
+<nav class="bottom" data-i18n-aria="health.title" aria-label="Health">
+  <a href="index.html"><i class="fas fa-house" aria-hidden="true"></i><span data-i18n="health.home">Home</span></a>
+  <a href="health.html"><i class="fas fa-user-doctor" aria-hidden="true"></i><span data-i18n="health.nav_directory">Directory</span></a>
+  <a href="health-medicine.html"><i class="fas fa-pills" aria-hidden="true"></i><span data-i18n="health.nav_medicines">Medicines</span></a>
+  <a href="health-dashboard.html"><i class="fas fa-clipboard-user" aria-hidden="true"></i><span data-i18n="health.nav_dashboard">Dashboard</span></a>
+</nav>
 <script src="/havkar-supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/havkar-page-back.js"></script>
@@ -92,7 +111,27 @@ a{color:var(--g);font-weight:700}
 
   var preselect = new URLSearchParams(location.search).get("category") || "";
   var I18N = window.HAVKAR_HEALTH_I18N;
+  function ht(key, vars) { return I18N && I18N.t ? I18N.t(key, vars) : key; }
   if (I18N) I18N.apply(document.body);
+  var fileBtn = document.getElementById("licenseFileBtn");
+  var fileName = document.getElementById("licenseFileName");
+  var licenseInput = document.getElementById("licenseFile");
+  function refreshFileName() {
+    if (!fileName) return;
+    var chosen = licenseInput && licenseInput.files && licenseInput.files[0];
+    if (chosen && chosen.name) {
+      if (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.setLiveText) window.HAVKAR_HEALTH_UI.setLiveText(fileName, chosen.name);
+      else fileName.textContent = chosen.name;
+    } else if (I18N) {
+      fileName.setAttribute("data-i18n", "health.no_file");
+      fileName.textContent = ht("health.no_file");
+    }
+  }
+  if (fileBtn && licenseInput) {
+    fileBtn.addEventListener("click", function () { licenseInput.click(); });
+    licenseInput.addEventListener("change", refreshFileName);
+  }
+  document.addEventListener("havkar:language-changed", refreshFileName);
 
   fetch("/api/health", {
     method: "POST",
@@ -104,28 +143,37 @@ a{color:var(--g);font-weight:700}
       var opt = document.createElement("option");
       opt.value = c.id;
       var label = I18N && I18N.categoryLabel ? I18N.categoryLabel(c.id, c.label) : c.label;
-      opt.textContent = label + (c.subscription_required === false ? " (no mandatory fee)" : "");
+      opt.textContent = label + (c.subscription_required === false ? " · " + ht("health.badge_free") : "");
       if (preselect && preselect === c.id) opt.selected = true;
       catSel.appendChild(opt);
     });
-  }).catch(function () { setStatus("Catalog unavailable"); });
+  }).catch(function () { setStatus(ht("health.catalog_unavailable")); });
 
   document.getElementById("submitBtn").onclick = async function () {
-    setStatus("Submitting…");
+    setStatus(ht("health.submitting"));
     try {
-      var cfg = window.HAVKAR_SUPABASE_CONFIG || {};
+      var cfg = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.cfg ? window.HAVKAR_HEALTH_UI.cfg() : (window.HAVKAR_SUPABASE_CONFIG || {}));
       var key = cfg.publishableKey || cfg.anonKey;
       var client = window.supabase && cfg.url && key
         ? window.supabase.createClient(cfg.url, key)
         : null;
       if (!client) {
-        setStatus("Sign in required. Open login, then return here.");
+        setStatus(ht("health.sign_in_required"));
         return;
       }
-      var session = (await client.auth.getSession()).data.session;
+      var sessionResult = window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.readSession
+        ? await window.HAVKAR_HEALTH_UI.readSession(client, 8000)
+        : { session: (await client.auth.getSession()).data.session, timedOut: false };
+      if (sessionResult.timedOut) {
+        setStatus(ht("health.session_timeout"));
+        return;
+      }
+      var session = sessionResult.session;
       if (!session) {
-        setStatus("Sign in required before provider registration.");
-        location.href = "login.html?next=" + encodeURIComponent(location.pathname + location.search);
+        setStatus(ht("health.sign_in_required"));
+        location.href = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.loginHref)
+          ? window.HAVKAR_HEALTH_UI.loginHref(location.pathname.replace(/^\//, "") + location.search)
+          : "login.html?next=" + encodeURIComponent(location.pathname + location.search);
         return;
       }
       var licenseDocumentPath = null;
@@ -138,7 +186,7 @@ a{color:var(--g);font-weight:700}
           contentType: file.type || "application/octet-stream"
         });
         if (up.error) {
-          setStatus("Credential upload failed: " + up.error.message + ". You can still submit text license details.");
+          setStatus(ht("health.failed") + ": " + up.error.message);
         } else {
           licenseDocumentPath = path;
         }
@@ -162,23 +210,27 @@ a{color:var(--g);font-weight:700}
           license_number: document.getElementById("license").value,
           license_jurisdiction: document.getElementById("jurisdiction").value,
           license_document_path: licenseDocumentPath,
-          languages: document.getElementById("languages").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean),
+          languages: (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.selectedLanguages)
+            ? window.HAVKAR_HEALTH_UI.selectedLanguages(document.getElementById("languages"))
+            : [],
           specialties: document.getElementById("specialties").value.split(",").map(function (s) { return s.trim(); }).filter(Boolean),
           bio: document.getElementById("bio").value
         })
       });
       var body = await res.json();
       if (!body.ok) {
-        setStatus((body.error || "Registration failed") + (body.note ? " — " + body.note : ""));
+        setStatus(((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(body.error) : ht("health.failed")) + (body.note ? " — " + body.note : ""));
         return;
       }
+      var ui = window.HAVKAR_HEALTH_UI || {};
+      var statusText = ui.statusLabel || function (v) { return v || ""; };
       setStatus(
-        "Submitted for review. Status: " + body.provider.publication_status +
-          " / license: " + body.provider.license_status +
-          ". Billing charge now: OFF."
+        ht("health.submit_for_review") + " · " + statusText(body.provider.publication_status) +
+          " / " + statusText(body.provider.license_status) +
+          " · " + ht("health.billing_off")
       );
     } catch (e) {
-      setStatus("Registration request failed");
+      setStatus(ht("health.registration_failed"));
     }
   };
 })();
