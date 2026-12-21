@@ -313,7 +313,7 @@
         const source = record || {};
         const city = String(source.city || "").trim();
         const code = normalizeCode(source.country_code);
-        const country = countryName(code) || code;
+        const country = displayCountryName(code) || countryName(code) || code;
         return [city, country].filter(Boolean).join(", ");
     }
 
