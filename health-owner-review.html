@@ -126,11 +126,13 @@ a{color:var(--g);font-weight:700}
         "<p></p><p></p>" +
         "<label></label><textarea class=\"notes\"></textarea>" +
         "<div class=\"actions\">" +
+        "<button type=\"button\" class=\"verify\"></button>" +
         "<button type=\"button\" class=\"approve\"></button>" +
         "<button type=\"button\" class=\"secondary reject\"></button>" +
         "<button type=\"button\" class=\"warn suspend\"></button>" +
         "</div><p class=\"status\" role=\"status\"></p>";
       card.querySelector("label").textContent = ht("health.review_notes");
+      card.querySelector(".verify").textContent = ht("health.verify_only");
       card.querySelector(".approve").textContent = ht("health.verify_publish");
       card.querySelector(".reject").textContent = ht("health.reject");
       card.querySelector(".suspend").textContent = ht("health.suspend");
@@ -160,6 +162,7 @@ a{color:var(--g);font-weight:700}
         status.textContent = toStatus;
         await loadQueue();
       }
+      card.querySelector(".verify").onclick = function () { decide("verified", false); };
       card.querySelector(".approve").onclick = function () { decide("verified", true); };
       card.querySelector(".reject").onclick = function () {
         if (!notes.value.trim()) { status.textContent = ht("health.reject_reason"); return; }
