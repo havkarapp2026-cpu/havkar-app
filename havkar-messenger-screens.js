@@ -2028,6 +2028,25 @@
         Object.keys(HM_I18N.en).forEach(function (key) { HM_I18N[code][key] = HM_I18N.en[key]; });
       }
       Object.keys(labels[code]).forEach(function (key) { HM_I18N[code][key] = labels[code][key]; });
+      var chrome = {
+        de: { chats: "Unterhaltungen", contacts: "Kontakte", settings: "Einstellungen", inboxLoadingCount: "Laden…", conversationCountSuffix: "Unterhaltungen", all: "Alle", unread: "Ungelesen" },
+        fr: { chats: "Discussions", contacts: "Contacts", settings: "Réglages", inboxLoadingCount: "Chargement…", all: "Tous", unread: "Non lus" },
+        es: { chats: "Chats", contacts: "Contactos", settings: "Ajustes", inboxLoadingCount: "Cargando…", all: "Todos", unread: "No leídos" },
+        pt: { chats: "Conversas", contacts: "Contactos", settings: "Definições", inboxLoadingCount: "A carregar…", all: "Todos", unread: "Não lidas" },
+        nl: { chats: "Chats", contacts: "Contacten", settings: "Instellingen", inboxLoadingCount: "Laden…", all: "Alle", unread: "Ongelezen" },
+        pl: { chats: "Czaty", contacts: "Kontakty", settings: "Ustawienia", inboxLoadingCount: "Ładowanie…", all: "Wszystkie", unread: "Nieprzeczytane" },
+        id: { chats: "Obrolan", contacts: "Kontak", settings: "Pengaturan", inboxLoadingCount: "Memuat…", all: "Semua", unread: "Belum dibaca" },
+        zh: { chats: "聊天", contacts: "联系人", settings: "设置", inboxLoadingCount: "加载中…", all: "全部", unread: "未读" },
+        ja: { chats: "チャット", contacts: "連絡先", settings: "設定", inboxLoadingCount: "読み込み中…", all: "すべて", unread: "未読" },
+        ko: { chats: "채팅", contacts: "연락처", settings: "설정", inboxLoadingCount: "불러오는 중…", all: "전체", unread: "읽지 않음" },
+        ru: { chats: "Чаты", contacts: "Контакты", settings: "Настройки", inboxLoadingCount: "Загрузка…", all: "Все", unread: "Непрочитанные" },
+        tr: { chats: "Sohbetler", contacts: "Kişiler", settings: "Ayarlar", inboxLoadingCount: "Yükleniyor…", all: "Tümü", unread: "Okunmamış" },
+        ar: { chats: "المحادثات", contacts: "جهات الاتصال", settings: "الإعدادات", inboxLoadingCount: "جارٍ التحميل…", all: "الكل", unread: "غير مقروء" },
+        ur: { chats: "چیٹس", contacts: "رابطے", settings: "ترتیبات", inboxLoadingCount: "لوڈ ہو رہا ہے…", all: "سب", unread: "نہ پڑھے گئے" }
+      };
+      if (chrome[code]) {
+        Object.keys(chrome[code]).forEach(function (key) { HM_I18N[code][key] = chrome[code][key]; });
+      }
     });
   })();
 

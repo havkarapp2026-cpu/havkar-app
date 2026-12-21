@@ -7523,7 +7523,18 @@ function setConversationCountLabel(count, ready){
     el.removeAttribute("data-i18n");
     if(!ready){
         el.setAttribute("data-hm-count-live", "loading");
-        el.textContent = hmUiText("inboxLoadingCount", "در حال بارگذاری…");
+        var loadingText = hmUiText("inboxLoadingCount", "Loading…");
+        try {
+            if (
+                window.HAVKAR_MESSENGER_SCREENS &&
+                typeof HAVKAR_MESSENGER_SCREENS.chromeText === "function"
+            ) {
+                loadingText =
+                    HAVKAR_MESSENGER_SCREENS.chromeText("inboxLoadingCount") ||
+                    loadingText;
+            }
+        } catch (_loadingChrome) {}
+        el.textContent = loadingText;
         return;
     }
     const n = Math.max(0, Number(count) || 0);
@@ -7532,7 +7543,7 @@ function setConversationCountLabel(count, ready){
             typeof HAVKAR_MESSENGER_SCREENS.conversationCountSuffix ===
                 "function" &&
             HAVKAR_MESSENGER_SCREENS.conversationCountSuffix()) ||
-        (hmUiLang() === "fa" ? "گفت‌وگو" : "chats");
+        (hmUiLang() === "fa" ? "گفت‌وگو" : hmUiText("conversationCountSuffix", "chats"));
     el.setAttribute("data-hm-count-live", "ready");
     el.textContent = n + " " + suffix;
 }
