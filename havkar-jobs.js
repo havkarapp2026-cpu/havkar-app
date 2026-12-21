@@ -487,6 +487,19 @@
     };
   }
 
+  function applicationStartStatus() {
+    try {
+      const cfg =
+        typeof window !== "undefined" &&
+        typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+          ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+          : null;
+      const host = cfg && cfg.url ? new URL(cfg.url).hostname : "";
+      if (host === "keglioewbkgdabsizvys.supabase.co") return "pending";
+    } catch (_e) {}
+    return "submitted";
+  }
+
   function buildApplicationInsert(input) {
     const source = input || {};
     const job = source.job;
@@ -510,7 +523,7 @@
         job_id: job.id,
         applicant_id: applicantId,
         cover_letter: cover,
-        status: "submitted",
+        status: applicationStartStatus(),
         applicant_consent_at: new Date().toISOString()
       }
     };
