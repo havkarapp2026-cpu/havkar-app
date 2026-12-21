@@ -3696,7 +3696,19 @@ const HM_CHAT_UI_I18N = {
         modalCancel: "انصراف",
         modalConfirm: "تأیید",
         inboxLoadingCount: "در حال بارگذاری…",
-        havkarMember: "عضو HAVKAR"
+        havkarMember: "عضو HAVKAR",
+        marketCat_all: "همه بازار",
+        marketCat_listing: "خرید و فروش",
+        marketCat_jobs: "کار و استخدام",
+        marketCat_services: "خدمات",
+        marketCat_accommodation: "اقامت",
+        marketCat_health: "سلامت",
+        marketCat_delivery: "ارسال",
+        marketCat_events: "رویداد",
+        marketCat_advertising: "تبلیغات",
+        marketCat_transport: "حمل‌ونقل",
+        marketCat_tickets: "بلیط",
+        marketCat_other: "سایر"
 
     },
     it: {
@@ -3929,7 +3941,19 @@ const HM_CHAT_UI_I18N = {
         modalCancel: "Cancel",
         modalConfirm: "Confirm",
         inboxLoadingCount: "Loading…",
-        havkarMember: "HAVKAR member"
+        havkarMember: "HAVKAR member",
+        marketCat_all: "All market",
+        marketCat_listing: "Buy & sell",
+        marketCat_jobs: "Jobs",
+        marketCat_services: "Services",
+        marketCat_accommodation: "Accommodation",
+        marketCat_health: "Health",
+        marketCat_delivery: "Delivery",
+        marketCat_events: "Events",
+        marketCat_advertising: "Advertising",
+        marketCat_transport: "Transport",
+        marketCat_tickets: "Tickets",
+        marketCat_other: "Other"
 
     },
     ckb: {
@@ -6423,6 +6447,25 @@ function conversationInboxKind(conversation){
     return "personal";
 }
 
+function marketCategoryLabel(category){
+    const key = "marketCat_" + String(category || "listing");
+    const fallbacks = {
+        marketCat_all: "All market",
+        marketCat_listing: "Buy & sell",
+        marketCat_jobs: "Jobs",
+        marketCat_services: "Services",
+        marketCat_accommodation: "Accommodation",
+        marketCat_health: "Health",
+        marketCat_delivery: "Delivery",
+        marketCat_events: "Events",
+        marketCat_advertising: "Advertising",
+        marketCat_transport: "Transport",
+        marketCat_tickets: "Tickets",
+        marketCat_other: "Other"
+    };
+    return hmUiText(key, fallbacks[key] || fallbacks.marketCat_listing);
+}
+
 function conversationMarketCategory(conversation){
     if(conversation && conversation.market_category){
         return conversation.market_category;
@@ -6513,6 +6556,11 @@ function syncInboxChrome(){
         strip.classList.toggle("show", state.activeInbox === "market");
         strip.querySelectorAll("[data-market-category]").forEach(function(btn){
             var cat = btn.getAttribute("data-market-category");
+            var unreadBadge = btn.querySelector(".hm-cat-unread");
+            btn.textContent = marketCategoryLabel(cat);
+            if(unreadBadge){
+                btn.appendChild(unreadBadge);
+            }
             btn.classList.toggle(
                 "on",
                 cat === state.marketCategory
@@ -8280,9 +8328,9 @@ function createConversationElement(
         kindLabel.style.fontWeight = "700";
         kindLabel.style.fontSize = "12px";
         kindLabel.textContent =
-            conversationMarketCategory(conversation) === "jobs"
-                ? "بازار · کار و استخدام"
-                : "بازار · خرید و فروش";
+            hmUiText("market", "Market") +
+            " · " +
+            marketCategoryLabel(conversationMarketCategory(conversation));
         info.appendChild(kindLabel);
     }
 
