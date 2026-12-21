@@ -72,6 +72,22 @@ const migrationReviewGuard = fs.readFileSync(
 assert.ok(migrationReviewGuard.includes("pending_moderation"));
 assert.ok(migrationReviewGuard.includes("Do not apply to Production"));
 assert.ok(migrationReviewGuard.includes("health_reviews_one_per_patient_uidx"));
+const migrationDirectWriteGuard = fs.readFileSync(
+  path.join(root, "supabase/migrations/20261221103000_health_direct_write_guard.sql"),
+  "utf8"
+);
+assert.ok(migrationDirectWriteGuard.includes("provider_publication_requires_owner_review"));
+assert.ok(migrationDirectWriteGuard.includes("provider_not_available"));
+assert.ok(migrationDirectWriteGuard.includes("verified_visit := false"));
+assert.ok(migrationDirectWriteGuard.includes("Do not apply to Production"));
+assert.ok(migrationDirectWriteGuard.includes("license_document_path"));
+const migrationPublicColumns = fs.readFileSync(
+  path.join(root, "supabase/migrations/20261221104500_health_public_column_grants.sql"),
+  "utf8"
+);
+assert.ok(migrationPublicColumns.includes("REVOKE SELECT ON TABLE public.health_providers FROM anon, authenticated"));
+assert.ok(migrationPublicColumns.includes("Do not apply to Production"));
+assert.ok(!migrationPublicColumns.includes("license_document_path"));
 assert.ok(fs.existsSync(path.join(root, "health-dashboard.html")));
 assert.ok(fs.existsSync(path.join(root, "health-herbal.html")));
 assert.ok(fs.existsSync(path.join(root, "health-rankings.html")));
