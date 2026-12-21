@@ -2145,6 +2145,19 @@ export const config = {
 
 export default async function handler(req, res) {
   const gateAction = String((req && req.query && req.query.havkarAction) || "");
+  if (gateAction === "notFound") {
+    const fs = require("fs");
+    const path = require("path");
+    const file = path.join(process.cwd(), "404.html");
+    res.statusCode = 404;
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    if (!fs.existsSync(file)) {
+      return res.end("Not found");
+    }
+    return res.end(fs.readFileSync(file, "utf8"));
+  }
   if (gateAction === "gatedPage" || gateAction === "pageAccess") {
     const {
       authorizePage,

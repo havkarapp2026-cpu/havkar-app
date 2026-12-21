@@ -1084,7 +1084,7 @@ input:focus-visible{
         hidden
     ></div>
     <ol style="margin:8px 0 0 18px;font-size:.88rem;color:#355;line-height:1.45">
-        <li>Sign in with your HAVKAR seller account.</li>
+        <li data-i18n="Sign in with your HAVKAR seller account.">Sign in with your HAVKAR seller account.</li>
         <li>Tap <strong>Start / continue Stripe Connect</strong> — KYC and bank details stay on Stripe-hosted pages.</li>
         <li>Return here until card payouts are ready for this seller account.</li>
         <li>Optional XLM: register a Stellar receive public key in Wallet (never a seed).</li>
@@ -5821,7 +5821,7 @@ function showSellerPayoutAlert(message, options){
                 text +
                 " <a id=\"sellerPayoutLoginLink\" href=\"" +
                 buysellLoginUrl() +
-                "\">Sign in and return to Buy &amp; Sell</a>";
+                "\">" + buysellPublicText("Sign in and return to Buy & Sell") + "</a>";
         }else{
             alertBox.textContent = text;
         }
@@ -5903,6 +5903,17 @@ function openStripeConnectUrl(url){
     }
 }
 
+function buysellPublicText(english){
+    try{
+        const lang = String(localStorage.getItem("havkar_language") || localStorage.getItem("selectedLanguage") || "en").toLowerCase();
+        const pack = window.HAVKAR_UI_I18N21 && typeof window.HAVKAR_UI_I18N21.pack === "function"
+            ? window.HAVKAR_UI_I18N21.pack(lang)
+            : null;
+        if(pack && typeof pack[english] === "string" && pack[english]) return pack[english];
+    }catch(_e){}
+    return english;
+}
+
 async function refreshSellerPayoutPanel(){
     const note = document.getElementById("sellerPayoutStatus");
     if(!note){
@@ -5912,9 +5923,9 @@ async function refreshSellerPayoutPanel(){
     const token = await getBuysellAccessToken();
     if(!token){
         note.textContent =
-            "Session required. Sign in again to load Stripe Connect status.";
+            buysellPublicText("Session required. Sign in again to load Stripe Connect status.");
         showSellerPayoutAlert(
-            "Sign in to see seller receive status, then tap Start / continue Stripe Connect.",
+            buysellPublicText("Sign in to see seller receive status, then tap Start / continue Stripe Connect."),
             { needLogin: true }
         );
         syncHeaderConnectButton();

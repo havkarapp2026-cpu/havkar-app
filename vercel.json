@@ -291,7 +291,7 @@
     },
     {
       "source": "/((?!api/).*)",
-      "destination": "/404.html"
+      "destination": "/api/create-event-checkout?havkarAction=notFound"
     }
   ],
   "crons": [

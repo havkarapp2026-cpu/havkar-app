@@ -100,6 +100,19 @@ assert.equal(middlewareSource.includes('"/accommodation-review-case.html"'), tru
 assert.equal(fs.readFileSync("robots.txt", "utf8").includes("Disallow: /finance.html"), true);
 
 assert.equal(fs.existsSync("404.html"), true);
+assert.equal(
+  fs.readFileSync("vercel.json", "utf8").includes("havkarAction=notFound"),
+  true
+);
+assert.equal(
+  fs.readFileSync("api/create-event-checkout.js", "utf8").includes('gateAction === "notFound"'),
+  true
+);
+assert.equal(
+  fs.readFileSync("havkar-ui-i18n21-loader.js", "utf8").includes('"Clear all"'),
+  true
+);
+assert.equal(fs.existsSync("havkar-delivery-public-i18n.js"), true);
 assert.equal(fs.existsSync("cookies.html"), true);
 assert.equal(fs.existsSync("i18n/ui21-de.json"), true);
 assert.equal(fs.readFileSync("index.html", "utf8").includes("havkar-ui-i18n21-generated.js"), false);
