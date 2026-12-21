@@ -57,6 +57,11 @@
             scroll-behavior: smooth;
         }
 
+        html, body {
+            overflow-x: hidden;
+            max-width: 100%;
+        }
+
         body {
             width: 100%;
             min-height: 100vh;
@@ -219,6 +224,7 @@
             padding:
                 10px 16px 14px;
             overflow-x: auto;
+            max-width: 100%;
             scrollbar-width: none;
         }
 
@@ -5254,118 +5260,11 @@
                 }
                 const el = document.getElementById("adsPayMatrix");
                 if (el && body) {
-                    /* Public-safe launch snapshot only — no accountant / Partita IVA PII. */
-                    el.textContent = JSON.stringify(
-                        {
-                            displayable_fiat: body.displayable_fiat_count,
-                            displayable_xlm: body.displayable_xlm,
-                            proven_payable: body.proven_payable_currency_count,
-                            price_ids: body.price_ids_configured_count,
-                            checkout: body.tariff_checkout,
-                            tax: body.tax_honesty,
-                            auto_renew: body.auto_renew,
-                            stripe: body.stripe_mode_honesty,
-                            xlm: body.xlm_path,
-                            launch: launch
-                                ? {
-                                      verdict: launch.verdict,
-                                      checkout_arm_decision:
-                                          launch.checkout_arm_decision,
-                                      safe_commercial_launch:
-                                          launch.safe_commercial_launch,
-                                      hard_blocker_count: Array.isArray(
-                                          launch.hard_blocker_ids
-                                      )
-                                          ? launch.hard_blocker_ids.length
-                                          : null,
-                                      price_ids_ok: launch.price_revalidation
-                                          ? launch.price_revalidation
-                                                .all_present
-                                          : null
-                                  }
-                                : null,
-                            /* HAS-58: blockers + sellability — no accountant / Partita IVA PII. */
-                            payment_blockers: blockers
-                                ? {
-                                      verdict: blockers.verdict,
-                                      checkout_arm_decision:
-                                          blockers.checkout_arm_decision,
-                                      cleared: blockers.cleared_blocker_ids,
-                                      hard: blockers.hard_blocker_ids,
-                                      armable_when_owner_arms: blockers
-                                          .sellability
-                                          ? blockers.sellability
-                                                .armable_when_owner_arms
-                                          : null
-                                  }
-                                : null,
-                            sellability: sellability
-                                ? {
-                                      armable: sellability.summary
-                                          ? sellability.summary
-                                                .armable_paths
-                                          : null,
-                                      eu_b2c: sellability.summary
-                                          ? sellability.summary.eu_b2c_status
-                                          : null,
-                                      non_eu: sellability.summary
-                                          ? sellability.summary.non_eu_status
-                                          : null,
-                                      currency_honesty:
-                                          sellability.currency_honesty || null
-                                  }
-                                : null,
-                            /* HAS-60: commercial readiness — no accountant PII / no forfettario public claim. */
-                            commercial_launch: commercial
-                                ? {
-                                      verdict: commercial.verdict,
-                                      checkout_arm_decision:
-                                          commercial.checkout_arm_decision,
-                                      italy: commercial.italy
-                                          ? commercial.italy.mark
-                                          : null,
-                                      eu_b2b: commercial.eu_b2b
-                                          ? commercial.eu_b2b.mark
-                                          : null,
-                                      tax_invoice: commercial.tax_invoice
-                                          ? commercial.tax_invoice.mark
-                                          : null,
-                                      public_payment: commercial.public_payment
-                                          ? commercial.public_payment.mark
-                                          : null,
-                                      has59_preserved:
-                                          commercial.has59_live_evidence_preserved
-                                  }
-                                : null,
-                            /* HAS-61: invoicing/tax inventory — marks only; no Partita/accountant PII. */
-                            invoicing_tax_compliance: invoicing
-                                ? {
-                                      verdict: invoicing.verdict,
-                                      status_mark: invoicing.status_mark,
-                                      sdi_path: invoicing.sdi_path
-                                          ? invoicing.sdi_path.mark
-                                          : null,
-                                      provider_connected: invoicing.providers
-                                          ? invoicing.providers
-                                                .italian_sdi_intermediary_api_in_repo
-                                                .present
-                                          : false,
-                                      eu_vat: invoicing.eu_b2b_vat_validation
-                                          ? invoicing.eu_b2b_vat_validation.mark
-                                          : null,
-                                      public_payment: invoicing.public_payment
-                                          ? invoicing.public_payment.mark
-                                          : null,
-                                      has59_preserved:
-                                          invoicing.has59_live_evidence_preserved,
-                                      checkout_arm_decision:
-                                          invoicing.checkout_arm_decision
-                                  }
-                                : null
-                        },
-                        null,
-                        2
-                    );
+                    const payable = Number(body.proven_payable_currency_count || 0);
+                    const checkoutOpen = body.tariff_checkout && body.tariff_checkout.checkout_allowed_now === true;
+                    el.textContent = checkoutOpen && payable > 0
+                        ? "Ad packages can be paid in the proven currency. Other shown currencies are display only."
+                        : "Ad package checkout is closed. Shown currencies are display only and are not confirmed payable currencies.";
                 }
             } catch (_e) {
                 const el = document.getElementById("adsPayMatrix");
@@ -5912,7 +5811,7 @@
     <script src="/havkar-countries.js"></script>
     <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
 <script>

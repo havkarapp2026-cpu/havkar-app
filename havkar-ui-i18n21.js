@@ -64,6 +64,16 @@
         var row = GLOSSARIES[section][code];
         if (row) Object.assign(out, row);
       });
+      try {
+        var generated =
+          root.HAVKAR_UI_I18N21_GENERATED &&
+          root.HAVKAR_UI_I18N21_GENERATED[code];
+        if (generated) {
+          Object.keys(generated).forEach(function (key) {
+            if (generated[key]) out[key] = generated[key];
+          });
+        }
+      } catch (_generated) {}
       return out;
     }
   };
@@ -911,8 +921,8 @@
         "Overview":{it:"Panoramica",fa:"نمای کلی",sv:"Översikt",ckb:"تێڕوانین",kmr:"Giştî",ar:"نظرة عامة",de:"Übersicht",fr:"Aperçu",es:"Resumen"},
         "Actions":{it:"Azioni",fa:"عملیات",sv:"Åtgärder",ckb:"کردارەکان",kmr:"Çalakî",ar:"إجراءات",de:"Aktionen",fr:"Actions",es:"Acciones"},
         "Finance hub":{it:"Centro finanziario",fa:"مرکز مالی",sv:"Finanshub",ckb:"ناوەندی دارایی",kmr:"Navenda darayî",ar:"مركز مالي",de:"Finanzzentrum",fr:"Centre financier",es:"Centro financiero"},
-        "Finance & Invoices":{it:"Finanze e fatture",fa:"مرکز مالی و فاکتورها",sv:"Finans och fakturor",ckb:"دارایی و پسوولەکان",kmr:"Darayî û fatûre",ar:"المالية والفواتير",de:"Finanzen & Rechnungen",fr:"Finance et factures",es:"Finanzas y facturas"},
-        "Owner finance center hint":{it:"Centro finanziario Owner — solo Owner principale",fa:"مرکز مالی و فاکتورها — فقط مالک اصلی",sv:"Ägarens finanscenter — endast huvudägare",ckb:"ناوەندی دارایی خاوەن — تەنها خاوەنی سەرەکی",kmr:"Navenda darayî ya xwedî — tenê xwediyê sereke",ar:"مركز مالية المالك — المالك الرئيسي فقط",de:"Owner-Finanzzentrum — nur Haupt-Owner",fr:"Centre financier Owner — Owner principal uniquement",es:"Centro financiero Owner — solo Owner principal"},
+        "Finance & Invoices":{it:"Finanze e fatture",fa:"مرکز مالی و فاکتورها",sv:"Finans och fakturor",ckb:"دارایی و پسوولەکان",kmr:"Darayî û fatûre",ar:"المالية والفواتير",de:"Finanzen & Rechnungen",fr:"Finance et factures",es:"Finanzas y facturas",pt:"Finanças e faturas",nl:"Financiën en facturen",pl:"Finanse i faktury",id:"Keuangan & faktur",tr:"Finans ve faturalar",ur:"مالیات اور رسیدیں",hi:"वित्त और चालान",ru:"Финансы и счета",zh:"财务与发票",ja:"財務と請求書",ko:"재무 및 송장"},
+        "Owner finance center hint":{it:"Centro finanziario Owner — solo Owner principale",fa:"مرکز مالی و فاکتورها — فقط مالک اصلی",sv:"Ägarens finanscenter — endast huvudägare",ckb:"ناوەندی دارایی خاوەن — تەنها خاوەنی سەرەکی",kmr:"Navenda darayî ya xwedî — tenê xwediyê sereke",ar:"مركز مالية المالك — المالك الرئيسي فقط",de:"Owner-Finanzzentrum — nur Haupt-Owner",fr:"Centre financier Owner — Owner principal uniquement",es:"Centro financiero Owner — solo Owner principal",pt:"Centro financeiro do proprietário",nl:"Financieel centrum van de eigenaar",pl:"Centrum finansowe właściciela",id:"Pusat keuangan pemilik",tr:"Sahip finans merkezi",ur:"مالک کا مالیاتی مرکز",hi:"स्वामी वित्त केंद्र",ru:"Финансовый центр владельца",zh:"业主财务中心",ja:"オーナー財務センター",ko:"소유자 재무 센터"},
         "Markets":{it:"Mercati",fa:"بازارها",sv:"Marknader",ckb:"بازاڕەکان",kmr:"Bazar",ar:"الأسواق",de:"Märkte",fr:"Marchés",es:"Mercados"},
         "Security":{it:"Sicurezza",fa:"امنیت",sv:"Säkerhet",ckb:"ئاسایش",kmr:"Ewlehî",ar:"الأمان",de:"Sicherheit",fr:"Sécurité",es:"Seguridad"},
         "Stellar · non-custodial":{it:"Stellar · non custodiale",fa:"استلار · غیرامانی",sv:"Stellar · icke-förvaring",ckb:"ستێلار · غەیرەئەمانی",kmr:"Stellar · ne-emanetî",ar:"Stellar · غير وصائي",de:"Stellar · nicht verwahrend",fr:"Stellar · non-custodial",es:"Stellar · no custodial"},

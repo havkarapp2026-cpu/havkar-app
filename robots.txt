@@ -1,5 +1,21 @@
 User-agent: *
 Allow: /
 Disallow: /admin.html
+Disallow: /staff.html
+Disallow: /owner-finance.html
+Disallow: /owner-eur1-checkout.html
+Disallow: /owner-ads-live-verify.html
+Disallow: /health-owner-review.html
+Disallow: /verification-review.html
+Disallow: /checkout-currency.html
+Disallow: /calls-ice-probe.html
+Disallow: /wallet-ownership.html
+Disallow: /mainnet-wallet-ownership.html
+Disallow: /messenger-owner-entry.html
+Disallow: /messenger-dual-inbox-preview.html
+Disallow: /messenger-preview-login.html
+Disallow: /pi-a2u-test.html
+Disallow: /pi-testnet-signin.html
+Disallow: /xlm-invoice.html
 
-Sitemap: https://havkar-app.vercel.app/sitemap.xml
+Sitemap: https://havkar.online/sitemap.xml

@@ -30,6 +30,8 @@ href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
 
 html {
     scroll-behavior: smooth;
+    overflow-x: hidden;
+    max-width: 100%;
 }
 
 body {
@@ -44,6 +46,8 @@ body {
     background: #f5f6f4;
     color: #292929;
     min-height: 100vh;
+    overflow-x: hidden;
+    max-width: 100%;
 }
 
 button,
@@ -381,8 +385,16 @@ textarea {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
 
     margin-bottom: 14px;
+}
+
+#servicesConnectCountry {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
 }
 
 .content-title {
@@ -1509,7 +1521,7 @@ textarea.form-control {
         </div>
         <div style="margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
             <label for="servicesConnectCountry" style="font-size:.85rem">Connect country</label>
-            <select id="servicesConnectCountry" class="form-control" style="width:auto;min-width:180px">
+            <select id="servicesConnectCountry" class="form-control" style="width:100%;max-width:100%;min-width:0">
                 <option value="">Select supported country</option>
             </select>
         </div>
@@ -2689,9 +2701,23 @@ function bindProviderOps() {
         body.innerHTML =
             "<div style='margin-bottom:8px'><input id='avDate' type='date'> <input id='avStart' type='time' value='09:00'> <input id='avEnd' type='time' value='17:00'> <input id='avTz' type='text' value='Europe/Rome' style='width:120px'> <button type='button' class='bookings-btn' id='avSave'>Save slot</button></div>" +
             "<div style='margin-bottom:8px'><input id='holDate' type='date'> <button type='button' class='bookings-btn' id='holSave'>Add holiday</button></div>" +
-            "<pre style='white-space:pre-wrap;font-size:.8rem'>" +
-            JSON.stringify({ slots: slots.slice(0, 20), holidays: holidays.slice(0, 20) }, null, 2) +
-            "</pre>";
+            "<div>" +
+            (slots.length
+                ? slots.slice(0, 20).map(function (slot) {
+                    return "<p style='margin:6px 0'>" +
+                        String(slot.slot_date || "") + " · " +
+                        String(slot.start_time || "") + "–" +
+                        String(slot.end_time || "") + " · " +
+                        String(slot.timezone || "") +
+                        "</p>";
+                  }).join("")
+                : "<p>No availability slots yet.</p>") +
+            (holidays.length
+                ? holidays.slice(0, 20).map(function (day) {
+                    return "<p style='margin:6px 0'>Holiday · " + String(day.holiday_date || day.date || "") + "</p>";
+                  }).join("")
+                : "") +
+            "</div>";
         document.getElementById("avSave").onclick = async function () {
             const result = await postServicesAction({
                 action: "services_availability_upsert",
@@ -2739,11 +2765,16 @@ function bindProviderOps() {
             action: "services_booking_messages_list",
             booking_id: Number(bookingId)
         });
+        const rows = (list && Array.isArray(list.messages)) ? list.messages : [];
+        const lines = rows.length
+            ? rows.map(function (row) {
+                const text = String((row && (row.body || row.message)) || "").replace(/</g, "&lt;");
+                return "<p style='margin:6px 0'>" + text + "</p>";
+              }).join("")
+            : "<p>No booking messages yet.</p>";
         body.innerHTML =
             "<div><textarea id='msgBody' maxlength='2000' style='width:100%;min-height:70px'></textarea><button type='button' class='bookings-btn' id='msgSend'>Send</button></div>" +
-            "<pre style='white-space:pre-wrap;font-size:.8rem'>" +
-            JSON.stringify((list && list.messages) || list, null, 2) +
-            "</pre>";
+            "<div>" + lines + "</div>";
         document.getElementById("msgSend").onclick = async function () {
             const result = await postServicesAction({
                 action: "services_booking_message_send",
@@ -2751,6 +2782,13 @@ function bindProviderOps() {
                 body: document.getElementById("msgBody").value
             });
             showToast(result && result.ok ? "Message sent." : (result && result.error) || "Send failed");
+            if (result && result.conversation_id) {
+                window.location.href =
+                    "chat.html?conversation_id=" +
+                    encodeURIComponent(result.conversation_id) +
+                    "&inbox=market&market_category=services";
+                return;
+            }
             renderMessages();
         };
     }
@@ -4900,6 +4938,12 @@ function buildBookingCard(booking) {
                 ? "Message sent."
                 : (result && result.error) || "Message failed"
         );
+        if (result && result.conversation_id) {
+            window.location.href =
+                "chat.html?conversation_id=" +
+                encodeURIComponent(result.conversation_id) +
+                "&inbox=market&market_category=services";
+        }
     });
     actions.appendChild(msgBtn);
 
@@ -5302,7 +5346,7 @@ function escapeHtml(text) {
 <script src="/havkar-currency-select.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
 <script>

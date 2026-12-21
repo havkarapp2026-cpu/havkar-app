@@ -232,7 +232,7 @@ function ownerSellerPrepSteps(origin) {
       {
         id: 1,
         title: "Sign in as the primary Owner account",
-        detail: "Use havkarapp2026@gmail.com (HAVKAR Owner identity)."
+        detail: "Sign in with the primary Owner account."
       },
       {
         id: 2,
@@ -2306,7 +2306,8 @@ export default async function handler(req, res) {
       return sendError(res, 405, "Method not allowed");
     }
 
-    return res.status(200).json(await buildPaymentActivationStatus());
+    const { stripIceSecrets } = require("../lib/telehealth-adapter.cjs");
+    return res.status(200).json(stripIceSecrets(await buildPaymentActivationStatus()));
   }
 
   if (isJobsXlmAutoSettleRequest(req)) {
@@ -8236,10 +8237,10 @@ export default async function handler(req, res) {
           ? data.payouts_enabled === true
             ? marketplacePublicLivePaymentsAllowed()
               ? "Seller Connect is ready for charges and payouts. Marketplace live card checkout is enabled."
-              : "Seller Connect is ready. Set HAVKAR_MARKETPLACE_PUBLIC_LIVE_PAYMENTS=true for public live card checkout."
-            : "Stripe accepted seller details and charges_enabled=true. Payouts wait for Stripe review (pending_verification). No further HAVKAR form is required."
+              : "Seller Connect is ready. Public live card checkout stays off until it is enabled."
+            : "Stripe accepted seller details. Payouts wait for Stripe review. No further HAVKAR form is required."
           : data
-            ? "Continue Stripe Connect KYC until charges_enabled=true."
+            ? "Continue Stripe Connect identity checks until charges are enabled."
             : "Start Stripe Connect from Buy & Sell to create your seller payout account.";
       return res.status(200).json({
         ok: true,
@@ -8288,7 +8289,7 @@ export default async function handler(req, res) {
         connect_account: account || null,
         prep: ownerSellerPrepSteps(origin),
         next_action: account && account.charges_enabled
-          ? "Owner Connect is charges_enabled. Live marketplace charges still need explicit Owner approval of HAVKAR_MARKETPLACE_PUBLIC_LIVE_PAYMENTS."
+          ? "Owner Connect charges are enabled. Live marketplace charges still need explicit Owner approval."
           : "Sign in on Buy & Sell and start Stripe Connect. Complete KYC/bank only on the Stripe-hosted page."
       });
     }

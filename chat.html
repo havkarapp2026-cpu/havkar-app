@@ -2548,7 +2548,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 
             <img
                 class="header-messenger-logo"
-                src="/assets/messages/owner-logo-final-20261215.png?v=hm-chat-text-sizes-dec17s"
+                src="/assets/messages/owner-logo-final-20261215.webp?v=prelaunch-20261221"
                 alt="HAVKAR"
                 width="1024"
                 height="1024"
@@ -8673,6 +8673,13 @@ function readChatRouteParams(){
         sellerId:
             params.get("seller_id") ||
             params.get("seller"),
+        inbox:
+            params.get("inbox") ||
+            params.get("inbox_kind") ||
+            "",
+        marketCategory:
+            params.get("market_category") ||
+            "",
         /* Web Push call tap → open chat + resume incoming UI when still ringing. */
         incomingCall:
             params.get("hm_incoming_call") === "1" ||
@@ -8820,7 +8827,7 @@ async function openConversation(
                         supabaseClient
                             .from("conversations")
                             .select(
-                                "id,ad_id,buyer_id,seller_id,created_at,updated_at,title,is_group,inbox_kind,kind"
+                                "id,ad_id,buyer_id,seller_id,created_at,updated_at,title,is_group,inbox_kind,kind,market_category,market_listing_id,market_deal_id"
                             )
                             .eq("id", wantedId)
                             .maybeSingle()
@@ -8846,6 +8853,16 @@ async function openConversation(
     state.currentConversationId =
         conversation.id;
     window.state = state;
+
+    try{
+        const openedKind = conversationInboxKind(conversation);
+        if(openedKind === "market" || openedKind === "personal"){
+            state.activeInbox = openedKind;
+        }
+        if(typeof syncInboxChrome === "function"){
+            syncInboxChrome();
+        }
+    }catch(_inboxOpen){}
 
     state.translationPanelOpen =
         false;
@@ -9040,7 +9057,7 @@ async function openConversationFromUrl(){
                     supabaseClient
                         .from("conversations")
                         .select(
-                            "id,ad_id,buyer_id,seller_id,created_at,updated_at"
+                            "id,ad_id,buyer_id,seller_id,created_at,updated_at,inbox_kind,market_category,market_listing_id,market_deal_id,is_group,title"
                         )
                         .eq("id", conversationId)
                         .maybeSingle()
@@ -9143,6 +9160,12 @@ async function openConversationFromUrl(){
             keep.set("ad_id", String(row.ad_id || ""));
             keep.set("seller_id", String(row.seller_id || ""));
             keep.set("v", "msgroute1");
+            if(conversationInboxKind(row) === "market"){
+                keep.set("inbox", "market");
+                if(row.market_category){
+                    keep.set("market_category", String(row.market_category));
+                }
+            }
             history.replaceState({}, "", "chat.html?" + keep.toString());
         }catch(_e){}
 
@@ -13501,11 +13524,17 @@ function closeChat(){
 
     closeAllReactionPickers();
 
+    const closedKind = conversationInboxKind(state.currentConversation);
+
     state.currentConversation =
         null;
 
     state.currentConversationId =
         null;
+
+    if(closedKind === "market"){
+        state.activeInbox = "market";
+    }
 
     state.reactions = {};
 
@@ -16609,6 +16638,11 @@ async function startPage(){
     }
     try{ refreshHavkarPushUi(); }catch(_bootPush){}
 
+    if(route.inbox === "market"){
+        state.activeInbox = "market";
+        try{ syncInboxChrome(); }catch(_inboxBoot){}
+    }
+
     if(route.conversationId || route.adId){
 
         await openConversationFromUrl();
@@ -16771,7 +16805,7 @@ window.addEventListener(
 
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js?v=hm-chat-text-sizes-dec17s"></script>
 <!-- havkar-smart-translate.js loaded early in <head> for recipient auto-translate -->
 

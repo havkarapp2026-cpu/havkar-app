@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="/havkar-theme-boot.js"></script>
+<link rel="stylesheet" href="/havkar-theme.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index,follow">
+<title>HAVKAR — Cookie notice (not legally approved)</title>
+<style>
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f5f5f5;color:#263529;line-height:1.55}
+header{background:#2e7d32;color:#fff;padding:16px 18px}
+header a{color:#fff}
+main{max-width:760px;margin:0 auto;padding:18px}
+.banner{background:#fff8e1;border:1px solid #f0d48a;border-radius:14px;padding:14px;margin-bottom:14px}
+.card{background:#fff;border-radius:16px;padding:18px;margin-bottom:14px}
+a{color:#2e7d32}
+</style>
+</head>
+<body>
+<header>
+<p><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="support.html">Support</a></p>
+<h1>Cookie notice — not legally approved</h1>
+</header>
+<main>
+<section class="banner">
+<p><strong>Draft for counsel review.</strong> This page is not legal advice and is not a final cookie policy.</p>
+</section>
+<section class="card">
+<h2>Essential storage</h2>
+<p>HAVKAR uses essential browser storage for sign-in session, selected language, appearance, and security of the service. These stay available because the site cannot work without them.</p>
+<h2>Non-essential storage</h2>
+<p>Optional analytics or non-essential cookies do not run unless you accept them. HAVKAR does not currently load a separate advertising cookie network on the home page.</p>
+<h2>Your choice</h2>
+<p>You can accept or refuse non-essential cookies. You can change the choice later from this page.</p>
+<p>
+<button type="button" id="acceptCookies">Accept non-essential cookies</button>
+<button type="button" id="refuseCookies">Refuse non-essential cookies</button>
+</p>
+<p id="cookieStatus" role="status"></p>
+</section>
+</main>
+<script src="/havkar-cookie-consent.js"></script>
+<script>
+(function () {
+  var status = document.getElementById("cookieStatus");
+  function show() {
+    var value = window.HAVKAR_COOKIE_CONSENT && window.HAVKAR_COOKIE_CONSENT.read();
+    status.textContent = value === "accepted"
+      ? "Non-essential cookies are accepted on this browser."
+      : value === "refused"
+        ? "Non-essential cookies are refused on this browser."
+        : "No choice is stored yet. Non-essential cookies stay off.";
+  }
+  document.getElementById("acceptCookies").onclick = function () {
+    window.HAVKAR_COOKIE_CONSENT.write("accepted");
+    show();
+  };
+  document.getElementById("refuseCookies").onclick = function () {
+    window.HAVKAR_COOKIE_CONSENT.write("refused");
+    show();
+  };
+  show();
+})();
+</script>
+<script src="/havkar-i18n-key-map.js"></script>
+<script src="/havkar-ui-i18n21.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
+<script src="/havkar-i18n.js"></script>
+</body>
+</html>

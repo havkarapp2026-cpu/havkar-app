@@ -320,13 +320,27 @@
 
   function applyServicesI18n(lang) {
     var code = String(lang || currentLang() || "en").toLowerCase();
-    var dict = PHRASES[code] || PHRASES.en;
+    var dict = PHRASES[code] || {};
+    if (!PHRASES[code] && code !== "en") {
+      try {
+        var generated =
+          window.HAVKAR_UI_I18N21 && typeof window.HAVKAR_UI_I18N21.pack === "function"
+            ? window.HAVKAR_UI_I18N21.pack(code)
+            : {};
+        dict = generated || {};
+      } catch (_e) {
+        dict = {};
+      }
+    }
     document.documentElement.lang = code;
     document.documentElement.dir = RTL[code] ? "rtl" : "ltr";
     document.querySelectorAll("[data-i18n-services]").forEach(function (node) {
       var key = node.getAttribute("data-i18n-services");
       if (!key) return;
       var translated = dict[key] || (PHRASES.en && PHRASES.en[key]) || key;
+      if (!PHRASES[code] && code !== "en" && translated === ((PHRASES.en && PHRASES.en[key]) || key)) {
+        translated = (PHRASES.en && PHRASES.en[key]) || key;
+      }
       if (node.tagName === "INPUT" || node.tagName === "TEXTAREA") {
         node.setAttribute("placeholder", translated);
       } else if (node.tagName === "OPTION") {

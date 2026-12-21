@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const {
+  publicTelehealthStatus,
+  iceServersFromEnv
+} = require("../lib/telehealth-adapter.cjs");
+const { buildExternalIntegrationsStatus } = require("../lib/external-integrations-status.cjs");
+const { quoteWithFees } = require("../lib/havkar-fx-rates.cjs");
+const { describeCurrencyMatrix } = require("../lib/stripe-fiat-currency.cjs");
+const jobs = require("../havkar-jobs.js");
+
+const leakEnv = {
+  HAVKAR_TURN_URL: "turn:example.invalid:3478",
+  HAVKAR_TURN_USERNAME: "turn-user-should-not-leak",
+  HAVKAR_TURN_CREDENTIAL: "turn-secret-should-not-leak"
+};
+
+const ice = iceServersFromEnv(leakEnv);
+const iceJson = JSON.stringify(ice);
+assert.equal(ice.credentials_returned, false);
+assert.equal(iceJson.includes("turn-user-should-not-leak"), false);
+assert.equal(iceJson.includes("turn-secret-should-not-leak"), false);
+assert.equal(Object.prototype.hasOwnProperty.call(ice.iceServers[0] || {}, "username"), false);
+assert.equal(Object.prototype.hasOwnProperty.call(ice.iceServers[0] || {}, "credential"), false);
+
+const statusJson = JSON.stringify(publicTelehealthStatus(leakEnv));
+assert.equal(statusJson.includes("turn-user-should-not-leak"), false);
+assert.equal(statusJson.includes("turn-secret-should-not-leak"), false);
+
+const externalJson = JSON.stringify(buildExternalIntegrationsStatus(leakEnv));
+assert.equal(externalJson.includes("turn-user-should-not-leak"), false);
+assert.equal(externalJson.includes("turn-secret-should-not-leak"), false);
+assert.equal(/"username"\s*:/.test(externalJson), false);
+assert.equal(/"credential"\s*:/.test(externalJson), false);
+
+const isk = quoteWithFees(10, "ISK", { ISK: 136.4 });
+const ugx = quoteWithFees(10, "UGX", { UGX: 4515.489 });
+assert.equal(isk.ok, true);
+assert.equal(ugx.ok, true);
+assert.equal(Number.isInteger(isk.buyer_pays), true);
+assert.equal(Number.isInteger(ugx.buyer_pays), true);
+assert.equal(isk.decimals, 0);
+assert.equal(ugx.decimals, 0);
+
+const matrix = describeCurrencyMatrix();
+assert.equal(matrix.count, 133);
+assert.equal(matrix.currencies.length, 133);
+assert.equal(matrix.currencies.every((row) => row.display_allowed === true), true);
+assert.equal(matrix.currencies.every((row) => row.confirmed_payable === false), true);
+assert.equal(matrix.currencies.every((row) => row.payable === false), true);
+assert.equal(
+  matrix.currencies.every((row) => row.checkout_allowed === row.listed_for_checkout_code),
+  true
+);
+
+assert.equal(
+  jobs.isPublicListing({
+    title: "HAVKAR Owner XLM Micro EUR1 1",
+    status: "active",
+    expires_at: null
+  }),
+  false
+);
+assert.equal(
+  jobs.isPublicListing({
+    title: "Pizza Chef",
+    status: "active",
+    expires_at: null
+  }),
+  true
+);
+
+const buySell = fs.readFileSync("buy-sell.html", "utf8");
+assert.equal(buySell.includes("havkarapp2026@gmail.com"), false);
+assert.equal(buySell.includes("this Preview"), false);
+assert.equal(buySell.includes("charges_enabled=true"), false);
+
+const ads = fs.readFileSync("ads.html", "utf8");
+assert.equal(ads.includes("JSON.stringify(\n                        {\n                            displayable_fiat"), false);
+
+const index = fs.readFileSync("index.html", "utf8");
+assert.equal(index.includes('data-i18n="Safe • Secure • Trusted"'), true);
+
+const chat = fs.readFileSync("chat.html", "utf8");
+assert.equal(chat.includes("inbox_kind,market_category"), true);
+assert.equal(chat.includes('route.inbox === "market"'), true);
+
+assert.equal(fs.existsSync("404.html"), true);
+assert.equal(fs.existsSync("cookies.html"), true);
+assert.equal(fs.existsSync("i18n/ui21-de.json"), true);
+assert.equal(fs.readFileSync("index.html", "utf8").includes("havkar-ui-i18n21-generated.js"), false);
+
+console.log("PRELAUNCH_FIXES_TEST_OK");

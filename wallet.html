@@ -3388,10 +3388,10 @@ async function loadCommerceActivity(){
         }
         const connect = body.stripe_connect && body.stripe_connect.account;
         meta.innerHTML =
-            '<span class="commerce-chip' + (connect && connect.charges_enabled ? '' : ' warn') + '">Connect charges: ' +
-            (connect ? (connect.charges_enabled ? 'on' : 'off') : 'none') + '</span>' +
-            '<span class="commerce-chip' + (connect && connect.payouts_enabled ? '' : ' warn') + '">Connect payouts: ' +
-            (connect ? (connect.payouts_enabled ? 'on' : 'off') : 'none') + '</span>' +
+            '<span class="commerce-chip' + (connect && connect.charges_enabled ? '' : ' warn') + '">Card payments: ' +
+            (connect ? (connect.charges_enabled ? 'ready' : 'not ready') : 'not started') + '</span>' +
+            '<span class="commerce-chip' + (connect && connect.payouts_enabled ? '' : ' warn') + '">Payouts: ' +
+            (connect ? (connect.payouts_enabled ? 'ready' : 'not ready') : 'not started') + '</span>' +
             '<span class="commerce-chip off">Fiat deposit/withdraw: OFF</span>' +
             '<span class="commerce-chip">Buy&amp;Sell fees 2%+3%</span>' +
             '<span class="commerce-chip">Services commission 10%</span>';
@@ -6805,7 +6805,7 @@ startWallet();
 <script src="/havkar-currency-select.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script>
 (function(){

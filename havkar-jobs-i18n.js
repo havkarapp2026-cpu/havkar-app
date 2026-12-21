@@ -534,8 +534,8 @@
     if (lang.indexOf("it") === 0) return "it";
     if (lang.indexOf("ar") === 0) return "ar";
     if (lang.indexOf("sv") === 0) return "sv";
-    if (lang === "ckb" || lang.indexOf("sorani") !== -1) return "fa";
-    if (lang === "ku" || lang.indexOf("kurd") === 0) return "fa";
+    if (lang === "ckb" || lang.indexOf("sorani") !== -1) return STRINGS.ckb ? "ckb" : "en";
+    if (lang === "kmr" || lang === "ku" || lang.indexOf("kurmanji") !== -1) return STRINGS.kmr ? "kmr" : "en";
     return STRINGS[lang] ? lang : "en";
   }
 

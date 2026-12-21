@@ -112,8 +112,13 @@
     return time <= clock;
   }
 
+  function isOwnerTestJob(job) {
+    const title = clean(job && job.title);
+    return /^(HAVKAR Owner|HAVKAR Live Pay)\b/i.test(title);
+  }
+
   function isPublicListing(job, now) {
-    return Boolean(job) && job.status === "active" && !isExpired(job, now);
+    return Boolean(job) && job.status === "active" && !isExpired(job, now) && !isOwnerTestJob(job);
   }
 
   function isListedJob(job, now) {
@@ -741,6 +746,7 @@
     APPLICATION_COLUMNS: APPLICATION_COLUMNS,
     BLOCKED_UPDATE_FIELDS: BLOCKED_UPDATE_FIELDS,
     isExpired: isExpired,
+    isOwnerTestJob: isOwnerTestJob,
     isPublicListing: isPublicListing,
     isListedJob: isListedJob,
     jobStatusKind: jobStatusKind,

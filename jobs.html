@@ -4495,9 +4495,34 @@ async function openMyApplications(){
         '<div class="job-title">' + escapeHTML(title) + '</div>' +
         '<div class="job-status-line"><span>' + escapeHTML(String(row.status || "")) + '</span></div>' +
         '<p>' + escapeHTML(String(row.cover_letter || "").slice(0, 240) || "—") + '</p>' +
+        '<button type="button" class="jobs-my-open" data-application-id="' + escapeHTML(String(row.id || "")) + '" data-job-id="' + escapeHTML(String(row.job_id || "")) + '">Open conversation</button>' +
         '</div>'
       );
     }).join("");
+    content.querySelectorAll(".jobs-my-open").forEach(function(btn){
+      btn.addEventListener("click", async function(){
+        const applicationId = btn.getAttribute("data-application-id");
+        const row = rows.find(function(item){ return String(item.id) === String(applicationId); });
+        const job = jobs.find(function(item){ return String(item.id) === String(btn.getAttribute("data-job-id")); });
+        if(!row || !window.HAVKAR_JOB_APPLICATIONS){
+          alert("Conversation is not available.");
+          return;
+        }
+        const opened = await window.HAVKAR_JOB_APPLICATIONS.openConversation(supabaseClient, {
+          application: row,
+          applicantId: currentUser.id,
+          employerId: job && job.user_id
+        });
+        if(!opened || !opened.ok || !opened.conversationId){
+          alert((opened && opened.message) || "Could not open the conversation.");
+          return;
+        }
+        window.location.href =
+          "chat.html?conversation_id=" +
+          encodeURIComponent(opened.conversationId) +
+          "&inbox=market&market_category=jobs";
+      });
+    });
   }
   openModal("myApplicationsModal");
 }
@@ -5193,7 +5218,7 @@ function goHome(){
 
 function openMessages(){
   window.location.href =
-    "chat.html";
+    "chat.html?inbox=market&market_category=jobs";
 }
 
 
@@ -5587,9 +5612,33 @@ async function viewJobApplications(jobId){
         '<dt>' + escapeHTML(jobsT("statusLabel", "Status")) + '</dt><dd>' + escapeHTML(String(row.status || "submitted")) + '</dd>' +
         '<dt>' + escapeHTML(jobsT("coverNote", "Cover note")) + '</dt><dd>' + escapeHTML(String(row.cover_letter || "—")) + '</dd>' +
         '<dt>' + escapeHTML(jobsT("submittedAt", "Submitted")) + '</dt><dd>' + escapeHTML(String(row.created_at || "—")) + '</dd>' +
+        '<button type="button" class="jobs-review-open" data-application-id="' + escapeHTML(String(row.id || "")) + '">Open conversation</button>' +
         '</div>';
     }).join("");
   }
+  content.querySelectorAll(".jobs-review-open").forEach(function(btn){
+    btn.addEventListener("click", async function(){
+      const applicationId = btn.getAttribute("data-application-id");
+      const row = rows.find(function(item){ return String(item.id) === String(applicationId); });
+      if(!row || !window.HAVKAR_JOB_APPLICATIONS){
+        alert("Conversation is not available.");
+        return;
+      }
+      const opened = await window.HAVKAR_JOB_APPLICATIONS.openConversation(supabaseClient, {
+        application: row,
+        applicantId: row.applicant_id,
+        employerId: currentUser.id
+      });
+      if(!opened || !opened.ok || !opened.conversationId){
+        alert((opened && opened.message) || "Could not open the conversation.");
+        return;
+      }
+      window.location.href =
+        "chat.html?conversation_id=" +
+        encodeURIComponent(opened.conversationId) +
+        "&inbox=market&market_category=jobs";
+    });
+  });
   openModal("jobApplicationsModal");
 }
 
@@ -5716,7 +5765,7 @@ if(document.readyState === "loading"){
 <script src="/havkar-jobs-i18n.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
 <script>

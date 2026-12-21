@@ -10,7 +10,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>HAVKAR — Terms of Service draft</title>
+<title>HAVKAR — Terms of Service (not legally approved)</title>
 <style>
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f5f5f5;color:#263529;line-height:1.55}
 header{background:#2e7d32;color:#fff;padding:16px 18px}
@@ -26,7 +26,7 @@ h2{font-size:1.15rem;margin:0 0 8px}
 </head>
 <body>
 <header>
-<p><a href="support.html">Support</a> · <a href="privacy.html">Privacy draft</a> · <a href="privacy-request.html">Privacy request</a></p>
+<p><a href="support.html">Support</a> · <a href="privacy.html">Privacy (not legally approved)</a> · <a href="privacy-request.html">Privacy request</a></p>
 <h1>Terms of Service — draft</h1>
 </header>
 <main>
@@ -77,7 +77,7 @@ h2{font-size:1.15rem;margin:0 0 8px}
 </section>
 <section class="card" id="marketplace-refunds">
 <h2>Buy &amp; Sell — refunds and disputes (draft)</h2>
-<p><strong>Card (Stripe Connect destination charges):</strong> Successful payments, refunds, and chargebacks/disputes are recorded through Stripe webhooks into HAVKAR order/audit tables. A refund does not automatically republish a sold listing. Dispute outcomes follow Stripe’s process; HAVKAR may mark the order disputed/lost/won based on webhook events. Seller Connect payouts depend on Stripe account status (<code>charges_enabled</code> / <code>payouts_enabled</code>) and Owner enabling public live marketplace collection.</p>
+<p><strong>Card (Stripe Connect destination charges):</strong> Successful payments, refunds, and chargebacks/disputes are recorded through Stripe webhooks into HAVKAR order/audit tables. A refund does not automatically republish a sold listing. Dispute outcomes follow Stripe’s process; HAVKAR may mark the order disputed/lost/won based on webhook events. Seller payouts depend on whether the seller card account can accept payments and send payouts, and on the owner opening public marketplace card collection.</p>
 <p><strong>Stellar XLM (direct_split):</strong> The purchase amount is paid to the seller’s registered Stellar receive public key and the platform fee to HAVKAR’s fee destination in one user-signed transaction. HAVKAR does not hold the customer’s private key. Automated dual-leg refund verification for direct_split is <strong>not</strong> enabled in the current software; a refund requires the merchant (and separately the platform fee recipient, if applicable) to send XLM back. Platform-collect XLM for customer marketplace checkout is disabled.</p>
 <p><strong>Still blank for counsel:</strong> cooling-off / consumer withdrawal windows; which party is the merchant of record for physical goods; chargeback liability allocation between HAVKAR and sellers; MiCA / CASP questions for receiving XLM platform fees; governing law and venue; VAT/invoicing for marketplace commissions.</p>
 <p class="fa" lang="fa" dir="rtl">بازپرداخت کارت از مسیر وب‌هوک Stripe ثبت می‌شود و آگهی فروخته‌شده خودکار دوباره منتشر نمی‌شود. در XLM با مدل direct_split، بازپرداخت خودکار دوطرفه هنوز در نرم‌افزار فعال نیست و فروشنده باید وجوه را برگرداند. موارد حقوقی باز (دوره انصراف، مسئولیت اختلاف، MiCA، قانون حاکم) عمداً اینجا ساخته نشده‌اند.</p>
@@ -132,7 +132,7 @@ h2{font-size:1.15rem;margin:0 0 8px}
 <li>Retention and access after mission end remain for counsel (GDPR location data).</li>
 </ul>
 <h3>Subscriptions (Owner FINAL prices — Checkout gated)</h3>
-<p>Owner-approved FINAL monthly EUR tiers: Light €9.99 · Professional €19.99 · Medium €39.99 · Heavy €69.99 · Small company €99.99 · Mid company €199.99 · Large company €399.99 · Enterprise contractual only. Tax is intended exclusive/transparent via Stripe Tax when armed — no invented platform fees. Paid Stripe Checkout stays OFF until Stripe Price IDs and <code>HAVKAR_DELIVERY_SUB_*</code> flags are armed. Customers must not be forced to subscribe to search or place an initial request. No silent charges; customer consents on Stripe-hosted Checkout.</p>
+<p>Monthly EUR subscription prices: Light €9.99 · Professional €19.99 · Medium €39.99 · Heavy €69.99 · Small company €99.99 · Mid company €199.99 · Large company €399.99 · Enterprise contractual only. Tax is intended to stay exclusive and transparent when tax collection is enabled. Paid subscription checkout stays off until it is enabled. Customers must not be forced to subscribe to search or place an initial request. No silent charges; the customer consents on hosted Checkout.</p>
 <h3>Payments honesty</h3>
 <p>Displayable presentment currencies (133 fiat + XLM) are not automatically payable for Delivery missions. Mission payable / refundable / settleable remain 0 until conditions are proven. Events Stripe Test results must not be treated as Delivery Live. No real money or Mainnet XLM test transfer without separate Owner OK. Whole-tile FINAL VERIFIED must not be claimed while live mission pay is unproven.</p>
 <p><strong>Still blank for counsel:</strong></p>
@@ -161,8 +161,8 @@ h2{font-size:1.15rem;margin:0 0 8px}
 
 <h3>3. Limited Live payment reality (must match code)</h3>
 <ul>
-<li><strong>Armed now (Limited Live):</strong> Card checkout via Stripe Live destination charges for organizers with proven Connect <code>charges_enabled</code> + <code>payouts_enabled</code>, currency <strong>EUR</strong>, organizer Connect country <strong>IT</strong>.</li>
-<li><strong>Fees (Owner-confirmed):</strong> <strong>5% organizer commission / 0% separate buyer fee</strong>. Taken as Stripe Connect <code>application_fee</code> on the ticket amount. Not retroactive. Double commission / stacking Buy&amp;Sell 2%+3% or Hotels 10%/0% is blocked in software.</li>
+<li><strong>Armed now (Limited Live):</strong> Card checkout for organizers whose card account can accept payments and send payouts, currency <strong>EUR</strong>, organizer country <strong>IT</strong>.</li>
+<li><strong>Fees (Owner-confirmed):</strong> <strong>5% organizer commission / 0% separate buyer fee</strong>. Taken as the platform fee on the ticket amount. Not retroactive. Double commission / stacking Buy&amp;Sell 2%+3% or Hotels 10%/0% is blocked in software.</li>
 <li><strong>Not automatically payable:</strong> Display catalog of 133 fiat codes + XLM selector ≠ Live sell everywhere. Non-EUR Live sell stays OFF. Events XLM payable = 0.</li>
 <li>Failed or abandoned payment → no paid ticket / no entry QR for that paid path. Free tickets may issue without card charge when the user is authenticated.</li>
 </ul>
@@ -242,7 +242,7 @@ h2{font-size:1.15rem;margin:0 0 8px}
 <section class="card">
 <h2>Contact</h2>
 <p>support@havkar.online</p>
-<p><a href="privacy.html">Privacy draft</a> · <a href="privacy-request.html">Export or deletion request</a></p>
+<p><a href="privacy.html">Privacy (not legally approved)</a> · <a href="privacy-request.html">Export or deletion request</a></p>
 </section>
 </main>
 <div data-havkar-legal-footer></div>
@@ -250,7 +250,7 @@ h2{font-size:1.15rem;margin:0 0 8px}
 <script src="/havkar-legal-footer.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
 

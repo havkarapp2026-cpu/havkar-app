@@ -4249,6 +4249,7 @@ async function openSellerMessage(){
             encodeURIComponent(String(listingId)) +
             "&seller_id=" +
             encodeURIComponent(sellerId) +
+            "&inbox=market&market_category=listing" +
             "&v=msgroute1";
 
     }catch(error){
@@ -5308,11 +5309,9 @@ function renderBuyCurrencyList(filter){
                 String(c.code || "").toUpperCase() + " — " + (c.name || "");
             btn.children[1].textContent =
                 (c.symbol || "") +
-                (c.checkout_allowed === false
-                    ? " · display/quote only"
-                    : (buyCheckoutState.liveCollection === "paused"
-                        ? " · charge paused"
-                        : " · charge-capable"));
+                (c.confirmed_payable === true
+                    ? " · confirmed payable"
+                    : " · display/quote only, not a confirmed payable currency");
             btn.addEventListener("click", function () {
                 buyCheckoutState.selected = c;
                 renderBuyCurrencyList(
@@ -5489,9 +5488,7 @@ async function refreshBuyQuote(){
                 buyCheckoutState.liveCollection +
                 " · public live: " +
                 (buyCheckoutState.publicLivePayments ? "ON" : "OFF") +
-                (chargeable
-                    ? ". Selected currency can quote Stripe amounts."
-                    : ". Selected currency is display/quote only.") +
+                ". Selected currency is a display/quote currency and is not a confirmed payable currency." +
                 " Real card charges stay OFF without Owner authorization.";
         }
     }catch(err){
@@ -6220,7 +6217,7 @@ document.addEventListener(
 
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
 <script>
