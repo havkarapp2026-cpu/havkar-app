@@ -11,6 +11,8 @@ const { buildExternalIntegrationsStatus } = require("../lib/external-integration
 const { quoteWithFees } = require("../lib/havkar-fx-rates.cjs");
 const { describeCurrencyMatrix } = require("../lib/stripe-fiat-currency.cjs");
 const jobs = require("../havkar-jobs.js");
+const pageGate = require("../lib/havkar-page-gate.cjs");
+const middlewareSource = fs.readFileSync("middleware.js", "utf8");
 
 const leakEnv = {
   HAVKAR_TURN_URL: "turn:example.invalid:3478",
@@ -87,6 +89,15 @@ assert.equal(index.includes('data-i18n="Safe • Secure • Trusted"'), true);
 const chat = fs.readFileSync("chat.html", "utf8");
 assert.equal(chat.includes("inbox_kind,market_category"), true);
 assert.equal(chat.includes('route.inbox === "market"'), true);
+
+assert.equal(pageGate.isGatedPage("finance.html"), true);
+assert.equal(pageGate.PAGE_ROLES["finance.html"].includes("owner"), true);
+assert.equal(pageGate.isGatedPage("accommodation-review.html"), true);
+assert.equal(pageGate.isGatedPage("accommodation-review-case.html"), true);
+assert.equal(middlewareSource.includes('"/finance.html"'), true);
+assert.equal(middlewareSource.includes('"/accommodation-review.html"'), true);
+assert.equal(middlewareSource.includes('"/accommodation-review-case.html"'), true);
+assert.equal(fs.readFileSync("robots.txt", "utf8").includes("Disallow: /finance.html"), true);
 
 assert.equal(fs.existsSync("404.html"), true);
 assert.equal(fs.existsSync("cookies.html"), true);

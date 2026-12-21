@@ -3,6 +3,9 @@ Allow: /
 Disallow: /admin.html
 Disallow: /staff.html
 Disallow: /owner-finance.html
+Disallow: /finance.html
+Disallow: /accommodation-review.html
+Disallow: /accommodation-review-case.html
 Disallow: /owner-eur1-checkout.html
 Disallow: /owner-ads-live-verify.html
 Disallow: /health-owner-review.html
