@@ -88,6 +88,14 @@ const migrationPublicColumns = fs.readFileSync(
 assert.ok(migrationPublicColumns.includes("REVOKE SELECT ON TABLE public.health_providers FROM anon, authenticated"));
 assert.ok(migrationPublicColumns.includes("Do not apply to Production"));
 assert.ok(!migrationPublicColumns.includes("license_document_path"));
+const migrationLicenseLock = fs.readFileSync(
+  path.join(root, "supabase/migrations/20261221113000_health_license_lock_and_owner_policies.sql"),
+  "utf8"
+);
+assert.ok(migrationLicenseLock.includes("license_document_path IS DISTINCT FROM OLD.license_document_path"));
+assert.ok(migrationLicenseLock.includes("health_owns_provider"));
+assert.ok(migrationLicenseLock.includes("Do not apply to Production"));
+assert.ok(!migrationLicenseLock.includes("GRANT SELECT (user_id)"));
 assert.ok(fs.existsSync(path.join(root, "health-dashboard.html")));
 assert.ok(fs.existsSync(path.join(root, "health-herbal.html")));
 assert.ok(fs.existsSync(path.join(root, "health-rankings.html")));
