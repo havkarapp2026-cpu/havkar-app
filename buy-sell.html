@@ -3675,8 +3675,8 @@ function cardHtml(
             (seller && seller.display_name) ||
             (
                 sellerBag && sellerBag.missing_reason
-                    ? "Public name not set"
-                    : "Seller profile…"
+                    ? buysellPublicText("Public name not set")
+                    : buysellPublicText("Seller profile…")
             )
         );
     const sellerAvatar =

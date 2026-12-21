@@ -1282,6 +1282,92 @@
   }
 };
 
+  var FALLBACK = {
+  "it": {
+    "Public name not set": "Nome pubblico non impostato",
+    "Seller profile…": "Profilo venditore…"
+  },
+  "de": {
+    "Public name not set": "Öffentlicher Name nicht gesetzt",
+    "Seller profile…": "Verkäuferprofil…"
+  },
+  "fr": {
+    "Public name not set": "Nom public non défini",
+    "Seller profile…": "Profil vendeur…"
+  },
+  "es": {
+    "Public name not set": "Nombre público no definido",
+    "Seller profile…": "Perfil del vendedor…"
+  },
+  "pt": {
+    "Public name not set": "Nome público não definido",
+    "Seller profile…": "Perfil do vendedor…"
+  },
+  "nl": {
+    "Public name not set": "Openbare naam niet ingesteld",
+    "Seller profile…": "Verkopersprofiel…"
+  },
+  "sv": {
+    "Public name not set": "Offentligt namn saknas",
+    "Seller profile…": "Säljarprofil…"
+  },
+  "pl": {
+    "Public name not set": "Nie ustawiono nazwy publicznej",
+    "Seller profile…": "Profil sprzedawcy…"
+  },
+  "id": {
+    "Public name not set": "Nama publik belum diatur",
+    "Seller profile…": "Profil penjual…"
+  },
+  "zh": {
+    "Public name not set": "未设置公开名称",
+    "Seller profile…": "卖家资料…"
+  },
+  "ja": {
+    "Public name not set": "公開名が未設定です",
+    "Seller profile…": "出品者プロフィール…"
+  },
+  "ko": {
+    "Public name not set": "공개 이름이 설정되지 않음",
+    "Seller profile…": "판매자 프로필…"
+  },
+  "hi": {
+    "Public name not set": "सार्वजनिक नाम सेट नहीं है",
+    "Seller profile…": "विक्रेता प्रोफ़ाइल…"
+  },
+  "ru": {
+    "Public name not set": "Публичное имя не задано",
+    "Seller profile…": "Профиль продавца…"
+  },
+  "tr": {
+    "Public name not set": "Herkese açık ad ayarlanmadı",
+    "Seller profile…": "Satıcı profili…"
+  },
+  "ar": {
+    "Public name not set": "لم يُعيَّن اسم عام",
+    "Seller profile…": "ملف البائع…"
+  },
+  "fa": {
+    "Public name not set": "نام عمومی تنظیم نشده",
+    "Seller profile…": "نمایه فروشنده…"
+  },
+  "ur": {
+    "Public name not set": "عوامی نام سیٹ نہیں",
+    "Seller profile…": "فروخت کنندہ پروفائل…"
+  },
+  "ckb": {
+    "Public name not set": "ناوی گشتی دانەنراوە",
+    "Seller profile…": "پرۆفایلی فرۆشیار…"
+  },
+  "kmr": {
+    "Public name not set": "Navê giştî nehatiye danîn",
+    "Seller profile…": "Profîla firoşkar…"
+  }
+};
+  Object.keys(FALLBACK).forEach(function (code) {
+    EXTRA[code] = Object.assign({}, EXTRA[code] || {}, FALLBACK[code]);
+  });
+
   var lang = selected();
   var pack = Object.assign({}, STRINGS[lang] || {}, EXTRA[lang] || {});
   if (!Object.keys(pack).length) return;
