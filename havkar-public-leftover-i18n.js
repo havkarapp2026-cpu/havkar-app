@@ -3,6 +3,7 @@
   "use strict";
   var STRINGS = {
     it: {
+      "Return here until card payouts are ready for this seller account.": "Torna qui finché i pagamenti con carta non sono pronti per questo account venditore.",
       "No jobs found": "Nessun lavoro trovato",
       "Try another keyword or change the job filter.": "Prova un'altra parola o cambia il filtro lavoro.",
       "Phones & Tablets": "Telefoni e tablet",
@@ -41,6 +42,7 @@
       "No automatic renewal without explicit consent": "Nessun rinnovo automatico senza consenso esplicito"
     },
     de: {
+      "Return here until card payouts are ready for this seller account.": "Kehren Sie hierher zurück, bis Kartenzahlungen für dieses Verkäuferkonto bereit sind.",
       "No jobs found": "Keine Jobs gefunden",
       "Try another keyword or change the job filter.": "Versuchen Sie ein anderes Stichwort oder ändern Sie den Jobfilter.",
       "Phones & Tablets": "Handys und Tablets",
@@ -79,6 +81,7 @@
       "No automatic renewal without explicit consent": "Keine automatische Verlängerung ohne ausdrückliche Zustimmung"
     },
     fr: {
+      "Return here until card payouts are ready for this seller account.": "Revenez ici jusqu'à ce que les paiements par carte soient prêts pour ce compte vendeur.",
       "No jobs found": "Aucune offre trouvée",
       "Try another keyword or change the job filter.": "Essayez un autre mot-clé ou changez le filtre d'emploi.",
       "Phones & Tablets": "Téléphones et tablettes",
@@ -117,6 +120,7 @@
       "No automatic renewal without explicit consent": "Pas de renouvellement automatique sans consentement explicite"
     },
     es: {
+      "Return here until card payouts are ready for this seller account.": "Vuelve aquí hasta que los pagos con tarjeta estén listos para esta cuenta de vendedor.",
       "No jobs found": "No se encontraron empleos",
       "Try another keyword or change the job filter.": "Prueba otra palabra o cambia el filtro de empleo.",
       "Phones & Tablets": "Teléfonos y tabletas",
@@ -155,6 +159,7 @@
       "No automatic renewal without explicit consent": "Sin renovación automática sin consentimiento explícito"
     },
     pt: {
+      "Return here until card payouts are ready for this seller account.": "Volte aqui até os pagamentos com cartão estarem prontos para esta conta de vendedor.",
       "No jobs found": "Nenhuma vaga encontrada",
       "Try another keyword or change the job filter.": "Tente outra palavra ou altere o filtro de vagas.",
       "Phones & Tablets": "Telemóveis e tablets",
@@ -193,6 +198,7 @@
       "No automatic renewal without explicit consent": "Sem renovação automática sem consentimento explícito"
     },
     nl: {
+      "Return here until card payouts are ready for this seller account.": "Keer hier terug tot kaartbetalingen voor dit verkopersaccount klaar zijn.",
       "No jobs found": "Geen vacatures gevonden",
       "Try another keyword or change the job filter.": "Probeer een ander trefwoord of wijzig het vacaturefilter.",
       "Phones & Tablets": "Telefoons en tablets",
@@ -231,6 +237,7 @@
       "No automatic renewal without explicit consent": "Geen automatische verlenging zonder uitdrukkelijke toestemming"
     },
     sv: {
+      "Return here until card payouts are ready for this seller account.": "Återvänd hit tills kortbetalningar är redo för det här säljarkontot.",
       "No jobs found": "Inga jobb hittades",
       "Try another keyword or change the job filter.": "Prova ett annat sökord eller ändra jobbfiltret.",
       "Phones & Tablets": "Telefoner och surfplattor",
@@ -269,6 +276,7 @@
       "No automatic renewal without explicit consent": "Ingen automatisk förnyelse utan uttryckligt samtycke"
     },
     pl: {
+      "Return here until card payouts are ready for this seller account.": "Wróć tutaj, aż płatności kartą będą gotowe dla tego konta sprzedawcy.",
       "No jobs found": "Nie znaleziono ofert pracy",
       "Try another keyword or change the job filter.": "Spróbuj innego słowa albo zmień filtr pracy.",
       "Phones & Tablets": "Telefony i tablety",
@@ -307,6 +315,7 @@
       "No automatic renewal without explicit consent": "Bez automatycznego odnowienia bez wyraźnej zgody"
     },
     id: {
+      "Return here until card payouts are ready for this seller account.": "Kembali ke sini sampai pembayaran kartu siap untuk akun penjual ini.",
       "No jobs found": "Tidak ada lowongan ditemukan",
       "Try another keyword or change the job filter.": "Coba kata lain atau ubah filter lowongan.",
       "Phones & Tablets": "Ponsel dan tablet",
@@ -345,6 +354,7 @@
       "No automatic renewal without explicit consent": "Tidak ada perpanjangan otomatis tanpa persetujuan tegas"
     },
     zh: {
+      "Return here until card payouts are ready for this seller account.": "请回到这里，直到此卖家账户的银行卡收款准备就绪。",
       "No jobs found": "未找到职位",
       "Try another keyword or change the job filter.": "请换一个关键词或更改职位筛选。",
       "Phones & Tablets": "手机和平板",
@@ -383,6 +393,7 @@
       "No automatic renewal without explicit consent": "未经明确同意不自动续期"
     },
     ja: {
+      "Return here until card payouts are ready for this seller account.": "この販売者アカウントでカード支払いの準備ができるまで、ここに戻ってください。",
       "No jobs found": "求人が見つかりません",
       "Try another keyword or change the job filter.": "別のキーワードを試すか、求人フィルターを変更してください。",
       "Phones & Tablets": "スマートフォンとタブレット",
@@ -421,6 +432,7 @@
       "No automatic renewal without explicit consent": "明示的な同意なしの自動更新はありません"
     },
     ko: {
+      "Return here until card payouts are ready for this seller account.": "이 판매자 계정의 카드 지급이 준비될 때까지 여기로 돌아오세요.",
       "No jobs found": "일자리를 찾지 못했습니다",
       "Try another keyword or change the job filter.": "다른 검색어를 쓰거나 일자리 필터를 바꾸세요.",
       "Phones & Tablets": "휴대전화 및 태블릿",
@@ -459,6 +471,7 @@
       "No automatic renewal without explicit consent": "명시적 동의 없는 자동 갱신 없음"
     },
     hi: {
+      "Return here until card payouts are ready for this seller account.": "इस विक्रेता खाते के कार्ड भुगतान तैयार होने तक यहाँ लौटें.",
       "No jobs found": "कोई नौकरी नहीं मिली",
       "Try another keyword or change the job filter.": "दूसरा शब्द आज़माएँ या नौकरी फ़िल्टर बदलें.",
       "Phones & Tablets": "फ़ोन और टैबलेट",
@@ -497,6 +510,7 @@
       "No automatic renewal without explicit consent": "स्पष्ट सहमति के बिना स्वचालित नवीनीकरण नहीं"
     },
     ru: {
+      "Return here until card payouts are ready for this seller account.": "Вернитесь сюда, пока карточные выплаты для этого аккаунта продавца не будут готовы.",
       "No jobs found": "Вакансии не найдены",
       "Try another keyword or change the job filter.": "Попробуйте другое слово или измените фильтр вакансий.",
       "Phones & Tablets": "Телефоны и планшеты",
@@ -535,6 +549,7 @@
       "No automatic renewal without explicit consent": "Без автоматического продления без явного согласия"
     },
     tr: {
+      "Return here until card payouts are ready for this seller account.": "Bu satıcı hesabı için kart ödemeleri hazır olana kadar buraya dönün.",
       "No jobs found": "İş bulunamadı",
       "Try another keyword or change the job filter.": "Başka bir sözcük deneyin veya iş filtresini değiştirin.",
       "Phones & Tablets": "Telefonlar ve tabletler",
@@ -573,6 +588,7 @@
       "No automatic renewal without explicit consent": "Açık onay olmadan otomatik yenileme yok"
     },
     ar: {
+      "Return here until card payouts are ready for this seller account.": "ارجع إلى هنا حتى تصبح مدفوعات البطاقة جاهزة لحساب البائع هذا.",
       "No jobs found": "لم يتم العثور على وظائف",
       "Try another keyword or change the job filter.": "جرّب كلمة أخرى أو غيّر فلتر الوظائف.",
       "Phones & Tablets": "هواتف وأجهزة لوحية",
@@ -611,6 +627,7 @@
       "No automatic renewal without explicit consent": "لا تجديد تلقائي دون موافقة صريحة"
     },
     fa: {
+      "Return here until card payouts are ready for this seller account.": "تا وقتی پرداخت کارتی برای این حساب فروشنده آماده شود به اینجا برگردید.",
       "No jobs found": "آگهی شغلی پیدا نشد",
       "Try another keyword or change the job filter.": "واژه دیگری را امتحان کنید یا فیلتر شغل را تغییر دهید.",
       "Phones & Tablets": "گوشی و تبلت",
@@ -649,6 +666,7 @@
       "No automatic renewal without explicit consent": "بدون تمدید خودکار بدون رضایت صریح"
     },
     ur: {
+      "Return here until card payouts are ready for this seller account.": "اس فروخت کنندہ اکاؤنٹ کی کارڈ ادائیگی تیار ہونے تک یہاں واپس آئیں۔",
       "No jobs found": "کوئی نوکری نہیں ملی",
       "Try another keyword or change the job filter.": "کوئی اور لفظ آزمائیں یا نوکری کا فلٹر بدلیں۔",
       "Phones & Tablets": "فون اور ٹیبلیٹ",
@@ -687,6 +705,7 @@
       "No automatic renewal without explicit consent": "واضح رضامندی کے بغیر خودکار تجدید نہیں"
     },
     ckb: {
+      "Return here until card payouts are ready for this seller account.": "بگەڕێوە بۆ ئێرە تا پارەدانی کارت بۆ ئەم هەژماری فرۆشیارە ئامادە دەبێت.",
       "No jobs found": "هیچ کارێک نەدۆزرایەوە",
       "Try another keyword or change the job filter.": "وشەیەکی تر تاقی بکەرەوە یان فلتەری کار بگۆڕە.",
       "Phones & Tablets": "مۆبایل و تابلێت",
@@ -725,6 +744,7 @@
       "No automatic renewal without explicit consent": "نوێکردنەوەی خۆکار بەبێ ڕەزامەندی ڕوون نییە"
     },
     kmr: {
+      "Return here until card payouts are ready for this seller account.": "Vegere vir heta dayînên kartê ji bo vê hesabê firoşkar amade bibin.",
       "No jobs found": "Tu kar nehat dîtin",
       "Try another keyword or change the job filter.": "Peyveke din biceribîne an fîltera kar biguherîne.",
       "Phones & Tablets": "Telefon û tablet",
