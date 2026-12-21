@@ -84,9 +84,34 @@ function getStripe() {
 
 function getSupabaseAdmin() {
   if (!supabaseAdminClient) {
+    const { isPreviewRuntime } = require("../lib/stripe-runtime.cjs");
+    let supabaseUrl = process.env.SUPABASE_URL;
+    let serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    // Preview must authenticate and write against Staging only.
+    if (isPreviewRuntime(process.env)) {
+      supabaseUrl =
+        process.env.HAVKAR_STAGING_SUPABASE_URL ||
+        "https://keglioewbkgdabsizvys.supabase.co";
+      serviceRoleKey = process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY || "";
+      let host = "";
+      try {
+        host = new URL(String(supabaseUrl || "")).host;
+      } catch (_err) {
+        host = "";
+      }
+      if (
+        !serviceRoleKey ||
+        host !== "keglioewbkgdabsizvys.supabase.co" ||
+        host === "gispovnciifgikvgpzck.supabase.co"
+      ) {
+        throw new Error("preview_must_not_use_production_supabase");
+      }
+    }
+
     supabaseAdminClient = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      supabaseUrl,
+      serviceRoleKey,
       {
         auth: {
           persistSession: false,

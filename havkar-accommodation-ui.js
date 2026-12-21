@@ -587,7 +587,10 @@ async function submitDecision(session) {
 }
 
 async function start() {
-    const config = window.HAVKAR_SUPABASE_CONFIG;
+    const config =
+        typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+            ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+            : window.HAVKAR_SUPABASE_CONFIG;
 
     if (!config?.url || !config.publishableKey) {
         show("message", "Supabase configuration is missing.");

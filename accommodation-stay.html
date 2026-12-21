@@ -118,7 +118,10 @@
 
   function getSupabaseClient() {
     if (sbClient) return sbClient;
-    var cfg = window.HAVKAR_SUPABASE_CONFIG || {};
+    var cfg =
+      typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+        ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+        : window.HAVKAR_SUPABASE_CONFIG || {};
     var key = cfg.publishableKey || cfg.anonKey;
     if (!(window.supabase && cfg.url && key)) return null;
     sbClient = window.supabase.createClient(cfg.url, key, {
