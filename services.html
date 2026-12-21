@@ -4701,6 +4701,25 @@ async function loadBookings() {
 
     }
 
+    if (
+        result.error &&
+        /commission_bps|completion_confirmed_at/i.test(String(result.error.message || ""))
+    ) {
+        const base = window.HAVKAR_SERVICES.BOOKING_COLUMNS_BASE;
+        result = await db
+            .from("service_bookings")
+            .select(base + ",services(title,status)")
+            .order("created_at", { ascending: false })
+            .limit(200);
+        if (result.error) {
+            result = await db
+                .from("service_bookings")
+                .select(base)
+                .order("created_at", { ascending: false })
+                .limit(200);
+        }
+    }
+
     if (result.error) {
 
         console.error("Bookings load error:", result.error);
