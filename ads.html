@@ -1980,6 +1980,43 @@
 
             if (
                 error &&
+                /latitude|longitude/i.test(String(error.message || ""))
+            ) {
+
+                const withoutGeo =
+                    await supabaseClient
+                        .from(ADS_TABLE)
+                        .select(
+                            "id,created_at,title,category,price,currency,location,description,user_id,photos,status,listing_surface"
+                        )
+                        .eq(
+                            "listing_surface",
+                            "advertising"
+                        )
+                        .order(
+                            "created_at",
+                            {
+                                ascending: false
+                            }
+                        );
+
+                if (withoutGeo.error) {
+
+                    throw withoutGeo.error;
+
+                }
+
+                adsData =
+                    Array.isArray(withoutGeo.data)
+                        ? withoutGeo.data
+                        : [];
+
+                return adsData;
+
+            }
+
+            if (
+                error &&
                 window.HAVKAR_MARKETPLACE &&
                 window.HAVKAR_MARKETPLACE.listingSurfaceMissing(
                     error
@@ -1990,7 +2027,7 @@
                     await supabaseClient
                         .from(ADS_TABLE)
                         .select(
-                            "id,created_at,title,category,price,currency,location,description,user_id,photos,status,latitude,longitude"
+                            "id,created_at,title,category,price,currency,location,description,user_id,photos,status"
                         )
                         .order(
                             "created_at",

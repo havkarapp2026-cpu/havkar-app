@@ -2907,13 +2907,24 @@ async function loadServices() {
 
     const columns =
         window.HAVKAR_SERVICES.SERVICE_COLUMNS;
+    const columnsWithoutGeo =
+        "id,created_at,updated_at,provider_id,title,category,description,price,currency,price_type,location,image_url,status";
 
-    const activeResult = await db
+    let activeResult = await db
         .from("services")
         .select(columns)
         .eq("status", "active")
         .order("created_at", { ascending: false })
         .limit(100);
+
+    if (activeResult.error && /latitude|longitude/i.test(String(activeResult.error.message || ""))) {
+        activeResult = await db
+            .from("services")
+            .select(columnsWithoutGeo)
+            .eq("status", "active")
+            .order("created_at", { ascending: false })
+            .limit(100);
+    }
 
     if (activeResult.error) {
 
@@ -2932,11 +2943,19 @@ async function loadServices() {
 
     if (currentUser) {
 
-        const ownResult = await db
+        let ownResult = await db
             .from("services")
             .select(columns)
             .eq("provider_id", currentUser.id)
             .order("created_at", { ascending: false });
+
+        if (ownResult.error && /latitude|longitude/i.test(String(ownResult.error.message || ""))) {
+            ownResult = await db
+                .from("services")
+                .select(columnsWithoutGeo)
+                .eq("provider_id", currentUser.id)
+                .order("created_at", { ascending: false });
+        }
 
         if (ownResult.error) {
 

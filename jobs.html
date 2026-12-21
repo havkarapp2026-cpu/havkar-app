@@ -2199,11 +2199,24 @@ async function loadSupabaseJobs(){
 
   await refreshCurrentUser();
 
-  const { data, error } =
+  const jobColumns =
+    "id,created_at,user_id,title,company,location,job_type,salary,description,requirements,contact,status,expires_at,application_url,remote,category,language,experience_level,education_level,skills,currency,salary_min,salary_max,type,image,plan,monthly_fee,latitude,longitude";
+  const jobColumnsWithoutGeo =
+    "id,created_at,user_id,title,company,location,job_type,salary,description,requirements,contact,status,expires_at,application_url,remote,category,language,experience_level,education_level,skills,currency,salary_min,salary_max,type,image,plan,monthly_fee";
+
+  let { data, error } =
     await supabaseClient
       .from("jobs")
-      .select("id,created_at,user_id,title,company,location,job_type,salary,description,requirements,contact,status,expires_at,application_url,remote,category,language,experience_level,education_level,skills,currency,salary_min,salary_max,type,image,plan,monthly_fee,latitude,longitude")
+      .select(jobColumns)
       .order("created_at", { ascending:false });
+
+  if(error && /latitude|longitude/i.test(String(error.message || ""))){
+    ({ data, error } =
+      await supabaseClient
+        .from("jobs")
+        .select(jobColumnsWithoutGeo)
+        .order("created_at", { ascending:false }));
+  }
 
   if(error){
     console.error("HAVKAR: Could not load jobs from Supabase.", error);

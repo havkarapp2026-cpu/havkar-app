@@ -3695,7 +3695,8 @@ const HM_CHAT_UI_I18N = {
         reportDescriptionPlaceholder: "توضیح اختیاری",
         modalCancel: "انصراف",
         modalConfirm: "تأیید",
-        inboxLoadingCount: "در حال بارگذاری…"
+        inboxLoadingCount: "در حال بارگذاری…",
+        havkarMember: "عضو HAVKAR"
 
     },
     it: {
@@ -3810,7 +3811,8 @@ const HM_CHAT_UI_I18N = {
         reportDescriptionPlaceholder: "Descrizione facoltativa",
         modalCancel: "Annulla",
         modalConfirm: "Conferma",
-        inboxLoadingCount: "Caricamento…"
+        inboxLoadingCount: "Caricamento…",
+        havkarMember: "Membro HAVKAR"
 
     },
     en: {
@@ -3926,7 +3928,8 @@ const HM_CHAT_UI_I18N = {
         reportDescriptionPlaceholder: "Optional description",
         modalCancel: "Cancel",
         modalConfirm: "Confirm",
-        inboxLoadingCount: "Loading…"
+        inboxLoadingCount: "Loading…",
+        havkarMember: "HAVKAR member"
 
     },
     ckb: {
@@ -3963,6 +3966,7 @@ const HM_CHAT_UI_I18N = {
         modalCancel: "هەڵوەشاندنەوە",
         modalConfirm: "پشتڕاستکردنەوە",
         inboxLoadingCount: "بارکردن…",
+        havkarMember: "ئەندامی HAVKAR",
         personalConversationsTitle: "گفتوگۆ کەسییەکان",
         marketConversationsTitle: "گفتوگۆکانی بازاڕ"
     },
@@ -4000,6 +4004,7 @@ const HM_CHAT_UI_I18N = {
         modalCancel: "Betal bike",
         modalConfirm: "Pejirîne",
         inboxLoadingCount: "Tê barkirin…",
+        havkarMember: "Endamê HAVKAR",
         personalConversationsTitle: "Axaftinên kesane",
         marketConversationsTitle: "Axaftinên bazarê"
     },
@@ -4011,7 +4016,8 @@ const HM_CHAT_UI_I18N = {
         previewPdf: "PDF",
         listingLabel: "Annons",
         personalConversationsTitle: "Personliga konversationer",
-        marketConversationsTitle: "Marknadskonversationer"
+        marketConversationsTitle: "Marknadskonversationer",
+        havkarMember: "HAVKAR-medlem"
     },
 
     hi: {
@@ -4125,7 +4131,8 @@ const HM_CHAT_UI_I18N = {
         reportFail: "रिपोर्ट सेव नहीं हुई। support@havkar.online पर ईमेल करें।",
         modalCancel: "रद्द करें",
         modalConfirm: "पुष्टि करें",
-        inboxLoadingCount: "लोड हो रहा है…"
+        inboxLoadingCount: "लोड हो रहा है…",
+        havkarMember: "HAVKAR सदस्य"
     },
 };
 
@@ -8534,7 +8541,7 @@ function getConversationRole(
     }
 
     if(!state.currentUser){
-        return "عضو HAVKAR";
+        return hmUiText("havkarMember", "HAVKAR member");
     }
 
     const peerName =
@@ -8577,7 +8584,7 @@ function getConversationRole(
         if(safePeer){
             return safePeer;
         }
-        return "عضو HAVKAR";
+        return hmUiText("havkarMember", "HAVKAR member");
     }
 
     /* Market + Personal: never fall back to Buyer/Seller labels. */
@@ -8585,7 +8592,7 @@ function getConversationRole(
         return safePeer;
     }
 
-    return "عضو HAVKAR";
+    return hmUiText("havkarMember", "HAVKAR member");
 
 }
 
@@ -8876,7 +8883,7 @@ async function openConversation(
     /* Resolve and paint the peer name before the chat surface is shown. */
     try{
         const earlyName = getConversationRole(conversation);
-        if(earlyName && earlyName !== "عضو HAVKAR"){
+        if(earlyName && earlyName !== hmUiText("havkarMember", "HAVKAR member") && earlyName !== "عضو HAVKAR"){
             $("chatPerson").textContent = earlyName;
         }
     }catch(_earlyName){}
