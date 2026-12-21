@@ -2824,6 +2824,7 @@ async function fetchListing(id){
     const columns = [
         "id,title,category,price,currency,location,country_code,city,description,user_id,created_at,photos,status,listing_surface,expires_at,video_path,condition,shipping_option,fulfillment_mode",
         "id,title,category,price,currency,location,country_code,city,description,user_id,created_at,photos,status,listing_surface,expires_at,video_path,condition,shipping_option",
+        "id,title,category,price,currency,location,country_code,city,description,user_id,created_at,photos,status,listing_surface,expires_at,video_path",
         "id,title,category,price,location,country_code,city,description,user_id,created_at,photos,status",
         "id,title,category,price,location,description,user_id,created_at,photos,status"
     ];
@@ -2863,7 +2864,7 @@ async function fetchListing(id){
 
     if(
         result.error &&
-        /listing_surface|expires_at|video_path|currency|condition|shipping_option|fulfillment_mode/i.test(
+        /condition|shipping_option|fulfillment_mode/i.test(
             String(result.error.message || result.error.details || "")
         )
     ){
@@ -2873,6 +2874,27 @@ async function fetchListing(id){
                 .from("ads")
                 .select(
                     columns[2]
+                )
+                .eq(
+                    "id",
+                    id
+                )
+                .maybeSingle();
+
+    }
+
+    if(
+        result.error &&
+        /listing_surface|expires_at|video_path|currency/i.test(
+            String(result.error.message || result.error.details || "")
+        )
+    ){
+
+        result =
+            await supabaseClient
+                .from("ads")
+                .select(
+                    columns[3]
                 )
                 .eq(
                     "id",
