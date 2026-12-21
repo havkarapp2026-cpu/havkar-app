@@ -225,13 +225,21 @@ a{color:var(--g);font-weight:700}
     (out.json.reviews || []).forEach(function (review) {
       var card = document.createElement("article");
       card.className = "card";
-      card.innerHTML = "<p></p><button type='button'></button> <button type='button'></button>";
+      card.innerHTML = "<p></p><div class=\"actions\"></div>";
       card.querySelector("p").textContent = review.rating + " · " + (review.review_text || "");
-      var buttons = card.querySelectorAll("button");
-      buttons[0].textContent = ht("health.review_publish");
-      buttons[1].textContent = ht("health.review_hide");
-      buttons[0].onclick = function () { decideReview(review.id, "published"); };
-      buttons[1].onclick = function () { decideReview(review.id, "hidden"); };
+      var actions = card.querySelector(".actions");
+      if (review.publication_status !== "published") {
+        var publishBtn = document.createElement("button");
+        publishBtn.type = "button";
+        publishBtn.textContent = ht("health.review_publish");
+        publishBtn.onclick = function () { decideReview(review.id, "published"); };
+        actions.appendChild(publishBtn);
+      }
+      var hideBtn = document.createElement("button");
+      hideBtn.type = "button";
+      hideBtn.textContent = ht("health.review_hide");
+      hideBtn.onclick = function () { decideReview(review.id, "hidden"); };
+      actions.appendChild(hideBtn);
       box.appendChild(card);
     });
   }
