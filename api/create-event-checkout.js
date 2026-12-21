@@ -3530,9 +3530,10 @@ export default async function handler(req, res) {
         const {
           buildExternalIntegrationsStatus
         } = require("../lib/external-integrations-status.cjs");
+        const { stripIceSecrets } = require("../lib/telehealth-adapter.cjs");
         return res
           .status(200)
-          .json(buildExternalIntegrationsStatus(process.env));
+          .json(stripIceSecrets(buildExternalIntegrationsStatus(process.env)));
       }
       if (action === "omio_search") {
         const { searchOmioJourneys } = require("../lib/omio-adapter.cjs");
