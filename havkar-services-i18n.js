@@ -337,10 +337,17 @@
     document.querySelectorAll("[data-i18n-services]").forEach(function (node) {
       var key = node.getAttribute("data-i18n-services");
       if (!key) return;
-      var translated = dict[key] || (PHRASES.en && PHRASES.en[key]) || key;
-      if (!PHRASES[code] && code !== "en" && translated === ((PHRASES.en && PHRASES.en[key]) || key)) {
-        translated = (PHRASES.en && PHRASES.en[key]) || key;
+      var translated = dict[key] || "";
+      if (!translated && code !== "en") {
+        try {
+          var pack =
+            window.HAVKAR_UI_I18N21 && typeof window.HAVKAR_UI_I18N21.pack === "function"
+              ? window.HAVKAR_UI_I18N21.pack(code)
+              : null;
+          if (pack && pack[key]) translated = pack[key];
+        } catch (_pack) {}
       }
+      if (!translated) translated = (PHRASES.en && PHRASES.en[key]) || key;
       if (node.tagName === "INPUT" || node.tagName === "TEXTAREA") {
         node.setAttribute("placeholder", translated);
       } else if (node.tagName === "OPTION") {

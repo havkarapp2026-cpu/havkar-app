@@ -534,8 +534,12 @@
     if (lang.indexOf("it") === 0) return "it";
     if (lang.indexOf("ar") === 0) return "ar";
     if (lang.indexOf("sv") === 0) return "sv";
-    if (lang === "ckb" || lang.indexOf("sorani") !== -1) return STRINGS.ckb ? "ckb" : "en";
-    if (lang === "kmr" || lang === "ku" || lang.indexOf("kurmanji") !== -1) return STRINGS.kmr ? "kmr" : "en";
+    if (lang === "ckb" || lang.indexOf("sorani") !== -1) return "ckb";
+    if (lang === "kmr" || lang === "ku" || lang.indexOf("kurmanji") !== -1) return "kmr";
+    var known = ["en","it","de","fr","es","pt","nl","sv","pl","id","zh","ja","ko","hi","ru","tr","ur"];
+    var short = lang.split(/[-_]/)[0];
+    if (known.indexOf(lang) !== -1) return lang;
+    if (known.indexOf(short) !== -1) return short;
     return STRINGS[lang] ? lang : "en";
   }
 
@@ -547,7 +551,9 @@
     } catch (_e) {}
     try {
       return normalizeLang(
-        localStorage.getItem("havkar_lang") ||
+        localStorage.getItem("havkar_language") ||
+          localStorage.getItem("selectedLanguage") ||
+          localStorage.getItem("havkar_lang") ||
           localStorage.getItem("havkar-language") ||
           document.documentElement.lang
       );
@@ -558,14 +564,27 @@
 
   function t(key) {
     var lang = currentLang();
-    var bag = STRINGS[lang] || STRINGS.en;
-    if (bag[key] != null) return bag[key];
-    return STRINGS.en[key] != null ? STRINGS.en[key] : key;
+    var bag = STRINGS[lang];
+    if (bag && bag[key] != null) return bag[key];
+    var english = STRINGS.en[key] != null ? STRINGS.en[key] : key;
+    if (lang && lang !== "en") {
+      try {
+        var pack =
+          root.HAVKAR_UI_I18N21 && typeof root.HAVKAR_UI_I18N21.pack === "function"
+            ? root.HAVKAR_UI_I18N21.pack(lang)
+            : null;
+        if (pack && pack[english]) return pack[english];
+        var generated =
+          root.HAVKAR_UI_I18N21_GENERATED && root.HAVKAR_UI_I18N21_GENERATED[lang];
+        if (generated && generated[english]) return generated[english];
+      } catch (_pack) {}
+    }
+    return english;
   }
 
   function isRtl(lang) {
     lang = normalizeLang(lang || currentLang());
-    return lang === "fa" || lang === "ar";
+    return lang === "fa" || lang === "ar" || lang === "ur" || lang === "ckb";
   }
 
   function applyJobsChrome() {

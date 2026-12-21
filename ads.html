@@ -5243,7 +5243,20 @@
                             const features = (pkg.features_en || [])
                                 .slice(0, 3)
                                 .map(function (f) {
-                                    return "<li>" + String(f).replace(/</g, "&lt;") + "</li>";
+                                    var text = String(f || "");
+                                    try {
+                                        var lang =
+                                            window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.currentLang
+                                                ? HAVKAR_ADS_I18N.currentLang()
+                                                : "en";
+                                        var pack =
+                                            window.HAVKAR_UI_I18N21 &&
+                                            typeof HAVKAR_UI_I18N21.pack === "function"
+                                                ? HAVKAR_UI_I18N21.pack(lang)
+                                                : null;
+                                        if (pack && pack[text]) text = pack[text];
+                                    } catch (_feat) {}
+                                    return "<li>" + text.replace(/</g, "&lt;") + "</li>";
                                 })
                                 .join("");
                             return (
@@ -5812,6 +5825,7 @@
     <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
+<script src="/havkar-public-leftover-i18n.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
 <script>

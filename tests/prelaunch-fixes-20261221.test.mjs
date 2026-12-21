@@ -113,6 +113,15 @@ assert.equal(
   true
 );
 assert.equal(fs.existsSync("havkar-delivery-public-i18n.js"), true);
+assert.equal(fs.existsSync("havkar-public-leftover-i18n.js"), true);
+assert.equal(
+  fs.readFileSync("jobs.html", "utf8").includes("havkar-public-leftover-i18n.js"),
+  true
+);
+assert.equal(
+  fs.readFileSync("ads.html", "utf8").includes("pack[text]"),
+  true
+);
 assert.equal(fs.existsSync("cookies.html"), true);
 assert.equal(fs.existsSync("i18n/ui21-de.json"), true);
 assert.equal(fs.readFileSync("index.html", "utf8").includes("havkar-ui-i18n21-generated.js"), false);

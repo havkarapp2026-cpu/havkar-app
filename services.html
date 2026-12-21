@@ -1516,16 +1516,16 @@ textarea.form-control {
                 class="service-count"
                 id="serviceCount"
                 style="margin-left:4px">
-                0 services
+                <span data-i18n-services="0 services">0 services</span>
             </div>
         </div>
         <div style="margin:8px 0 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-            <label for="servicesConnectCountry" style="font-size:.85rem">Connect country</label>
+            <label for="servicesConnectCountry" style="font-size:.85rem" data-i18n-services="Connect country">Connect country</label>
             <select id="servicesConnectCountry" class="form-control" style="width:100%;max-width:100%;min-width:0">
-                <option value="">Select supported country</option>
+                <option value="" data-i18n-services="Select supported country">Select supported country</option>
             </select>
         </div>
-        <p id="servicesConnectHonesty" style="margin:8px 0 0;font-size:.8rem;color:#5f6f66;max-width:52rem">
+        <p id="servicesConnectHonesty" data-i18n-services="Card checkout requires Stripe Connect (Express). Choose a Stripe-supported Connect country before starting onboarding — unsupported countries stay disabled. Cash bookings stay closed until a real payment proof exists. Platform commission is 10% paid by the provider on successful online charges — not a bank payout by itself." style="margin:8px 0 0;font-size:.8rem;color:#5f6f66;max-width:52rem">
             Card checkout requires Stripe Connect (Express). Choose a Stripe-supported Connect country before starting onboarding — unsupported countries stay disabled. Cash bookings stay closed until a real payment proof exists. Platform commission is 10% paid by the provider on successful online charges — not a bank payout by itself.
         </p>
         <div id="providerOpsPanel" class="panel" style="margin:12px 0 0;padding:12px;border:1px solid #d7e0da;border-radius:14px;background:#fff">
@@ -5347,6 +5347,7 @@ function escapeHtml(text) {
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
+<script src="/havkar-public-leftover-i18n.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
 <script>
