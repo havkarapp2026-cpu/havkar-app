@@ -240,7 +240,7 @@ input,select{width:100%;min-height:44px;border:1px solid #cfd;border-radius:10px
       });
       var body = await res.json();
       if (!body || body.ok !== true) {
-        setStatus((body && body.error) || ht("health.search_failed"));
+        setStatus((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(body && body.error, "health.search_failed") : ht("health.search_failed"));
         renderProviders([]);
         return;
       }

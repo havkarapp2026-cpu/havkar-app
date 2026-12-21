@@ -380,7 +380,7 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
     });
     var body = await res.json();
     if (!body || body.ok !== true) {
-      setStatus((body && body.error) || ht("health.catalog_unavailable"));
+      setStatus((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(body && body.error, "health.catalog_unavailable") : ht("health.catalog_unavailable"));
       return;
     }
     categories = body.categories || [];
@@ -398,7 +398,7 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
       ? ht("health.billing_off")
       : chargeAllowed
         ? ht("health.billing_on")
-        : "flag ON · charge still OFF";
+        : ht("health.billing_flag_charge_off");
     setStatus(
       ht("health.billing_status", {
         status: billingLabel
@@ -434,7 +434,7 @@ input[type=search],input[type=text],select{width:100%;min-height:44px;border:1px
       });
       var body = await res.json();
       if (!body || body.ok !== true) {
-        setStatus((body && body.error) || ht("health.search_failed"));
+        setStatus((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(body && body.error, "health.search_failed") : ht("health.search_failed"));
         renderProviders([]);
         return;
       }

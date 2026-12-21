@@ -52,6 +52,26 @@
     var i18n = healthI18n();
     return i18n && i18n.t ? i18n.t(key, vars) : key;
   }
+  function errorText(code, fallbackKey) {
+    var raw = String(code || "").trim();
+    var key = {
+      provider_not_found: "health.provider_not_found",
+      provider_not_available: "health.provider_not_available",
+      appointment_not_found: "health.appointment_not_found",
+      owner_only: "health.owner_only",
+      forbidden: "health.forbidden",
+      telehealth_blocked: "health.telehealth_voice_blocked",
+      sign_in_required: "health.sign_in_required",
+      auth_required: "health.sign_in_required",
+      unauthorized: "health.sign_in_required"
+    }[raw];
+    if (!key && /uuid|invalid input/i.test(raw)) key = "health.provider_not_found";
+    if (key) {
+      var translated = ht(key);
+      if (translated && translated !== key) return translated;
+    }
+    return ht(fallbackKey || "health.failed");
+  }
   function activeLang() {
     var i18n = healthI18n();
     return i18n && i18n.lang ? i18n.lang() : "en";
@@ -451,6 +471,7 @@
     setLiveText: setLiveText,
     setLiveHtml: setLiveHtml,
     statusLabel: statusLabel,
+    errorText: errorText,
     specialtyLabel: specialtyLabel,
     specialtyList: specialtyList,
     languageName: languageName,

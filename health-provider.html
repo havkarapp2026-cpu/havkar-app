@@ -172,7 +172,9 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     var res = await api("health_provider_get", { id: id });
     if (!res.json.ok) {
       var err = String((res.json && res.json.error) || "");
-      setLive("profile", /uuid|invalid input/i.test(err) ? ht("health.provider_not_found") : (err || ht("health.provider_not_found")));
+      setLive("profile", (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText)
+        ? window.HAVKAR_HEALTH_UI.errorText(err, "health.provider_not_found")
+        : ht("health.provider_not_found"));
       setLive("slots", ht("health.no_slots"));
       setLive("reviews", ht("health.no_reviews"));
       return;
@@ -286,7 +288,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
           : ((book.json.appointment && book.json.appointment.status) || "");
         document.getElementById("bookStatus").textContent = book.json.ok
           ? ht("health.request_slot") + " · " + statusText
-          : (book.json.error || ht("health.failed")) + (book.json.note ? " — " + book.json.note : "");
+          : ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(book.json.error) : ht("health.failed")) + (book.json.note ? " — " + book.json.note : "");
       };
       box.appendChild(row);
     });
@@ -328,7 +330,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     });
     document.getElementById("msgStatus").textContent = res.json.ok
       ? ht("health.message_sent")
-      : (res.json.error || ht("health.failed")) + (res.json.note ? " — " + res.json.note : "");
+      : ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(res.json.error) : ht("health.failed")) + (res.json.note ? " — " + res.json.note : "");
     if (res.json.ok) {
       var list = await api("health_message_list", { provider_id: id });
       var thread = document.getElementById("thread");
@@ -352,7 +354,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     var title =
       (document.querySelector("#profile strong") &&
         document.querySelector("#profile strong").textContent) ||
-      "Health provider";
+      ht("health.provider");
     var client = getSupabaseClient();
     if (!client) {
       status.textContent = ht("health.supabase_missing");
@@ -382,7 +384,7 @@ button{border:0;background:var(--g);color:#fff;font-weight:700;cursor:pointer;ma
     });
     document.getElementById("reviewStatus").textContent = res.json.ok
       ? ht("health.review_pending")
-      : (res.json.error || ht("health.failed"));
+      : ((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(res.json.error) : ht("health.failed"));
     loadReviews();
   };
 

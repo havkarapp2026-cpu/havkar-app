@@ -134,12 +134,16 @@ for (const file of [
   assert.match(html, /setLiveText|setLive\(|setAuthText|setApptStatus|setGeoLabel/);
 }
 assert.match(fs.readFileSync(path.join(root, "health-provider.html"), "utf8"), /health\.missing_provider/);
+assert.match(fs.readFileSync(path.join(root, "health-provider.html"), "utf8"), /errorText/);
+assert.match(fs.readFileSync(path.join(root, "havkar-health-ui.js"), "utf8"), /function errorText/);
+assert.match(fs.readFileSync(path.join(root, "health.html"), "utf8"), /health\.billing_flag_charge_off/);
+assert.doesNotMatch(fs.readFileSync(path.join(root, "health.html"), "utf8"), /flag ON · charge still OFF/);
 assert.match(fs.readFileSync(path.join(root, "health.html"), "utf8"), /setApptStatus/);
 assert.match(fs.readFileSync(path.join(root, "health-provider.html"), "utf8"), /health\.specialties_label/);
 assert.match(fs.readFileSync(path.join(root, "health.html"), "utf8"), /health\.nearby_count/);
 for (const code of LANGS21) {
   sandbox.localStorage.store.havkar_language = code;
-  for (const key of ["health.specialties_label", "health.self_reported", "health.modality_in_person", "health.nearby_count"]) {
+  for (const key of ["health.specialties_label", "health.self_reported", "health.modality_in_person", "health.nearby_count", "health.provider_not_found", "health.provider_not_available", "health.appointment_not_found", "health.forbidden", "health.telehealth_voice_blocked", "health.billing_flag_charge_off"]) {
     const text = api.t(key, { n: 3 });
     assert.ok(text && text !== key, code + " missing " + key);
   }

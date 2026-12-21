@@ -156,7 +156,7 @@ a{color:var(--g);font-weight:700}
           notes: notes.value
         });
         if (!out.json || out.json.ok !== true) {
-          status.textContent = (out.json && out.json.error) || ht("health.update_failed");
+          status.textContent = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(out.json && out.json.error, "health.update_failed") : ht("health.update_failed");
           return;
         }
         status.textContent = toStatus;
@@ -184,7 +184,7 @@ a{color:var(--g);font-weight:700}
       return;
     }
     if (!out.json || out.json.ok !== true) {
-      setAuthText((out.json && out.json.error) || ht("health.queue_unavailable"));
+      setAuthText((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(out.json && out.json.error, "health.queue_unavailable") : ht("health.queue_unavailable"));
       return;
     }
     setAuthText(ht("health.owner_active", { n: (out.json.providers || []).length }));

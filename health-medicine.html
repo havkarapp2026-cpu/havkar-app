@@ -84,7 +84,7 @@ ul{padding-left:18px}
       });
       var body = await res.json();
       if (!body.ok) {
-        statusEl.textContent = body.error || ht("health.search_failed");
+        statusEl.textContent = (window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(body.error, "health.search_failed") : ht("health.search_failed");
         return;
       }
       if (!body.results || !body.results.length) {

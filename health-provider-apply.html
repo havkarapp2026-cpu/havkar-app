@@ -219,7 +219,7 @@ a{color:var(--g);font-weight:700}
       });
       var body = await res.json();
       if (!body.ok) {
-        setStatus((body.error || ht("health.failed")) + (body.note ? " — " + body.note : ""));
+        setStatus(((window.HAVKAR_HEALTH_UI && window.HAVKAR_HEALTH_UI.errorText) ? window.HAVKAR_HEALTH_UI.errorText(body.error) : ht("health.failed")) + (body.note ? " — " + body.note : ""));
         return;
       }
       var ui = window.HAVKAR_HEALTH_UI || {};
