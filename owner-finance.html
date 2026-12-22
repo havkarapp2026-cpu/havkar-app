@@ -156,6 +156,19 @@
   .split{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
   .kpi-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
   pre.out{white-space:pre-wrap;background:#fbfffc;border:1px solid var(--hk-line);border-radius:12px;padding:12px;margin:0;font-size:.88rem}
+  .status-board{margin-top:8px}
+  .status-legend{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+  .status-legend span,.status-row{border-radius:12px;padding:8px 10px;font-weight:700;font-size:.86rem}
+  .status-title{margin:0 0 8px;color:var(--hk-green-deep)}
+  .status-rows{display:grid;gap:8px}
+  .status-row{display:grid;grid-template-columns:minmax(140px,.9fr) 1.2fr;gap:8px;border:1px solid var(--hk-line);background:#fff}
+  .status-k{color:var(--hk-muted)}
+  .status-v{word-break:break-word}
+  .tone-green{background:#e8f8ed;color:#146c2e;border-color:#9fd4ad}
+  .tone-yellow{background:#fff6df;color:#8a5a00;border-color:#f0d59a}
+  .tone-red{background:#fff0f0;color:#a11919;border-color:#f0c2c2}
+  .lang-select{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:700;padding:6px 10px}
+  .lang-select option{color:#102418}
   .modal-backdrop{
     position:fixed;inset:0;background:rgba(8,24,14,.48);z-index:80;display:none;
     align-items:flex-end;justify-content:center;padding:16px;backdrop-filter:blur(2px)
@@ -213,6 +226,13 @@
       </div>
     </div>
     <div class="status-chip" id="ownerChip">نشست…</div>
+    <label class="note" for="financeLang" style="color:#fff;font-weight:700">زبان
+      <select class="lang-select" id="financeLang" aria-label="Language">
+        <option value="fa">فارسی</option>
+        <option value="en">English</option>
+        <option value="it">Italiano</option>
+      </select>
+    </label>
   </div>
   <nav class="tabs" id="sectionTabs" aria-label="بخش‌های مالی">
     <button type="button" data-section="dashboard" class="active">داشبورد</button>
@@ -432,7 +452,7 @@
         <button type="button" id="has164PolicyBtn" class="secondary">سیاست Giovanni</button>
         <button type="button" id="has164SamplesBtn" class="ghost">نمونه‌های FAC-SIMILE (متادیتا)</button>
       </div>
-      <pre class="out" id="has164Out" style="margin-top:8px"></pre>
+      <div class="status-board" id="has164Out" style="margin-top:8px"></div>
       <p id="has164CeilingNote" class="note"></p>
     </div>
     <div class="card">
@@ -447,11 +467,15 @@
         <button type="button" id="has129Btn" class="secondary">وضعیت HAS-129 UI</button>
         <button type="button" id="has129TestXmlBtn" class="ghost">دانلود XML آزمایشی (TEST-ONLY)</button>
       </div>
-      <pre class="out" id="pecAuthNoopOut" style="margin-top:8px"></pre>
-      <pre class="out" id="has78Out" style="margin-top:8px"></pre>
-      <pre class="out" id="has129Out" style="margin-top:8px"></pre>
-      <pre class="out" id="has129DraftOut" style="margin-top:8px"></pre>
-      <pre class="out" id="has129StatusOut" style="margin-top:8px"></pre>
+      <div class="status-board" id="pecAuthNoopOut" style="margin-top:8px"></div>
+      <div class="status-board" id="has78Out" style="margin-top:8px"></div>
+      <div class="status-board" id="has129Out" style="margin-top:8px"></div>
+      <div class="status-board" id="has129DraftOut" style="margin-top:8px"></div>
+      <div class="status-board" id="has129StatusOut" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="giovanniApprovalCard">
+      <h2>تأیید کتبی Giovanni Fazio</h2>
+      <div class="status-board" id="giovanniApprovalOut"></div>
     </div>
   </section>
 
@@ -465,7 +489,7 @@
           <button type="button" id="reportJsonBtn" class="secondary">JSON گزارش</button>
           <button type="button" id="reportCopyBtn" class="secondary">کپی خلاصه</button>
         </div>
-        <pre class="out" id="reportOut"></pre>
+        <div class="status-board" id="reportOut"></div>
       </div>
       <div class="card">
         <h2>ابزار مالیاتی / VIES</h2>
@@ -480,7 +504,7 @@
           <input id="viesVat" placeholder="شماره مالیات اتحادیه اروپا" style="max-width:200px">
           <button type="button" id="viesBtn" class="secondary">بررسی قالب VIES</button>
         </div>
-        <pre class="out" id="taxOut"></pre>
+        <div class="status-board" id="taxOut"></div>
       </div>
     </div>
   </section>
@@ -495,7 +519,7 @@
         <button type="button" id="giovanniCopyBtn" class="secondary">کپی خلاصه بسته</button>
         <button type="button" id="giovanniJsonBtn" class="ghost">JSON بسته</button>
       </div>
-      <pre class="out" id="giovanniOut"></pre>
+      <div class="status-board" id="giovanniOut"></div>
     </div>
   </section>
 
@@ -540,6 +564,7 @@
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
+<script src="/havkar-owner-finance-status.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
@@ -561,6 +586,30 @@
   var txModal = document.getElementById("txModal");
   var copyToast = document.getElementById("copyToast");
   var toastTimer = null;
+  var statusUi = window.HAVKAR_OWNER_FINANCE_STATUS || null;
+
+  function paintBoard(id, spec) {
+    if (statusUi && statusUi.renderBoard) {
+      statusUi.renderBoard(id, spec);
+      return;
+    }
+    var el = document.getElementById(id);
+    if (el) el.textContent = (spec && spec.note) || "";
+  }
+
+  function applyFinanceLang(lang) {
+    if (!statusUi) return;
+    statusUi.setLang(lang || "fa");
+    document.documentElement.lang = statusUi.setLang(lang || "fa");
+    document.documentElement.dir = document.documentElement.lang === "fa" ? "rtl" : "ltr";
+    if (dashCache) renderAll(dashCache);
+    if (statusUi.renderGiovanni) {
+      statusUi.renderGiovanni("giovanniApprovalOut", (dashCache && dashCache.issuance_gates) || {});
+    }
+    if (statusUi.renderPecConnection) {
+      statusUi.renderPecConnection("pecAuthNoopOut", { owner_confirmed: true, message_sent: false });
+    }
+  }
 
   var STREAM_FA = {
     ads: "تبلیغات", buysell: "خرید و فروش", jobs: "مشاغل", services: "خدمات",
@@ -960,18 +1009,16 @@
         try {
           if (fmt === "draft") {
             var draft = await api("einvoice_draft_view", { id: id });
-            document.getElementById("has129DraftOut").textContent =
-              "پیش‌نویس #" + id + " · صدور قانونی=" +
-              (draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "روشن" : "خاموش") +
-              " · SdI=" + (draft.sdi_status || "—") +
-              "\n" + JSON.stringify({
-                document_number: draft.document_number,
-                invoice_status: draft.invoice_status,
-                sdi_status: draft.sdi_status,
-                customer_summary: draft.customer_summary,
-                candidate_tax: draft.candidate_tax,
-                db_schema_deferred: draft.db_schema && draft.db_schema.deferred
-              }, null, 2);
+            paintBoard("has129DraftOut", {
+              title: (statusUi ? statusUi.t("draft") : "پیش‌نویس") + " #" + id,
+              rows: [
+                { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "green" : "red" },
+                { label: "SdI", value: draft.sdi_status || "—", tone: "yellow" },
+                { label: "شماره", value: draft.document_number || "—", tone: "yellow" },
+                { label: "وضعیت فاکتور", value: draft.invoice_status || "—", tone: "yellow" },
+                { label: statusUi ? statusUi.t("schema") : "اسکیما", value: draft.db_schema && draft.db_schema.deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: draft.db_schema && draft.db_schema.deferred ? "yellow" : "green" }
+              ]
+            });
             showSection("invoices");
             message.className = "message ok";
             message.textContent = "نمای پیش‌نویس فاکتور (بدون افشای PII کامل).";
@@ -979,17 +1026,16 @@
           }
           if (fmt === "status") {
             var st = await api("einvoice_submission_status", { id: id });
-            document.getElementById("has129StatusOut").textContent =
-              "وضعیت/تاریخچه #" + id +
-              " · schema_deferred=" + (st.schema_deferred ? "بله" : "خیر") +
-              " · history=" + (st.history_count || 0) +
-              "\n" + JSON.stringify({
-                invoice_status: st.invoice_status,
-                sdi_status: st.sdi_status,
-                history: st.history,
-                schema_error: st.schema_error,
-                note: st.note
-              }, null, 2);
+            paintBoard("has129StatusOut", {
+              title: (statusUi ? statusUi.t("history") : "تاریخچه") + " #" + id,
+              note: st.note || "",
+              rows: [
+                { label: "وضعیت فاکتور", value: st.invoice_status || "—", tone: "yellow" },
+                { label: "SdI", value: st.sdi_status || "—", tone: "yellow" },
+                { label: statusUi ? statusUi.t("schema") : "اسکیما", value: st.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: st.schema_deferred ? "yellow" : "green" },
+                { label: "تعداد رویداد", value: String(st.history_count || 0), tone: (st.history_count || 0) ? "green" : "yellow" }
+              ]
+            });
             showSection("invoices");
             message.className = "message ok";
             message.textContent = st.schema_deferred
@@ -1151,7 +1197,7 @@
     var pecEl = document.getElementById("pecPathNote");
     if (pecEl) {
       pecEl.textContent =
-        "مسیر رایگان اولویت HAS-78: PEC مالک amirjalilnia@pec.it ←→ مقصد رسمی SdI sdi01@pec.fatturapa.it (منبع AdE) · بدون API خودکار · Portale AdE مسیر ثانویه";
+        "مسیر رایگان اولویت HAS-78: PEC مالک amirjalilnia@pec.it ←→ مقصد رسمی SdI sdi01@pec.fatturapa.it · AUTH/NOOP مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود · این موفقیت اجازه ارسال نامه یا فاکتور نیست · ارسال زنده خاموش است";
     }
     var legalBanner = document.getElementById("has129LegalBanner");
     if (legalBanner) {
@@ -1164,15 +1210,34 @@
       legalBadge.className = "badge off";
     }
 
-    document.getElementById("reportOut").textContent = body.copy_summary || "";
-    document.getElementById("giovanniOut").textContent =
-      "آماده ساخت بسته برای بازه «" + faMap(PERIOD_FA, period.period || "month") + "» · اثرانگشت=" +
-      (body.snapshot_fingerprint || "نامشخص") +
-      "\nتجاری " + euros(n.commercial_revenue_cents) +
-      " · آزمایشی " + euros(n.owner_test_revenue_cents) +
-      " · کارمزد " + euros(n.processor_fees_cents) +
-      " · بازپرداخت " + euros(n.refunds_cents) +
-      " · عبوری " + euros(n.flow_through_liability_cents);
+    paintBoard("reportOut", {
+      title: statusUi ? statusUi.t("report") : "خلاصه گزارش",
+      note: body.copy_summary || "",
+      rows: [
+        { label: "درآمد تجاری", value: euros(n.commercial_revenue_cents), tone: "green" },
+        { label: "آزمایشی مالک", value: euros(n.owner_test_revenue_cents), tone: "yellow" },
+        { label: "کارمزد", value: euros(n.processor_fees_cents), tone: "yellow" },
+        { label: "بازپرداخت", value: euros(n.refunds_cents), tone: (n.refunds_cents || 0) ? "yellow" : "green" }
+      ]
+    });
+    paintBoard("giovanniOut", {
+      title: statusUi ? statusUi.t("accountant") : "بسته حسابدار",
+      note: "آماده ساخت بسته برای بازه «" + faMap(PERIOD_FA, period.period || "month") + "»",
+      rows: [
+        { label: "اثرانگشت", value: body.snapshot_fingerprint || "نامشخص", tone: "yellow" },
+        { label: "تجاری", value: euros(n.commercial_revenue_cents), tone: "green" },
+        { label: "آزمایشی", value: euros(n.owner_test_revenue_cents), tone: "yellow" },
+        { label: "کارمزد", value: euros(n.processor_fees_cents), tone: "yellow" },
+        { label: "بازپرداخت", value: euros(n.refunds_cents), tone: "yellow" },
+        { label: "عبوری", value: euros(n.flow_through_liability_cents), tone: "yellow" }
+      ]
+    });
+    if (statusUi && statusUi.renderGiovanni) {
+      statusUi.renderGiovanni("giovanniApprovalOut", body.issuance_gates || {});
+    }
+    if (statusUi && statusUi.renderPecConnection) {
+      statusUi.renderPecConnection("pecAuthNoopOut", { owner_confirmed: true, message_sent: false });
+    }
     var ff = body.forfettario || {};
     var ceil = ff.ceiling || {};
     var ceilEl = document.getElementById("has164CeilingNote");
@@ -1204,7 +1269,18 @@
     };
   }
 
-  document.getElementById("sectionTabs").onclick = function (ev) {
+    var langSelect = document.getElementById("financeLang");
+    if (langSelect) {
+      var storedLang = "fa";
+      try { storedLang = localStorage.getItem("havkar_language") || "fa"; } catch (_e) {}
+      langSelect.value = (storedLang === "en" || storedLang === "it") ? storedLang : "fa";
+      applyFinanceLang(langSelect.value);
+      langSelect.onchange = function () {
+        applyFinanceLang(langSelect.value);
+      };
+    }
+
+    document.getElementById("sectionTabs").onclick = function (ev) {
     var btn = ev.target.closest("button[data-section]");
     if (!btn) return;
     showSection(btn.getAttribute("data-section"));
@@ -1327,13 +1403,16 @@
     document.getElementById("reportJsonBtn").onclick = async function () {
       try {
         var body = await api("giovanni_pack", Object.assign(filterParams(), { format: "json" }));
-        document.getElementById("giovanniOut").textContent =
-          (body.copy_summary || "") + "\n\n" + JSON.stringify({
-            snapshot_fingerprint: body.snapshot_fingerprint,
-            accounting: body.accounting,
-            auto_send: body.auto_send,
-            giovanni_auto_send: body.giovanni_auto_send
-          }, null, 2);
+        var acc = body.accounting || {};
+        paintBoard("giovanniOut", {
+          title: statusUi ? statusUi.t("accountant") : "بسته حسابدار",
+          note: body.copy_summary || "",
+          rows: [
+            { label: "اثرانگشت", value: body.snapshot_fingerprint || "—", tone: "yellow" },
+            { label: "درآمد تجاری", value: euros(acc.commercial_revenue_cents), tone: "green" },
+            { label: "ارسال خودکار", value: body.auto_send === true || body.giovanni_auto_send === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "red" }
+          ]
+        });
         message.className = "message ok";
         message.textContent = "JSON بسته حسابدار بارگذاری شد.";
         showSection("accountant");
@@ -1369,17 +1448,17 @@
           }
         }
         var body = await res.json();
-        out.textContent =
-          "ok=" + (body.ok === true ? "بله" : "خیر") +
-          " · SMTP auth=" + (body.smtp && body.smtp.authenticated === true ? "بله" : "خیر") +
-          " · SMTP NOOP=" + (body.smtp && body.smtp.noop === true ? "بله" : "خیر") +
-          " · IMAP auth=" + (body.imap && body.imap.authenticated === true ? "بله" : "خیر") +
-          " · IMAP NOOP=" + (body.imap && body.imap.noop === true ? "بله" : "خیر") +
-          " · ارسال نامه=" + (body.message_sent === true ? "بله" : "خیر") +
-          " · خواندن پیام=" + String(body.messages_fetched || 0) +
-          (body.error ? " · " + body.error : "") +
-          (body.smtp && body.smtp.error ? " · SMTP " + body.smtp.error : "") +
-          (body.imap && body.imap.error ? " · IMAP " + body.imap.error : "");
+        if (statusUi && statusUi.renderPecConnection) {
+          statusUi.renderPecConnection(out, body);
+        } else {
+          paintBoard(out, {
+            title: "AUTH/NOOP",
+            rows: [
+              { label: "SMTP", value: body.smtp && body.smtp.noop === true ? "بله" : "خیر", tone: body.smtp && body.smtp.noop === true ? "green" : "red" },
+              { label: "IMAP", value: body.imap && body.imap.noop === true ? "بله" : "خیر", tone: body.imap && body.imap.noop === true ? "green" : "red" }
+            ]
+          });
+        }
         message.className = res.ok && body.ok === true ? "message ok" : "message err";
         message.textContent = res.ok
           ? "بررسی AUTH/NOOP داخل سرور انجام شد. نامه‌ای ارسال نشد و متن پیامی خوانده نشد."
@@ -1395,18 +1474,23 @@
       try {
         var body = await api("has78_fatturapa_sdi_pec");
         var a = body.answers || {};
-        document.getElementById("has78Out").textContent =
-          "FatturaPA LIVE=" + (a.invoice_generation_live ? "بله" : "خیر") +
-          " · PEC path ready=" + (a.pec_path_ready ? "بله" : "خیر") +
-          " · ارسال واقعی SdI توسط agent=" + (a.real_sdi_send_possible ? "بله" : "خیر") +
-          " · هزینه جدید€=" + (a.any_new_cost_eur != null ? a.any_new_cost_eur : 0) +
-          "\nمقصد رسمی: sdi01@pec.fatturapa.it · از: amirjalilnia@pec.it" +
-          "\n" + (a.real_sdi_send_blocker || "") +
-          "\n\n" + JSON.stringify({
-            marks: body.marks,
-            gates: body.gates_snapshot,
-            owner_actions: a.exact_owner_actions
-          }, null, 2);
+        var gatesSnap = body.gates_snapshot || {};
+        paintBoard("has78Out", {
+          title: "HAS-78",
+          note: a.real_sdi_send_blocker || "",
+          rows: [
+            { label: statusUi ? statusUi.t("invoice_live") : "صدور زنده", value: statusUi ? statusUi.yn(a.invoice_generation_live) : (a.invoice_generation_live ? "بله" : "خیر"), tone: a.invoice_generation_live ? "green" : "red" },
+            { label: statusUi ? statusUi.t("pec_path") : "مسیر PEC", value: statusUi ? statusUi.yn(a.pec_path_ready) : (a.pec_path_ready ? "بله" : "خیر"), tone: a.pec_path_ready ? "green" : "yellow" },
+            { label: statusUi ? statusUi.t("agent_send") : "ارسال سامانه", value: statusUi ? statusUi.yn(a.real_sdi_send_possible) : "خیر", tone: "red" },
+            { label: statusUi ? statusUi.t("cost") : "هزینه", value: "€" + (a.any_new_cost_eur != null ? a.any_new_cost_eur : 0), tone: "green" },
+            { label: "RF19", value: gatesSnap.regime_fiscale_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.regime_fiscale_confirmed ? "green" : "yellow" },
+            { label: "Natura", value: gatesSnap.natura_policy_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.natura_policy_confirmed ? "green" : "yellow" },
+            { label: "Bollo", value: gatesSnap.bollo_policy_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.bollo_policy_confirmed ? "green" : "yellow" }
+          ]
+        });
+        if (statusUi && statusUi.renderGiovanni) {
+          statusUi.renderGiovanni("giovanniApprovalOut", gatesSnap);
+        }
         message.className = "message ok";
         message.textContent = "گزارش HAS-78 بارگذاری شد (بدون ارسال واقعی SdI).";
         showSection("invoices");
@@ -1424,19 +1508,15 @@
             ? "اسکیمای HAS-126 روی این DB غایب است (has126_db_schema_deferred) — UI بدون crash کم‌رنگ می‌شود."
             : "اسکیمای HAS-126 در دسترس است (یا probe موفق بود).";
         }
-        document.getElementById("has129Out").textContent =
-          "HAS-129 UI · صدور قانونی=" +
-          (body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? "روشن" : "خاموش") +
-          " · schema_deferred=" + (body.schema_deferred ? "بله" : "خیر") +
-          " · Ads Codice/PEC collection=" +
-          (body.ui && body.ui.ads_codice_destinatario_collection ? "بله" : "خیر") +
-          "\n" + JSON.stringify({
-            ui: body.ui,
-            ads_routing_policy: body.ads_routing_policy,
-            candidate_tax: body.candidate_tax,
-            sdi: body.sdi,
-            db_schema: body.db_schema
-          }, null, 2);
+        paintBoard("has129Out", {
+          title: "HAS-129",
+          rows: [
+            { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? "green" : "red" },
+            { label: statusUi ? statusUi.t("schema") : "اسکیما", value: body.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: body.schema_deferred ? "yellow" : "green" },
+            { label: "Ads Codice/PEC", value: body.ui && body.ui.ads_codice_destinatario_collection ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "yellow" },
+            { label: "SdI live", value: body.sdi && body.sdi.live_submit ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "red" }
+          ]
+        });
         message.className = "message ok";
         message.textContent = "وضعیت HAS-129 UI بارگذاری شد (بدون صدور واقعی).";
         showSection("invoices");
@@ -1463,18 +1543,23 @@
     document.getElementById("has164PolicyBtn").onclick = async function () {
       try {
         var body = await api("giovanni_forfettario_policy");
-        document.getElementById("has164Out").textContent = JSON.stringify({
-          reply_date: body.reply_date,
-          regime: body.regime,
-          bollo: body.bollo,
-          forfettario_ceiling: body.forfettario_ceiling,
-          fiscal_connection: body.fiscal_connection,
-          official_issuing: body.official_issuing,
-          tax_fx_conversion: body.tax_fx_conversion,
-          open_questions_for_accountant: body.open_questions_for_accountant,
-          company_ok: body.company && body.company.ok,
-          company_missing: body.company && body.company.missing_for_owner
-        }, null, 2);
+        var openQs = body.open_questions_for_accountant || [];
+        paintBoard("has164Out", {
+          title: "Giovanni " + (body.reply_date || "2026-12-12"),
+          note: (body.official_issuing && body.official_issuing.note) || "",
+          rows: [
+            { label: "رژیم", value: (body.regime && body.regime.fatturapa_code) || "RF19", tone: "yellow" },
+            { label: "سقف", value: "€" + ((body.forfettario_ceiling && body.forfettario_ceiling.eur) || 85000), tone: "green" },
+            { label: "صدور رسمی", value: statusUi ? statusUi.t("status_off") : "خاموش", tone: "red" },
+            { label: "شرکت", value: body.company && body.company.ok ? (statusUi ? statusUi.t("status_ok") : "موفق") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: body.company && body.company.ok ? "green" : "yellow" },
+            { label: "پرسش باز", value: String(openQs.length), tone: openQs.length ? "yellow" : "green" }
+          ].concat(openQs.map(function (q) {
+            return { label: q.id || "question", value: q.question || q.status || "", tone: "yellow" };
+          }))
+        });
+        if (statusUi && statusUi.renderGiovanni) {
+          statusUi.renderGiovanni("giovanniApprovalOut", dashCache && dashCache.issuance_gates || {});
+        }
         message.className = "message ok";
         message.textContent =
           "سیاست Giovanni 2026-12-12 بارگذاری شد · صدور رسمی همچنان OFF.";
@@ -1487,25 +1572,21 @@
     document.getElementById("has164SamplesBtn").onclick = async function () {
       try {
         var body = await api("giovanni_sample_invoices");
-        document.getElementById("has164Out").textContent = JSON.stringify({
-          sample_only: body.sample_only,
-          never_for_sdi: body.never_for_sdi,
-          real_numbering_consumed: body.real_numbering_consumed,
-          ledger_write: body.ledger_write,
-          count: body.count,
-          required_case_ids: body.required_case_ids,
-          cases: (body.samples || []).map(function (s) {
+        paintBoard("has164Out", {
+          title: statusUi ? statusUi.t("samples") : "نمونه‌ها",
+          note: "FAC-SIMILE · بدون شماره‌گذاری واقعی · بدون SdI",
+          rows: [
+            { label: "فقط نمونه", value: body.sample_only === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "green" },
+            { label: "هرگز برای SdI", value: body.never_for_sdi === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "green" },
+            { label: "تعداد", value: String(body.count || 0), tone: "yellow" }
+          ].concat((body.samples || []).map(function (s) {
             return {
-              case_id: s.case_id,
-              title: s.title,
-              ok: s.ok,
-              tipo: s.tipo_documento,
-              bollo: s.bollo && s.bollo.applies,
-              xsd_ok: s.xsd_validation && s.xsd_validation.ok,
-              pdf_bytes: s.pdf_bytes
+              label: s.case_id || s.title || "sample",
+              value: (s.ok ? "OK" : "FAIL") + " · " + (s.tipo_documento || "—"),
+              tone: s.ok ? "green" : "red"
             };
-          })
-        }, null, 2);
+          }))
+        });
         message.className = "message ok";
         message.textContent =
           "نمونه‌های FAC-SIMILE (متادیتا) · بدون شماره‌گذاری واقعی · بدون دفترکل · بدون SdI.";
@@ -1519,7 +1600,7 @@
       try {
         var body = await api("has59_secure_backfill", {}, "POST");
         message.className = "message ok";
-        message.textContent = "پرکردن امن HAS-59: " + JSON.stringify(body.results || []) + " · بدون شارژ جدید";
+        message.textContent = "پرکردن امن HAS-59 انجام شد · تعداد نتیجه=" + ((body.results && body.results.length) || 0) + " · بدون شارژ جدید";
         await loadDashboard();
       } catch (err) {
         message.className = "message err";
@@ -1590,9 +1671,22 @@
           revenue_stream: document.getElementById("taxStream").value,
           vat_id: document.getElementById("taxVat").value
         }, "POST");
-        document.getElementById("taxOut").textContent = JSON.stringify(body.tax, null, 2);
+        var tax = body.tax || {};
+        paintBoard("taxOut", {
+          title: statusUi ? statusUi.t("tax_class") : "طبقه‌بندی مالیاتی",
+          rows: [
+            { label: "نتیجه", value: tax.classification || "—", tone: tax.ok === false || tax.classification === "BLOCKED_FOR_TAX_REVIEW" ? "red" : "green" },
+            { label: "کشور", value: tax.customer_country || "—", tone: "yellow" },
+            { label: "نوع", value: tax.customer_type || "—", tone: "yellow" },
+            { label: "Natura", value: tax.natura_code || "—", tone: "yellow" },
+            { label: "رژیم", value: tax.regime_fiscale || "—", tone: "yellow" }
+          ]
+        });
       } catch (err) {
-        document.getElementById("taxOut").textContent = err.message;
+        paintBoard("taxOut", {
+          title: statusUi ? statusUi.t("tax_class") : "طبقه‌بندی مالیاتی",
+          rows: [{ label: "خطا", value: err.message, tone: "red" }]
+        });
       }
     };
 
