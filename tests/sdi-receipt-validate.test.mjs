@@ -4,6 +4,9 @@ import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+import os from "node:os";
+import { SignedXml } from "xml-crypto";
 
 const require = createRequire(import.meta.url);
 const validate = require("../lib/havkar-sdi-receipt-validate.cjs");
@@ -20,21 +23,89 @@ const EXPECTED = {
   identificativo_sdi: "90000000001"
 };
 
-function receiptXml(overrides) {
+function makeTestPki() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "havkar-sdi-pki-"));
+  const run = (args) => {
+    const result = spawnSync("openssl", args, { encoding: "utf8" });
+    if (result.status !== 0) {
+      throw new Error("openssl failed: " + args[0]);
+    }
+  };
+  run(["req", "-x509", "-newkey", "rsa:2048", "-keyout", path.join(dir, "ca.key"), "-out", path.join(dir, "ca.pem"), "-days", "2", "-nodes", "-subj", "/C=IT/O=HAVKAR TEST ONLY/CN=SAMPLE_TEST_ONLY CA"]);
+  run(["req", "-newkey", "rsa:2048", "-keyout", path.join(dir, "leaf.key"), "-out", path.join(dir, "leaf.csr"), "-nodes", "-subj", "/C=IT/O=HAVKAR TEST ONLY/CN=SAMPLE_TEST_ONLY SdI"]);
+  run(["x509", "-req", "-in", path.join(dir, "leaf.csr"), "-CA", path.join(dir, "ca.pem"), "-CAkey", path.join(dir, "ca.key"), "-CAcreateserial", "-out", path.join(dir, "leaf.pem"), "-days", "2"]);
+  return {
+    caPem: fs.readFileSync(path.join(dir, "ca.pem"), "utf8"),
+    leafPem: fs.readFileSync(path.join(dir, "leaf.pem"), "utf8"),
+    leafKey: fs.readFileSync(path.join(dir, "leaf.key"), "utf8")
+  };
+}
+
+const PKI = makeTestPki();
+
+function unsignedReceiptXml(overrides) {
   const o = overrides || {};
   const rootName = o.root || "RicevutaConsegna";
-  const signature = o.unsigned
-    ? ""
-    : "<ds:Signature xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\"><ds:SignatureValue>SAMPLE_TEST_ONLY</ds:SignatureValue></ds:Signature>";
   return (
     "<?xml version=\"1.0\" encoding=\"UTF-8\"?>" +
     "<" + rootName + " versione=\"1.0\">" +
     "<IdentificativoSdI>" + (o.identificativo || "90000000001") + "</IdentificativoSdI>" +
     "<NomeFile>" + (o.nomeFile || "IT00000000000_TEST1.xml") + "</NomeFile>" +
     "<NumeroFattura>" + (o.numero || "TEST-1") + "</NumeroFattura>" +
-    signature +
     "</" + rootName + ">"
   );
+}
+
+function signReceiptXml(xml, pki) {
+  const keys = pki || PKI;
+  const sig = new SignedXml({
+    privateKey: keys.leafKey,
+    publicCert: keys.leafPem,
+    signatureAlgorithm: "http://www.w3.org/2001/04/xmldsig-more#rsa-sha256",
+    canonicalizationAlgorithm: "http://www.w3.org/2001/10/xml-exc-c14n#",
+    objects: [
+      {
+        content:
+          "<xades:QualifyingProperties xmlns:xades=\"http://uri.etsi.org/01903/v1.3.2#\" Target=\"#Signature1\">" +
+          "<xades:SignedProperties Id=\"SignedProperties_1\">" +
+          "<xades:SignedSignatureProperties>" +
+          "<xades:SigningTime>" + new Date().toISOString() + "</xades:SigningTime>" +
+          "</xades:SignedSignatureProperties>" +
+          "</xades:SignedProperties>" +
+          "</xades:QualifyingProperties>"
+      }
+    ]
+  });
+  sig.addReference({
+    xpath: "/*",
+    transforms: [
+      "http://www.w3.org/2000/09/xmldsig#enveloped-signature",
+      "http://www.w3.org/2001/10/xml-exc-c14n#"
+    ],
+    digestAlgorithm: "http://www.w3.org/2001/04/xmlenc#sha256",
+    isEmptyUri: true
+  });
+  sig.addReference({
+    xpath: "//*[local-name(.)='SignedProperties']",
+    transforms: ["http://www.w3.org/2001/10/xml-exc-c14n#"],
+    digestAlgorithm: "http://www.w3.org/2001/04/xmlenc#sha256",
+    type: "http://uri.etsi.org/01903#SignedProperties"
+  });
+  sig.computeSignature(xml, { prefix: "ds", attrs: { Id: "Signature1" } });
+  return sig.getSignedXml();
+}
+
+function receiptXml(overrides) {
+  const o = overrides || {};
+  if (o.unsigned) return unsignedReceiptXml(o);
+  if (o.placeholderSignature) {
+    return unsignedReceiptXml(o).replace(
+      "</" + (o.root || "RicevutaConsegna") + ">",
+      "<ds:Signature xmlns:ds=\"http://www.w3.org/2000/09/xmldsig#\"><ds:SignatureValue>SAMPLE_TEST_ONLY</ds:SignatureValue></ds:Signature></" +
+        (o.root || "RicevutaConsegna") + ">"
+    );
+  }
+  return signReceiptXml(unsignedReceiptXml(o));
 }
 
 function goodMessage(overrides) {
@@ -49,7 +120,10 @@ function goodMessage(overrides) {
       }
     ],
     expected: EXPECTED,
-    seen_keys: o.seen_keys || []
+    seen_keys: o.seen_keys || [],
+    isolated_test: o.isolated_test !== false,
+    trust_anchors_pem: o.trust_anchors_pem || [PKI.caPem],
+    pec_message_authentic: o.pec_message_authentic !== false
   };
 }
 
@@ -66,13 +140,25 @@ test("subject and sender alone cannot confirm an invoice", () => {
   assert.equal(result.error, "subject_or_sender_alone_cannot_confirm_invoice");
 });
 
-test("valid fake FPR12 RC matches invoice identifier", () => {
+test("placeholder Signature element alone cannot confirm an invoice", () => {
+  const result = validate.validateSdiReceiptMessage(
+    goodMessage({ xml: receiptXml({ placeholderSignature: true }) })
+  );
+  assert.equal(result.ok, false);
+  assert.equal(result.confirm_invoice, false);
+  assert.equal(result.signature_element_present, true);
+  assert.equal(result.signature_cryptographically_verified, false);
+});
+
+test("isolated signed fake FPR12 RC matches invoice identifier", () => {
   const result = validate.validateSdiReceiptMessage(goodMessage());
   assert.equal(result.ok, true);
   assert.equal(result.confirm_invoice, true);
   assert.equal(result.receipt_code, "RC");
   assert.equal(result.nome_file, "IT00000000000_TEST1.xml");
-  assert.equal(result.signature_cryptographically_verified, false);
+  assert.equal(result.signature_cryptographically_verified, true);
+  assert.equal(result.trust_chain_verified, true);
+  assert.equal(result.official_trust_material_verified, false);
 });
 
 test("forged sender, mismatched invoice, missing signature, and wrong root are rejected", () => {
