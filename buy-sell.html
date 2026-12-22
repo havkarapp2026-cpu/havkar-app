@@ -1084,10 +1084,10 @@ input:focus-visible{
         hidden
     ></div>
     <ol style="margin:8px 0 0 18px;font-size:.88rem;color:#355;line-height:1.45">
-        <li>Sign in with your HAVKAR seller account (Owner: havkarapp2026@gmail.com).</li>
+        <li data-i18n="Sign in with your HAVKAR seller account.">Sign in with your HAVKAR seller account.</li>
         <li>Tap <strong>Start / continue Stripe Connect</strong> — KYC and bank details stay on Stripe-hosted pages.</li>
-        <li>Return here until status shows <strong>charges_enabled=true</strong>.</li>
-        <li>Optional XLM: register a Stellar receive public key in Wallet (never a seed).</li>
+        <li data-i18n="Return here until card payouts are ready for this seller account.">Return here until card payouts are ready for this seller account.</li>
+        <li data-i18n="Optional XLM: register a Stellar receive public key in Wallet (never a seed).">Optional XLM: register a Stellar receive public key in Wallet (never a seed).</li>
     </ol>
     <div class="seller-payout-actions">
         <button id="sellerConnectHomeButton" type="button">Start / continue Stripe Connect</button>
@@ -1139,7 +1139,7 @@ Publishing a listing is free. At checkout the buyer fee is <strong>2%</strong> a
 (server-enforced). Example: list €100 → buyer pays €102, seller receives €97, HAVKAR commission €5.
 Taxes, shipping and card-processor fees are separate when applicable.
 Refunds and disputes for card payments are recorded by Stripe webhooks; XLM direct-split refunds require the seller (merchant) to send funds back.
-See <a href="terms.html#marketplace-fees">Terms draft — marketplace fees</a>.
+See <a href="terms.html#marketplace-fees">Terms (not legally approved) — marketplace fees</a>.
 Buy &amp; Sell stays distinct from paid Ads. Public live charges stay Owner-gated.
 </p>
 </details>
@@ -1473,11 +1473,16 @@ aria-label="Post a new ad"
    Saved records are user-specific and protected by RLS.
    ========================================================= */
 
+const HAVKAR_PAGE_SUPABASE =
+    typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+        ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+        : window.HAVKAR_SUPABASE_CONFIG;
+
 const SUPABASE_URL =
-    window.HAVKAR_SUPABASE_CONFIG.url;
+    HAVKAR_PAGE_SUPABASE.url;
 
 const SUPABASE_PUBLISHABLE_KEY =
-    window.HAVKAR_SUPABASE_CONFIG.publishableKey;
+    HAVKAR_PAGE_SUPABASE.publishableKey;
 
 let supabaseClient = null;
 
@@ -3675,8 +3680,8 @@ function cardHtml(
             (seller && seller.display_name) ||
             (
                 sellerBag && sellerBag.missing_reason
-                    ? "Public name not set"
-                    : "Seller profile…"
+                    ? buysellPublicText("Public name not set")
+                    : buysellPublicText("Seller profile…")
             )
         );
     const sellerAvatar =
@@ -4175,8 +4180,8 @@ function renderAds(
     $("resultsCount")
         .textContent =
         list.length === 1
-            ? "1 listing"
-            : `${list.length} listings`;
+            ? buysellPublicText("1 listing")
+            : `${list.length} ${buysellPublicText("listings")}`;
 
     if(!list.length){
 
@@ -5821,7 +5826,7 @@ function showSellerPayoutAlert(message, options){
                 text +
                 " <a id=\"sellerPayoutLoginLink\" href=\"" +
                 buysellLoginUrl() +
-                "\">Open Preview login → return to this Buy &amp; Sell</a>";
+                "\">" + buysellPublicText("Sign in and return to Buy & Sell") + "</a>";
         }else{
             alertBox.textContent = text;
         }
@@ -5903,6 +5908,17 @@ function openStripeConnectUrl(url){
     }
 }
 
+function buysellPublicText(english){
+    try{
+        const lang = String(localStorage.getItem("havkar_language") || localStorage.getItem("selectedLanguage") || "en").toLowerCase();
+        const pack = window.HAVKAR_UI_I18N21 && typeof window.HAVKAR_UI_I18N21.pack === "function"
+            ? window.HAVKAR_UI_I18N21.pack(lang)
+            : null;
+        if(pack && typeof pack[english] === "string" && pack[english]) return pack[english];
+    }catch(_e){}
+    return english;
+}
+
 async function refreshSellerPayoutPanel(){
     const note = document.getElementById("sellerPayoutStatus");
     if(!note){
@@ -5912,9 +5928,9 @@ async function refreshSellerPayoutPanel(){
     const token = await getBuysellAccessToken();
     if(!token){
         note.textContent =
-            "Session required. Sign in again to load Stripe Connect status.";
+            buysellPublicText("Session required. Sign in again to load Stripe Connect status.");
         showSellerPayoutAlert(
-            "Your HAVKAR session is missing or expired on this Preview. Sign in again, then tap Start / continue Stripe Connect.",
+            buysellPublicText("Sign in to see seller receive status, then tap Start / continue Stripe Connect."),
             { needLogin: true }
         );
         syncHeaderConnectButton();
@@ -5963,14 +5979,13 @@ async function refreshSellerPayoutPanel(){
         if(account){
             if(account.charges_enabled === true){
                 connectLine =
-                    "Stripe Connect: charges_enabled=true" +
-                    (account.payouts_enabled === true ? ", payouts_enabled=true" : ", payouts_enabled=false") +
-                    " · account " + String(account.stripe_account_id || "").slice(0, 14) + "…";
+                    "Card payouts are ready for this seller account" +
+                    (account.payouts_enabled === true ? "." : ", and payouts still need finishing.");
             }else{
                 connectLine =
-                    "Stripe Connect: " +
+                    "Card payout setup is " +
                     (account.onboarding_status || "pending") +
-                    " · charges_enabled=false · finish Stripe KYC/KYB.";
+                    ". Finish identity and bank details on the Stripe pages.";
             }
         }
         let ownerLine = "";
@@ -5982,16 +5997,15 @@ async function refreshSellerPayoutPanel(){
                     " Blocker: Stripe secret is not configured on this environment (Owner must bind it in Vercel).";
             }
         }
-        if(body.next_action){
-            ownerLine += " Next: " + String(body.next_action);
+        if(body.is_primary_owner === true && body.next_action){
+            ownerLine += " Next: finish seller setup on the Stripe pages.";
         }
         note.textContent =
             connectLine +
-            " Public live collection: " +
-            live +
-            " · marketplace public live: " +
-            publicLive +
-            ". Register XLM receive key in Wallet if you accept Stellar. Seller fees remain 3% of list price." +
+            (live === "armed" && publicLive === "ON"
+                ? " Card collection is open for this site."
+                : " Card collection is paused on this site.") +
+            " Register an XLM receive key in Wallet if you accept Stellar. Seller fees remain 3% of list price." +
             ownerLine;
         syncHeaderConnectButton();
     }catch(_err){
@@ -6011,7 +6025,7 @@ async function startSellerConnectFromHome(){
         const token = await getBuysellAccessToken();
         if(!token){
             showSellerPayoutAlert(
-                "No active Owner session on this Preview. Sign in again, then tap Start / continue Stripe Connect.",
+                "Sign in to continue Stripe Connect.",
                 { needLogin: true }
             );
             return;
@@ -6247,7 +6261,8 @@ document.addEventListener(
 <script src="/havkar-countries.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
+<script src="/havkar-public-leftover-i18n.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
 <script>

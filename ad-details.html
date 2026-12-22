@@ -1702,11 +1702,16 @@ button:focus-visible{
    - Photos, user_id, and unrelated records are not changed here.
    ========================================================= */
 
+const HAVKAR_PAGE_SUPABASE =
+    typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+        ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+        : window.HAVKAR_SUPABASE_CONFIG;
+
 const SUPABASE_URL =
-    window.HAVKAR_SUPABASE_CONFIG.url;
+    HAVKAR_PAGE_SUPABASE.url;
 
 const SUPABASE_PUBLISHABLE_KEY =
-    window.HAVKAR_SUPABASE_CONFIG.publishableKey;
+    HAVKAR_PAGE_SUPABASE.publishableKey;
 
 let supabaseClient = null;
 
@@ -2819,6 +2824,7 @@ async function fetchListing(id){
     const columns = [
         "id,title,category,price,currency,location,country_code,city,description,user_id,created_at,photos,status,listing_surface,expires_at,video_path,condition,shipping_option,fulfillment_mode",
         "id,title,category,price,currency,location,country_code,city,description,user_id,created_at,photos,status,listing_surface,expires_at,video_path,condition,shipping_option",
+        "id,title,category,price,currency,location,country_code,city,description,user_id,created_at,photos,status,listing_surface,expires_at,video_path",
         "id,title,category,price,location,country_code,city,description,user_id,created_at,photos,status",
         "id,title,category,price,location,description,user_id,created_at,photos,status"
     ];
@@ -2858,7 +2864,7 @@ async function fetchListing(id){
 
     if(
         result.error &&
-        /listing_surface|expires_at|video_path|currency/i.test(
+        /condition|shipping_option|fulfillment_mode/i.test(
             String(result.error.message || result.error.details || "")
         )
     ){
@@ -2868,6 +2874,27 @@ async function fetchListing(id){
                 .from("ads")
                 .select(
                     columns[2]
+                )
+                .eq(
+                    "id",
+                    id
+                )
+                .maybeSingle();
+
+    }
+
+    if(
+        result.error &&
+        /listing_surface|expires_at|video_path|currency/i.test(
+            String(result.error.message || result.error.details || "")
+        )
+    ){
+
+        result =
+            await supabaseClient
+                .from("ads")
+                .select(
+                    columns[3]
                 )
                 .eq(
                     "id",
@@ -4249,6 +4276,7 @@ async function openSellerMessage(){
             encodeURIComponent(String(listingId)) +
             "&seller_id=" +
             encodeURIComponent(sellerId) +
+            "&inbox=market&market_category=listing" +
             "&v=msgroute1";
 
     }catch(error){
@@ -5308,11 +5336,9 @@ function renderBuyCurrencyList(filter){
                 String(c.code || "").toUpperCase() + " — " + (c.name || "");
             btn.children[1].textContent =
                 (c.symbol || "") +
-                (c.checkout_allowed === false
-                    ? " · display/quote only"
-                    : (buyCheckoutState.liveCollection === "paused"
-                        ? " · charge paused"
-                        : " · charge-capable"));
+                (c.confirmed_payable === true
+                    ? " · confirmed payable"
+                    : " · display/quote only, not a confirmed payable currency");
             btn.addEventListener("click", function () {
                 buyCheckoutState.selected = c;
                 renderBuyCurrencyList(
@@ -5489,9 +5515,7 @@ async function refreshBuyQuote(){
                 buyCheckoutState.liveCollection +
                 " · public live: " +
                 (buyCheckoutState.publicLivePayments ? "ON" : "OFF") +
-                (chargeable
-                    ? ". Selected currency can quote Stripe amounts."
-                    : ". Selected currency is display/quote only.") +
+                ". Selected currency is a display/quote currency and is not a confirmed payable currency." +
                 " Real card charges stay OFF without Owner authorization.";
         }
     }catch(err){
@@ -6220,7 +6244,7 @@ document.addEventListener(
 
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
 <script>

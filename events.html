@@ -2620,7 +2620,7 @@
 
     <script src="/havkar-i18n-key-map.js"></script>
 <script src="havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="havkar-i18n.js"></script>
 <script src="/havkar-countries.js"></script>
 <script src="/havkar-global-filters.js"></script>
@@ -2632,8 +2632,12 @@
 <script type="module">
         import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-        const SUPABASE_URL = window.HAVKAR_SUPABASE_CONFIG.url;
-        const SUPABASE_ANON_KEY = window.HAVKAR_SUPABASE_CONFIG.publishableKey;
+        const HAVKAR_PAGE_SUPABASE =
+            typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+                ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+                : window.HAVKAR_SUPABASE_CONFIG;
+        const SUPABASE_URL = HAVKAR_PAGE_SUPABASE.url;
+        const SUPABASE_ANON_KEY = HAVKAR_PAGE_SUPABASE.publishableKey;
 
         const supabase = createClient(
             SUPABASE_URL,
@@ -5447,7 +5451,7 @@
                 return;
             }
 
-            const {
+            let {
                 data: tickets,
                 error: ticketsError
             } = await supabase
@@ -5459,6 +5463,26 @@
                 .order("created_at", {
                     ascending: false
                 });
+
+            if (
+                ticketsError &&
+                /ticket_code|ticket_type|checked_in_at|cancelled_at|hold_expires_at/i.test(
+                    String(ticketsError.message || "")
+                )
+            ) {
+                ({
+                    data: tickets,
+                    error: ticketsError
+                } = await supabase
+                    .from("event_tickets")
+                    .select(
+                        "id,created_at,event_id,quantity,unit_price,currency,total_amount,payment_status,ticket_status,payment_provider,payment_reference,paid_at"
+                    )
+                    .eq("user_id", currentUser.id)
+                    .order("created_at", {
+                        ascending: false
+                    }));
+            }
 
             if (ticketsError) {
                 console.error(

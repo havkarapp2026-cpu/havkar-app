@@ -112,8 +112,13 @@
     return time <= clock;
   }
 
+  function isOwnerTestJob(job) {
+    const title = clean(job && job.title);
+    return /^(HAVKAR Owner|HAVKAR Live Pay)\b/i.test(title);
+  }
+
   function isPublicListing(job, now) {
-    return Boolean(job) && job.status === "active" && !isExpired(job, now);
+    return Boolean(job) && job.status === "active" && !isExpired(job, now) && !isOwnerTestJob(job);
   }
 
   function isListedJob(job, now) {
@@ -482,6 +487,19 @@
     };
   }
 
+  function applicationStartStatus() {
+    try {
+      const cfg =
+        typeof window !== "undefined" &&
+        typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+          ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+          : null;
+      const host = cfg && cfg.url ? new URL(cfg.url).hostname : "";
+      if (host === "keglioewbkgdabsizvys.supabase.co") return "pending";
+    } catch (_e) {}
+    return "submitted";
+  }
+
   function buildApplicationInsert(input) {
     const source = input || {};
     const job = source.job;
@@ -505,7 +523,7 @@
         job_id: job.id,
         applicant_id: applicantId,
         cover_letter: cover,
-        status: "submitted",
+        status: applicationStartStatus(),
         applicant_consent_at: new Date().toISOString()
       }
     };
@@ -741,6 +759,7 @@
     APPLICATION_COLUMNS: APPLICATION_COLUMNS,
     BLOCKED_UPDATE_FIELDS: BLOCKED_UPDATE_FIELDS,
     isExpired: isExpired,
+    isOwnerTestJob: isOwnerTestJob,
     isPublicListing: isPublicListing,
     isListedJob: isListedJob,
     jobStatusKind: jobStatusKind,

@@ -142,6 +142,24 @@
 
   boot();
 
+  function loadCookieConsent() {
+    try {
+      if (!root.document) return;
+      if (root.document.querySelector('script[src="/havkar-cookie-consent.js"]')) return;
+      var script = root.document.createElement("script");
+      script.src = "/havkar-cookie-consent.js";
+      script.defer = true;
+      (root.document.head || root.document.documentElement).appendChild(script);
+    } catch (_cookie) {}
+  }
+  if (root.document) {
+    if (root.document.readyState === "loading") {
+      root.document.addEventListener("DOMContentLoaded", loadCookieConsent);
+    } else {
+      loadCookieConsent();
+    }
+  }
+
   root.HAVKAR_THEME_BOOT = {
     STORAGE_KEY: STORAGE_KEY,
     PROFILE_SETTINGS_KEY: PROFILE_SETTINGS_KEY,
