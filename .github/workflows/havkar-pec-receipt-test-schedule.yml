@@ -1,0 +1,39 @@
+name: PEC receipt isolated test schedule
+
+# Test-only. No cron/schedule trigger: GitHub schedule runs only from the
+# default branch and must not become a Production receipt poll.
+# This workflow never calls the live PEC worker and never reads a mailbox.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - cursor/sdi-receipt-classifier-d2b8
+
+jobs:
+  isolated-receipt-schedule:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out HAVKAR
+        uses: actions/checkout@v4
+
+      - name: Use the locked Node toolchain
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install the committed lockfile
+        run: npm ci
+
+      - name: Run isolated receipt trust and schedule tests
+        env:
+          HAVKAR_PEC_SCHEDULE_TEST: "1"
+          VERCEL_ENV: preview
+        run: |
+          node --test \
+            tests/sdi-receipt-validate.test.mjs \
+            tests/sdi-receipt-crypto.test.mjs \
+            tests/pec-mime-intake.test.mjs \
+            tests/pec-receipt-schedule.test.mjs
