@@ -167,16 +167,22 @@ function signPecTransport(inner, gestore) {
 const GESTORE = makeGestorePki();
 const SDI = makeSdiPki();
 
-test("official AgID CA1 chains to the official Actalis root", () => {
+test("official AgID PEC CAs chain to the official Actalis roots", () => {
   const anchors = pecAuth.officialPecTrustAnchors();
-  assert.equal(anchors.length, 2);
+  assert.equal(anchors.length, 4);
   assert.match(anchors[0], /BEGIN CERTIFICATE/);
-  const result = spawnSync(
+  const ca1 = spawnSync(
     "openssl",
     ["verify", "-CAfile", path.join(process.cwd(), "trust/pec/actalis-authentication-root.pem"), path.join(process.cwd(), "trust/pec/agid-ca1.pem")],
     { encoding: "utf8" }
   );
-  assert.equal(result.status, 0);
+  assert.equal(ca1.status, 0);
+  const smime2026 = spawnSync(
+    "openssl",
+    ["verify", "-CAfile", path.join(process.cwd(), "trust/pec/actalis-smime-rsa-root-ca-2025.pem"), path.join(process.cwd(), "trust/pec/agid-ca-smime-rsa-2026.pem")],
+    { encoding: "utf8" }
+  );
+  assert.equal(smime2026.status, 0);
 });
 
 test("isolated signed PEC MIME authenticates, fetches XML, and matches the invoice", () => {

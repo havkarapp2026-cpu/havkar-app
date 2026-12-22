@@ -242,6 +242,27 @@ test("unauthenticated public_status does not disclose mailbox config", async () 
   delete process.env.HAVKAR_PEC_SMTP_APP_PASSWORD;
 });
 
+test("runtime openssl probe returns no secrets", async () => {
+  const captured = {};
+  const res = {
+    setHeader() {},
+    end(body) {
+      captured.body = body;
+    }
+  };
+  await handler(
+    { method: "GET", url: "/api/havkar-pec-worker?action=runtime_openssl", headers: {} },
+    res
+  );
+  const parsed = JSON.parse(captured.body);
+  const dumped = JSON.stringify(parsed);
+  assert.equal(res.statusCode, 200);
+  assert.equal(typeof parsed.openssl_cli, "boolean");
+  assert.equal(dumped.includes("PASSWORD"), false);
+  assert.equal(dumped.includes("SECRET"), false);
+  assert.equal(parsed.config, undefined);
+});
+
 test("unauthorized probe stays denied", async () => {
   process.env.HAVKAR_PEC_WORKER_SECRET = "test-worker-secret-not-for-production";
   const captured = {};
