@@ -10,6 +10,7 @@ import { SignedXml } from "xml-crypto";
 const require = createRequire(import.meta.url);
 const intake = require("../lib/havkar-pec-mime-intake.cjs");
 const pecAuth = require("../lib/havkar-pec-message-auth.cjs");
+const schedule = require("../lib/havkar-pec-receipt-schedule.cjs");
 
 const EXPECTED = {
   invoice_file_name: "IT00000000000_TEST1.xml",
@@ -185,10 +186,10 @@ test("official AgID PEC CAs chain to the official Actalis roots", () => {
   assert.equal(smime2026.status, 0);
 });
 
-test("isolated signed PEC MIME authenticates, fetches XML, and matches the invoice", () => {
+test("isolated signed PEC MIME authenticates, fetches XML, and matches the invoice", async () => {
   const xml = signedReceiptXml(SDI);
   const raw = signPecTransport(unsignedInnerMessage(xml), GESTORE);
-  const auth = pecAuth.verifyPecMessageAuthenticity(raw, {
+  const auth = await pecAuth.verifyPecMessageAuthenticity(raw, {
     isolated_test: true,
     trust_anchors_pem: [GESTORE.caPem]
   });
@@ -197,7 +198,7 @@ test("isolated signed PEC MIME authenticates, fetches XML, and matches the invoi
   assert.equal(extracted.length, 1);
   assert.equal(extracted[0].filename, "IT00000000000_TEST1_RC_001.xml");
 
-  const matched = intake.intakeIsolatedReceiptMime({
+  const matched = await intake.intakeIsolatedReceiptMime({
     raw_mime: raw,
     expected: EXPECTED,
     isolated_test: true,
@@ -210,10 +211,64 @@ test("isolated signed PEC MIME authenticates, fetches XML, and matches the invoi
   assert.equal(matched.receipt.nome_file, "IT00000000000_TEST1.xml");
 });
 
-test("PEC MIME with a mismatched invoice file is not confirmed", () => {
+test("Node S/MIME verification does not require the OpenSSL CLI", async () => {
+  const xml = signedReceiptXml(SDI);
+  const raw = signPecTransport(unsignedInnerMessage(xml), GESTORE);
+  const previousPath = process.env.PATH;
+  process.env.PATH = "/havkar-no-openssl-cli";
+  try {
+    const auth = await pecAuth.verifyPecMessageAuthenticity(raw, {
+      isolated_test: true,
+      trust_anchors_pem: [GESTORE.caPem]
+    });
+    assert.equal(auth.ok, true, JSON.stringify(auth));
+    assert.equal(auth.signature_verified, true);
+    assert.equal(auth.trust_chain_verified, true);
+  } finally {
+    process.env.PATH = previousPath;
+  }
+});
+
+test("tampered S/MIME content is rejected", async () => {
+  const xml = signedReceiptXml(SDI);
+  const raw = signPecTransport(unsignedInnerMessage(xml), GESTORE);
+  const tampered = raw.replace("SAMPLE_TEST_ONLY transport", "SAMPLE_TEST_ONLY tampered");
+  const auth = await pecAuth.verifyPecMessageAuthenticity(tampered, {
+    isolated_test: true,
+    trust_anchors_pem: [GESTORE.caPem]
+  });
+  assert.equal(auth.ok, false);
+  assert.equal(auth.signature_verified, false);
+});
+
+test("test PEC signer is not trusted by the official AgID anchors", async () => {
+  const xml = signedReceiptXml(SDI);
+  const raw = signPecTransport(unsignedInnerMessage(xml), GESTORE);
+  const auth = await pecAuth.verifyPecMessageAuthenticity(raw, {
+    isolated_test: false
+  });
+  assert.equal(auth.signature_verified, true);
+  assert.equal(auth.ok, false);
+  assert.equal(auth.trust_chain_verified, false);
+  assert.ok(auth.reasons.includes("pec_signer_certificate_chain_not_trusted"));
+});
+
+test("opaque p7m bytes are not extracted as receipt XML", () => {
+  const raw = [
+    "Content-Type: application/octet-stream; name=\"IT00000000000_TEST1_RC_001.xml.p7m\"",
+    "Content-Disposition: attachment; filename=\"IT00000000000_TEST1_RC_001.xml.p7m\"",
+    "Content-Transfer-Encoding: base64",
+    "",
+    Buffer.from("not-xml-p7m-bytes", "utf8").toString("base64"),
+    ""
+  ].join("\r\n");
+  assert.equal(intake.extractXmlAttachmentsFromMime(raw).length, 0);
+});
+
+test("PEC MIME with a mismatched invoice file is not confirmed", async () => {
   const xml = signedReceiptXml(SDI, "IT00000000000_OTHER.xml");
   const raw = signPecTransport(unsignedInnerMessage(xml), GESTORE);
-  const matched = intake.intakeIsolatedReceiptMime({
+  const matched = await intake.intakeIsolatedReceiptMime({
     raw_mime: raw,
     expected: EXPECTED,
     isolated_test: true,
@@ -226,12 +281,34 @@ test("PEC MIME with a mismatched invoice file is not confirmed", () => {
   assert.ok(matched.reasons.includes("invoice_file_name_mismatch"));
 });
 
-test("unsigned MIME is not treated as an authentic PEC receipt", () => {
+test("unsigned MIME is not treated as an authentic PEC receipt", async () => {
   const raw = unsignedInnerMessage(signedReceiptXml(SDI));
-  const auth = pecAuth.verifyPecMessageAuthenticity(raw, {
+  const auth = await pecAuth.verifyPecMessageAuthenticity(raw, {
     isolated_test: true,
     trust_anchors_pem: [GESTORE.caPem]
   });
   assert.equal(auth.ok, false);
   assert.ok(auth.reasons.includes("pec_transport_not_multipart_signed"));
+});
+
+test("isolated schedule rejects a duplicate receipt and does not read a mailbox", async () => {
+  const raw = signPecTransport(unsignedInnerMessage(signedReceiptXml(SDI)), GESTORE);
+  const message = {
+    raw_mime: raw,
+    expected: EXPECTED,
+    isolated_test: true,
+    pec_trust_anchors_pem: [GESTORE.caPem],
+    sdi_trust_anchors_pem: [SDI.caPem]
+  };
+  const tick = await schedule.runIsolatedReceiptTick({
+    env: { VERCEL_ENV: "preview", HAVKAR_PEC_SCHEDULE_TEST: "1" },
+    vercelConfig: { crons: [{ path: "/api/jobs-xlm-auto-settle" }, { path: "/api/travel-life?action=dispatch_reminders" }] },
+    messages: [message, message]
+  });
+  assert.equal(tick.ok, true);
+  assert.equal(tick.live_mailbox_read, false);
+  assert.equal(tick.confirmed, 1);
+  assert.equal(tick.duplicates_rejected, 1);
+  assert.equal(tick.results[1].confirm_invoice, false);
+  assert.ok(tick.results[1].reasons.includes("duplicate_receipt"));
 });
