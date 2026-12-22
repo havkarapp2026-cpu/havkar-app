@@ -305,6 +305,34 @@ test("unauthenticated auth_noop stays denied and does not echo secrets", async (
   );
   assert.equal(res.statusCode, 401);
   assert.equal(String(captured.body).includes("SUPER_SECRET_DO_NOT_LEAK"), false);
+  assert.equal(String(captured.body).includes("test-worker-secret-not-for-production"), false);
+  delete process.env.HAVKAR_PEC_WORKER_SECRET;
+  delete process.env.HAVKAR_PEC_SMTP_APP_PASSWORD;
+});
+
+test("worker secret alone does not authorize auth_noop", async () => {
+  process.env.HAVKAR_PEC_WORKER_SECRET = "test-worker-secret-not-for-production";
+  process.env.HAVKAR_PEC_SMTP_APP_PASSWORD = "SUPER_SECRET_DO_NOT_LEAK";
+  const captured = {};
+  const res = {
+    setHeader() {},
+    end(body) {
+      captured.body = body;
+    }
+  };
+  await handler(
+    {
+      method: "POST",
+      url: "/api/havkar-pec-worker?action=auth_noop",
+      headers: { authorization: "Bearer test-worker-secret-not-for-production" }
+    },
+    res
+  );
+  assert.equal(res.statusCode, 401);
+  const dumped = String(captured.body);
+  assert.equal(dumped.includes("SUPER_SECRET_DO_NOT_LEAK"), false);
+  assert.equal(dumped.includes("test-worker-secret-not-for-production"), false);
+  assert.equal(dumped.includes("smtp.aruba"), false);
   delete process.env.HAVKAR_PEC_WORKER_SECRET;
   delete process.env.HAVKAR_PEC_SMTP_APP_PASSWORD;
 });

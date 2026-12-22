@@ -443,9 +443,11 @@
       <p class="note">وضعیت‌های واقعی SdI: ready · pending_send · sent · accepted · rejected · needs_correction · XML وقتی Partita+دروازه اجازه دهند · ارسال زنده فقط از PEC مالک پس از تأیید فاکتور · پذیرش جعلی ممنوع · تفکیک درآمد Ads / کمیسیون Events ۵٪ / GMV برگزارکننده · خروجی XML آزمایشی = TEST-ONLY / غیرقابل ارسال.</p>
       <div class="toolbar" style="margin-top:8px">
         <button type="button" id="has78Btn" class="secondary">وضعیت HAS-78 FatturaPA/PEC</button>
+        <button type="button" id="pecAuthNoopBtn" class="secondary">بررسی AUTH/NOOP صندوق PEC</button>
         <button type="button" id="has129Btn" class="secondary">وضعیت HAS-129 UI</button>
         <button type="button" id="has129TestXmlBtn" class="ghost">دانلود XML آزمایشی (TEST-ONLY)</button>
       </div>
+      <pre class="out" id="pecAuthNoopOut" style="margin-top:8px"></pre>
       <pre class="out" id="has78Out" style="margin-top:8px"></pre>
       <pre class="out" id="has129Out" style="margin-top:8px"></pre>
       <pre class="out" id="has129DraftOut" style="margin-top:8px"></pre>
@@ -1336,6 +1338,55 @@
         message.textContent = "JSON بسته حسابدار بارگذاری شد.";
         showSection("accountant");
       } catch (err) {
+        message.className = "message err";
+        message.textContent = err.message;
+      }
+    };
+    document.getElementById("pecAuthNoopBtn").onclick = async function () {
+      var out = document.getElementById("pecAuthNoopOut");
+      try {
+        var res = await fetch("/api/havkar-pec-worker?action=auth_noop", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + accessToken,
+            "Content-Type": "application/json"
+          },
+          body: "{}"
+        });
+        if (res.status === 401) {
+          var refreshed = await db.auth.refreshSession();
+          var sess = refreshed && refreshed.data && refreshed.data.session;
+          if (sess && sess.access_token) {
+            accessToken = sess.access_token;
+            res = await fetch("/api/havkar-pec-worker?action=auth_noop", {
+              method: "POST",
+              headers: {
+                Authorization: "Bearer " + accessToken,
+                "Content-Type": "application/json"
+              },
+              body: "{}"
+            });
+          }
+        }
+        var body = await res.json();
+        out.textContent =
+          "ok=" + (body.ok === true ? "بله" : "خیر") +
+          " · SMTP auth=" + (body.smtp && body.smtp.authenticated === true ? "بله" : "خیر") +
+          " · SMTP NOOP=" + (body.smtp && body.smtp.noop === true ? "بله" : "خیر") +
+          " · IMAP auth=" + (body.imap && body.imap.authenticated === true ? "بله" : "خیر") +
+          " · IMAP NOOP=" + (body.imap && body.imap.noop === true ? "بله" : "خیر") +
+          " · ارسال نامه=" + (body.message_sent === true ? "بله" : "خیر") +
+          " · خواندن پیام=" + String(body.messages_fetched || 0) +
+          (body.error ? " · " + body.error : "") +
+          (body.smtp && body.smtp.error ? " · SMTP " + body.smtp.error : "") +
+          (body.imap && body.imap.error ? " · IMAP " + body.imap.error : "");
+        message.className = res.ok && body.ok === true ? "message ok" : "message err";
+        message.textContent = res.ok
+          ? "بررسی AUTH/NOOP داخل سرور انجام شد. نامه‌ای ارسال نشد و متن پیامی خوانده نشد."
+          : "بررسی AUTH/NOOP انجام نشد.";
+        showSection("invoices");
+      } catch (err) {
+        out.textContent = "";
         message.className = "message err";
         message.textContent = err.message;
       }
