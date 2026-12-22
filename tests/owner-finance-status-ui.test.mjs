@@ -77,6 +77,18 @@ const receiptDup = sdi.registerSdiReceipt({
 });
 assert.equal(receiptDup.ok, false);
 assert.equal(receiptDup.error, "duplicate_receipt_registration");
+const receiptDupEvidence = sdi.registerSdiReceipt({
+  receipt_code: "RC",
+  evidence_ref: "second-evidence",
+  existing_receipts: [{ receipt_code: "RC", evidence_ref: "first-evidence" }]
+});
+assert.equal(receiptDupEvidence.ok, false);
+assert.equal(receiptDupEvidence.error, "duplicate_receipt_registration");
+const laterReceipt = sdi.registerSdiReceipt({
+  receipt_code: "NS",
+  existing_receipts: [{ receipt_code: "MC" }]
+});
+assert.equal(laterReceipt.ok, true);
 
 assert.equal((vercel.crons || []).length, 2);
 assert.equal(vercel.crons[0].path, "/api/jobs-xlm-auto-settle");
