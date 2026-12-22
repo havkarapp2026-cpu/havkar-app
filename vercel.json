@@ -3,7 +3,7 @@
   "buildCommand": "bash scripts/vercel-npm.sh run vercel-build",
   "functions": {
     "api/create-event-checkout.js": {
-      "includeFiles": "{admin.html,staff.html,owner-finance.html,finance.html,accommodation-review.html,accommodation-review-case.html,owner-eur1-checkout.html,owner-ads-live-verify.html,health-owner-review.html,verification-review.html,checkout-currency.html,calls-ice-probe.html,wallet-ownership.html,mainnet-wallet-ownership.html,messenger-owner-entry.html,messenger-dual-inbox-preview.html,messenger-preview-login.html,pi-a2u-test.html,pi-testnet-signin.html,xlm-invoice.html}"
+      "includeFiles": "*.html"
     }
   },
   "headers": [
