@@ -1,6 +1,11 @@
 {
   "installCommand": "bash scripts/vercel-npm.sh install",
   "buildCommand": "bash scripts/vercel-npm.sh run vercel-build",
+  "functions": {
+    "api/create-event-checkout.js": {
+      "includeFiles": "*.html"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",
