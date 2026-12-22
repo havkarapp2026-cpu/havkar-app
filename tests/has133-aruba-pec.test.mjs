@@ -188,6 +188,8 @@ test("HAS-133 IMAP header classifier maps NS/RC and PEC accettazione", () => {
     from: "postacertificata@pec.aruba.it"
   });
   assert.equal(acc.kind, "pec_accettazione");
+  assert.equal(acc.receipt_code, null);
+  assert.equal(acc.ingest_as_sdi_esito, false);
 });
 
 test("HAS-133 esito ingest still maps after IMAP classification", () => {
