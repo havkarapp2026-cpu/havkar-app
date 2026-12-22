@@ -26,6 +26,8 @@
     },
     "zod": "4.6.7",
     "follow-redirects": "1.16.2",
+    "axios": "1.21.0",
+    "es-toolkit": "1.53.1",
     "@hot-wallet/sdk": "$@hot-wallet/sdk",
     "ws": "8.23.1",
     "semver": "7.8.6",

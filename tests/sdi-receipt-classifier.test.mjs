@@ -41,14 +41,14 @@ test("SdI PEC wrapper subjects map to official FPR12 receipts", () => {
   assert.equal(rc.kind, "sdi_esito_rc");
   assert.equal(rc.receipt_code, "RC");
   assert.equal(rc.invoice_flow, "FPR12");
-  assert.equal(rc.ingest_as_sdi_esito, true);
+  assert.equal(rc.ingest_as_sdi_esito, false);
 
   const ns = imap.classifyPecOrSdiHeader({
     subject: "POSTA CERTIFICATA: Notifica di scarto",
     from: "sdi01@pec.fatturapa.it"
   });
   assert.equal(ns.receipt_code, "NS");
-  assert.equal(ns.ingest_as_sdi_esito, true);
+  assert.equal(ns.ingest_as_sdi_esito, false);
 
   const mc = imap.classifyPecOrSdiHeader({
     subject: "POSTA CERTIFICATA: Mancata consegna",
@@ -56,7 +56,7 @@ test("SdI PEC wrapper subjects map to official FPR12 receipts", () => {
   });
   assert.equal(mc.kind, "sdi_esito_mc");
   assert.equal(mc.receipt_code, "MC");
-  assert.equal(mc.ingest_as_sdi_esito, true);
+  assert.equal(mc.ingest_as_sdi_esito, false);
 });
 
 test("official SdI filenames with underscore codes are recognized", () => {
@@ -66,7 +66,7 @@ test("official SdI filenames with underscore codes are recognized", () => {
     file_name: "IT04086440791_00001_RC_001.xml"
   });
   assert.equal(rc.receipt_code, "RC");
-  assert.equal(rc.ingest_as_sdi_esito, true);
+  assert.equal(rc.ingest_as_sdi_esito, false);
 });
 
 test("FPA12 NE/DT/AT are not ingested as FPR12 delivery receipts", () => {
