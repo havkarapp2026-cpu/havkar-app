@@ -38,6 +38,26 @@ assert.equal(status.t("pec_send_blocked").includes("not permission"), true);
 status.setLang("it");
 assert.equal(status.t("giovanni_title").includes("Giovanni Fazio"), true);
 
+const expectedLangs = [
+  "en", "it", "sv", "de", "fr", "es", "pt", "nl", "pl", "id",
+  "ckb", "kmr", "tr", "ar", "fa", "ur", "hi", "ru", "zh", "ja", "ko"
+];
+assert.deepEqual(status.languages.map((item) => item.code), expectedLangs);
+for (const code of expectedLangs) {
+  status.setLang(code);
+  assert.equal(status.t("pec_send_blocked").length > 8, true, code);
+  assert.equal(status.t("giovanni_title").includes("Giovanni Fazio"), true, code);
+  assert.equal(status.strings[code].pec_auth_ok.length > 8, true, code);
+}
+assert.equal(status.isRtl("fa"), true);
+assert.equal(status.isRtl("ar"), true);
+assert.equal(status.isRtl("ur"), true);
+assert.equal(status.isRtl("ckb"), true);
+assert.equal(status.isRtl("en"), false);
+assert.equal(status.normalizeLang("zh-CN"), "zh");
+assert.equal(page.includes('id="financeLang"'), true);
+assert.equal(page.includes("fillFinanceLangSelect"), true);
+
 const report = has78.buildHas78ActivationReport({ gates: {}, env: {} });
 assert.equal(report.answers.real_sdi_send_possible, false);
 assert.match(report.answers.real_sdi_send_blocker, /AUTH\/NOOP/);

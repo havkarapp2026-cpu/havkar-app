@@ -227,11 +227,7 @@
     </div>
     <div class="status-chip" id="ownerChip">نشست…</div>
     <label class="note" for="financeLang" style="color:#fff;font-weight:700">زبان
-      <select class="lang-select" id="financeLang" aria-label="Language">
-        <option value="fa">فارسی</option>
-        <option value="en">English</option>
-        <option value="it">Italiano</option>
-      </select>
+      <select class="lang-select" id="financeLang" aria-label="Language"></select>
     </label>
   </div>
   <nav class="tabs" id="sectionTabs" aria-label="بخش‌های مالی">
@@ -597,11 +593,24 @@
     if (el) el.textContent = (spec && spec.note) || "";
   }
 
+  function fillFinanceLangSelect(select, selected) {
+    if (!select || !statusUi || !statusUi.languages) return;
+    select.innerHTML = "";
+    statusUi.languages.forEach(function (item) {
+      var opt = document.createElement("option");
+      opt.value = item.code;
+      opt.textContent = item.name;
+      select.appendChild(opt);
+    });
+    select.value = statusUi.normalizeLang ? statusUi.normalizeLang(selected) : selected;
+  }
+
   function applyFinanceLang(lang) {
     if (!statusUi) return;
-    statusUi.setLang(lang || "fa");
-    document.documentElement.lang = statusUi.setLang(lang || "fa");
-    document.documentElement.dir = document.documentElement.lang === "fa" ? "rtl" : "ltr";
+    var next = statusUi.setLang(lang || "fa");
+    document.documentElement.lang = next;
+    document.documentElement.dir = statusUi.isRtl && statusUi.isRtl(next) ? "rtl" : "ltr";
+    try { localStorage.setItem("havkar_language", next); } catch (_e) {}
     if (dashCache) renderAll(dashCache);
     if (statusUi.renderGiovanni) {
       statusUi.renderGiovanni("giovanniApprovalOut", (dashCache && dashCache.issuance_gates) || {});
@@ -1273,7 +1282,7 @@
     if (langSelect) {
       var storedLang = "fa";
       try { storedLang = localStorage.getItem("havkar_language") || "fa"; } catch (_e) {}
-      langSelect.value = (storedLang === "en" || storedLang === "it") ? storedLang : "fa";
+      fillFinanceLangSelect(langSelect, storedLang);
       applyFinanceLang(langSelect.value);
       langSelect.onchange = function () {
         applyFinanceLang(langSelect.value);
