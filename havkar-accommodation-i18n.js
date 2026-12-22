@@ -391,7 +391,7 @@
         }),
         de: {
             "HAVKAR Accommodation": "HAVKAR Unterkunft",
-            "Real published stays only. Live booking & charges require Owner authorization.": "Nur echte veröffentlichte Unterkünfte. Live-Buchung und Gebühren brauchen Owner-Freigabe.",
+            "Real published stays only. Live booking & charges require Owner authorization.": "Nur echte veröffentlichte Unterkünfte. Live-Buchung und Gebühren brauchen die Freigabe des Eigentümers.",
             "Production honesty": "Produktions-Ehrlichkeit",
             "Live guest charges:": "Live-Gastgebühren:",
             "Payable hotel currencies now:": "Zahlbare Hotelwährungen jetzt:",

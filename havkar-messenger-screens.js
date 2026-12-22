@@ -2019,6 +2019,37 @@
     }
   };
 
+  (function addInboxLanguagePacks() {
+    var labels = {"it": {"personal": "Personale", "market": "Mercato", "personalInbox": "Posta personale", "marketInbox": "Posta del mercato", "personalConversationsTitle": "Conversazioni personali", "marketConversationsTitle": "Conversazioni del mercato"}, "de": {"personal": "Persönlich", "market": "Markt", "personalInbox": "Persönlicher Posteingang", "marketInbox": "Markt-Posteingang", "personalConversationsTitle": "Persönliche Unterhaltungen", "marketConversationsTitle": "Marktunterhaltungen"}, "fr": {"personal": "Personnel", "market": "Marché", "personalInbox": "Boîte personnelle", "marketInbox": "Boîte du marché", "personalConversationsTitle": "Conversations personnelles", "marketConversationsTitle": "Conversations du marché"}, "es": {"personal": "Personal", "market": "Mercado", "personalInbox": "Bandeja personal", "marketInbox": "Bandeja del mercado", "personalConversationsTitle": "Conversaciones personales", "marketConversationsTitle": "Conversaciones del mercado"}, "pt": {"personal": "Pessoal", "market": "Mercado", "personalInbox": "Caixa pessoal", "marketInbox": "Caixa do mercado", "personalConversationsTitle": "Conversas pessoais", "marketConversationsTitle": "Conversas do mercado"}, "nl": {"personal": "Persoonlijk", "market": "Markt", "personalInbox": "Persoonlijke inbox", "marketInbox": "Marktinbox", "personalConversationsTitle": "Persoonlijke gesprekken", "marketConversationsTitle": "Marktgesprekken"}, "sv": {"personal": "Personligt", "market": "Marknad", "personalInbox": "Personlig inkorg", "marketInbox": "Marknadsinkorg", "personalConversationsTitle": "Personliga konversationer", "marketConversationsTitle": "Marknadskonversationer"}, "pl": {"personal": "Osobiste", "market": "Rynek", "personalInbox": "Skrzynka osobista", "marketInbox": "Skrzynka rynku", "personalConversationsTitle": "Rozmowy osobiste", "marketConversationsTitle": "Rozmowy rynkowe"}, "id": {"personal": "Pribadi", "market": "Pasar", "personalInbox": "Kotak masuk pribadi", "marketInbox": "Kotak masuk pasar", "personalConversationsTitle": "Percakapan pribadi", "marketConversationsTitle": "Percakapan pasar"}, "zh": {"personal": "个人", "market": "市集", "personalInbox": "个人收件箱", "marketInbox": "市集收件箱", "personalConversationsTitle": "个人会话", "marketConversationsTitle": "市集会话"}, "ja": {"personal": "個人", "market": "マーケット", "personalInbox": "個人受信箱", "marketInbox": "マーケット受信箱", "personalConversationsTitle": "個人の会話", "marketConversationsTitle": "マーケットの会話"}, "ko": {"personal": "개인", "market": "마켓", "personalInbox": "개인 받은편지함", "marketInbox": "마켓 받은편지함", "personalConversationsTitle": "개인 대화", "marketConversationsTitle": "마켓 대화"}, "hi": {"personal": "व्यक्तिगत", "market": "बाज़ार", "personalInbox": "व्यक्तिगत इनबॉक्स", "marketInbox": "बाज़ार इनबॉक्स", "personalConversationsTitle": "व्यक्तिगत बातचीत", "marketConversationsTitle": "बाज़ार बातचीत"}, "ru": {"personal": "Личное", "market": "Рынок", "personalInbox": "Личные входящие", "marketInbox": "Входящие рынка", "personalConversationsTitle": "Личные беседы", "marketConversationsTitle": "Беседы рынка"}, "ckb": {"personal": "کەسی", "market": "بازاڕ", "personalInbox": "سندوقی کەسی", "marketInbox": "سندوقی بازاڕ", "personalConversationsTitle": "گفتوگۆ کەسییەکان", "marketConversationsTitle": "گفتوگۆکانی بازاڕ"}, "kmr": {"personal": "Kesane", "market": "Bazar", "personalInbox": "Qutiya kesane", "marketInbox": "Qutiya bazarê", "personalConversationsTitle": "Axaftinên kesane", "marketConversationsTitle": "Axaftinên bazarê"}, "tr": {"personal": "Kişisel", "market": "Pazar", "personalInbox": "Kişisel gelen kutusu", "marketInbox": "Pazar gelen kutusu", "personalConversationsTitle": "Kişisel konuşmalar", "marketConversationsTitle": "Pazar konuşmaları"}, "ar": {"personal": "شخصي", "market": "السوق", "personalInbox": "الصندوق الشخصي", "marketInbox": "صندوق السوق", "personalConversationsTitle": "المحادثات الشخصية", "marketConversationsTitle": "محادثات السوق"}, "fa": {"personal": "شخصی", "market": "بازار", "personalInbox": "صندوق شخصی", "marketInbox": "صندوق بازار", "personalConversationsTitle": "گفتگوهای شخصی", "marketConversationsTitle": "گفتگوهای بازار"}, "ur": {"personal": "ذاتی", "market": "مارکیٹ", "personalInbox": "ذاتی ان باکس", "marketInbox": "مارکیٹ ان باکس", "personalConversationsTitle": "ذاتی گفتگو", "marketConversationsTitle": "مارکیٹ گفتگو"}};
+    Object.keys(labels).forEach(function (code) {
+      if (!HM_I18N.en) return;
+      if (!HM_I18N[code]) {
+        HM_I18N[code] = {};
+        Object.keys(HM_I18N.en).forEach(function (key) { HM_I18N[code][key] = HM_I18N.en[key]; });
+      }
+      Object.keys(labels[code]).forEach(function (key) { HM_I18N[code][key] = labels[code][key]; });
+      var chrome = {
+        de: { chats: "Unterhaltungen", contacts: "Kontakte", settings: "Einstellungen", inboxLoadingCount: "Laden…", conversationCountSuffix: "Unterhaltungen", all: "Alle", unread: "Ungelesen" },
+        fr: { chats: "Discussions", contacts: "Contacts", settings: "Réglages", inboxLoadingCount: "Chargement…", all: "Tous", unread: "Non lus" },
+        es: { chats: "Chats", contacts: "Contactos", settings: "Ajustes", inboxLoadingCount: "Cargando…", all: "Todos", unread: "No leídos" },
+        pt: { chats: "Conversas", contacts: "Contactos", settings: "Definições", inboxLoadingCount: "A carregar…", all: "Todos", unread: "Não lidas" },
+        nl: { chats: "Chats", contacts: "Contacten", settings: "Instellingen", inboxLoadingCount: "Laden…", all: "Alle", unread: "Ongelezen" },
+        pl: { chats: "Czaty", contacts: "Kontakty", settings: "Ustawienia", inboxLoadingCount: "Ładowanie…", all: "Wszystkie", unread: "Nieprzeczytane" },
+        id: { chats: "Obrolan", contacts: "Kontak", settings: "Pengaturan", inboxLoadingCount: "Memuat…", all: "Semua", unread: "Belum dibaca" },
+        zh: { chats: "聊天", contacts: "联系人", settings: "设置", inboxLoadingCount: "加载中…", all: "全部", unread: "未读" },
+        ja: { chats: "チャット", contacts: "連絡先", settings: "設定", inboxLoadingCount: "読み込み中…", all: "すべて", unread: "未読" },
+        ko: { chats: "채팅", contacts: "연락처", settings: "설정", inboxLoadingCount: "불러오는 중…", all: "전체", unread: "읽지 않음" },
+        ru: { chats: "Чаты", contacts: "Контакты", settings: "Настройки", inboxLoadingCount: "Загрузка…", all: "Все", unread: "Непрочитанные" },
+        tr: { chats: "Sohbetler", contacts: "Kişiler", settings: "Ayarlar", inboxLoadingCount: "Yükleniyor…", all: "Tümü", unread: "Okunmamış" },
+        ar: { chats: "المحادثات", contacts: "جهات الاتصال", settings: "الإعدادات", inboxLoadingCount: "جارٍ التحميل…", all: "الكل", unread: "غير مقروء" },
+        ur: { chats: "چیٹس", contacts: "رابطے", settings: "ترتیبات", inboxLoadingCount: "لوڈ ہو رہا ہے…", all: "سب", unread: "نہ پڑھے گئے" }
+      };
+      if (chrome[code]) {
+        Object.keys(chrome[code]).forEach(function (key) { HM_I18N[code][key] = chrome[code][key]; });
+      }
+    });
+  })();
+
   /* Merge shared settings chrome keys into base packs */
   (function enrichHmSettingsKeys() {
     var shared = {

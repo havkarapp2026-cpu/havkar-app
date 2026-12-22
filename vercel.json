@@ -55,11 +55,29 @@
       ]
     },
     {
-      "source": "/(index|events|tickets|travel-share|about|admin|profile|support|staff|ai|havkar-ai|chat|product|checkout-currency|ad-details|buy-sell|jobs|services|wallet|accommodation|ads|delivery|transport|language|reviews|login|signup|history|market|trade|notifications|verification-review|finance|post-ad|search|saved|privacy|terms|alerts|messenger-owner-entry|messenger-welcome|messenger-preview-login)\\.html",
+      "source": "/(index|events|tickets|travel-share|about|admin|profile|support|staff|ai|havkar-ai|chat|product|checkout-currency|ad-details|buy-sell|jobs|services|wallet|accommodation|ads|delivery|transport|language|reviews|login|signup|history|market|trade|notifications|verification-review|finance|post-ad|search|saved|privacy|terms|alerts|cookies|404|health|health-dashboard|health-provider|health-category|health-medicine|health-rankings|health-owner-review|messenger-owner-entry|messenger-welcome|messenger-preview-login)\\.html",
       "headers": [
         {
           "key": "Cache-Control",
           "value": "no-cache, no-store, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/i18n/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(.*)\\.(png|webp|jpg|jpeg)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800, stale-while-revalidate=2592000"
         }
       ]
     },
@@ -168,6 +186,14 @@
       "destination": "/api/create-event-checkout?havkarAction=currencyMatrix"
     },
     {
+      "source": "/api/page-access",
+      "destination": "/api/create-event-checkout?havkarAction=pageAccess"
+    },
+    {
+      "source": "/api/gated-page",
+      "destination": "/api/create-event-checkout?havkarAction=gatedPage"
+    },
+    {
       "source": "/api/travel-life",
       "destination": "/api/create-event-checkout?havkarAction=travelLife"
     },
@@ -262,6 +288,10 @@
     {
       "source": "/api/duffel-webhook",
       "destination": "/api/stripe-webhook?havkarAction=duffelWebhook"
+    },
+    {
+      "source": "/((?!api/).*)",
+      "destination": "/api/create-event-checkout?havkarAction=notFound"
     }
   ],
   "crons": [

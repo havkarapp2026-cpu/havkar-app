@@ -73,6 +73,10 @@
     contacts.appendChild(a1);
     contacts.appendChild(document.createTextNode(" · "));
     contacts.appendChild(a2);
+    contacts.appendChild(document.createTextNode(" · "));
+    var cookies = el("a", null, "Cookie notice");
+    cookies.href = "/cookies.html";
+    contacts.appendChild(cookies);
     if (chamber) {
       contacts.appendChild(
         document.createTextNode(" · Legal status: " + String(chamber).replace(/_/g, " "))

@@ -525,6 +525,14 @@
       Filters: "فیلترها"
     };
     if (isFa && map[key]) return map[key];
+    try {
+      var pack =
+        window.HAVKAR_UI_I18N21 &&
+        typeof window.HAVKAR_UI_I18N21.pack === "function"
+          ? window.HAVKAR_UI_I18N21.pack(lang)
+          : null;
+      if (pack && pack[key]) return pack[key];
+    } catch (_pack) {}
     return fallback != null ? fallback : key;
   }
 

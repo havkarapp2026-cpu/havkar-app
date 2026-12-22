@@ -9,7 +9,7 @@ const dictionaryAt = page.indexOf("const dictionaries = ");
 assert.ok(scriptAt > -1 && scriptAt < dictionaryAt);
 assert.ok(page.includes("window.HAVKAR_DELIVERY_KURDISH"));
 assert.ok(!page.includes('ckb:"fa"') && !page.includes("ckb:\"fa\""));
-assert.ok(page.includes('["fa","ar","ckb"]'));
+assert.ok(page.includes('["fa","ar","ckb","ur"]'));
 
 const sandbox = { window: {}, globalThis: {} };
 sandbox.globalThis = sandbox;

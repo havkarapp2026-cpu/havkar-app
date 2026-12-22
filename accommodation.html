@@ -99,6 +99,16 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     · <span>Live cams: licensed public streams only · never private/room cameras</span>
     · <a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <span>report illegal/fraud via</span> <a href="support.html?tile=accommodation">Support</a>
     <p id="activationMatrixNote" class="provider-note" style="margin:8px 0 0">Activation matrix loading…</p>
+  <script>
+    function accommodationPublicText(english) {
+      try {
+        if (window.HAVKAR_ACCOMMODATION_I18N && typeof window.HAVKAR_ACCOMMODATION_I18N.phrase === "function") {
+          return window.HAVKAR_ACCOMMODATION_I18N.phrase(english);
+        }
+      } catch (_e) {}
+      return english;
+    }
+  </script>
   </aside>
 
   <nav class="acc-pro-bar" aria-label="Hotels pro tools">
@@ -106,7 +116,7 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
     <button type="button" id="proFilterBtn" aria-pressed="false"><i class="fas fa-sliders"></i> Filter</button>
     <button type="button" id="proMapBtn" aria-pressed="false"><i class="fas fa-map"></i> Map</button>
     <button type="button" id="favoritesOnlyBtn" aria-pressed="false"><i class="fas fa-heart"></i> Save</button>
-    <a class="pro-link" href="chat.html"><i class="fas fa-comments"></i> Message</a>
+    <a class="pro-link" href="chat.html?inbox=market&market_category=accommodation"><i class="fas fa-comments"></i> Message</a>
     <button type="button" id="proBookBtn" disabled title="Booking gated until Owner authorization"><i class="fas fa-key"></i> Book</button>
     <span class="pro-spacer"></span>
     <span class="grid-toggle" role="group" aria-label="Grid columns">
@@ -253,7 +263,7 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
       <label><input type="checkbox" data-amenity="accessibility"> Accessibility</label>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">
-      <button type="button" id="clearAccommodationFilters" class="hk-filter-clear-all">Clear all</button>
+      <button type="button" id="clearAccommodationFilters" class="hk-filter-clear-all" data-i18n="Clear all">Clear all</button>
     </div>
     <div id="accommodationActiveFilterChips" class="hk-filter-chip-bar" hidden aria-hidden="true"></div>
 
@@ -1169,23 +1179,22 @@ html[dir="rtl"] .havkar-camera-viewer [data-cam="card"]{text-align:right}
       });
       var body = await res.json();
       if (!body || body.ok !== true) {
-        note.textContent = "Activation matrix unavailable.";
+        note.textContent = accommodationPublicText("Activation matrix unavailable.");
         return;
       }
       var caps = body.capabilities || {};
       var inv = body.inventory || {};
       note.textContent =
-        "Activation: reviewer=" + String((caps.property_reviewer_decide || {}).status || "—") +
-        " · Italy publish=" + String((caps.italy_public_publish || {}).status || "OFF") +
-        " · booking=" + String((caps.live_guest_booking || {}).status || "OFF") +
-        " · payable=" + String(body.payable_currency_count || 0) +
-        " · published listings=" + String(inv.published_listings || 0) +
-        " · badges≠legal KYC · counsel blanks keep publish/pay OFF.";
-      if (window.HAVKAR_ACCOMMODATION_I18N) {
-        window.HAVKAR_ACCOMMODATION_I18N.apply(note);
-      }
+        accommodationPublicText("Activation:") +
+        " " + accommodationPublicText("reviewer") + "=" + accommodationPublicText(String((caps.property_reviewer_decide || {}).status || "—")) +
+        " · " + accommodationPublicText("Italy publish") + "=" + accommodationPublicText(String((caps.italy_public_publish || {}).status || "OFF")) +
+        " · " + accommodationPublicText("booking") + "=" + accommodationPublicText(String((caps.live_guest_booking || {}).status || "OFF")) +
+        " · " + accommodationPublicText("payable") + "=" + String(body.payable_currency_count || 0) +
+        " · " + accommodationPublicText("published listings") + "=" + String(inv.published_listings || 0) +
+        " · " + accommodationPublicText("badges are not legal KYC") +
+        " · " + accommodationPublicText("counsel blanks keep publish and pay OFF.");
     } catch (_e) {
-      note.textContent = "Activation matrix unavailable.";
+      note.textContent = accommodationPublicText("Activation matrix unavailable.");
     }
   }
 
@@ -1516,7 +1525,8 @@ document.getElementById("backButton").addEventListener("click", function () {
 </script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
+<script src="/havkar-public-leftover-i18n.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-page-back.js"></script>
 <script src="/havkar-accommodation-i18n.js"></script>

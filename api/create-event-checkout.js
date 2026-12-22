@@ -84,9 +84,34 @@ function getStripe() {
 
 function getSupabaseAdmin() {
   if (!supabaseAdminClient) {
+    const { isPreviewRuntime } = require("../lib/stripe-runtime.cjs");
+    let supabaseUrl = process.env.SUPABASE_URL;
+    let serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    // Preview must authenticate and write against Staging only.
+    if (isPreviewRuntime(process.env)) {
+      supabaseUrl =
+        process.env.HAVKAR_STAGING_SUPABASE_URL ||
+        "https://keglioewbkgdabsizvys.supabase.co";
+      serviceRoleKey = process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY || "";
+      let host = "";
+      try {
+        host = new URL(String(supabaseUrl || "")).host;
+      } catch (_err) {
+        host = "";
+      }
+      if (
+        !serviceRoleKey ||
+        host !== "keglioewbkgdabsizvys.supabase.co" ||
+        host === "gispovnciifgikvgpzck.supabase.co"
+      ) {
+        throw new Error("preview_must_not_use_production_supabase");
+      }
+    }
+
     supabaseAdminClient = createClient(
-      process.env.SUPABASE_URL,
-      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      supabaseUrl,
+      serviceRoleKey,
       {
         auth: {
           persistSession: false,
@@ -232,7 +257,7 @@ function ownerSellerPrepSteps(origin) {
       {
         id: 1,
         title: "Sign in as the primary Owner account",
-        detail: "Use havkarapp2026@gmail.com (HAVKAR Owner identity)."
+        detail: "Sign in with the primary Owner account."
       },
       {
         id: 2,
@@ -2144,6 +2169,70 @@ export const config = {
 };
 
 export default async function handler(req, res) {
+  const gateAction = String((req && req.query && req.query.havkarAction) || "");
+  if (gateAction === "notFound") {
+    const fs = require("fs");
+    const path = require("path");
+    const file = path.join(process.cwd(), "404.html");
+    res.statusCode = 404;
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    if (!fs.existsSync(file)) {
+      return res.end("Not found");
+    }
+    return res.end(fs.readFileSync(file, "utf8"));
+  }
+  if (gateAction === "gatedPage" || gateAction === "pageAccess") {
+    const {
+      authorizePage,
+      readPageHtml,
+      loaderHtml,
+      isGatedPage,
+      cookieHeader,
+      bearerFromReq
+    } = require("../lib/havkar-page-gate.cjs");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    if (gateAction === "pageAccess") {
+      if (req.method !== "POST") {
+        res.setHeader("Allow", "POST");
+        return res.status(405).json({ ok: false, error: "method_not_allowed" });
+      }
+      const page = String((req.body && req.body.page) || "").trim();
+      if (!isGatedPage(page)) {
+        return res.status(404).json({ ok: false, error: "not_gated" });
+      }
+      const auth = await authorizePage(req, page);
+      if (!auth.ok) {
+        return res.status(auth.status || 403).json({ ok: false, error: auth.error });
+      }
+      res.setHeader("Set-Cookie", cookieHeader(bearerFromReq(req)));
+      return res.status(200).json({ ok: true, role: auth.role });
+    }
+    const page = String((req.query && req.query.page) || "").trim();
+    if (!isGatedPage(page)) {
+      res.statusCode = 404;
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      return res.end("Not found");
+    }
+    const auth = await authorizePage(req, page);
+    if (!auth.ok) {
+      res.statusCode = auth.status === 403 ? 403 : 401;
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      return res.end(loaderHtml(page));
+    }
+    const html = readPageHtml(page);
+    if (!html) {
+      res.statusCode = 404;
+      res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      return res.end("Not found");
+    }
+    res.statusCode = 200;
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    return res.end(html);
+  }
+
   if (isMapLayersRequest(req)) {
     const kind = mapLayersAction(req);
     const allowsPost =
@@ -8238,10 +8327,10 @@ export default async function handler(req, res) {
           ? data.payouts_enabled === true
             ? marketplacePublicLivePaymentsAllowed()
               ? "Seller Connect is ready for charges and payouts. Marketplace live card checkout is enabled."
-              : "Seller Connect is ready. Set HAVKAR_MARKETPLACE_PUBLIC_LIVE_PAYMENTS=true for public live card checkout."
-            : "Stripe accepted seller details and charges_enabled=true. Payouts wait for Stripe review (pending_verification). No further HAVKAR form is required."
+              : "Seller Connect is ready. Public live card checkout stays off until it is enabled."
+            : "Stripe accepted seller details. Payouts wait for Stripe review. No further HAVKAR form is required."
           : data
-            ? "Continue Stripe Connect KYC until charges_enabled=true."
+            ? "Continue Stripe Connect identity checks until charges are enabled."
             : "Start Stripe Connect from Buy & Sell to create your seller payout account.";
       return res.status(200).json({
         ok: true,
@@ -8290,7 +8379,7 @@ export default async function handler(req, res) {
         connect_account: account || null,
         prep: ownerSellerPrepSteps(origin),
         next_action: account && account.charges_enabled
-          ? "Owner Connect is charges_enabled. Live marketplace charges still need explicit Owner approval of HAVKAR_MARKETPLACE_PUBLIC_LIVE_PAYMENTS."
+          ? "Owner Connect charges are enabled. Live marketplace charges still need explicit Owner approval."
           : "Sign in on Buy & Sell and start Stripe Connect. Complete KYC/bank only on the Stripe-hosted page."
       });
     }

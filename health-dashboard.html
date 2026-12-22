@@ -15,7 +15,7 @@
 <script src="/havkar-health-ui.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-page-back.js"></script>
 <style>
@@ -42,7 +42,7 @@ a{color:var(--g);font-weight:700}
     <img class="hk-health-logo" src="/assets/icons/havkar-icon-180-20261022-v3.png" alt="HAVKAR" width="36" height="36">
     <span data-hk-theme-slot></span>
     <h1 style="margin:0;font-size:1.25rem" data-i18n="health.dash_title">Provider dashboard</h1>
-    <p style="margin:6px 0 0;opacity:.95" data-i18n="health.dash_sub">Doctors &amp; pharmacies manage profiles, licenses, slots and appointments. Live billing OFF.</p>
+    <p style="margin:6px 0 0;opacity:.95" data-i18n="health.dash_sub">Doctors and pharmacies manage profiles, licenses, appointment times and bookings. Patient billing stays off.</p>
   </div>
 </header>
 <main class="wrap">
@@ -88,6 +88,19 @@ a{color:var(--g);font-weight:700}
     <button type="button" id="apptsBtn" style="background:#2e7d32" data-i18n="health.my_appointments">Refresh appointments</button>
     <div id="appts"></div>
     <p id="toolStatus" role="status"></p>
+    <div id="healthInbox" style="margin-top:14px">
+      <h3 style="margin:0 0 8px;font-size:1rem">Patient messages</h3>
+      <p class="notice" style="margin:0 0 8px">Written messages only. Voice and video stay off.</p>
+      <div id="healthThreads"></div>
+      <div id="healthThreadMessages" style="margin-top:8px"></div>
+      <label for="healthReplyBody">Reply</label>
+      <textarea id="healthReplyBody" maxlength="2000"></textarea>
+      <label style="display:flex;gap:8px;align-items:center;margin:8px 0">
+        <input id="healthReplyConsent" type="checkbox">
+        I agree to send this written health message.
+      </label>
+      <button type="button" id="healthReplyBtn">Send reply</button>
+    </div>
   </div>
   <div class="card" id="billingCard" hidden>
     <h2 style="margin:0 0 8px;color:var(--g);font-size:1.05rem" data-i18n="health.subscription_catalog">Subscription catalog (proposed)</h2>
@@ -251,6 +264,7 @@ a{color:var(--g);font-weight:700}
       opt.textContent = p.display_name + " (" + (I18N && I18N.categoryLabel ? I18N.categoryLabel(p.category_id, p.category_id) : p.category_id) + ")";
       select.appendChild(opt);
     });
+    loadHealthThreads();
   }
 
   document.getElementById("licenseBtn").onclick = async function () {
@@ -365,6 +379,76 @@ a{color:var(--g);font-weight:700}
       box.appendChild(row);
     });
   };
+
+  var selectedPatientId = "";
+  async function loadHealthThreads() {
+    var box = document.getElementById("healthThreads");
+    if (!box || !select.value) return;
+    box.textContent = "Loading messages…";
+    var res = await api("health_message_threads", { provider_id: select.value });
+    var threads = (res.json && res.json.threads) || [];
+    box.replaceChildren();
+    if (!threads.length) {
+      box.textContent = "No patient messages yet.";
+      return;
+    }
+    threads.forEach(function (thread) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = "Patient message · " + String(thread.last_message_at || "").slice(0, 16);
+      btn.onclick = function () {
+        selectedPatientId = thread.patient_user_id;
+        loadHealthThreadMessages();
+      };
+      box.appendChild(btn);
+    });
+    var params = new URLSearchParams(location.search || "");
+    if (params.get("patient_user_id")) {
+      selectedPatientId = params.get("patient_user_id");
+      loadHealthThreadMessages();
+    }
+  }
+  async function loadHealthThreadMessages() {
+    var box = document.getElementById("healthThreadMessages");
+    if (!box || !selectedPatientId || !select.value) return;
+    var res = await api("health_message_list", {
+      provider_id: select.value,
+      patient_user_id: selectedPatientId
+    });
+    var rows = (res.json && res.json.messages) || [];
+    box.replaceChildren();
+    rows.forEach(function (row) {
+      var line = document.createElement("p");
+      line.textContent = String(row.created_at || "").slice(0, 16) + " · " + String(row.body || "");
+      box.appendChild(line);
+    });
+  }
+  var replyBtn = document.getElementById("healthReplyBtn");
+  if (replyBtn) {
+    replyBtn.onclick = async function () {
+      if (!selectedPatientId) {
+        toolStatus.textContent = "Choose a patient message first.";
+        return;
+      }
+      var consent = document.getElementById("healthReplyConsent");
+      var body = document.getElementById("healthReplyBody");
+      var res = await api("health_message_send", {
+        provider_id: select.value,
+        patient_user_id: selectedPatientId,
+        body: body ? body.value : "",
+        consent_acknowledged: Boolean(consent && consent.checked)
+      });
+      toolStatus.textContent = res.json && res.json.ok ? "Reply sent." : ((res.json && res.json.error) || "Reply failed.");
+      if (res.json && res.json.ok && body) body.value = "";
+      loadHealthThreadMessages();
+    };
+  }
+  if (select) {
+    select.addEventListener("change", function () {
+      selectedPatientId = "";
+      loadHealthThreads();
+    });
+  }
 
   boot();
   document.addEventListener("havkar:language-changed", function () {

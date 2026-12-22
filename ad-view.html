@@ -231,7 +231,7 @@ textarea{min-height:90px;resize:vertical}
 <script src="/havkar-page-back.js"></script>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script>
 (function () {
@@ -269,9 +269,13 @@ textarea{min-height:90px;resize:vertical}
     if (!window.supabase || !window.HAVKAR_SUPABASE_CONFIG) {
       throw new Error("Supabase is not configured.");
     }
+    const HAVKAR_PAGE_SUPABASE =
+      typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+        ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+        : window.HAVKAR_SUPABASE_CONFIG;
     supabase = window.supabase.createClient(
-      window.HAVKAR_SUPABASE_CONFIG.url,
-      window.HAVKAR_SUPABASE_CONFIG.publishableKey
+      HAVKAR_PAGE_SUPABASE.url,
+      HAVKAR_PAGE_SUPABASE.publishableKey
     );
     const session = await supabase.auth.getSession();
     currentUser = session && session.data && session.data.session

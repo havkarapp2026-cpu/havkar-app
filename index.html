@@ -87,6 +87,7 @@ body {
             rgba(231, 246, 228, 0.88) 42%,
             rgba(217, 243, 216, 0.94) 100%
         ),
+        url("assets/home/home-mint-map-bg.webp"),
         url("assets/home/home-mint-map-bg.png");
     background-size: auto, cover;
     background-position: center top, center top;
@@ -896,6 +897,7 @@ html[data-theme="dark"] body {
             rgba(11, 22, 16, 0.72) 42%,
             rgba(8, 15, 12, 0.88) 100%
         ),
+        url("assets/home/home-mint-map-bg.webp"),
         url("assets/home/home-mint-map-bg.png");
     color: #e8efe9;
 }
@@ -1062,7 +1064,7 @@ html[data-theme="dark"] .login a {
 </style>
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
-<script src="/havkar-ui-i18n21-generated.js"></script>
+<script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
 </head>
 
@@ -1077,13 +1079,16 @@ html[data-theme="dark"] .login a {
     <header class="logo-section" aria-label="HAVKAR">
         <h1 class="visually-hidden" translate="no" data-i18n-ignore>HAVKAR</h1>
         <p class="visually-hidden" data-i18n="tagline">Connect • Trade • Work • Help</p>
-        <img
-            class="home-header"
-            src="assets/home/header.png?v=has-header-final-e21f4ee"
-            alt="HAVKAR. Connect • Trade • Work • Help"
-            width="791"
-            height="444"
-        >
+        <picture>
+            <source srcset="assets/home/header.webp?v=prelaunch-20261221" type="image/webp">
+            <img
+                class="home-header"
+                src="assets/home/header.png?v=has-header-final-e21f4ee"
+                alt="HAVKAR. Connect • Trade • Work • Help"
+                width="791"
+                height="444"
+            >
+        </picture>
     </header>
 
 
@@ -1219,7 +1224,7 @@ html[data-theme="dark"] .login a {
 
     <div class="security-badge" aria-label="Safe Secure Trusted">
         <span class="security-icon">✓</span>
-        <span data-i18n="security">Safe • Secure • Trusted</span>
+        <span data-i18n="Safe • Secure • Trusted">Safe • Secure • Trusted</span>
         <span class="security-lock" aria-hidden="true">🔒</span>
     </div>
 

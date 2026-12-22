@@ -56,6 +56,19 @@
     consent_required: "Applicant consent is required before interview scheduling."
   };
 
+  function applicationStartStatus() {
+    try {
+      const cfg =
+        typeof window !== "undefined" &&
+        typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+          ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+          : null;
+      const host = cfg && cfg.url ? new URL(cfg.url).hostname : "";
+      if (host === "keglioewbkgdabsizvys.supabase.co") return "pending";
+    } catch (_e) {}
+    return "submitted";
+  }
+
   function clean(value) {
     return String(value == null ? "" : value).trim();
   }
@@ -217,7 +230,7 @@
         applicant_id: applicantId,
         cover_letter: cover || null,
         resume_path: resumePath || null,
-        status: "submitted",
+        status: applicationStartStatus(),
         applicant_consent_at: new Date().toISOString()
       })
       .select(APPLICATION_COLUMNS)

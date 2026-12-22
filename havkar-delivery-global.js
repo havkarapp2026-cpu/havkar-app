@@ -450,6 +450,321 @@
     }
   }
 
+  function deliveryLang() {
+    try {
+      return String(root.localStorage.getItem("havkar_language") || "en").toLowerCase();
+    } catch (_e) {
+      return "en";
+    }
+  }
+
+  function honestyText(kind) {
+    var lang = deliveryLang();
+    var rows = {
+      fallback: {
+        en: "Delivery mission payments are not confirmed. Subscription checkout stays off until it is armed.",
+        zh: "配送任务付款尚未确认。订阅结账在启用前保持关闭。",
+        fa: "پرداخت مأموریت ارسال هنوز تأیید نشده است. پرداخت اشتراک تا زمان فعال‌سازی خاموش می‌ماند.",
+        it: "I pagamenti della missione di consegna non sono confermati. Il checkout degli abbonamenti resta spento finché non viene attivato.",
+        de: "Zahlungen für Lieferaufträge sind nicht bestätigt. Der Abo-Checkout bleibt aus, bis er aktiviert wird.",
+        fr: "Les paiements de mission de livraison ne sont pas confirmés. Le paiement des abonnements reste désactivé tant qu’il n’est pas activé.",
+        es: "Los pagos de la misión de entrega no están confirmados. El pago de suscripciones sigue apagado hasta que se active.",
+        ar: "مدفوعات مهمة التوصيل غير مؤكدة. دفع الاشتراك يبقى متوقفاً حتى يتم تفعيله.",
+        pt: "Os pagamentos da missão de entrega não estão confirmados. O checkout das assinaturas fica desligado até ser ativado.",
+        nl: "Betalingen voor bezorgopdrachten zijn niet bevestigd. Abonnementsafrekenen blijft uit tot het wordt ingeschakeld.",
+        sv: "Betalningar för leveransuppdrag är inte bekräftade. Prenumerationskassan förblir av tills den aktiveras.",
+        pl: "Płatności za zlecenia dostawy nie są potwierdzone. Płatność subskrypcji pozostaje wyłączona, dopóki nie zostanie włączona.",
+        id: "Pembayaran misi pengiriman belum dikonfirmasi. Checkout langganan tetap mati sampai diaktifkan.",
+        ja: "配送ミッションの支払いは未確認です。定期購入の決済は有効になるまでオフのままです。",
+        ko: "배송 작업 결제는 확인되지 않았습니다. 구독 결제는 켜질 때까지 꺼져 있습니다.",
+        hi: "डिलीवरी मिशन भुगतान पुष्ट नहीं हैं। सदस्यता चेकआउट चालू होने तक बंद रहता है।",
+        ru: "Платежи по доставке не подтверждены. Оплата подписки остаётся выключенной, пока её не включат.",
+        tr: "Teslimat görevi ödemeleri doğrulanmadı. Abonelik ödemesi açılana kadar kapalı kalır.",
+        ur: "ڈیلیوری مشن کی ادائیگیاں تصدیق شدہ نہیں۔ سبسکرپشن چیک آؤٹ فعال ہونے تک بند رہتا ہے۔",
+        ckb: "پارەدانی ئەرکی گەیاندن پشتڕاست نەکراوەتەوە. پارەدانی بەشداری تا چالاککردن کوژاوە دەمێنێتەوە.",
+        kmr: "Dayînên erkê gihandinê nehatine piştrastkirin. Dayîna abonetiyê heta were vekirin girtî dimîne."
+      },
+      title: {
+        en: "Delivery payment status",
+        zh: "配送付款状态",
+        fa: "وضعیت پرداخت ارسال",
+        it: "Stato pagamento consegna",
+        de: "Zahlungsstatus der Lieferung",
+        fr: "État du paiement de livraison",
+        es: "Estado del pago de entrega",
+        ar: "حالة دفع التوصيل",
+        pt: "Estado do pagamento da entrega",
+        nl: "Betalingsstatus van de bezorging",
+        sv: "Betalningsstatus för leverans",
+        pl: "Status płatności dostawy",
+        id: "Status pembayaran pengiriman",
+        ja: "配送の支払い状況",
+        ko: "배송 결제 상태",
+        hi: "डिलीवरी भुगतान स्थिति",
+        ru: "Статус оплаты доставки",
+        tr: "Teslimat ödeme durumu",
+        ur: "ڈیلیوری ادائیگی کی حالت",
+        ckb: "دۆخی پارەدانی گەیاندن",
+        kmr: "Rewşa dayîna gihandinê"
+      },
+      shown: {
+        en: "Shown currencies",
+        zh: "显示的货币",
+        fa: "ارزهای نمایش‌داده‌شده",
+        it: "Valute mostrate",
+        de: "Angezeigte Währungen",
+        fr: "Devises affichées",
+        es: "Monedas mostradas",
+        ar: "العملات المعروضة",
+        pt: "Moedas mostradas",
+        nl: "Getoonde valuta",
+        sv: "Visade valutor",
+        pl: "Pokazane waluty",
+        id: "Mata uang yang ditampilkan",
+        ja: "表示通貨",
+        ko: "표시 통화",
+        hi: "दिखाई गई मुद्राएँ",
+        ru: "Показанные валюты",
+        tr: "Gösterilen para birimleri",
+        ur: "دکھائی گئی کرنسیاں",
+        ckb: "دراوە پیشاندراوەکان",
+        kmr: "Diravên nîşandayî"
+      },
+      payable: {
+        en: "Payable now",
+        zh: "当前可支付",
+        fa: "قابل پرداخت اکنون",
+        it: "Pagabile ora",
+        de: "Jetzt zahlbar",
+        fr: "Payable maintenant",
+        es: "Pagable ahora",
+        ar: "قابل للدفع الآن",
+        pt: "Pagável agora",
+        nl: "Nu betaalbaar",
+        sv: "Betalbar nu",
+        pl: "Do zapłaty teraz",
+        id: "Dapat dibayar sekarang",
+        ja: "現在支払い可能",
+        ko: "지금 결제 가능",
+        hi: "अभी देय",
+        ru: "Можно оплатить сейчас",
+        tr: "Şimdi ödenebilir",
+        ur: "ابھی قابل ادائیگی",
+        ckb: "ئێستا دەتوانرێت بدرێت",
+        kmr: "Niha dikare were dayîn"
+      },
+      refundable: {
+        en: "Refundable",
+        zh: "可退款",
+        fa: "قابل بازپرداخت",
+        it: "Rimborsabile",
+        de: "Erstattbar",
+        fr: "Remboursable",
+        es: "Reembolsable",
+        ar: "قابل للاسترداد",
+        pt: "Reembolsável",
+        nl: "Terugbetaalbaar",
+        sv: "Återbetalningsbar",
+        pl: "Podlega zwrotowi",
+        id: "Dapat dikembalikan",
+        ja: "返金可能",
+        ko: "환불 가능",
+        hi: "वापसी योग्य",
+        ru: "Подлежит возврату",
+        tr: "İade edilebilir",
+        ur: "قابل واپسی",
+        ckb: "دەتوانرێت بگەڕێندرێتەوە",
+        kmr: "Dikare were vegerandin"
+      },
+      chargesOff: {
+        en: "Mission card charges are off",
+        zh: "任务刷卡收费已关闭",
+        fa: "پرداخت کارتی مأموریت خاموش است",
+        it: "Gli addebiti con carta della missione sono spenti",
+        de: "Kartenzahlungen für Aufträge sind aus",
+        fr: "Les paiements par carte de mission sont désactivés",
+        es: "Los cobros con tarjeta de la misión están apagados",
+        ar: "رسوم البطاقة للمهمة متوقفة",
+        pt: "Os débitos com cartão da missão estão desligados",
+        nl: "Kaartkosten voor opdrachten staan uit",
+        sv: "Kortavgifter för uppdrag är av",
+        pl: "Opłaty kartą za zlecenie są wyłączone",
+        id: "Tagihan kartu misi dimatikan",
+        ja: "ミッションのカード請求はオフです",
+        ko: "작업 카드 청구는 꺼져 있습니다",
+        hi: "मिशन कार्ड शुल्क बंद हैं",
+        ru: "Списание с карты за миссию выключено",
+        tr: "Görev kart tahsilatı kapalı",
+        ur: "مشن کارڈ چارجز بند ہیں",
+        ckb: "پارەدانی کارت بۆ ئەرک کوژاوەیە",
+        kmr: "Dayîna kartê ya erkê girtî ye"
+      },
+      subsOff: {
+        en: "Subscriptions off",
+        zh: "订阅已关闭",
+        fa: "اشتراک خاموش است",
+        it: "Abbonamenti spenti",
+        de: "Abos aus",
+        fr: "Abonnements désactivés",
+        es: "Suscripciones apagadas",
+        ar: "الاشتراكات متوقفة",
+        pt: "Assinaturas desligadas",
+        nl: "Abonnementen uit",
+        sv: "Prenumerationer av",
+        pl: "Subskrypcje wyłączone",
+        id: "Langganan mati",
+        ja: "定期購入はオフ",
+        ko: "구독 꺼짐",
+        hi: "सदस्यता बंद",
+        ru: "Подписки выключены",
+        tr: "Abonelikler kapalı",
+        ur: "سبسکرپشنز بند",
+        ckb: "بەشدارییەکان کوژاوەن",
+        kmr: "Abonetî girtî ne"
+      },
+      subsConsent: {
+        en: "Subscriptions available after checkout consent",
+        zh: "订阅需在结账同意后可用",
+        fa: "اشتراک پس از رضایت در پرداخت در دسترس است",
+        it: "Abbonamenti disponibili dopo il consenso al checkout",
+        de: "Abos nach Zustimmung beim Checkout verfügbar",
+        fr: "Abonnements disponibles après consentement au paiement",
+        es: "Suscripciones disponibles tras el consentimiento en el pago",
+        ar: "الاشتراكات متاحة بعد الموافقة عند الدفع",
+        pt: "Assinaturas disponíveis após o consentimento no checkout",
+        nl: "Abonnementen beschikbaar na toestemming bij afrekenen",
+        sv: "Prenumerationer tillgängliga efter samtycke i kassan",
+        pl: "Subskrypcje dostępne po zgodzie przy płatności",
+        id: "Langganan tersedia setelah persetujuan checkout",
+        ja: "定期購入は決済の同意後に利用できます",
+        ko: "구독은 결제 동의 후 이용할 수 있습니다",
+        hi: "चेकआउट सहमति के बाद सदस्यता उपलब्ध",
+        ru: "Подписки доступны после согласия при оплате",
+        tr: "Abonelikler ödeme onayından sonra kullanılabilir",
+        ur: "سبسکرپشن چیک آؤٹ رضامندی کے بعد دستیاب",
+        ckb: "بەشداری دوای ڕەزامەندی پارەدان بەردەستە",
+        kmr: "Abonetî piştî razîbûna dayînê berdest in"
+      },
+      truck: {
+        en: "Truck routing",
+        zh: "货车路线",
+        fa: "مسیریابی کامیون",
+        it: "Percorso camion",
+        de: "Lkw-Route",
+        fr: "Itinéraire camion",
+        es: "Ruta de camión",
+        ar: "مسار الشاحنة",
+        pt: "Rota de camião",
+        nl: "Vrachtwagenroute",
+        sv: "Lastbilsrutt",
+        pl: "Trasa ciężarówki",
+        id: "Rute truk",
+        ja: "トラック経路",
+        ko: "트럭 경로",
+        hi: "ट्रक मार्ग",
+        ru: "Маршрут грузовика",
+        tr: "Kamyon rotası",
+        ur: "ٹرک راستہ",
+        ckb: "ڕێگای بارهەڵگر",
+        kmr: "Rêya kamyonê"
+      },
+      live: {
+        en: "Live driver location",
+        zh: "司机实时位置",
+        fa: "موقعیت زنده راننده",
+        it: "Posizione live dell’autista",
+        de: "Live-Standort des Fahrers",
+        fr: "Position en direct du chauffeur",
+        es: "Ubicación en vivo del conductor",
+        ar: "موقع السائق المباشر",
+        pt: "Localização em direto do motorista",
+        nl: "Live locatie van de chauffeur",
+        sv: "Förarens liveposition",
+        pl: "Lokalizacja kierowcy na żywo",
+        id: "Lokasi pengemudi langsung",
+        ja: "ドライバーの現在地",
+        ko: "기사 실시간 위치",
+        hi: "ड्राइवर का लाइव स्थान",
+        ru: "Текущее местоположение водителя",
+        tr: "Sürücünün canlı konumu",
+        ur: "ڈرائیور کا لائیو مقام",
+        ckb: "شوێنی زیندووی شۆفێر",
+        kmr: "Cihê zindî yê ajokar"
+      },
+      consentOnly: {
+        en: "only with driver consent",
+        zh: "仅在司机同意后",
+        fa: "فقط با رضایت راننده",
+        it: "solo con il consenso dell’autista",
+        de: "nur mit Zustimmung des Fahrers",
+        fr: "uniquement avec le consentement du chauffeur",
+        es: "solo con el consentimiento del conductor",
+        ar: "فقط بموافقة السائق",
+        pt: "apenas com o consentimento do motorista",
+        nl: "alleen met toestemming van de chauffeur",
+        sv: "endast med förarens samtycke",
+        pl: "tylko za zgodą kierowcy",
+        id: "hanya dengan persetujuan pengemudi",
+        ja: "ドライバーの同意がある場合のみ",
+        ko: "기사 동의가 있을 때만",
+        hi: "केवल ड्राइवर की सहमति से",
+        ru: "только с согласия водителя",
+        tr: "yalnızca sürücü onayıyla",
+        ur: "صرف ڈرائیور کی رضامندی سے",
+        ckb: "تەنها بە ڕەزامەندی شۆفێر",
+        kmr: "tenê bi razîbûna ajokar"
+      },
+      available: {
+        en: "available",
+        zh: "可用",
+        fa: "در دسترس",
+        it: "disponibile",
+        de: "verfügbar",
+        fr: "disponible",
+        es: "disponible",
+        ar: "متاح",
+        pt: "disponível",
+        nl: "beschikbaar",
+        sv: "tillgänglig",
+        pl: "dostępne",
+        id: "tersedia",
+        ja: "利用可能",
+        ko: "사용 가능",
+        hi: "उपलब्ध",
+        ru: "доступно",
+        tr: "kullanılabilir",
+        ur: "دستیاب",
+        ckb: "بەردەستە",
+        kmr: "berdest e"
+      },
+      off: {
+        en: "off",
+        zh: "关闭",
+        fa: "خاموش",
+        it: "spento",
+        de: "aus",
+        fr: "désactivé",
+        es: "apagado",
+        ar: "متوقف",
+        pt: "desligado",
+        nl: "uit",
+        sv: "av",
+        pl: "wyłączone",
+        id: "mati",
+        ja: "オフ",
+        ko: "꺼짐",
+        hi: "बंद",
+        ru: "выкл.",
+        tr: "kapalı",
+        ur: "بند",
+        ckb: "کوژاوە",
+        kmr: "girtî"
+      }
+    };
+    var row = rows[kind] || {};
+    return row[lang] || row.en;
+  }
+
   async function loadHonestyBanner() {
     var host = document.getElementById("hkDeliveryHonesty");
     if (!host) return;
@@ -465,27 +780,30 @@
       var map = body.map || {};
       var subArmed = Boolean(body.paid_subscriptions_armed);
       host.innerHTML =
-        "<strong>HAVKAR Delivery honesty</strong> · Displayable " +
+        "<strong>" + honestyText("title") + "</strong> · " +
+        honestyText("shown") + " " +
         (pay.displayable && pay.displayable.total) +
-        " (133+XLM) · Payable " +
+        " · " + honestyText("payable") + " " +
         (pay.payable && pay.payable.total) +
-        " · Refundable " +
+        " · " + honestyText("refundable") + " " +
         (pay.refundable && pay.refundable.total) +
-        " · Settleable " +
-        (pay.settleable && pay.settleable.total) +
-        " · Mission live charges OFF · Subscriptions " +
-        (subArmed ? "armed (Checkout consent)" : "OFF (Owner FINAL prices registered)") +
-        " · Truck routing " +
-        (map.truck_routing && map.truck_routing.available ? "ON (TomTom)" : "DISABLED") +
-        " · Live driver GPS " +
+        " · " + honestyText("chargesOff") +
+        " · " + (subArmed ? honestyText("subsConsent") : honestyText("subsOff")) +
+        " · " + honestyText("truck") + " " +
+        (map.truck_routing && map.truck_routing.available ? honestyText("available") : honestyText("off")) +
+        " · " + honestyText("live") + " " +
         (map.live_driver_telemetry && map.live_driver_telemetry.available
-          ? "consent-based device GPS"
-          : "DISABLED");
+          ? honestyText("consentOnly")
+          : honestyText("off"));
       var cap = document.getElementById("hkMapCapabilityNote");
       if (cap) {
-        cap.textContent =
+        var capText =
           (map.truck_routing && map.truck_routing.reason) ||
           "OSM basemap + TomTom car/truck routing when configured.";
+        cap.textContent =
+          typeof window.havkarDeliveryT === "function"
+            ? window.havkarDeliveryT(capText)
+            : capText;
       }
       var trackNote = document.getElementById("hkTrackingStatusNote");
       if (trackNote) {
@@ -494,8 +812,7 @@
           trackNote.textContent;
       }
     } catch (_e) {
-      host.textContent =
-        "Delivery mission payments stay unproven (payable=0). Owner FINAL subscription prices are registered; Checkout stays OFF until armed.";
+      host.textContent = honestyText("fallback");
     }
   }
 
