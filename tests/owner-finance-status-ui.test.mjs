@@ -43,6 +43,22 @@ assert.equal(report.answers.real_sdi_send_possible, false);
 assert.match(report.answers.real_sdi_send_blocker, /AUTH\/NOOP/);
 assert.doesNotMatch(report.answers.real_sdi_send_blocker, /No PEC mailbox API credentials/);
 assert.match(sdi.PEC_SDI_SEND.reason_auto_off, /not permission to send/);
+const prepared = sdi.prepareSdiSendPackage(
+  { document_number: "TEST-ONLY", xml_body: "<x/>" },
+  { ok: true },
+  {
+    tax_invoicing_enabled: true,
+    regime_fiscale_confirmed: true,
+    natura_policy_confirmed: true,
+    xml: "<x/>",
+    env: {}
+  }
+);
+assert.equal(prepared.transmitted, false);
+assert.equal(prepared.auto_channel.available, false);
+assert.doesNotMatch(prepared.auto_channel.note, /No transmitter\/PEC API credentials/);
+assert.match(prepared.auto_channel.note, /not permission to send/);
+assert.match(String(prepared.sole_auth_blocker_when_xml_ready || ""), /not permission to send/);
 
 const first = sdi.registerOwnerPecSend({ owner_confirmed_send: true });
 assert.equal(first.ok, true);
