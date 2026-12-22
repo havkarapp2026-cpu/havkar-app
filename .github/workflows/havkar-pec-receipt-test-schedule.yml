@@ -5,9 +5,10 @@ name: PEC receipt isolated test schedule
 # This workflow never calls the live PEC worker and never reads a mailbox.
 on:
   workflow_dispatch:
+  pull_request:
   push:
     branches:
-      - cursor/sdi-receipt-classifier-d2b8
+      - cursor/pec-smime-auth-schedule-d2b8
 
 jobs:
   isolated-receipt-schedule:
@@ -37,3 +38,26 @@ jobs:
             tests/sdi-receipt-crypto.test.mjs \
             tests/pec-mime-intake.test.mjs \
             tests/pec-receipt-schedule.test.mjs
+
+      - name: Run the isolated test timer without a mailbox or Production cron
+        env:
+          HAVKAR_PEC_SCHEDULE_TEST: "1"
+          VERCEL_ENV: preview
+        run: |
+          node -e '
+            const fs = require("fs");
+            const schedule = require("./lib/havkar-pec-receipt-schedule.cjs");
+            const vercel = JSON.parse(fs.readFileSync("vercel.json", "utf8"));
+            schedule.runAutomaticTestReceiptSchedule({
+              env: process.env,
+              vercelConfig: vercel,
+              messages: [],
+              interval_ms: 15,
+              max_ticks: 2
+            }).then((result) => {
+              if (!result.ok || result.ran !== true || result.ticks !== 2) process.exit(1);
+              if (result.live_mailbox_read !== false || result.production_schedule !== false) process.exit(1);
+              if (vercel.crons.length !== 2) process.exit(1);
+              console.log("isolated_test_schedule_ok");
+            });
+          '

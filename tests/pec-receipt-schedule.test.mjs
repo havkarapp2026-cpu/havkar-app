@@ -55,6 +55,31 @@ test("test workflow has no GitHub schedule trigger and does not target main", ()
   );
   assert.equal(/^\s*schedule\s*:/m.test(workflow), false);
   assert.match(workflow, /workflow_dispatch/);
-  assert.match(workflow, /cursor\/sdi-receipt-classifier-d2b8/);
+  assert.match(workflow, /cursor\/pec-smime-auth-schedule-d2b8/);
   assert.match(workflow, /github\.ref != 'refs\/heads\/main'/);
+  assert.match(workflow, /runAutomaticTestReceiptSchedule/);
+});
+
+test("scheduler auth rejects x-vercel-cron alone and requires CRON_SECRET", () => {
+  const missing = schedule.authorizeReceiptScheduler(
+    { headers: { "x-vercel-cron": "1" } },
+    {}
+  );
+  assert.equal(missing.ok, false);
+  assert.equal(missing.error, "cron_secret_not_configured");
+
+  const headerOnly = schedule.authorizeReceiptScheduler(
+    { headers: { "x-vercel-cron": "1" } },
+    { CRON_SECRET: "schedule-secret-not-for-production" }
+  );
+  assert.equal(headerOnly.ok, false);
+  assert.equal(headerOnly.error, "unauthorized");
+  assert.equal(headerOnly.vercel_cron_alone_rejected, true);
+
+  const accepted = schedule.authorizeReceiptScheduler(
+    { headers: { authorization: "Bearer schedule-secret-not-for-production" } },
+    { CRON_SECRET: "schedule-secret-not-for-production" }
+  );
+  assert.equal(accepted.ok, true);
+  assert.equal(accepted.mode, "cron_secret");
 });

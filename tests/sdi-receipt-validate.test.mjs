@@ -284,5 +284,112 @@ test("zero-cost schedule refuses production and does not add a Hobby cron", () =
   assert.equal(testPlan.enabled, false);
   assert.equal(testPlan.production_schedule, false);
   assert.equal(testPlan.paid_plan, false);
-  assert.equal(testPlan.reason, "hobby_daily_cron_slots_already_used");
+  assert.equal(testPlan.reason, "production_cron_not_registered");
+  assert.equal(testPlan.live_receipt_intake, false);
+  assert.equal(testPlan.x_vercel_cron_alone_sufficient, false);
+});
+
+test("unauthenticated auth_noop stays denied and does not echo secrets", async () => {
+  process.env.HAVKAR_PEC_WORKER_SECRET = "test-worker-secret-not-for-production";
+  process.env.HAVKAR_PEC_SMTP_APP_PASSWORD = "SUPER_SECRET_DO_NOT_LEAK";
+  const captured = {};
+  const res = {
+    setHeader() {},
+    end(body) {
+      captured.body = body;
+    }
+  };
+  await handler(
+    { method: "POST", url: "/api/havkar-pec-worker?action=auth_noop", headers: {} },
+    res
+  );
+  assert.equal(res.statusCode, 401);
+  assert.equal(String(captured.body).includes("SUPER_SECRET_DO_NOT_LEAK"), false);
+  assert.equal(String(captured.body).includes("test-worker-secret-not-for-production"), false);
+  delete process.env.HAVKAR_PEC_WORKER_SECRET;
+  delete process.env.HAVKAR_PEC_SMTP_APP_PASSWORD;
+});
+
+test("worker secret alone does not authorize auth_noop", async () => {
+  process.env.HAVKAR_PEC_WORKER_SECRET = "test-worker-secret-not-for-production";
+  process.env.HAVKAR_PEC_SMTP_APP_PASSWORD = "SUPER_SECRET_DO_NOT_LEAK";
+  const captured = {};
+  const res = {
+    setHeader() {},
+    end(body) {
+      captured.body = body;
+    }
+  };
+  await handler(
+    {
+      method: "POST",
+      url: "/api/havkar-pec-worker?action=auth_noop",
+      headers: { authorization: "Bearer test-worker-secret-not-for-production" }
+    },
+    res
+  );
+  assert.equal(res.statusCode, 401);
+  const dumped = String(captured.body);
+  assert.equal(dumped.includes("SUPER_SECRET_DO_NOT_LEAK"), false);
+  assert.equal(dumped.includes("test-worker-secret-not-for-production"), false);
+  assert.equal(dumped.includes("smtp.aruba"), false);
+  delete process.env.HAVKAR_PEC_WORKER_SECRET;
+  delete process.env.HAVKAR_PEC_SMTP_APP_PASSWORD;
+});
+
+test("authenticated receipt_schedule still refuses Production live intake", async () => {
+  const previousSecret = process.env.CRON_SECRET;
+  const previousEnv = process.env.VERCEL_ENV;
+  process.env.CRON_SECRET = "schedule-secret-not-for-production";
+  process.env.VERCEL_ENV = "production";
+  const captured = {};
+  const res = {
+    setHeader() {},
+    end(body) {
+      captured.body = body;
+    }
+  };
+  await handler(
+    {
+      method: "GET",
+      url: "/api/havkar-pec-worker?action=receipt_schedule",
+      headers: { authorization: "Bearer schedule-secret-not-for-production" }
+    },
+    res
+  );
+  const parsed = JSON.parse(captured.body);
+  assert.equal(res.statusCode, 200);
+  assert.equal(parsed.ok, false);
+  assert.equal(parsed.error, "production_schedule_forbidden");
+  assert.equal(parsed.live_mailbox_read, false);
+  if (previousSecret == null) delete process.env.CRON_SECRET;
+  else process.env.CRON_SECRET = previousSecret;
+  if (previousEnv == null) delete process.env.VERCEL_ENV;
+  else process.env.VERCEL_ENV = previousEnv;
+});
+
+test("receipt_schedule rejects x-vercel-cron without CRON_SECRET bearer", async () => {
+  const previous = process.env.CRON_SECRET;
+  process.env.CRON_SECRET = "schedule-secret-not-for-production";
+  const captured = {};
+  const res = {
+    setHeader() {},
+    end(body) {
+      captured.body = body;
+    }
+  };
+  await handler(
+    {
+      method: "GET",
+      url: "/api/havkar-pec-worker?action=receipt_schedule",
+      headers: { "x-vercel-cron": "1" }
+    },
+    res
+  );
+  assert.equal(res.statusCode, 401);
+  const parsed = JSON.parse(captured.body);
+  assert.equal(parsed.error, "unauthorized");
+  assert.equal(parsed.live_mailbox_read, false);
+  if (previous == null) delete process.env.CRON_SECRET;
+  else process.env.CRON_SECRET = previous;
 });
