@@ -22,6 +22,8 @@ assert.match(page, /اجازه ارسال نامه یا فاکتور نیست/);
 assert.doesNotMatch(page, /<pre class="out"/);
 
 status.setLang("fa");
+assert.equal(status.t("no"), "نه");
+assert.equal(status.yn(false), "نه");
 const waiting = status.giovanniItems({
   regime_fiscale_confirmed: false,
   natura_policy_confirmed: false,

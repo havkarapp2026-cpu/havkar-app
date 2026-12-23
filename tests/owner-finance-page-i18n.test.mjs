@@ -61,6 +61,14 @@ for (const code of expectedLangs) {
     assert.equal(pack.auto_send, "Automatic send");
     assert.equal(pack.no, "No");
   }
+  if (code === "fa") {
+    assert.equal(pack.no, "نه");
+    assert.equal(pack.off, "خاموش");
+  }
+  assert.notEqual(pack.no, "خبر", code + " no reads as news");
+  assert.equal(String(pack.no || "").length > 0, true, code + " no");
+  assert.equal(String(pack.off || "").length > 0, true, code + " off");
+  if (code !== "en") assert.notEqual(pack.off, "Off", code + " raw Off");
   assert.equal(String(pack.not_applicable || "").length > 1, true, code + " not_applicable");
   assert.equal(String(pack.finance_api_failed || "").length > 1, true, code + " finance_api_failed");
   assert.equal(String(pack.receipt_language || "").length > 1, true, code + " receipt_language");

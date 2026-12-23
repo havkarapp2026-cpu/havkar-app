@@ -738,7 +738,7 @@
 
   function ynText(value) {
     if (value === true) return uiT("yes", "بله");
-    if (value === false) return uiT("no", "خیر");
+    if (value === false) return uiT("no", "نه");
     return uiT("unknown", "نامشخص");
   }
 
@@ -883,7 +883,7 @@
   var STATUS_FA = {
     live: "فعال", on: "روشن", off: "خاموش", enabled: "فعال", disabled: "خاموش",
     xml_generate_on_gates: "تولید XML با دروازه", disabled_format_only: "فقط قالب",
-    empty: "خالی", yes: "بله", no: "خیر", unknown: "نامشخص", blocked: "مسدود"
+    empty: "خالی", yes: "بله", no: "نه", unknown: "نامشخص", blocked: "مسدود"
   };
   var PERIOD_FA = {
     day: "روز", week: "هفته", month: "ماه", quarter: "فصل", year: "سال",
@@ -1331,7 +1331,7 @@
               return {
                 title: (statusUi ? statusUi.t("draft") : "پیش‌نویس") + " #" + id,
                 rows: [
-                  { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "green" : "red" },
+                  { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "green" : "red" },
                   { label: "SdI", value: faMap({}, draft.sdi_status || "unknown", draft.sdi_status || "—"), tone: "yellow" },
                   { label: uiT("col_number", "شماره"), value: draft.document_number || "—", tone: "yellow" },
                   { label: uiT("invoice_status", "وضعیت فاکتور"), value: faMap({}, draft.invoice_status || "unknown", draft.invoice_status || "—"), tone: "yellow" },
@@ -1508,7 +1508,7 @@
     var gates = body.sdi_path || {};
     document.getElementById("gatesNote").textContent =
       uiT("sdi_path_note", "اتصال معتبر SdI در Production نیست · فقط پیش‌نویس XML و PDF داخلی و ثبت رسید · PDF داخلی پذیرش SdI نیست · مرکز مالی به SdI وابسته نیست.") + " · " + uiT("status_word", "وضعیت") + "=" + faMap(STATUS_FA, gates.status || "unknown") +
-      " · " + uiT("partita_published", "پارتیتا منتشر شده") + "=" + ((body.operator && body.operator.partita_iva_published) ? uiT("yes", "بله") : uiT("no", "خیر"));
+      " · " + uiT("partita_published", "پارتیتا منتشر شده") + "=" + ((body.operator && body.operator.partita_iva_published) ? uiT("yes", "بله") : uiT("no", "نه"));
     document.getElementById("gatesBadge").textContent =
       uiT("sdi_live", "ارسال زنده SdI") + ": " + (gates.sdi_live_submit_available ? uiT("on", "روشن") : uiT("off", "خاموش"));
     document.getElementById("gatesBadge").className =
@@ -1785,8 +1785,8 @@
             paintBoard(out, {
               title: "AUTH/NOOP",
               rows: [
-                { label: "SMTP", value: body.smtp && body.smtp.noop === true ? uiT("yes", "بله") : uiT("no", "خیر"), tone: body.smtp && body.smtp.noop === true ? "green" : "red" },
-                { label: "IMAP", value: body.imap && body.imap.noop === true ? uiT("yes", "بله") : uiT("no", "خیر"), tone: body.imap && body.imap.noop === true ? "green" : "red" }
+                { label: "SMTP", value: body.smtp && body.smtp.noop === true ? uiT("yes", "بله") : uiT("no", "نه"), tone: body.smtp && body.smtp.noop === true ? "green" : "red" },
+                { label: "IMAP", value: body.imap && body.imap.noop === true ? uiT("yes", "بله") : uiT("no", "نه"), tone: body.imap && body.imap.noop === true ? "green" : "red" }
               ]
             });
           }
@@ -1813,9 +1813,9 @@
             title: "HAS-78",
             note: uiT("sdi_send_blocker", a.real_sdi_send_blocker || ""),
             rows: [
-              { label: statusUi ? statusUi.t("invoice_live") : "صدور زنده", value: statusUi ? statusUi.yn(a.invoice_generation_live) : (a.invoice_generation_live ? "بله" : "خیر"), tone: a.invoice_generation_live ? "green" : "red" },
-              { label: statusUi ? statusUi.t("pec_path") : "مسیر PEC", value: statusUi ? statusUi.yn(a.pec_path_ready) : (a.pec_path_ready ? "بله" : "خیر"), tone: a.pec_path_ready ? "green" : "yellow" },
-              { label: statusUi ? statusUi.t("agent_send") : "ارسال سامانه", value: statusUi ? statusUi.yn(a.real_sdi_send_possible) : "خیر", tone: "red" },
+              { label: statusUi ? statusUi.t("invoice_live") : "صدور زنده", value: statusUi ? statusUi.yn(a.invoice_generation_live) : (a.invoice_generation_live ? "بله" : "نه"), tone: a.invoice_generation_live ? "green" : "red" },
+              { label: statusUi ? statusUi.t("pec_path") : "مسیر PEC", value: statusUi ? statusUi.yn(a.pec_path_ready) : (a.pec_path_ready ? "بله" : "نه"), tone: a.pec_path_ready ? "green" : "yellow" },
+              { label: statusUi ? statusUi.t("agent_send") : "ارسال سامانه", value: statusUi ? statusUi.yn(a.real_sdi_send_possible) : "نه", tone: "red" },
               { label: statusUi ? statusUi.t("cost") : "هزینه", value: "€" + (a.any_new_cost_eur != null ? a.any_new_cost_eur : 0), tone: "green" },
               { label: "RF19", value: gatesSnap.regime_fiscale_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.regime_fiscale_confirmed ? "green" : "yellow" },
               { label: "Natura", value: gatesSnap.natura_policy_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.natura_policy_confirmed ? "green" : "yellow" },
@@ -1845,10 +1845,10 @@
           paintBoard("has129Out", {
             title: "HAS-129",
             rows: [
-              { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? "green" : "red" },
+              { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? "green" : "red" },
               { label: statusUi ? statusUi.t("schema") : "اسکیما", value: body.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: body.schema_deferred ? "yellow" : "green" },
-              { label: "Ads Codice/PEC", value: body.ui && body.ui.ads_codice_destinatario_collection ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "yellow" },
-              { label: "SdI live", value: body.sdi && body.sdi.live_submit ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "red" }
+              { label: "Ads Codice/PEC", value: body.ui && body.ui.ads_codice_destinatario_collection ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: "yellow" },
+              { label: "SdI live", value: body.sdi && body.sdi.live_submit ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: "red" }
             ]
           });
         });
@@ -1911,8 +1911,8 @@
             title: statusUi ? statusUi.t("samples") : "نمونه‌ها",
             note: uiT("samples_loaded", "FAC-SIMILE · بدون شماره‌گذاری واقعی · بدون SdI"),
             rows: [
-              { label: uiT("sample_only", "فقط نمونه"), value: body.sample_only === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "green" },
-              { label: uiT("never_sdi", "هرگز برای SdI"), value: body.never_for_sdi === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "green" },
+              { label: uiT("sample_only", "فقط نمونه"), value: body.sample_only === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: "green" },
+              { label: uiT("never_sdi", "هرگز برای SdI"), value: body.never_for_sdi === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: "green" },
               { label: uiT("count", "تعداد"), value: String(body.count || 0), tone: "yellow" }
             ].concat((body.samples || []).map(function (s) {
               return {
@@ -1983,7 +1983,7 @@
         });
         showMessage("ok", function () {
           return "VIES: " + faMap({}, (body.vies && body.vies.label) || "unknown", (body.vies && body.vies.label) || "—") +
-            " · " + uiT("vies_live_claim", "ادعای زنده") + "=" + ((body.vies && body.vies.vies_live_claimed) ? uiT("yes", "بله") : uiT("no", "خیر"));
+            " · " + uiT("vies_live_claim", "ادعای زنده") + "=" + ((body.vies && body.vies.vies_live_claimed) ? uiT("yes", "بله") : uiT("no", "نه"));
         });
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
