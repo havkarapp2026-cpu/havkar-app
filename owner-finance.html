@@ -486,13 +486,13 @@
     </div>
     <div class="card" id="has129LegalBannerCard">
       <h2 data-i18n="legal_title">صدور قانونی فاکتور الکترونیکی</h2>
-      <p id="has129LegalBanner" class="message err" style="margin:0" data-i18n="legal_banner">صدور قانونی خاموش است · دروازه‌های مالیاتی OFF · بدون ارسال SdI · RF19/Natura/Bollo/footer فقط کاندید تا تأیید Giovanni Fazio</p>
+      <p id="has129LegalBanner" class="message err" style="margin:0" data-i18n="legal_banner">صدور قانونی خاموش است · دروازه‌های مالیاتی خاموش هستند · بدون ارسال SdI · RF19/Natura/Bollo/پاورقی فقط نامزد می‌مانند تا تأیید Giovanni Fazio</p>
       <span class="badge off" id="has129LegalBadge" data-i18n="legal_badge">LEGAL ISSUANCE DISABLED</span>
       <p id="has129SchemaNote" class="note"></p>
     </div>
     <div class="card" id="has164ForfettarioCard">
       <h2 data-i18n="forfettario_title">Regime Forfettario · Giovanni 2026-12-12 (HAS-164)</h2>
-      <p class="note" data-i18n="forfettario_note">سقف €85.000 · هشدار ۷۰/۸۰/۹۰/۱۰۰٪ · سقف احتمالی €100.000 سال ۲۰۲۷ غیرفعال · صدور رسمی OFF · SdI OFF · ایمیل PDF خارجی OFF · حالت bollo پیش‌فرض unset.</p>
+      <p class="note" data-i18n="forfettario_note">سقف €۸۵٬۰۰۰ · هشدار ۷۰/۸۰/۹۰/۱۰۰٪ · سقف احتمالی €۱۰۰٬۰۰۰ سال ۲۰۲۷ غیرفعال · صدور رسمی خاموش · SdI خاموش · ایمیل PDF خارجی خاموش · حالت پیش‌فرض bollo تنظیم نشده.</p>
       <div class="toolbar">
         <button type="button" id="has164PolicyBtn" class="secondary" data-i18n="giovanni_policy">سیاست Giovanni</button>
         <button type="button" id="has164SamplesBtn" class="ghost" data-i18n="facsimile_samples">نمونه‌های FAC-SIMILE (متادیتا)</button>
@@ -1307,7 +1307,7 @@
     var period = body.period || {};
     document.getElementById("compareNote").textContent =
       uiT("period", "بازه") + "=" + faMap(PERIOD_FA, period.period || "month") +
-      " · \u2066" + (period.from || "").slice(0, 10) + " → " + (period.to || "").slice(0, 10) + "\u2069"
+      " · \u2066" + (period.from || "").slice(0, 10) + " → " + (period.to || "").slice(0, 10) + "\u2069" +
       " · " + uiT("fingerprint", "اثرانگشت") + "=" + (body.snapshot_fingerprint || uiT("unknown", "نامشخص")) +
       " · " + uiT("stat_documents", "اسناد") + ": " + (cmp.current_entry_count || 0) + " / " + (cmp.previous_entry_count || 0);
 
@@ -1365,7 +1365,7 @@
     }
     var legalBanner = document.getElementById("has129LegalBanner");
     if (legalBanner) {
-      legalBanner.textContent = uiT("legal_banner_live", "صدور قانونی فاکتور الکترونیکی خاموش است · tax_invoicing/SdI/RF19/Natura/Bollo تأییدنشده · بدون فاکتور واقعی · بدون ارسال SdI · XML آزمایشی فقط TEST-ONLY");
+      legalBanner.textContent = uiT("legal_banner_live", "صدور قانونی فاکتور الکترونیکی خاموش است · مالیات/SdI/RF19/Natura/Bollo تأییدنشده · بدون فاکتور واقعی · بدون ارسال SdI · XML آزمایشی فقط TEST-ONLY");
     }
     var legalBadge = document.getElementById("has129LegalBadge");
     if (legalBadge) {
@@ -1733,7 +1733,7 @@
           statusUi.renderGiovanni("giovanniApprovalOut", dashCache && dashCache.issuance_gates || {});
         }
         message.className = "message ok";
-        message.textContent = uiT("policy_loaded", "سیاست Giovanni 2026-12-12 بارگذاری شد · صدور رسمی همچنان OFF.");
+        message.textContent = uiT("policy_loaded", "سیاست Giovanni 2026-12-12 بارگذاری شد · صدور رسمی همچنان خاموش است.");
         showSection("invoices");
       } catch (err) {
         message.className = "message err";

@@ -19,6 +19,7 @@ assert.equal(page.includes("havkar-owner-finance-page-i18n.js"), true);
 assert.equal(page.includes("preferred_language"), true);
 assert.equal(page.includes("resolveAccountLang"), true);
 assert.equal(page.includes("HAVKAR_I18N.setLanguage"), false);
+assert.equal(page.includes('+ "\\u2069" +\n      " · " + uiT("fingerprint"'), true);
 assert.equal(page.includes("data-hk-theme-slot"), true);
 assert.equal(page.includes("owner_signed_in"), true);
 assert.equal(page.includes("Math.abs(Number(item.revenue_cents"), false);
@@ -42,6 +43,10 @@ for (const code of expectedLangs) {
   assert.equal(String(pack.unset || "").length > 1, true, code + " unset");
   assert.equal(String(pack.sdi_send_blocker || "").length > 8, true, code + " sdi_send_blocker");
   assert.equal(/\bOFF\b/.test(pack.forfettario_note + " " + pack.legal_banner + " " + pack.policy_loaded), false, code + " raw OFF");
+  assert.equal(/\bunset\b/i.test(pack.forfettario_note + " " + pack.q_bollo_payer_owner_choice), false, code + " raw unset");
+  assert.equal(/tax_invoicing|tax invoicing/.test(pack.legal_banner_live) && code !== "en", false, code + " raw tax_invoicing");
+  if (code !== "en") assert.notEqual(pack.legal_badge, "LEGAL ISSUANCE DISABLED", code + " legal badge");
+  assert.equal(String(pack.legal_badge || "").length > 3, true, code + " legal badge text");
   assert.equal(/all sections operational|همه بخش‌ها عملیاتی|tutte le sezioni operative/i.test(pack.ready), false, code + " ready");
   for (const key of requiredKeys) {
     assert.equal(String(pack[key] || "").length > 1, true, code + " " + key);
