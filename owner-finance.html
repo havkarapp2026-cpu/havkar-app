@@ -127,6 +127,9 @@
   table.tx-table th,table.tx-table td{
     padding:10px 8px;border-bottom:1px solid #e4f0e7;text-align:right;font-size:.88rem;vertical-align:middle
   }
+  html[dir="ltr"] table.tx-table th,html[dir="ltr"] table.tx-table td,
+  html[dir="ltr"] .docs-table th,html[dir="ltr"] .docs-table td{text-align:left}
+  html[dir="ltr"] .filters-toggle{text-align:left}
   table.tx-table th{background:var(--hk-surface);color:var(--hk-green-deep);font-weight:800;position:sticky;top:0}
   table.tx-table tr:hover td{background:#f7fcf8}
   table.tx-table .col-date{width:18%}
@@ -156,6 +159,19 @@
   .split{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
   .kpi-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
   pre.out{white-space:pre-wrap;background:#fbfffc;border:1px solid var(--hk-line);border-radius:12px;padding:12px;margin:0;font-size:.88rem}
+  .status-board{margin-top:8px}
+  .status-legend{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+  .status-legend span,.status-row{border-radius:12px;padding:8px 10px;font-weight:700;font-size:.86rem}
+  .status-title{margin:0 0 8px;color:var(--hk-green-deep)}
+  .status-rows{display:grid;gap:8px}
+  .status-row{display:grid;grid-template-columns:minmax(140px,.9fr) 1.2fr;gap:8px;border:1px solid var(--hk-line);background:#fff}
+  .status-k{color:var(--hk-muted)}
+  .status-v{word-break:break-word}
+  .tone-green{background:#e8f8ed;color:#146c2e;border-color:#9fd4ad}
+  .tone-yellow{background:#fff6df;color:#8a5a00;border-color:#f0d59a}
+  .tone-red{background:#fff0f0;color:#a11919;border-color:#f0c2c2}
+  .lang-select{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:700;padding:6px 10px}
+  .lang-select option{color:#102418}
   .modal-backdrop{
     position:fixed;inset:0;background:rgba(8,24,14,.48);z-index:80;display:none;
     align-items:flex-end;justify-content:center;padding:16px;backdrop-filter:blur(2px)
@@ -204,128 +220,131 @@
 <header class="appbar">
   <div class="top">
     <div>
-      <h1>مرکز مالی و فاکتورها</h1>
-      <p class="sub">داشبورد تمام‌عرض · دفترکل زنده · گزارش‌ها · فاکتور داخلی · FatturaPA پیش‌نویس · بسته حسابدار Giovanni · فقط مالک اصلی</p>
+      <h1 data-i18n="page_title">مرکز مالی و فاکتورها</h1>
+      <p class="sub" data-i18n="page_sub">داشبورد تمام‌عرض · دفترکل زنده · گزارش‌ها · فاکتور داخلی · FatturaPA پیش‌نویس · بسته حسابدار Giovanni · فقط مالک اصلی</p>
       <div class="navlinks" style="margin-top:10px">
-        <a href="/admin.html">مدیریت مالک</a>
-        <a href="/finance.html">دفترکل کلاسیک</a>
-        <a href="/profile.html">پروفایل</a>
+        <a href="/admin.html" data-i18n="nav_admin">مدیریت مالک</a>
+        <a href="/finance.html" data-i18n="nav_ledger">دفترکل کلاسیک</a>
+        <a href="/profile.html" data-i18n="nav_profile">پروفایل</a>
       </div>
     </div>
-    <div class="status-chip" id="ownerChip">نشست…</div>
+    <div class="status-chip" id="ownerChip" data-i18n="session_wait">نشست…</div>
+    <label class="note" for="financeLang" style="color:#fff;font-weight:700"><span data-i18n="lang">زبان</span>
+      <select class="lang-select" id="financeLang" aria-label="Language" data-i18n-aria="lang"></select>
+    </label>
   </div>
-  <nav class="tabs" id="sectionTabs" aria-label="بخش‌های مالی">
-    <button type="button" data-section="dashboard" class="active">داشبورد</button>
-    <button type="button" data-section="ledger">دفترکل</button>
-    <button type="button" data-section="revenues">درآمدها</button>
-    <button type="button" data-section="expenses">هزینه‌ها</button>
-    <button type="button" data-section="fees">کارمزدها</button>
-    <button type="button" data-section="refunds">بازپرداخت‌ها</button>
-    <button type="button" data-section="settlements">تسویه‌ها</button>
-    <button type="button" data-section="invoices">فاکتورها</button>
-    <button type="button" data-section="reports">گزارش‌ها</button>
-    <button type="button" data-section="accountant">بسته حسابدار</button>
-    <button type="button" data-section="archive">آرشیو اسناد</button>
-    <button type="button" data-section="reconciliation">تطبیق</button>
+  <nav class="tabs" id="sectionTabs" aria-label="بخش‌های مالی" data-i18n-aria="sections">
+    <button type="button" data-section="dashboard" class="active" data-i18n="tab_dashboard">داشبورد</button>
+    <button type="button" data-section="ledger" data-i18n="tab_ledger">دفترکل</button>
+    <button type="button" data-section="revenues" data-i18n="tab_revenues">درآمدها</button>
+    <button type="button" data-section="expenses" data-i18n="tab_expenses">هزینه‌ها</button>
+    <button type="button" data-section="fees" data-i18n="tab_fees">کارمزدها</button>
+    <button type="button" data-section="refunds" data-i18n="tab_refunds">بازپرداخت‌ها</button>
+    <button type="button" data-section="settlements" data-i18n="tab_settlements">تسویه‌ها</button>
+    <button type="button" data-section="invoices" data-i18n="tab_invoices">فاکتورها</button>
+    <button type="button" data-section="reports" data-i18n="tab_reports">گزارش‌ها</button>
+    <button type="button" data-section="accountant" data-i18n="tab_accountant">بسته حسابدار</button>
+    <button type="button" data-section="archive" data-i18n="tab_archive">آرشیو اسناد</button>
+    <button type="button" data-section="reconciliation" data-i18n="tab_reconciliation">تطبیق</button>
   </nav>
 </header>
 
 <main>
-  <p id="message" class="message">در حال بررسی نشست مالک…</p>
+  <p id="message" class="message" data-i18n="checking_session">در حال بررسی نشست مالک…</p>
 
   <div class="grid-stats" id="summaryGrid"></div>
 
   <section class="filters-panel" id="filtersCard" hidden>
     <button type="button" class="filters-toggle" id="filtersToggle" aria-expanded="false">
-      <span>فیلترها و خروجی‌ها</span>
+      <span data-i18n="filters">فیلترها و خروجی‌ها</span>
       <span class="chev" aria-hidden="true">▾</span>
     </button>
     <div class="filters-body" id="filtersBody">
       <div class="filters">
         <div class="field">
-          <label for="period">بازه</label>
+          <label for="period" data-i18n="period">بازه</label>
           <select id="period">
-            <option value="day">روز</option>
-            <option value="week">هفته</option>
-            <option value="month" selected>ماه</option>
-            <option value="quarter">فصل</option>
-            <option value="year">سال</option>
-            <option value="all">همه</option>
-            <option value="custom">سفارشی</option>
+            <option value="day" data-i18n="day">روز</option>
+            <option value="week" data-i18n="week">هفته</option>
+            <option value="month" selected data-i18n="month">ماه</option>
+            <option value="quarter" data-i18n="quarter">فصل</option>
+            <option value="year" data-i18n="year">سال</option>
+            <option value="all" data-i18n="all">همه</option>
+            <option value="custom" data-i18n="custom">سفارشی</option>
           </select>
         </div>
-        <div class="field"><label for="fromDate">از</label><input id="fromDate" type="date"></div>
-        <div class="field"><label for="toDate">تا</label><input id="toDate" type="date"></div>
+        <div class="field"><label for="fromDate" data-i18n="from">از</label><input id="fromDate" type="date"></div>
+        <div class="field"><label for="toDate" data-i18n="to">تا</label><input id="toDate" type="date"></div>
         <div class="field wide">
-          <label for="streamFilter">خدمت / جریان درآمد</label>
+          <label for="streamFilter" data-i18n="stream">خدمت / جریان درآمد</label>
           <select id="streamFilter">
-            <option value="">همه جریان‌ها</option>
-            <option value="ads">تبلیغات</option>
-            <option value="buysell">خرید و فروش</option>
-            <option value="jobs">مشاغل</option>
-            <option value="services">خدمات</option>
-            <option value="hotels">هتل‌ها</option>
-            <option value="transport">حمل‌ونقل</option>
-            <option value="delivery">پیک</option>
-            <option value="health">سلامت</option>
-            <option value="events">رویدادها</option>
-            <option value="ai_subscriptions">اشتراک هوش مصنوعی</option>
-            <option value="stellar">استلار / XLM</option>
-            <option value="other">سایر</option>
+            <option value="" data-i18n="all_streams">همه جریان‌ها</option>
+            <option value="ads" data-i18n="ads">تبلیغات</option>
+            <option value="buysell" data-i18n="buysell">خرید و فروش</option>
+            <option value="jobs" data-i18n="jobs">مشاغل</option>
+            <option value="services" data-i18n="services">خدمات</option>
+            <option value="hotels" data-i18n="hotels">هتل‌ها</option>
+            <option value="transport" data-i18n="transport">حمل‌ونقل</option>
+            <option value="delivery" data-i18n="delivery">پیک</option>
+            <option value="health" data-i18n="health">سلامت</option>
+            <option value="events" data-i18n="events">رویدادها</option>
+            <option value="ai_subscriptions" data-i18n="ai_subscriptions">اشتراک هوش مصنوعی</option>
+            <option value="stellar" data-i18n="stellar">استلار / XLM</option>
+            <option value="other" data-i18n="other">سایر</option>
           </select>
         </div>
         <div class="field">
-          <label for="kindFilter">نوع رویداد</label>
+          <label for="kindFilter" data-i18n="kind">نوع رویداد</label>
           <select id="kindFilter">
-            <option value="">همه</option>
-            <option value="payment_success">پرداخت موفق</option>
-            <option value="revenue">درآمد</option>
-            <option value="commission">کمیسیون</option>
-            <option value="processor_fee">کارمزد پردازنده</option>
-            <option value="refund">بازپرداخت</option>
-            <option value="cancel">لغو</option>
-            <option value="settlement">تسویه</option>
-            <option value="correction">اصلاحیه</option>
+            <option value="" data-i18n="all">همه</option>
+            <option value="payment_success" data-i18n="payment_success">پرداخت موفق</option>
+            <option value="revenue" data-i18n="revenue">درآمد</option>
+            <option value="commission" data-i18n="commission">کمیسیون</option>
+            <option value="processor_fee" data-i18n="processor_fee">کارمزد پردازنده</option>
+            <option value="refund" data-i18n="refund">بازپرداخت</option>
+            <option value="cancel" data-i18n="cancel">لغو</option>
+            <option value="settlement" data-i18n="settlement">تسویه</option>
+            <option value="correction" data-i18n="correction">اصلاحیه</option>
           </select>
         </div>
         <div class="field">
-          <label for="roleFilter">نقش حسابداری</label>
+          <label for="roleFilter" data-i18n="role">نقش حسابداری</label>
           <select id="roleFilter">
-            <option value="">همه</option>
-            <option value="commercial">تجاری</option>
-            <option value="owner_test">آزمایشی مالک</option>
+            <option value="" data-i18n="all">همه</option>
+            <option value="commercial" data-i18n="commercial">تجاری</option>
+            <option value="owner_test" data-i18n="owner_test">آزمایشی مالک</option>
           </select>
         </div>
         <div class="field">
-          <label for="reconFilter">وضعیت تطبیق</label>
+          <label for="reconFilter" data-i18n="recon_status">وضعیت تطبیق</label>
           <select id="reconFilter">
-            <option value="">همه</option>
-            <option value="matched">تطبیق‌شده</option>
-            <option value="exception">استثنا</option>
-            <option value="unreconciled">بدون تطبیق</option>
+            <option value="" data-i18n="all">همه</option>
+            <option value="matched" data-i18n="matched">تطبیق‌شده</option>
+            <option value="exception" data-i18n="exception">استثنا</option>
+            <option value="unreconciled" data-i18n="unreconciled">بدون تطبیق</option>
           </select>
         </div>
         <div class="field">
-          <label for="currencyFilter">ارز</label>
+          <label for="currencyFilter" data-i18n="currency">ارز</label>
           <select id="currencyFilter">
-            <option value="">همه</option>
-            <option value="EUR">یورو</option>
+            <option value="" data-i18n="all">همه</option>
+            <option value="EUR" data-i18n="eur">یورو</option>
             <option value="XLM">XLM</option>
-            <option value="USD">دلار</option>
+            <option value="USD" data-i18n="usd">دلار</option>
           </select>
         </div>
-        <div class="field"><label for="countryFilter">کشور</label><input id="countryFilter" placeholder="IT / DE / …" maxlength="2"></div>
-        <div class="field"><label for="methodFilter">روش پرداخت</label><input id="methodFilter" placeholder="استرایپ / استلار / کارت"></div>
-        <div class="field wide"><label for="tableSearchGlobal">جستجو</label><input id="tableSearchGlobal" placeholder="مرجع / یادداشت / جریان"></div>
+        <div class="field"><label for="countryFilter" data-i18n="country">کشور</label><input id="countryFilter" placeholder="IT / DE / …" data-i18n-placeholder="placeholder_country" maxlength="2"></div>
+        <div class="field"><label for="methodFilter" data-i18n="method">روش پرداخت</label><input id="methodFilter" placeholder="استرایپ / استلار / کارت" data-i18n-placeholder="placeholder_method"></div>
+        <div class="field wide"><label for="tableSearchGlobal" data-i18n="search">جستجو</label><input id="tableSearchGlobal" placeholder="مرجع / یادداشت / جریان" data-i18n-placeholder="placeholder_search"></div>
         <div class="field actions">
-          <button type="button" id="reloadBtn">اعمال فیلتر</button>
-          <button type="button" id="printBtn" class="secondary">چاپ</button>
-          <button type="button" id="copyBtn" class="secondary">کپی خلاصه</button>
+          <button type="button" id="reloadBtn" data-i18n="apply_filter">اعمال فیلتر</button>
+          <button type="button" id="printBtn" class="secondary" data-i18n="print">چاپ</button>
+          <button type="button" id="copyBtn" class="secondary" data-i18n="copy_summary">کپی خلاصه</button>
           <button type="button" id="csvBtn" class="ghost">CSV</button>
           <button type="button" id="excelBtn" class="ghost">Excel</button>
           <button type="button" id="jsonBtn" class="ghost">JSON</button>
           <button type="button" id="pdfBtn" class="ghost">PDF</button>
-          <button type="button" id="zipBtn" class="ghost">ZIP حسابدار</button>
+          <button type="button" id="zipBtn" class="ghost" data-i18n="zip_accountant">ZIP حسابدار</button>
         </div>
       </div>
     </div>
@@ -333,56 +352,56 @@
 
   <section class="panel active" id="panel-dashboard">
     <div class="card" id="featuresCard" hidden>
-      <h2>وضعیت قابلیت‌ها</h2>
+      <h2 data-i18n="features">وضعیت قابلیت‌ها</h2>
       <div id="featuresWrap"></div>
-      <p class="note">قابلیت ناقص صریحاً خاموش است و مرکز را مسدود نمی‌کند. پرداخت عمومی تبلیغات = خاموش · ارسال SdI = خاموش.</p>
+      <p class="note" data-i18n="features_note">قابلیت ناقص صریحاً خاموش است و مرکز را مسدود نمی‌کند. پرداخت عمومی تبلیغات = خاموش · ارسال SdI = خاموش.</p>
     </div>
     <div class="charts">
       <div class="card">
-        <h2>نمودار مبلغ درآمد (یورو)</h2>
-        <div class="chart-box"><div class="chart" id="streamAmountChart" aria-label="نمودار مبلغ یورو"></div></div>
+        <h2 data-i18n="chart_amount">نمودار مبلغ درآمد (یورو)</h2>
+        <div class="chart-box"><div class="chart" id="streamAmountChart" aria-label="نمودار مبلغ یورو" data-i18n-aria="amount_chart_label"></div></div>
       </div>
       <div class="card">
-        <h2>نمودار تعداد سند</h2>
-        <div class="chart-box"><div class="chart" id="streamCountChart" aria-label="نمودار تعداد سند"></div></div>
+        <h2 data-i18n="chart_count">نمودار تعداد سند</h2>
+        <div class="chart-box"><div class="chart" id="streamCountChart" aria-label="نمودار تعداد سند" data-i18n-aria="count_chart_label"></div></div>
       </div>
     </div>
     <div class="charts-with-alerts" style="margin-bottom:14px">
       <div class="card" style="margin:0">
-        <h2>خلاصه بازه</h2>
+        <h2 data-i18n="period_summary">خلاصه بازه</h2>
         <p class="note" id="compareNote"></p>
       </div>
       <div class="card" style="margin:0">
-        <h2>هشدارها · سررسید · بازپرداخت</h2>
+        <h2 data-i18n="alerts">هشدارها · سررسید · بازپرداخت</h2>
         <div id="alertsWrap"></div>
         <div class="kpi-row" id="truthWrap" style="margin-top:10px"></div>
       </div>
     </div>
     <div class="card">
-      <h2>تراکنش‌های اخیر بازه</h2>
-      <input class="table-search" id="dashTxSearch" placeholder="جستجو در جدول…">
+      <h2 data-i18n="recent_tx">تراکنش‌های اخیر بازه</h2>
+      <input class="table-search" id="dashTxSearch" placeholder="جستجو در جدول…" data-i18n-placeholder="search_table">
       <div class="table-wrap" id="dashTxWrap"></div>
     </div>
   </section>
 
   <section class="panel" id="panel-ledger">
     <div class="card">
-      <h2>دفترکل کامل بازه</h2>
-      <input class="table-search" id="ledgerSearch" placeholder="جستجو دفترکل…">
+      <h2 data-i18n="ledger_full">دفترکل کامل بازه</h2>
+      <input class="table-search" id="ledgerSearch" placeholder="جستجو دفترکل…" data-i18n-placeholder="search_ledger">
       <div class="table-wrap" id="ledgerWrap"></div>
     </div>
   </section>
 
   <section class="panel" id="panel-revenues">
     <div class="card">
-      <h2>درآمدهای HAVKAR (بدون جعل برای خدمت غیرفعال)</h2>
+      <h2 data-i18n="revenues_title">درآمدهای HAVKAR (بدون جعل برای خدمت غیرفعال)</h2>
       <div class="table-wrap" id="revenuesWrap"></div>
     </div>
   </section>
 
   <section class="panel" id="panel-expenses">
     <div class="card">
-      <h2>هزینه‌ها</h2>
+      <h2 data-i18n="expenses">هزینه‌ها</h2>
       <div id="expensesSummary" class="grid-stats"></div>
       <div class="table-wrap" id="expensesWrap"></div>
     </div>
@@ -390,134 +409,138 @@
 
   <section class="panel" id="panel-fees">
     <div class="card">
-      <h2>کارمزد پردازنده / کمیسیون</h2>
+      <h2 data-i18n="fees_title">کارمزد پردازنده / کمیسیون</h2>
       <div class="table-wrap" id="feesWrap"></div>
     </div>
   </section>
 
   <section class="panel" id="panel-refunds">
     <div class="card">
-      <h2>بازپرداخت · لغو · اختلاف</h2>
+      <h2 data-i18n="refunds_title">بازپرداخت · لغو · اختلاف</h2>
       <div class="table-wrap" id="refundsWrap"></div>
     </div>
   </section>
 
   <section class="panel" id="panel-settlements">
     <div class="card">
-      <h2>تسویه‌ها (استلار / بازار)</h2>
+      <h2 data-i18n="settlements_title">تسویه‌ها (استلار / بازار)</h2>
       <div class="table-wrap" id="settlementsWrap"></div>
     </div>
   </section>
 
   <section class="panel" id="panel-invoices">
     <div class="card">
-      <h2>فاکتورها و رسیدها</h2>
+      <h2 data-i18n="invoices_title">فاکتورها و رسیدها</h2>
       <div class="toolbar">
-        <input id="searchQ" placeholder="شماره فاکتور / مرجع پرداخت" style="max-width:360px">
-        <button type="button" id="searchBtn">جستجو آرشیو</button>
+        <input id="searchQ" placeholder="شماره فاکتور / مرجع پرداخت" data-i18n-placeholder="search_invoice" style="max-width:360px">
+        <button type="button" id="searchBtn" data-i18n="search_archive_btn">جستجو آرشیو</button>
       </div>
       <div class="table-wrap" id="invoicesWrap"></div>
       <div id="searchResults" style="margin-top:12px"></div>
     </div>
     <div class="card" id="has129LegalBannerCard">
-      <h2>صدور قانونی فاکتور الکترونیکی</h2>
-      <p id="has129LegalBanner" class="message err" style="margin:0">صدور قانونی خاموش است · دروازه‌های مالیاتی OFF · بدون ارسال SdI · RF19/Natura/Bollo/footer فقط کاندید تا تأیید Giovanni Fazio</p>
-      <span class="badge off" id="has129LegalBadge">LEGAL ISSUANCE DISABLED</span>
+      <h2 data-i18n="legal_title">صدور قانونی فاکتور الکترونیکی</h2>
+      <p id="has129LegalBanner" class="message err" style="margin:0" data-i18n="legal_banner">صدور قانونی خاموش است · دروازه‌های مالیاتی OFF · بدون ارسال SdI · RF19/Natura/Bollo/footer فقط کاندید تا تأیید Giovanni Fazio</p>
+      <span class="badge off" id="has129LegalBadge" data-i18n="legal_badge">LEGAL ISSUANCE DISABLED</span>
       <p id="has129SchemaNote" class="note"></p>
     </div>
     <div class="card" id="has164ForfettarioCard">
-      <h2>Regime Forfettario · Giovanni 2026-12-12 (HAS-164)</h2>
-      <p class="note">سقف €85.000 · هشدار ۷۰/۸۰/۹۰/۱۰۰٪ · سقف احتمالی €100.000 سال ۲۰۲۷ غیرفعال · صدور رسمی OFF · SdI OFF · ایمیل PDF خارجی OFF · حالت bollo پیش‌فرض unset.</p>
+      <h2 data-i18n="forfettario_title">Regime Forfettario · Giovanni 2026-12-12 (HAS-164)</h2>
+      <p class="note" data-i18n="forfettario_note">سقف €85.000 · هشدار ۷۰/۸۰/۹۰/۱۰۰٪ · سقف احتمالی €100.000 سال ۲۰۲۷ غیرفعال · صدور رسمی OFF · SdI OFF · ایمیل PDF خارجی OFF · حالت bollo پیش‌فرض unset.</p>
       <div class="toolbar">
-        <button type="button" id="has164PolicyBtn" class="secondary">سیاست Giovanni</button>
-        <button type="button" id="has164SamplesBtn" class="ghost">نمونه‌های FAC-SIMILE (متادیتا)</button>
+        <button type="button" id="has164PolicyBtn" class="secondary" data-i18n="giovanni_policy">سیاست Giovanni</button>
+        <button type="button" id="has164SamplesBtn" class="ghost" data-i18n="facsimile_samples">نمونه‌های FAC-SIMILE (متادیتا)</button>
       </div>
-      <pre class="out" id="has164Out" style="margin-top:8px"></pre>
+      <div class="status-board" id="has164Out" style="margin-top:8px"></div>
       <p id="has164CeilingNote" class="note"></p>
     </div>
     <div class="card">
-      <h2>FatturaPA / SdI (HAS-78 · HAS-129 UI)</h2>
+      <h2 data-i18n="fattura_title">FatturaPA / SdI (HAS-78 · HAS-129 UI)</h2>
       <p id="gatesNote" class="note"></p>
       <span class="badge" id="gatesBadge"></span>
       <p id="pecPathNote" class="note"></p>
-      <p class="note">وضعیت‌های واقعی SdI: ready · pending_send · sent · accepted · rejected · needs_correction · XML وقتی Partita+دروازه اجازه دهند · ارسال زنده فقط از PEC مالک پس از تأیید فاکتور · پذیرش جعلی ممنوع · تفکیک درآمد Ads / کمیسیون Events ۵٪ / GMV برگزارکننده · خروجی XML آزمایشی = TEST-ONLY / غیرقابل ارسال.</p>
+      <p class="note" data-i18n="fattura_note">وضعیت‌های واقعی SdI: ready · pending_send · sent · accepted · rejected · needs_correction · XML وقتی Partita+دروازه اجازه دهند · ارسال زنده فقط از PEC مالک پس از تأیید فاکتور · پذیرش جعلی ممنوع · تفکیک درآمد Ads / کمیسیون Events ۵٪ / GMV برگزارکننده · خروجی XML آزمایشی = TEST-ONLY / غیرقابل ارسال.</p>
       <div class="toolbar" style="margin-top:8px">
-        <button type="button" id="has78Btn" class="secondary">وضعیت HAS-78 FatturaPA/PEC</button>
-        <button type="button" id="pecAuthNoopBtn" class="secondary">بررسی AUTH/NOOP صندوق PEC</button>
-        <button type="button" id="has129Btn" class="secondary">وضعیت HAS-129 UI</button>
-        <button type="button" id="has129TestXmlBtn" class="ghost">دانلود XML آزمایشی (TEST-ONLY)</button>
+        <button type="button" id="has78Btn" class="secondary" data-i18n="has78_btn">وضعیت HAS-78 FatturaPA/PEC</button>
+        <button type="button" id="pecAuthNoopBtn" class="secondary" data-i18n="auth_noop_btn">بررسی AUTH/NOOP صندوق PEC</button>
+        <button type="button" id="has129Btn" class="secondary" data-i18n="has129_btn">وضعیت HAS-129 UI</button>
+        <button type="button" id="has129TestXmlBtn" class="ghost" data-i18n="test_xml_btn">دانلود XML آزمایشی (TEST-ONLY)</button>
       </div>
-      <pre class="out" id="pecAuthNoopOut" style="margin-top:8px"></pre>
-      <pre class="out" id="has78Out" style="margin-top:8px"></pre>
-      <pre class="out" id="has129Out" style="margin-top:8px"></pre>
-      <pre class="out" id="has129DraftOut" style="margin-top:8px"></pre>
-      <pre class="out" id="has129StatusOut" style="margin-top:8px"></pre>
+      <div class="status-board" id="pecAuthNoopOut" style="margin-top:8px"></div>
+      <div class="status-board" id="has78Out" style="margin-top:8px"></div>
+      <div class="status-board" id="has129Out" style="margin-top:8px"></div>
+      <div class="status-board" id="has129DraftOut" style="margin-top:8px"></div>
+      <div class="status-board" id="has129StatusOut" style="margin-top:8px"></div>
+    </div>
+    <div class="card" id="giovanniApprovalCard">
+      <h2 data-i18n="giovanni_written">تأیید کتبی Giovanni Fazio</h2>
+      <div class="status-board" id="giovanniApprovalOut"></div>
     </div>
   </section>
 
   <section class="panel" id="panel-reports">
     <div class="split">
       <div class="card">
-        <h2>گزارش مالی دوره</h2>
-        <p class="note">فیلترهای بالا منبع واحد داشبورد / PDF / CSV / Excel / JSON / ZIP هستند. ماه در برابر همه را صریحاً انتخاب کنید.</p>
+        <h2 data-i18n="report_title">گزارش مالی دوره</h2>
+        <p class="note" data-i18n="report_note">فیلترهای بالا منبع واحد داشبورد / PDF / CSV / Excel / JSON / ZIP هستند. ماه در برابر همه را صریحاً انتخاب کنید.</p>
         <div class="toolbar">
-          <button type="button" id="reportPdfBtn">PDF گزارش</button>
-          <button type="button" id="reportJsonBtn" class="secondary">JSON گزارش</button>
-          <button type="button" id="reportCopyBtn" class="secondary">کپی خلاصه</button>
+          <button type="button" id="reportPdfBtn" data-i18n="pdf_report">PDF گزارش</button>
+          <button type="button" id="reportJsonBtn" class="secondary" data-i18n="json_report">JSON گزارش</button>
+          <button type="button" id="reportCopyBtn" class="secondary" data-i18n="copy_summary">کپی خلاصه</button>
         </div>
-        <pre class="out" id="reportOut"></pre>
+        <div class="status-board" id="reportOut"></div>
       </div>
       <div class="card">
-        <h2>ابزار مالیاتی / VIES</h2>
+        <h2 data-i18n="tax_vies">ابزار مالیاتی / VIES</h2>
         <div class="toolbar">
           <select id="taxCountry"><option value="IT">IT</option><option value="DE">DE</option><option value="US">US</option></select>
-          <select id="taxType"><option value="b2c">مصرف‌کننده (B2C)</option><option value="b2b">کسب‌وکار (B2B)</option></select>
-          <select id="taxStream"><option value="ads">تبلیغات</option><option value="buysell">خرید و فروش</option><option value="services">خدمات</option></select>
-          <input id="taxVat" placeholder="شماره مالیات برای B2B" style="max-width:160px">
-          <button type="button" id="taxBtn">طبقه‌بندی</button>
+          <select id="taxType"><option value="b2c" data-i18n="b2c">مصرف‌کننده (B2C)</option><option value="b2b" data-i18n="b2b">کسب‌وکار (B2B)</option></select>
+          <select id="taxStream"><option value="ads" data-i18n="ads">تبلیغات</option><option value="buysell" data-i18n="buysell">خرید و فروش</option><option value="services" data-i18n="services">خدمات</option></select>
+          <input id="taxVat" placeholder="شماره مالیات برای B2B" data-i18n-placeholder="tax_vat" style="max-width:160px">
+          <button type="button" id="taxBtn" data-i18n="classify">طبقه‌بندی</button>
         </div>
         <div class="toolbar">
-          <input id="viesVat" placeholder="شماره مالیات اتحادیه اروپا" style="max-width:200px">
-          <button type="button" id="viesBtn" class="secondary">بررسی قالب VIES</button>
+          <input id="viesVat" placeholder="شماره مالیات اتحادیه اروپا" data-i18n-placeholder="vies_vat" style="max-width:200px">
+          <button type="button" id="viesBtn" class="secondary" data-i18n="vies_check">بررسی قالب VIES</button>
         </div>
-        <pre class="out" id="taxOut"></pre>
+        <div class="status-board" id="taxOut"></div>
       </div>
     </div>
   </section>
 
   <section class="panel" id="panel-accountant">
     <div class="card">
-      <h2>گزارش حسابدار Giovanni</h2>
-      <p class="note">بدون دسترسی مستقیم Giovanni · بدون ارسال خودکار · تفکیک تجاری / آزمایشی مالک / بازپرداخت / کارمزد / عبوری.</p>
-      <button type="button" class="giant" id="giovanniBtn">تهیه گزارش حسابدار</button>
+      <h2 data-i18n="accountant_title">گزارش حسابدار Giovanni</h2>
+      <p class="note" data-i18n="accountant_note">بدون دسترسی مستقیم Giovanni · بدون ارسال خودکار · تفکیک تجاری / آزمایشی مالک / بازپرداخت / کارمزد / عبوری.</p>
+      <button type="button" class="giant" id="giovanniBtn" data-i18n="prepare_pack">تهیه گزارش حسابدار</button>
       <div class="toolbar" style="margin-top:12px">
-        <button type="button" id="giovanniPdfBtn" class="secondary">فقط PDF</button>
-        <button type="button" id="giovanniCopyBtn" class="secondary">کپی خلاصه بسته</button>
-        <button type="button" id="giovanniJsonBtn" class="ghost">JSON بسته</button>
+        <button type="button" id="giovanniPdfBtn" class="secondary" data-i18n="pdf_only">فقط PDF</button>
+        <button type="button" id="giovanniCopyBtn" class="secondary" data-i18n="copy_pack">کپی خلاصه بسته</button>
+        <button type="button" id="giovanniJsonBtn" class="ghost" data-i18n="json_pack">JSON بسته</button>
       </div>
-      <pre class="out" id="giovanniOut"></pre>
+      <div class="status-board" id="giovanniOut"></div>
     </div>
   </section>
 
   <section class="panel" id="panel-archive">
     <div class="card">
-      <h2>آرشیو اسناد</h2>
-      <input class="table-search" id="archiveSearch" placeholder="جستجو آرشیو…">
+      <h2 data-i18n="archive_title">آرشیو اسناد</h2>
+      <input class="table-search" id="archiveSearch" placeholder="جستجو آرشیو…" data-i18n-placeholder="search_archive">
       <div class="table-wrap" id="archiveWrap"></div>
     </div>
   </section>
 
   <section class="panel" id="panel-reconciliation">
     <div class="card">
-      <h2>تطبیق Stripe / Stellar</h2>
+      <h2 data-i18n="recon_title">تطبیق Stripe / Stellar</h2>
       <div class="toolbar">
-        <button type="button" id="reconcileBtn">تطبیق استرایپ / استلار</button>
-        <button type="button" id="has59Btn" class="secondary">پرکردن امن HAS-59</button>
-        <button type="button" id="stellarBtn" class="secondary">پرکردن استلار</button>
+        <button type="button" id="reconcileBtn" data-i18n="recon_btn">تطبیق استرایپ / استلار</button>
+        <button type="button" id="has59Btn" class="secondary" data-i18n="has59_btn">پرکردن امن HAS-59</button>
+        <button type="button" id="stellarBtn" class="secondary" data-i18n="stellar_btn">پرکردن استلار</button>
       </div>
       <div class="grid-stats" id="reconStats"></div>
       <div class="table-wrap" id="reconWrap"></div>
-      <p class="note">موارد تکراری حذف نمی‌شوند — با سند اصلاحیه معکوس می‌شوند. بدون شارژ / بازپرداخت / انتقال XLM جدید.</p>
+      <p class="note" data-i18n="recon_note">موارد تکراری حذف نمی‌شوند — با سند اصلاحیه معکوس می‌شوند. بدون شارژ / بازپرداخت / انتقال XLM جدید.</p>
     </div>
   </section>
 </main>
@@ -525,21 +548,23 @@
 
 <div class="modal-backdrop" id="txModal" role="dialog" aria-modal="true" aria-labelledby="txModalTitle" hidden>
   <div class="modal-sheet">
-    <h3 id="txModalTitle">جزئیات تراکنش</h3>
+    <h3 id="txModalTitle" data-i18n="tx_details">جزئیات تراکنش</h3>
     <div class="detail-grid" id="txModalBody"></div>
     <div class="modal-actions">
-      <button type="button" id="txModalCopy" class="secondary">کپی شناسه</button>
-      <button type="button" id="txModalClose">بستن</button>
+      <button type="button" id="txModalCopy" class="secondary" data-i18n="copy_id">کپی شناسه</button>
+      <button type="button" id="txModalClose" data-i18n="close">بستن</button>
     </div>
   </div>
 </div>
-<div class="copy-toast" id="copyToast" role="status" aria-live="polite">کپی شد</div>
+<div class="copy-toast" id="copyToast" role="status" aria-live="polite" data-i18n="copied">کپی شد</div>
 
 <script src="/havkar-supabase-config.js"></script>
 <script src="/havkar-operator-config.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
+<script src="/havkar-owner-finance-status.js"></script>
+<script src="/havkar-owner-finance-page-i18n.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
@@ -561,6 +586,72 @@
   var txModal = document.getElementById("txModal");
   var copyToast = document.getElementById("copyToast");
   var toastTimer = null;
+  var statusUi = window.HAVKAR_OWNER_FINANCE_STATUS || null;
+  var pageI18n = window.HAVKAR_OWNER_FINANCE_PAGE_I18N || null;
+  var financeLangLockedToAccount = false;
+
+  function uiT(key, fallback) {
+    if (pageI18n && pageI18n.t) return pageI18n.t(key);
+    return fallback || key;
+  }
+
+  function paintBoard(id, spec) {
+    if (statusUi && statusUi.renderBoard) {
+      statusUi.renderBoard(id, spec);
+      return;
+    }
+    var el = document.getElementById(id);
+    if (el) el.textContent = (spec && spec.note) || "";
+  }
+
+  function fillFinanceLangSelect(select, selected) {
+    if (!select || !statusUi || !statusUi.languages) return;
+    select.innerHTML = "";
+    statusUi.languages.forEach(function (item) {
+      var opt = document.createElement("option");
+      opt.value = item.code;
+      opt.textContent = item.name;
+      select.appendChild(opt);
+    });
+    select.value = statusUi.normalizeLang ? statusUi.normalizeLang(selected) : selected;
+  }
+
+  function applyFinanceLang(lang) {
+    var requested = lang || "fa";
+    var next = statusUi && statusUi.setLang ? statusUi.setLang(requested) : requested;
+    if (pageI18n && pageI18n.applyDocumentLang) {
+      next = pageI18n.applyDocumentLang(next);
+    } else {
+      document.documentElement.lang = next;
+      document.documentElement.dir = (statusUi && statusUi.isRtl && statusUi.isRtl(next)) ? "rtl" : "ltr";
+    }
+    try { localStorage.setItem("havkar_language", next); } catch (_e) {}
+    if (window.HAVKAR_I18N && typeof window.HAVKAR_I18N.setLanguage === "function") {
+      try { window.HAVKAR_I18N.setLanguage(next); } catch (_e2) {}
+    }
+    if (dashCache) renderAll(dashCache);
+    if (statusUi && statusUi.renderGiovanni) {
+      statusUi.renderGiovanni("giovanniApprovalOut", (dashCache && dashCache.issuance_gates) || {});
+    }
+    if (statusUi && statusUi.renderPecConnection) {
+      statusUi.renderPecConnection("pecAuthNoopOut", { owner_confirmed: true, message_sent: false });
+    }
+  }
+
+  function applyAccountFinanceLang(session) {
+    var langSelect = document.getElementById("financeLang");
+    var fallback = (langSelect && langSelect.value) || "fa";
+    try { fallback = localStorage.getItem("havkar_language") || fallback; } catch (_e) {}
+    var next = pageI18n && pageI18n.resolveAccountLang
+      ? pageI18n.resolveAccountLang(session, fallback)
+      : fallback;
+    financeLangLockedToAccount = Boolean(
+      session && session.user && session.user.user_metadata && session.user.user_metadata.preferred_language
+    );
+    if (langSelect) fillFinanceLangSelect(langSelect, next);
+    applyFinanceLang(next);
+    return next;
+  }
 
   var STREAM_FA = {
     ads: "تبلیغات", buysell: "خرید و فروش", jobs: "مشاغل", services: "خدمات",
@@ -610,6 +701,10 @@
   function faMap(map, key, fallback) {
     if (key == null || key === "") return fallback || "—";
     var k = String(key);
+    var alias = k === "expenses" ? "expenses_feat" : k;
+    if (pageI18n && pageI18n.strings && pageI18n.strings.en && pageI18n.strings.en[alias]) {
+      return pageI18n.t(alias);
+    }
     return map[k] || fallback || k;
   }
 
@@ -623,7 +718,7 @@
 
   function showToast(text) {
     if (!copyToast) return;
-    copyToast.textContent = text || "کپی شد";
+    copyToast.textContent = text || uiT("copied", "کپی شد");
     copyToast.classList.add("show");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () {
@@ -645,7 +740,7 @@
         document.execCommand("copy");
         document.body.removeChild(ta);
       }
-      showToast("شناسه کپی شد");
+      showToast(uiT("id_copied", "شناسه کپی شد"));
     } catch (_err) {
       showToast(text);
     }
@@ -814,7 +909,7 @@
       root.appendChild(bar);
     });
     if (!shown) {
-      root.innerHTML = "<div class='empty'>هنوز تراکنشی در این بازه نیست — بدون درآمد جعلی</div>";
+      root.innerHTML = "<div class='empty'>" + esc(uiT("empty_chart", "هنوز تراکنشی در این بازه نیست — بدون درآمد جعلی")) + "</div>";
     }
   }
 
@@ -839,23 +934,23 @@
     activeTxKey = key;
     var amount = row.amount_cents != null
       ? euros(row.amount_cents)
-      : (row.amount_basis === "unknown_missing" ? "نامشخص" : "—");
+      : (row.amount_basis === "unknown_missing" ? uiT("unknown", "نامشخص") : "—");
     var memo = row.memo || "";
     if (row.linked_entry_ref) memo = "[" + row.linked_entry_ref + "] " + memo;
     var stream = row.revenue_stream || (row.metadata && row.metadata.revenue_stream) || "—";
     var idVal = rowIdValue(row);
     var body = document.getElementById("txModalBody");
     body.innerHTML =
-      "<div class='k'>شناسه / مرجع</div><div class='v ltr' id='txModalIdValue'></div>" +
-      "<div class='k'>تاریخ</div><div class='v'></div>" +
-      "<div class='k'>مبلغ</div><div class='v'></div>" +
-      "<div class='k'>جریان</div><div class='v'></div>" +
-      "<div class='k'>نوع</div><div class='v'></div>" +
-      "<div class='k'>نقش</div><div class='v'></div>" +
-      "<div class='k'>تطبیق</div><div class='v'></div>" +
-      "<div class='k'>کلاس</div><div class='v'></div>" +
-      "<div class='k'>منبع</div><div class='v'></div>" +
-      "<div class='k'>یادداشت</div><div class='v'></div>";
+      "<div class='k'>" + esc(uiT("id_ref", "شناسه / مرجع")) + "</div><div class='v ltr' id='txModalIdValue'></div>" +
+      "<div class='k'>" + esc(uiT("col_date", "تاریخ")) + "</div><div class='v'></div>" +
+      "<div class='k'>" + esc(uiT("col_amount", "مبلغ")) + "</div><div class='v'></div>" +
+      "<div class='k'>" + esc(uiT("col_stream", "جریان")) + "</div><div class='v'></div>" +
+      "<div class='k'>" + esc(uiT("col_type", "نوع")) + "</div><div class='v'></div>" +
+      "<div class='k'>" + esc(uiT("role", "نقش")) + "</div><div class='v'></div>" +
+      "<div class='k'>" + esc(uiT("tab_reconciliation", "تطبیق")) + "</div><div class='v'></div>" +
+      "<div class='k'>" + esc(uiT("class", "کلاس")) + "</div><div class='v'></div>" +
+      "<div class='k'>" + esc(uiT("source", "منبع")) + "</div><div class='v'></div>" +
+      "<div class='k'>" + esc(uiT("memo", "یادداشت")) + "</div><div class='v'></div>";
     var vals = body.querySelectorAll(".v");
     vals[0].textContent = idVal;
     vals[1].textContent = formatDateFa(row.occurred_at);
@@ -899,14 +994,14 @@
   function txTable(rows, opts) {
     opts = opts || {};
     if (!rows || !rows.length) {
-      return "<div class='empty'>" + esc(opts.empty || "موردی در این بازه نیست (خالی صادقانه).") + "</div>";
+      return "<div class='empty'>" + esc(opts.empty || uiT("empty_honest", "موردی در این بازه نیست (خالی صادقانه).")) + "</div>";
     }
     var html = "<table class='tx-table'><thead><tr>" +
-      "<th class='col-date'>تاریخ</th>" +
-      "<th class='col-amount'>مبلغ</th>" +
-      "<th class='col-stream'>جریان</th>" +
-      "<th class='col-id'>شناسه</th>" +
-      "<th class='col-act'>جزئیات</th>" +
+      "<th class='col-date'>" + esc(uiT("col_date", "تاریخ")) + "</th>" +
+      "<th class='col-amount'>" + esc(uiT("col_amount", "مبلغ")) + "</th>" +
+      "<th class='col-stream'>" + esc(uiT("col_stream", "جریان")) + "</th>" +
+      "<th class='col-id'>" + esc(uiT("col_id", "شناسه")) + "</th>" +
+      "<th class='col-act'>" + esc(uiT("col_details", "جزئیات")) + "</th>" +
       "</tr></thead><tbody>";
     rows.forEach(function (row) {
       txRowSeq += 1;
@@ -914,7 +1009,7 @@
       txRowsByKey[key] = row;
       var amount = row.amount_cents != null
         ? euros(row.amount_cents)
-        : (row.amount_basis === "unknown_missing" ? "نامشخص" : "—");
+        : (row.amount_basis === "unknown_missing" ? uiT("unknown", "نامشخص") : "—");
       var stream = row.revenue_stream || (row.metadata && row.metadata.revenue_stream) || "—";
       var idVal = rowIdValue(row);
       html += "<tr>" +
@@ -923,7 +1018,7 @@
         "<td class='col-stream'>" + esc(faMap(STREAM_FA, stream, stream)) + "</td>" +
         "<td class='col-id'><span class='id-trunc' data-tx-id='1' data-full='" + esc(idVal) + "' title='" + esc(idVal) + "'>" +
         esc(truncateId(idVal)) + "</span></td>" +
-        "<td class='col-act'><button type='button' class='tiny secondary' data-tx-key='" + esc(key) + "'>مشاهده</button></td>" +
+        "<td class='col-act'><button type='button' class='tiny secondary' data-tx-key='" + esc(key) + "'>" + esc(uiT("view", "مشاهده")) + "</button></td>" +
         "</tr>";
     });
     return html + "</tbody></table>";
@@ -931,10 +1026,10 @@
 
   function docsTable(rows) {
     if (!rows || !rows.length) {
-      return "<div class='empty'>سندی در آرشیو این نما نیست.</div>";
+      return "<div class='empty'>" + esc(uiT("empty_docs", "سندی در آرشیو این نما نیست.")) + "</div>";
     }
     var html = "<table class='docs-table'><thead><tr>" +
-      "<th>شماره</th><th>نوع</th><th>وضعیت</th><th>تاریخ</th><th>مبلغ</th><th>SdI</th><th>عملیات</th>" +
+      "<th>" + esc(uiT("col_number", "شماره")) + "</th><th>" + esc(uiT("col_type", "نوع")) + "</th><th>" + esc(uiT("col_status", "وضعیت")) + "</th><th>" + esc(uiT("col_date", "تاریخ")) + "</th><th>" + esc(uiT("col_amount", "مبلغ")) + "</th><th>" + esc(uiT("col_sdi", "SdI")) + "</th><th>" + esc(uiT("col_actions", "عملیات")) + "</th>" +
       "</tr></thead><tbody>";
     rows.forEach(function (row) {
       var num = row.document_number || "—";
@@ -942,9 +1037,9 @@
         esc(truncateId(num, 16)) + "</span></td><td>" + esc(row.document_kind || "—") +
         "</td><td>" + esc(row.invoice_status || row.status || "—") + "</td><td>" +
         esc(row.issue_date || "—") + "</td><td>" + euros(row.amount_cents) + "</td><td>" +
-        esc(row.sdi_status || "نامشخص") + "</td><td>" +
-        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='draft'>پیش‌نویس</button> " +
-        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='status'>وضعیت</button> " +
+        esc(row.sdi_status || uiT("unknown", "نامشخص")) + "</td><td>" +
+        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='draft'>" + esc(uiT("draft", "پیش‌نویس")) + "</button> " +
+        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='status'>" + esc(uiT("status_word", "وضعیت")) + "</button> " +
         "<button type='button' class='tiny' data-doc='" + esc(row.id) + "' data-fmt='pdf'>PDF</button> " +
         "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='xml'>XML</button>" +
         "</td></tr>";
@@ -960,41 +1055,38 @@
         try {
           if (fmt === "draft") {
             var draft = await api("einvoice_draft_view", { id: id });
-            document.getElementById("has129DraftOut").textContent =
-              "پیش‌نویس #" + id + " · صدور قانونی=" +
-              (draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "روشن" : "خاموش") +
-              " · SdI=" + (draft.sdi_status || "—") +
-              "\n" + JSON.stringify({
-                document_number: draft.document_number,
-                invoice_status: draft.invoice_status,
-                sdi_status: draft.sdi_status,
-                customer_summary: draft.customer_summary,
-                candidate_tax: draft.candidate_tax,
-                db_schema_deferred: draft.db_schema && draft.db_schema.deferred
-              }, null, 2);
+            paintBoard("has129DraftOut", {
+              title: (statusUi ? statusUi.t("draft") : "پیش‌نویس") + " #" + id,
+              rows: [
+                { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "green" : "red" },
+                { label: "SdI", value: draft.sdi_status || "—", tone: "yellow" },
+                { label: uiT("col_number", "شماره"), value: draft.document_number || "—", tone: "yellow" },
+                { label: uiT("invoice_status", "وضعیت فاکتور"), value: draft.invoice_status || "—", tone: "yellow" },
+                { label: statusUi ? statusUi.t("schema") : "اسکیما", value: draft.db_schema && draft.db_schema.deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: draft.db_schema && draft.db_schema.deferred ? "yellow" : "green" }
+              ]
+            });
             showSection("invoices");
             message.className = "message ok";
-            message.textContent = "نمای پیش‌نویس فاکتور (بدون افشای PII کامل).";
+            message.textContent = uiT("draft_view", "نمای پیش‌نویس فاکتور (بدون افشای PII کامل).");
             return;
           }
           if (fmt === "status") {
             var st = await api("einvoice_submission_status", { id: id });
-            document.getElementById("has129StatusOut").textContent =
-              "وضعیت/تاریخچه #" + id +
-              " · schema_deferred=" + (st.schema_deferred ? "بله" : "خیر") +
-              " · history=" + (st.history_count || 0) +
-              "\n" + JSON.stringify({
-                invoice_status: st.invoice_status,
-                sdi_status: st.sdi_status,
-                history: st.history,
-                schema_error: st.schema_error,
-                note: st.note
-              }, null, 2);
+            paintBoard("has129StatusOut", {
+              title: (statusUi ? statusUi.t("history") : "تاریخچه") + " #" + id,
+              note: st.note || "",
+              rows: [
+                { label: uiT("invoice_status", "وضعیت فاکتور"), value: st.invoice_status || "—", tone: "yellow" },
+                { label: "SdI", value: st.sdi_status || "—", tone: "yellow" },
+                { label: statusUi ? statusUi.t("schema") : "اسکیما", value: st.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: st.schema_deferred ? "yellow" : "green" },
+                { label: uiT("event_count", "تعداد رویداد"), value: String(st.history_count || 0), tone: (st.history_count || 0) ? "green" : "yellow" }
+              ]
+            });
             showSection("invoices");
             message.className = "message ok";
             message.textContent = st.schema_deferred
-              ? "تاریخچه SdI به‌خاطر نبود اسکیما HAS-126 به‌صورت graceful کم‌رنگ شد."
-              : "وضعیت ارسال/تاریخچه بارگذاری شد.";
+              ? uiT("history_graceful", "تاریخچه SdI به‌خاطر نبود اسکیما HAS-126 به‌صورت graceful کم‌رنگ شد.")
+              : uiT("history_loaded", "وضعیت ارسال/تاریخچه بارگذاری شد.");
             return;
           }
           if (fmt === "xml") {
@@ -1003,7 +1095,7 @@
               "havkar-doc-" + id + "-DRAFT-NOT-SDI.xml"
             );
             message.className = "message ok";
-            message.textContent = "XML پیش‌نویس دانلود شد (NOT SdI / دروازه مالیاتی رعایت می‌شود).";
+            message.textContent = uiT("xml_draft_done", "XML پیش‌نویس دانلود شد (NOT SdI / دروازه مالیاتی رعایت می‌شود).");
             return;
           }
           await downloadBlob(
@@ -1011,7 +1103,7 @@
             "havkar-doc-" + id + ".pdf"
           );
           message.className = "message ok";
-          message.textContent = "دانلود سند " + id + " انجام شد.";
+          message.textContent = uiT("doc_downloaded", "دانلود سند") + " " + id;
         } catch (err) {
           message.className = "message err";
           message.textContent = err.message;
@@ -1031,19 +1123,19 @@
   function renderAlerts(dash) {
     var parts = [];
     if (dash.mismatch_alerts && dash.mismatch_alerts.length) {
-      parts.push("<p class='message err' style='margin:0 0 8px'>عدم تطبیق وب‌هوک: " + dash.mismatch_alerts.length + "</p>");
+      parts.push("<p class='message err' style='margin:0 0 8px'>" + esc(uiT("mismatch_alerts", "عدم تطبیق وب‌هوک")) + ": " + dash.mismatch_alerts.length + "</p>");
     } else {
-      parts.push("<p class='note'>هشدار عدم تطبیق فعال نیست.</p>");
+      parts.push("<p class='note'>" + esc(uiT("mismatch_none", "هشدار عدم تطبیق فعال نیست.")) + "</p>");
     }
     if (dash.overdue_invoices && dash.overdue_invoices.length) {
-      parts.push("<p class='message err' style='margin:0 0 8px'>فاکتور سررسید: " + dash.overdue_invoices.length + "</p>");
+      parts.push("<p class='message err' style='margin:0 0 8px'>" + esc(uiT("overdue", "فاکتور سررسید")) + ": " + dash.overdue_invoices.length + "</p>");
     } else {
-      parts.push("<p class='note'>فاکتور سررسید: هیچ.</p>");
+      parts.push("<p class='note'>" + esc(uiT("overdue_none", "فاکتور سررسید: هیچ.")) + "</p>");
     }
     if (dash.recent_refunds && dash.recent_refunds.length) {
-      parts.push("<p>بازپرداخت‌های اخیر: " + dash.recent_refunds.length + "</p>");
+      parts.push("<p>" + esc(uiT("recent_refunds", "بازپرداخت‌های اخیر")) + ": " + dash.recent_refunds.length + "</p>");
     } else {
-      parts.push("<p class='note'>بازپرداخت اخیر در فیلتر فعلی نیست.</p>");
+      parts.push("<p class='note'>" + esc(uiT("recent_refunds_none", "بازپرداخت اخیر در فیلتر فعلی نیست.")) + "</p>");
     }
     document.getElementById("alertsWrap").innerHTML = parts.join("");
     var truth = dash.streams_truth || {};
@@ -1054,7 +1146,7 @@
       var t = truth[k] || {};
       var span = document.createElement("span");
       span.className = "badge" + (t.live_payments_observed ? "" : " off");
-      span.textContent = faMap(STREAM_FA, k, k) + (t.live_payments_observed ? ": زنده" : ": خالی");
+      span.textContent = faMap(STREAM_FA, k, k) + (t.live_payments_observed ? (": " + uiT("live", "زنده")) : (": " + uiT("empty", "خالی")));
       tw.appendChild(span);
     });
   }
@@ -1076,29 +1168,29 @@
     renderFeatures(body.features);
     var n = body.nets || {};
     fillGrid("summaryGrid", [
-      { label: "درآمد دفترکل (پس از معکوس‌ها)", value: euros(n.havkar_revenue_credits_cents) },
-      { label: "درآمد تجاری", value: euros(n.commercial_revenue_cents) },
-      { label: "آزمایشی مالک", value: euros(n.owner_test_revenue_cents) },
-      { label: "هزینه‌ها", value: euros(n.expenses_debits_cents) },
-      { label: "کارمزد پردازنده", value: euros(n.processor_fees_cents) },
-      { label: "بازپرداخت‌ها", value: euros(n.refunds_cents) },
-      { label: "عبوری", value: euros(n.flow_through_liability_cents) },
-      { label: "خالص تجاری", value: euros(n.commercial_net_cents != null ? n.commercial_net_cents : n.net_cents) },
-      { label: "اسناد", value: (body.documents_summary && body.documents_summary.total) || (body.documents || []).length || 0 },
-      { label: "تراکنش‌های بازه", value: (body.comparison && body.comparison.current_entry_count) || 0 },
-      { label: "تطبیق‌شده", value: (body.reconciliation && body.reconciliation.matched_count) || 0 },
-      { label: "بدون تطبیق", value: (body.reconciliation && body.reconciliation.unreconciled_count) || 0 },
-      { label: "تکراری نگه‌داشته‌شده", value: (body.reconciliation && body.reconciliation.duplicate_exception_count) || 0 },
-      { label: "معکوس اصلاحیه", value: (body.reconciliation && body.reconciliation.adjusting_reversal_count) || 0 }
+      { label: uiT("stat_ledger_revenue", "درآمد دفترکل (پس از معکوس‌ها)"), value: euros(n.havkar_revenue_credits_cents) },
+      { label: uiT("stat_commercial", "درآمد تجاری"), value: euros(n.commercial_revenue_cents) },
+      { label: uiT("stat_owner_test", "آزمایشی مالک"), value: euros(n.owner_test_revenue_cents) },
+      { label: uiT("stat_expenses", "هزینه‌ها"), value: euros(n.expenses_debits_cents) },
+      { label: uiT("stat_fees", "کارمزد پردازنده"), value: euros(n.processor_fees_cents) },
+      { label: uiT("stat_refunds", "بازپرداخت‌ها"), value: euros(n.refunds_cents) },
+      { label: uiT("stat_passthrough", "عبوری"), value: euros(n.flow_through_liability_cents) },
+      { label: uiT("stat_commercial_net", "خالص تجاری"), value: euros(n.commercial_net_cents != null ? n.commercial_net_cents : n.net_cents) },
+      { label: uiT("stat_documents", "اسناد"), value: (body.documents_summary && body.documents_summary.total) || (body.documents || []).length || 0 },
+      { label: uiT("stat_period_tx", "تراکنش‌های بازه"), value: (body.comparison && body.comparison.current_entry_count) || 0 },
+      { label: uiT("stat_matched", "تطبیق‌شده"), value: (body.reconciliation && body.reconciliation.matched_count) || 0 },
+      { label: uiT("stat_unreconciled", "بدون تطبیق"), value: (body.reconciliation && body.reconciliation.unreconciled_count) || 0 },
+      { label: uiT("stat_duplicates", "تکراری نگه‌داشته‌شده"), value: (body.reconciliation && body.reconciliation.duplicate_exception_count) || 0 },
+      { label: uiT("stat_reversals", "معکوس اصلاحیه"), value: (body.reconciliation && body.reconciliation.adjusting_reversal_count) || 0 }
     ]);
     renderCharts(body.by_stream || {});
     var cmp = body.comparison || {};
     var period = body.period || {};
     document.getElementById("compareNote").textContent =
-      "بازه=" + faMap(PERIOD_FA, period.period || "month") +
+      uiT("period", "بازه") + "=" + faMap(PERIOD_FA, period.period || "month") +
       " · " + (period.from || "").slice(0, 10) + " → " + (period.to || "").slice(0, 10) +
-      " · اثرانگشت=" + (body.snapshot_fingerprint || "نامشخص") +
-      " · اسناد: " + (cmp.current_entry_count || 0) + " در برابر قبلی " + (cmp.previous_entry_count || 0);
+      " · " + uiT("fingerprint", "اثرانگشت") + "=" + (body.snapshot_fingerprint || uiT("unknown", "نامشخص")) +
+      " · " + uiT("stat_documents", "اسناد") + ": " + (cmp.current_entry_count || 0) + " / " + (cmp.previous_entry_count || 0);
 
     var sections = body.sections || {};
     var periodEntries = body.period_entries || body.recent_transactions || [];
@@ -1108,11 +1200,11 @@
       return r.event_kind === "payment_success" || r.event_kind === "revenue" || r.event_kind === "commission";
     }));
     fillGrid("expensesSummary", [
-      { label: "جمع هزینه‌ها", value: euros(n.expenses_debits_cents) },
-      { label: "کارمزدها", value: euros(n.processor_fees_cents) }
+      { label: uiT("expense_total", "جمع هزینه‌ها"), value: euros(n.expenses_debits_cents) },
+      { label: uiT("fees_short", "کارمزدها"), value: euros(n.processor_fees_cents) }
     ]);
-    document.getElementById("expensesWrap").innerHTML = txTable(sections.expenses || [], { empty: "هزینه ثبت‌شده در بازه نیست." });
-    document.getElementById("feesWrap").innerHTML = txTable(sections.fees || [], { empty: "کارمزد جدا در بازه نیست (ممکن است داخل سند پرداخت باشد)." });
+    document.getElementById("expensesWrap").innerHTML = txTable(sections.expenses || [], { empty: uiT("empty_expenses", "هزینه ثبت‌شده در بازه نیست.") });
+    document.getElementById("feesWrap").innerHTML = txTable(sections.fees || [], { empty: uiT("empty_fees", "کارمزد جدا در بازه نیست (ممکن است داخل سند پرداخت باشد).") });
     document.getElementById("refundsWrap").innerHTML = txTable(sections.refunds || body.recent_refunds || []);
     document.getElementById("settlementsWrap").innerHTML = txTable(sections.settlements || body.settlements || []);
     var docs = body.documents || sections.invoices || [];
@@ -1132,57 +1224,74 @@
     renderAlerts(body);
 
     fillGrid("reconStats", [
-      { label: "تطبیق‌شده", value: (body.reconciliation && body.reconciliation.matched_count) || 0 },
-      { label: "استثنا", value: (body.reconciliation && body.reconciliation.exception_count) || 0 },
-      { label: "بدون تطبیق", value: (body.reconciliation && body.reconciliation.unreconciled_count) || 0 },
-      { label: "اصلاحیه", value: (body.reconciliation && body.reconciliation.adjusting_reversal_count) || 0 }
+      { label: uiT("stat_matched", "تطبیق‌شده"), value: (body.reconciliation && body.reconciliation.matched_count) || 0 },
+      { label: uiT("exception", "استثنا"), value: (body.reconciliation && body.reconciliation.exception_count) || 0 },
+      { label: uiT("stat_unreconciled", "بدون تطبیق"), value: (body.reconciliation && body.reconciliation.unreconciled_count) || 0 },
+      { label: uiT("adjusting", "اصلاحیه"), value: (body.reconciliation && body.reconciliation.adjusting_reversal_count) || 0 }
     ]);
     document.getElementById("reconWrap").innerHTML = txTable(sections.reconciliation || []);
     bindTxTable(document.getElementById("reconWrap"));
 
     var gates = body.sdi_path || {};
     document.getElementById("gatesNote").textContent =
-      (gates.note || "") + " · وضعیت=" + faMap(STATUS_FA, gates.status || "unknown") +
-      " · پارتیتا منتشر شده=" + ((body.operator && body.operator.partita_iva_published) ? "بله" : "خیر");
+      (gates.note || "") + " · " + uiT("status_word", "وضعیت") + "=" + faMap(STATUS_FA, gates.status || "unknown") +
+      " · " + uiT("partita_published", "پارتیتا منتشر شده") + "=" + ((body.operator && body.operator.partita_iva_published) ? uiT("yes", "بله") : uiT("no", "خیر"));
     document.getElementById("gatesBadge").textContent =
-      "ارسال زنده SdI: " + (gates.sdi_live_submit_available ? "روشن" : "خاموش");
+      uiT("sdi_live", "ارسال زنده SdI") + ": " + (gates.sdi_live_submit_available ? uiT("on", "روشن") : uiT("off", "خاموش"));
     document.getElementById("gatesBadge").className =
       "badge" + (gates.sdi_live_submit_available ? "" : " off");
     var pecEl = document.getElementById("pecPathNote");
     if (pecEl) {
-      pecEl.textContent =
-        "مسیر رایگان اولویت HAS-78: PEC مالک amirjalilnia@pec.it ←→ مقصد رسمی SdI sdi01@pec.fatturapa.it (منبع AdE) · بدون API خودکار · Portale AdE مسیر ثانویه";
+      pecEl.textContent = uiT("pec_path_note", "مسیر رایگان اولویت HAS-78: PEC مالک amirjalilnia@pec.it ←→ مقصد رسمی SdI sdi01@pec.fatturapa.it · AUTH/NOOP مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود · این موفقیت اجازه ارسال نامه یا فاکتور نیست · ارسال زنده خاموش است");
     }
     var legalBanner = document.getElementById("has129LegalBanner");
     if (legalBanner) {
-      legalBanner.textContent =
-        "صدور قانونی فاکتور الکترونیکی خاموش است · tax_invoicing/SdI/RF19/Natura/Bollo تأییدنشده · بدون فاکتور واقعی · بدون ارسال SdI · XML آزمایشی فقط TEST-ONLY";
+      legalBanner.textContent = uiT("legal_banner_live", "صدور قانونی فاکتور الکترونیکی خاموش است · tax_invoicing/SdI/RF19/Natura/Bollo تأییدنشده · بدون فاکتور واقعی · بدون ارسال SdI · XML آزمایشی فقط TEST-ONLY");
     }
     var legalBadge = document.getElementById("has129LegalBadge");
     if (legalBadge) {
-      legalBadge.textContent = "LEGAL ISSUANCE DISABLED";
+      legalBadge.textContent = uiT("legal_badge", "LEGAL ISSUANCE DISABLED");
       legalBadge.className = "badge off";
     }
 
-    document.getElementById("reportOut").textContent = body.copy_summary || "";
-    document.getElementById("giovanniOut").textContent =
-      "آماده ساخت بسته برای بازه «" + faMap(PERIOD_FA, period.period || "month") + "» · اثرانگشت=" +
-      (body.snapshot_fingerprint || "نامشخص") +
-      "\nتجاری " + euros(n.commercial_revenue_cents) +
-      " · آزمایشی " + euros(n.owner_test_revenue_cents) +
-      " · کارمزد " + euros(n.processor_fees_cents) +
-      " · بازپرداخت " + euros(n.refunds_cents) +
-      " · عبوری " + euros(n.flow_through_liability_cents);
+    paintBoard("reportOut", {
+      title: statusUi ? statusUi.t("report") : "خلاصه گزارش",
+      note: body.copy_summary || "",
+      rows: [
+        { label: uiT("stat_commercial", "درآمد تجاری"), value: euros(n.commercial_revenue_cents), tone: "green" },
+        { label: uiT("stat_owner_test", "آزمایشی مالک"), value: euros(n.owner_test_revenue_cents), tone: "yellow" },
+        { label: uiT("fees_short", "کارمزد"), value: euros(n.processor_fees_cents), tone: "yellow" },
+        { label: uiT("refund", "بازپرداخت"), value: euros(n.refunds_cents), tone: (n.refunds_cents || 0) ? "yellow" : "green" }
+      ]
+    });
+    paintBoard("giovanniOut", {
+      title: statusUi ? statusUi.t("accountant") : "بسته حسابدار",
+      note: uiT("pack_ready_for", "آماده ساخت بسته برای بازه") + " «" + faMap(PERIOD_FA, period.period || "month") + "»",
+      rows: [
+        { label: uiT("fingerprint", "اثرانگشت"), value: body.snapshot_fingerprint || uiT("unknown", "نامشخص"), tone: "yellow" },
+        { label: uiT("commercial", "تجاری"), value: euros(n.commercial_revenue_cents), tone: "green" },
+        { label: uiT("owner_test", "آزمایشی"), value: euros(n.owner_test_revenue_cents), tone: "yellow" },
+        { label: uiT("fees_short", "کارمزد"), value: euros(n.processor_fees_cents), tone: "yellow" },
+        { label: uiT("refund", "بازپرداخت"), value: euros(n.refunds_cents), tone: "yellow" },
+        { label: uiT("stat_passthrough", "عبوری"), value: euros(n.flow_through_liability_cents), tone: "yellow" }
+      ]
+    });
+    if (statusUi && statusUi.renderGiovanni) {
+      statusUi.renderGiovanni("giovanniApprovalOut", body.issuance_gates || {});
+    }
+    if (statusUi && statusUi.renderPecConnection) {
+      statusUi.renderPecConnection("pecAuthNoopOut", { owner_confirmed: true, message_sent: false });
+    }
     var ff = body.forfettario || {};
     var ceil = ff.ceiling || {};
     var ceilEl = document.getElementById("has164CeilingNote");
     if (ceilEl) {
       ceilEl.textContent =
-        "سقف Forfettario €" + (ceil.ceiling_eur || 85000) +
-        " · مصرف‌شده " + (ceil.percent_used != null ? ceil.percent_used : "0") + "%" +
+        uiT("ceiling", "سقف") + " Forfettario €" + (ceil.ceiling_eur || 85000) +
+        " · " + uiT("ceiling_used", "مصرف‌شده") + " " + (ceil.percent_used != null ? ceil.percent_used : "0") + "%" +
         " (€" + (ceil.ytd_havkar_income_eur || "0.00") + ")" +
         " · bollo_payer=" + (ff.bollo_payer_mode || "unset") +
-        " · صدور رسمی OFF · سقف ۲۰۲۷ €100k غیرفعال";
+        " · " + uiT("official_off", "صدور رسمی") + " OFF · " + uiT("ceiling_2027_off", "سقف ۲۰۲۷ €100k غیرفعال");
     }
   }
 
@@ -1204,7 +1313,19 @@
     };
   }
 
-  document.getElementById("sectionTabs").onclick = function (ev) {
+    var langSelect = document.getElementById("financeLang");
+    if (langSelect) {
+      var storedLang = "fa";
+      try { storedLang = localStorage.getItem("havkar_language") || "fa"; } catch (_e) {}
+      fillFinanceLangSelect(langSelect, storedLang);
+      applyFinanceLang(langSelect.value);
+      langSelect.onchange = function () {
+        financeLangLockedToAccount = false;
+        applyFinanceLang(langSelect.value);
+      };
+    }
+
+    document.getElementById("sectionTabs").onclick = function (ev) {
     var btn = ev.target.closest("button[data-section]");
     if (!btn) return;
     showSection(btn.getAttribute("data-section"));
@@ -1223,7 +1344,8 @@
     }
     accessToken = session.access_token;
     var email = (session.user && session.user.email) || "";
-    ownerChip.textContent = email || "نشست مالک";
+    ownerChip.textContent = email || uiT("owner_session", "نشست مالک");
+    applyAccountFinanceLang(session);
     return session;
   }
 
@@ -1241,7 +1363,7 @@
     document.getElementById("reloadBtn").onclick = function () {
       loadDashboard().then(function () {
         message.className = "message ok";
-        message.textContent = "فیلتر اعمال شد · منبع واحد snapshot.";
+        message.textContent = uiT("filter_applied", "فیلتر اعمال شد · منبع واحد snapshot.");
       }).catch(function (err) {
         message.className = "message err";
         message.textContent = err.message;
@@ -1253,7 +1375,7 @@
         var body = await api("copy_summary", filterParams());
         await navigator.clipboard.writeText(body.text || "");
         message.className = "message ok";
-        message.textContent = "خلاصه کپی شد.";
+        message.textContent = uiT("summary_copied", "خلاصه کپی شد.");
       } catch (err) {
         message.className = "message err";
         message.textContent = err.message;
@@ -1263,7 +1385,7 @@
       try {
         await downloadBlob("/api/finance?action=export_csv", "havkar-finance-documents.csv");
         message.className = "message ok";
-        message.textContent = "CSV دانلود شد.";
+        message.textContent = uiT("csv_done", "CSV دانلود شد.");
       } catch (err) {
         message.className = "message err";
         message.textContent = err.message;
@@ -1273,7 +1395,7 @@
       try {
         var bytes = await downloadBlob(downloadUrlFor("export_excel"), "havkar-owner-finance.xls");
         message.className = "message ok";
-        message.textContent = "Excel دانلود شد (" + bytes + " بایت).";
+        message.textContent = uiT("excel_done", "Excel دانلود شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ").";
       } catch (err) {
         message.className = "message err";
         message.textContent = err.message;
@@ -1291,7 +1413,7 @@
         a.click();
         URL.revokeObjectURL(objectUrl);
         message.className = "message ok";
-        message.textContent = "JSON از همان منبع حسابداری داشبورد.";
+        message.textContent = uiT("json_same", "JSON از همان منبع حسابداری داشبورد.");
       } catch (err) {
         message.className = "message err";
         message.textContent = err.message;
@@ -1303,7 +1425,7 @@
       try {
         await downloadBlob(downloadUrlFor("export_pdf_report"), "havkar-owner-finance-report.pdf");
         message.className = "message ok";
-        message.textContent = "PDF از همان منبع حسابداری داشبورد.";
+        message.textContent = uiT("pdf_same", "PDF از همان منبع حسابداری داشبورد.");
       } catch (err) {
         message.className = "message err";
         message.textContent = err.message;
@@ -1314,7 +1436,7 @@
       try {
         var bytes = await downloadBlob(downloadUrlFor("giovanni_pack", { format: "zip" }), "havkar-accountant-pack.zip");
         message.className = "message ok";
-        message.textContent = "بسته حسابدار ZIP آماده شد (" + bytes + " بایت) — بدون ارسال خودکار.";
+        message.textContent = uiT("zip_ready", "بسته حسابدار ZIP آماده شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ") — " + uiT("no_auto_send", "بدون ارسال خودکار") + ".";
         showSection("accountant");
       } catch (err) {
         message.className = "message err";
@@ -1327,15 +1449,18 @@
     document.getElementById("reportJsonBtn").onclick = async function () {
       try {
         var body = await api("giovanni_pack", Object.assign(filterParams(), { format: "json" }));
-        document.getElementById("giovanniOut").textContent =
-          (body.copy_summary || "") + "\n\n" + JSON.stringify({
-            snapshot_fingerprint: body.snapshot_fingerprint,
-            accounting: body.accounting,
-            auto_send: body.auto_send,
-            giovanni_auto_send: body.giovanni_auto_send
-          }, null, 2);
+        var acc = body.accounting || {};
+        paintBoard("giovanniOut", {
+          title: statusUi ? statusUi.t("accountant") : "بسته حسابدار",
+          note: body.copy_summary || "",
+          rows: [
+            { label: uiT("fingerprint", "اثرانگشت"), value: body.snapshot_fingerprint || "—", tone: "yellow" },
+            { label: uiT("stat_commercial", "درآمد تجاری"), value: euros(acc.commercial_revenue_cents), tone: "green" },
+            { label: uiT("auto_send", "ارسال خودکار"), value: body.auto_send === true || body.giovanni_auto_send === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "red" }
+          ]
+        });
         message.className = "message ok";
-        message.textContent = "JSON بسته حسابدار بارگذاری شد.";
+        message.textContent = uiT("pack_json_loaded", "JSON بسته حسابدار بارگذاری شد.");
         showSection("accountant");
       } catch (err) {
         message.className = "message err";
@@ -1369,21 +1494,21 @@
           }
         }
         var body = await res.json();
-        out.textContent =
-          "ok=" + (body.ok === true ? "بله" : "خیر") +
-          " · SMTP auth=" + (body.smtp && body.smtp.authenticated === true ? "بله" : "خیر") +
-          " · SMTP NOOP=" + (body.smtp && body.smtp.noop === true ? "بله" : "خیر") +
-          " · IMAP auth=" + (body.imap && body.imap.authenticated === true ? "بله" : "خیر") +
-          " · IMAP NOOP=" + (body.imap && body.imap.noop === true ? "بله" : "خیر") +
-          " · ارسال نامه=" + (body.message_sent === true ? "بله" : "خیر") +
-          " · خواندن پیام=" + String(body.messages_fetched || 0) +
-          (body.error ? " · " + body.error : "") +
-          (body.smtp && body.smtp.error ? " · SMTP " + body.smtp.error : "") +
-          (body.imap && body.imap.error ? " · IMAP " + body.imap.error : "");
+        if (statusUi && statusUi.renderPecConnection) {
+          statusUi.renderPecConnection(out, body);
+        } else {
+          paintBoard(out, {
+            title: "AUTH/NOOP",
+            rows: [
+              { label: "SMTP", value: body.smtp && body.smtp.noop === true ? uiT("yes", "بله") : uiT("no", "خیر"), tone: body.smtp && body.smtp.noop === true ? "green" : "red" },
+              { label: "IMAP", value: body.imap && body.imap.noop === true ? uiT("yes", "بله") : uiT("no", "خیر"), tone: body.imap && body.imap.noop === true ? "green" : "red" }
+            ]
+          });
+        }
         message.className = res.ok && body.ok === true ? "message ok" : "message err";
         message.textContent = res.ok
-          ? "بررسی AUTH/NOOP داخل سرور انجام شد. نامه‌ای ارسال نشد و متن پیامی خوانده نشد."
-          : "بررسی AUTH/NOOP انجام نشد.";
+          ? uiT("auth_noop_done", "بررسی AUTH/NOOP داخل سرور انجام شد. نامه‌ای ارسال نشد و متن پیامی خوانده نشد.")
+          : uiT("auth_noop_failed", "بررسی AUTH/NOOP انجام نشد.");
         showSection("invoices");
       } catch (err) {
         out.textContent = "";
@@ -1395,20 +1520,25 @@
       try {
         var body = await api("has78_fatturapa_sdi_pec");
         var a = body.answers || {};
-        document.getElementById("has78Out").textContent =
-          "FatturaPA LIVE=" + (a.invoice_generation_live ? "بله" : "خیر") +
-          " · PEC path ready=" + (a.pec_path_ready ? "بله" : "خیر") +
-          " · ارسال واقعی SdI توسط agent=" + (a.real_sdi_send_possible ? "بله" : "خیر") +
-          " · هزینه جدید€=" + (a.any_new_cost_eur != null ? a.any_new_cost_eur : 0) +
-          "\nمقصد رسمی: sdi01@pec.fatturapa.it · از: amirjalilnia@pec.it" +
-          "\n" + (a.real_sdi_send_blocker || "") +
-          "\n\n" + JSON.stringify({
-            marks: body.marks,
-            gates: body.gates_snapshot,
-            owner_actions: a.exact_owner_actions
-          }, null, 2);
+        var gatesSnap = body.gates_snapshot || {};
+        paintBoard("has78Out", {
+          title: "HAS-78",
+          note: a.real_sdi_send_blocker || "",
+          rows: [
+            { label: statusUi ? statusUi.t("invoice_live") : "صدور زنده", value: statusUi ? statusUi.yn(a.invoice_generation_live) : (a.invoice_generation_live ? "بله" : "خیر"), tone: a.invoice_generation_live ? "green" : "red" },
+            { label: statusUi ? statusUi.t("pec_path") : "مسیر PEC", value: statusUi ? statusUi.yn(a.pec_path_ready) : (a.pec_path_ready ? "بله" : "خیر"), tone: a.pec_path_ready ? "green" : "yellow" },
+            { label: statusUi ? statusUi.t("agent_send") : "ارسال سامانه", value: statusUi ? statusUi.yn(a.real_sdi_send_possible) : "خیر", tone: "red" },
+            { label: statusUi ? statusUi.t("cost") : "هزینه", value: "€" + (a.any_new_cost_eur != null ? a.any_new_cost_eur : 0), tone: "green" },
+            { label: "RF19", value: gatesSnap.regime_fiscale_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.regime_fiscale_confirmed ? "green" : "yellow" },
+            { label: "Natura", value: gatesSnap.natura_policy_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.natura_policy_confirmed ? "green" : "yellow" },
+            { label: "Bollo", value: gatesSnap.bollo_policy_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.bollo_policy_confirmed ? "green" : "yellow" }
+          ]
+        });
+        if (statusUi && statusUi.renderGiovanni) {
+          statusUi.renderGiovanni("giovanniApprovalOut", gatesSnap);
+        }
         message.className = "message ok";
-        message.textContent = "گزارش HAS-78 بارگذاری شد (بدون ارسال واقعی SdI).";
+        message.textContent = uiT("has78_loaded", "گزارش HAS-78 بارگذاری شد (بدون ارسال واقعی SdI).");
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
@@ -1421,24 +1551,20 @@
         var schemaNote = document.getElementById("has129SchemaNote");
         if (schemaNote) {
           schemaNote.textContent = body.schema_deferred
-            ? "اسکیمای HAS-126 روی این DB غایب است (has126_db_schema_deferred) — UI بدون crash کم‌رنگ می‌شود."
-            : "اسکیمای HAS-126 در دسترس است (یا probe موفق بود).";
+            ? uiT("schema_missing", "اسکیمای HAS-126 روی این DB غایب است (has126_db_schema_deferred) — UI بدون crash کم‌رنگ می‌شود.")
+            : uiT("schema_present", "اسکیمای HAS-126 در دسترس است (یا probe موفق بود).");
         }
-        document.getElementById("has129Out").textContent =
-          "HAS-129 UI · صدور قانونی=" +
-          (body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? "روشن" : "خاموش") +
-          " · schema_deferred=" + (body.schema_deferred ? "بله" : "خیر") +
-          " · Ads Codice/PEC collection=" +
-          (body.ui && body.ui.ads_codice_destinatario_collection ? "بله" : "خیر") +
-          "\n" + JSON.stringify({
-            ui: body.ui,
-            ads_routing_policy: body.ads_routing_policy,
-            candidate_tax: body.candidate_tax,
-            sdi: body.sdi,
-            db_schema: body.db_schema
-          }, null, 2);
+        paintBoard("has129Out", {
+          title: "HAS-129",
+          rows: [
+            { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? "green" : "red" },
+            { label: statusUi ? statusUi.t("schema") : "اسکیما", value: body.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: body.schema_deferred ? "yellow" : "green" },
+            { label: "Ads Codice/PEC", value: body.ui && body.ui.ads_codice_destinatario_collection ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "yellow" },
+            { label: "SdI live", value: body.sdi && body.sdi.live_submit ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "red" }
+          ]
+        });
         message.className = "message ok";
-        message.textContent = "وضعیت HAS-129 UI بارگذاری شد (بدون صدور واقعی).";
+        message.textContent = uiT("has129_loaded", "وضعیت HAS-129 UI بارگذاری شد (بدون صدور واقعی).");
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
@@ -1452,8 +1578,7 @@
           "havkar-fatturapa-TEST-ONLY.xml"
         );
         message.className = "message ok";
-        message.textContent =
-          "XML آزمایشی TEST-ONLY دانلود شد — غیرقابل ارسال به SdI · بدون شماره‌گذاری واقعی.";
+        message.textContent = uiT("test_xml_done", "XML آزمایشی TEST-ONLY دانلود شد — غیرقابل ارسال به SdI · بدون شماره‌گذاری واقعی.");
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
@@ -1463,21 +1588,25 @@
     document.getElementById("has164PolicyBtn").onclick = async function () {
       try {
         var body = await api("giovanni_forfettario_policy");
-        document.getElementById("has164Out").textContent = JSON.stringify({
-          reply_date: body.reply_date,
-          regime: body.regime,
-          bollo: body.bollo,
-          forfettario_ceiling: body.forfettario_ceiling,
-          fiscal_connection: body.fiscal_connection,
-          official_issuing: body.official_issuing,
-          tax_fx_conversion: body.tax_fx_conversion,
-          open_questions_for_accountant: body.open_questions_for_accountant,
-          company_ok: body.company && body.company.ok,
-          company_missing: body.company && body.company.missing_for_owner
-        }, null, 2);
+        var openQs = body.open_questions_for_accountant || [];
+        paintBoard("has164Out", {
+          title: "Giovanni " + (body.reply_date || "2026-12-12"),
+          note: (body.official_issuing && body.official_issuing.note) || "",
+          rows: [
+            { label: uiT("regime", "رژیم"), value: (body.regime && body.regime.fatturapa_code) || "RF19", tone: "yellow" },
+            { label: uiT("ceiling", "سقف"), value: "€" + ((body.forfettario_ceiling && body.forfettario_ceiling.eur) || 85000), tone: "green" },
+            { label: uiT("official_off", "صدور رسمی"), value: statusUi ? statusUi.t("status_off") : "خاموش", tone: "red" },
+            { label: uiT("company", "شرکت"), value: body.company && body.company.ok ? (statusUi ? statusUi.t("status_ok") : "موفق") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: body.company && body.company.ok ? "green" : "yellow" },
+            { label: uiT("open_questions", "پرسش باز"), value: String(openQs.length), tone: openQs.length ? "yellow" : "green" }
+          ].concat(openQs.map(function (q) {
+            return { label: q.id || "question", value: q.question || q.status || "", tone: "yellow" };
+          }))
+        });
+        if (statusUi && statusUi.renderGiovanni) {
+          statusUi.renderGiovanni("giovanniApprovalOut", dashCache && dashCache.issuance_gates || {});
+        }
         message.className = "message ok";
-        message.textContent =
-          "سیاست Giovanni 2026-12-12 بارگذاری شد · صدور رسمی همچنان OFF.";
+        message.textContent = uiT("policy_loaded", "سیاست Giovanni 2026-12-12 بارگذاری شد · صدور رسمی همچنان OFF.");
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
@@ -1487,28 +1616,23 @@
     document.getElementById("has164SamplesBtn").onclick = async function () {
       try {
         var body = await api("giovanni_sample_invoices");
-        document.getElementById("has164Out").textContent = JSON.stringify({
-          sample_only: body.sample_only,
-          never_for_sdi: body.never_for_sdi,
-          real_numbering_consumed: body.real_numbering_consumed,
-          ledger_write: body.ledger_write,
-          count: body.count,
-          required_case_ids: body.required_case_ids,
-          cases: (body.samples || []).map(function (s) {
+        paintBoard("has164Out", {
+          title: statusUi ? statusUi.t("samples") : "نمونه‌ها",
+          note: uiT("samples_loaded", "FAC-SIMILE · بدون شماره‌گذاری واقعی · بدون SdI"),
+          rows: [
+            { label: uiT("sample_only", "فقط نمونه"), value: body.sample_only === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "green" },
+            { label: uiT("never_sdi", "هرگز برای SdI"), value: body.never_for_sdi === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "green" },
+            { label: uiT("count", "تعداد"), value: String(body.count || 0), tone: "yellow" }
+          ].concat((body.samples || []).map(function (s) {
             return {
-              case_id: s.case_id,
-              title: s.title,
-              ok: s.ok,
-              tipo: s.tipo_documento,
-              bollo: s.bollo && s.bollo.applies,
-              xsd_ok: s.xsd_validation && s.xsd_validation.ok,
-              pdf_bytes: s.pdf_bytes
+              label: s.case_id || s.title || "sample",
+              value: (s.ok ? "OK" : "FAIL") + " · " + (s.tipo_documento || "—"),
+              tone: s.ok ? "green" : "red"
             };
-          })
-        }, null, 2);
+          }))
+        });
         message.className = "message ok";
-        message.textContent =
-          "نمونه‌های FAC-SIMILE (متادیتا) · بدون شماره‌گذاری واقعی · بدون دفترکل · بدون SdI.";
+        message.textContent = uiT("samples_loaded", "نمونه‌های FAC-SIMILE (متادیتا) · بدون شماره‌گذاری واقعی · بدون دفترکل · بدون SdI.");
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
@@ -1519,7 +1643,7 @@
       try {
         var body = await api("has59_secure_backfill", {}, "POST");
         message.className = "message ok";
-        message.textContent = "پرکردن امن HAS-59: " + JSON.stringify(body.results || []) + " · بدون شارژ جدید";
+        message.textContent = uiT("has59_done", "پرکردن امن HAS-59 انجام شد") + " · " + uiT("count", "تعداد") + "=" + ((body.results && body.results.length) || 0) + " · " + uiT("no_new_charge", "بدون شارژ جدید");
         await loadDashboard();
       } catch (err) {
         message.className = "message err";
@@ -1532,9 +1656,9 @@
         var c = body.counts || {};
         message.className = "message ok";
         message.textContent =
-          "تطبیق: تطبیق‌شده=" + (c.matched || 0) +
-          " · استثنا=" + (c.exception || 0) +
-          " · بدون تطبیق=" + (c.unreconciled || 0);
+          uiT("recon_done", "تطبیق") + ": " + uiT("matched", "تطبیق‌شده") + "=" + (c.matched || 0) +
+          " · " + uiT("exception", "استثنا") + "=" + (c.exception || 0) +
+          " · " + uiT("unreconciled", "بدون تطبیق") + "=" + (c.unreconciled || 0);
         await loadDashboard();
         showSection("reconciliation");
       } catch (err) {
@@ -1546,7 +1670,7 @@
       try {
         var body = await api("backfill_stellar_settlements");
         message.className = "message ok";
-        message.textContent = "پرکردن استلار: " + ((body.results && body.results.length) || 0);
+        message.textContent = uiT("stellar_done", "پرکردن استلار") + ": " + ((body.results && body.results.length) || 0);
         await loadDashboard();
       } catch (err) {
         message.className = "message err";
@@ -1576,7 +1700,7 @@
         message.className = "message ok";
         message.textContent =
           "VIES: " + (body.vies && body.vies.label) +
-          " · ادعای زنده=" + ((body.vies && body.vies.vies_live_claimed) ? "بله" : "خیر");
+          " · " + uiT("vies_live_claim", "ادعای زنده") + "=" + ((body.vies && body.vies.vies_live_claimed) ? uiT("yes", "بله") : uiT("no", "خیر"));
       } catch (err) {
         message.className = "message err";
         message.textContent = err.message;
@@ -1590,9 +1714,22 @@
           revenue_stream: document.getElementById("taxStream").value,
           vat_id: document.getElementById("taxVat").value
         }, "POST");
-        document.getElementById("taxOut").textContent = JSON.stringify(body.tax, null, 2);
+        var tax = body.tax || {};
+        paintBoard("taxOut", {
+          title: statusUi ? statusUi.t("tax_class") : "طبقه‌بندی مالیاتی",
+          rows: [
+            { label: uiT("result", "نتیجه"), value: tax.classification || "—", tone: tax.ok === false || tax.classification === "BLOCKED_FOR_TAX_REVIEW" ? "red" : "green" },
+            { label: uiT("country", "کشور"), value: tax.customer_country || "—", tone: "yellow" },
+            { label: uiT("col_type", "نوع"), value: tax.customer_type || "—", tone: "yellow" },
+            { label: "Natura", value: tax.natura_code || "—", tone: "yellow" },
+            { label: uiT("regime", "رژیم"), value: tax.regime_fiscale || "—", tone: "yellow" }
+          ]
+        });
       } catch (err) {
-        document.getElementById("taxOut").textContent = err.message;
+        paintBoard("taxOut", {
+          title: statusUi ? statusUi.t("tax_class") : "طبقه‌بندی مالیاتی",
+          rows: [{ label: uiT("error", "خطا"), value: err.message, tone: "red" }]
+        });
       }
     };
 
@@ -1626,12 +1763,12 @@
     try {
       await loadDashboard();
       message.className = "message ok";
-      message.textContent = "مرکز مالی مالک آماده است · طراحی تمام‌عرض · همه بخش‌ها عملیاتی.";
+      message.textContent = uiT("ready", "مرکز مالی مالک آماده است · طراحی تمام‌عرض · همه بخش‌ها عملیاتی.");
     } catch (err) {
       message.className = "message err";
-      message.textContent = err.message || "دسترسی فقط برای مالک اصلی havkarapp2026@gmail.com.";
+      message.textContent = err.message || uiT("owner_only", "دسترسی فقط برای مالک اصلی است.");
       if (/owner_only|forbidden|403/i.test(String(err.message || ""))) {
-        ownerChip.textContent = "غیرمجاز";
+        ownerChip.textContent = uiT("unauthorized", "غیرمجاز");
       }
     }
   });
