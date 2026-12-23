@@ -45,7 +45,22 @@ const capabilityKeys = [
 for (const code of expectedLangs) {
   pageI18n.setLang(code);
   const pack = pageI18n.strings[code];
-  assert.equal(Object.keys(pack).length, 360, code);
+  assert.equal(Object.keys(pack).length, 364, code);
+  assert.equal(String(pack.FORMAT_ONLY_NOT_VIES || "").length > 3, true, code + " FORMAT_ONLY_NOT_VIES");
+  assert.notEqual(pack.FORMAT_ONLY_NOT_VIES, "FORMAT_ONLY_NOT_VIES", code + " raw FORMAT_ONLY_NOT_VIES");
+  assert.equal(String(pack.placeholder_method || "").length > 3, true, code + " placeholder_method");
+  assert.equal(String(pack.placeholder_search || "").length > 3, true, code + " placeholder_search");
+  if (code !== "fa" && code !== "ur") {
+    assert.notEqual(pack.placeholder_search, pageI18n.strings.fa.placeholder_search, code + " persian search placeholder");
+    assert.notEqual(pack.lang, "زبان", code + " persian language label");
+  }
+  if (code === "en") {
+    assert.equal(pack.lang, "Language");
+    assert.equal(pack.placeholder_method, "Stripe / Stellar / card");
+    assert.equal(pack.placeholder_search, "Reference / note / stream");
+    assert.equal(pack.auto_send, "Automatic send");
+    assert.equal(pack.no, "No");
+  }
   assert.equal(String(pack.not_applicable || "").length > 1, true, code + " not_applicable");
   assert.equal(String(pack.finance_api_failed || "").length > 1, true, code + " finance_api_failed");
   assert.equal(String(pack.receipt_language || "").length > 1, true, code + " receipt_language");

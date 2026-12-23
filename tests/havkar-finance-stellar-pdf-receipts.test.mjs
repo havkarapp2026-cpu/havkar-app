@@ -68,13 +68,17 @@ const pdf = buildReceiptPdf({
   payment_reference: intent.tx_hash,
   line_items: [{ description: "Stellar mainnet settlement" }],
   seller_legal_name: "HAVKAR DI JALILNIA AMIR",
-  seller_rea: "KR-234170"
+  seller_address: "Francesco Antonio Lucifero 40, 88900 Crotone, Italy",
+  seller_rea: "KR-234170",
+  seller_partita_iva: "04086440791"
 }, { lang: "en" });
 assert.ok(Buffer.isBuffer(pdf));
 assert.equal(pdf.subarray(0, 5).toString("utf8"), "%PDF-");
 const pdfText = extractPdfText(pdf);
 assert.match(pdfText, /HAVKAR payment receipt/);
 assert.match(pdfText, /Stellar mainnet settlement/);
+assert.match(pdfText, /Partita IVA/);
+assert.match(pdfText, /04086440791/);
 assert.match(pdfText, /Accounting role is not recorded on this receipt/);
 assert.doesNotMatch(pdfText, /FatturaPA accepted/);
 assert.doesNotMatch(pdfText, /source_object_id/);

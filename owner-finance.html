@@ -662,6 +662,12 @@
   var statusUi = window.HAVKAR_OWNER_FINANCE_STATUS || null;
   var pageI18n = window.HAVKAR_OWNER_FINANCE_PAGE_I18N || null;
   var financeLangLockedToAccount = false;
+  var btnStatusPaint = {};
+  var lastMessageRender = null;
+  var lastPackJson = null;
+  var lastSearchDocs = null;
+  var placeholderGuard = null;
+  var langRepaint = {};
   var ownerSignedInEmail = "";
   var ownerSignedIn = false;
   var ownerUnauthorized = false;
@@ -678,11 +684,76 @@
     return msg;
   }
 
-  function setBtnStatus(id, text, tone) {
+  function setBtnStatus(id, text, tone, render) {
     var el = document.getElementById(id);
     if (!el) return;
     el.className = "btn-status" + (tone ? " " + tone : "");
     el.textContent = text || "";
+    if (!id) return;
+    if (typeof render === "function") btnStatusPaint[id] = { tone: tone || "", render: render };
+    else if (!text) delete btnStatusPaint[id];
+  }
+
+  function paintBtnStatus(id, tone, render) {
+    if (!id || typeof render !== "function") return;
+    setBtnStatus(id, render(), tone, render);
+  }
+
+  function refreshBtnStatuses() {
+    Object.keys(btnStatusPaint).forEach(function (id) {
+      var item = btnStatusPaint[id];
+      if (!item || typeof item.render !== "function") return;
+      setBtnStatus(id, item.render(), item.tone, item.render);
+    });
+  }
+
+  function showMessage(kind, render) {
+    lastMessageRender = typeof render === "function" ? render : null;
+    if (!message) return;
+    message.className = kind ? ("message " + kind) : "message";
+    message.textContent = lastMessageRender ? lastMessageRender() : "";
+  }
+
+  function applyFinancePlaceholders() {
+    if (!pageI18n || !pageI18n.t) return;
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n-placeholder");
+      if (!key) return;
+      var next = pageI18n.t(key);
+      if (next && el.getAttribute("placeholder") !== next) el.setAttribute("placeholder", next);
+    });
+  }
+
+  function guardFinancePlaceholders() {
+    if (placeholderGuard || typeof MutationObserver === "undefined" || !document.body) return;
+    placeholderGuard = new MutationObserver(function () {
+      applyFinancePlaceholders();
+    });
+    placeholderGuard.observe(document.body, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["placeholder"]
+    });
+  }
+
+  function ynText(value) {
+    if (value === true) return uiT("yes", "بله");
+    if (value === false) return uiT("no", "خیر");
+    return uiT("unknown", "نامشخص");
+  }
+
+  function paintPackJson(body) {
+    var acc = (body && body.accounting) || {};
+    var autoSend = body && (body.auto_send === true || body.giovanni_auto_send === true);
+    paintBoard("giovanniOut", {
+      title: statusUi ? statusUi.t("accountant") : "بسته حسابدار",
+      note: uiT("accountant_note", "بدون دسترسی مستقیم Giovanni · بدون ارسال خودکار · تفکیک تجاری / آزمایشی مالک / بازپرداخت / کارمزد / عبوری."),
+      rows: [
+        { label: uiT("fingerprint", "اثرانگشت"), value: (body && body.snapshot_fingerprint) || "—", tone: "yellow" },
+        { label: uiT("stat_commercial", "درآمد تجاری"), value: euros(acc.commercial_revenue_cents), tone: "green" },
+        { label: uiT("auto_send", "ارسال خودکار"), value: ynText(autoSend), tone: "red" }
+      ]
+    });
   }
 
   function receiptLangValue() {
@@ -697,6 +768,31 @@
     }
     var el = document.getElementById(id);
     if (el) el.textContent = (spec && spec.note) || "";
+  }
+
+  function rememberLangPaint(key, fn) {
+    if (key && typeof fn === "function") langRepaint[key] = fn;
+  }
+
+  function paintBoardLang(key, id, buildSpec) {
+    rememberLangPaint(key, function () {
+      paintBoard(id, buildSpec());
+    });
+    paintBoard(id, buildSpec());
+  }
+
+  function repaintRememberedLang() {
+    Object.keys(langRepaint).forEach(function (key) {
+      langRepaint[key]();
+    });
+  }
+
+  function paintSearchResults(rows) {
+    var root = document.getElementById("searchResults");
+    if (!root) return;
+    root.innerHTML = docsTable(rows || []);
+    bindDocButtons(root);
+    bindTxTable(root);
   }
 
   function fillFinanceLangSelect(select, selected) {
@@ -723,18 +819,27 @@
     try { localStorage.setItem("havkar_language", next); } catch (_e) {}
     fillFinanceLangSelect(document.getElementById("receiptLang"), document.getElementById("receiptLang") && document.getElementById("receiptLang").value ? document.getElementById("receiptLang").value : "it");
     paintOwnerChip();
+    applyFinancePlaceholders();
     if (dashCache) {
       renderAll(dashCache);
-      if (message && message.classList.contains("ok")) {
-        message.textContent = readinessMessage(dashCache);
-      }
     }
+    if (lastPackJson) paintPackJson(lastPackJson);
+    refreshBtnStatuses();
+    if (lastMessageRender && message) {
+      message.textContent = lastMessageRender();
+    } else if (dashCache && message && message.classList.contains("ok")) {
+      message.textContent = readinessMessage(dashCache);
+    }
+    applyFinancePlaceholders();
     if (statusUi && statusUi.renderGiovanni) {
       statusUi.renderGiovanni("giovanniApprovalOut", (dashCache && dashCache.issuance_gates) || {});
     }
     if (statusUi && statusUi.renderPecConnection) {
       statusUi.renderPecConnection("pecAuthNoopOut", { owner_confirmed: true, message_sent: false });
     }
+    if (lastSearchDocs) paintSearchResults(lastSearchDocs);
+    if (activeTxKey) openTxModal(activeTxKey);
+    repaintRememberedLang();
   }
 
   function applyAccountFinanceLang(session) {
@@ -1131,6 +1236,8 @@
     txModal.classList.remove("open");
     txModal.hidden = true;
     activeTxKey = "";
+    var modalBody = document.getElementById("txModalBody");
+    if (modalBody) modalBody.innerHTML = "";
   }
 
   function bindTxTable(root) {
@@ -1220,40 +1327,42 @@
         try {
           if (fmt === "draft") {
             var draft = await api("einvoice_draft_view", { id: id });
-            paintBoard("has129DraftOut", {
-              title: (statusUi ? statusUi.t("draft") : "پیش‌نویس") + " #" + id,
-              rows: [
-                { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "green" : "red" },
-                { label: "SdI", value: faMap({}, draft.sdi_status || "unknown", draft.sdi_status || "—"), tone: "yellow" },
-                { label: uiT("col_number", "شماره"), value: draft.document_number || "—", tone: "yellow" },
-                { label: uiT("invoice_status", "وضعیت فاکتور"), value: faMap({}, draft.invoice_status || "unknown", draft.invoice_status || "—"), tone: "yellow" },
-                { label: statusUi ? statusUi.t("schema") : "اسکیما", value: draft.db_schema && draft.db_schema.deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: draft.db_schema && draft.db_schema.deferred ? "yellow" : "green" }
-              ]
+            paintBoardLang("draft", "has129DraftOut", function () {
+              return {
+                title: (statusUi ? statusUi.t("draft") : "پیش‌نویس") + " #" + id,
+                rows: [
+                  { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "green" : "red" },
+                  { label: "SdI", value: faMap({}, draft.sdi_status || "unknown", draft.sdi_status || "—"), tone: "yellow" },
+                  { label: uiT("col_number", "شماره"), value: draft.document_number || "—", tone: "yellow" },
+                  { label: uiT("invoice_status", "وضعیت فاکتور"), value: faMap({}, draft.invoice_status || "unknown", draft.invoice_status || "—"), tone: "yellow" },
+                  { label: statusUi ? statusUi.t("schema") : "اسکیما", value: draft.db_schema && draft.db_schema.deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: draft.db_schema && draft.db_schema.deferred ? "yellow" : "green" }
+                ]
+              };
             });
             showSection("invoices");
-            message.className = "message ok";
-            message.textContent = uiT("draft_view", "نمای پیش‌نویس فاکتور (بدون افشای PII کامل).");
+            showMessage("ok", function () { return uiT("draft_view", "نمای پیش‌نویس فاکتور (بدون افشای PII کامل)."); });
             return;
           }
           if (fmt === "status") {
             var st = await api("einvoice_submission_status", { id: id });
-            paintBoard("has129StatusOut", {
-              title: (statusUi ? statusUi.t("history") : "تاریخچه") + " #" + id,
-              note: /No valid SdI connection|Finance Center does not depend on SdI/i.test(String(st.note || ""))
-                ? uiT("sdi_path_note", st.note)
-                : (st.note || ""),
-              rows: [
-                { label: uiT("invoice_status", "وضعیت فاکتور"), value: faMap({}, st.invoice_status || "unknown", st.invoice_status || "—"), tone: "yellow" },
-                { label: "SdI", value: faMap({}, st.sdi_status || "unknown", st.sdi_status || "—"), tone: "yellow" },
-                { label: statusUi ? statusUi.t("schema") : "اسکیما", value: st.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: st.schema_deferred ? "yellow" : "green" },
-                { label: uiT("event_count", "تعداد رویداد"), value: String(st.history_count || 0), tone: (st.history_count || 0) ? "green" : "yellow" }
-              ]
+            paintBoardLang("status", "has129StatusOut", function () {
+              return {
+                title: (statusUi ? statusUi.t("history") : "تاریخچه") + " #" + id,
+                note: /No valid SdI connection|Finance Center does not depend on SdI/i.test(String(st.note || ""))
+                  ? uiT("sdi_path_note", st.note)
+                  : (st.note || ""),
+                rows: [
+                  { label: uiT("invoice_status", "وضعیت فاکتور"), value: faMap({}, st.invoice_status || "unknown", st.invoice_status || "—"), tone: "yellow" },
+                  { label: "SdI", value: faMap({}, st.sdi_status || "unknown", st.sdi_status || "—"), tone: "yellow" },
+                  { label: statusUi ? statusUi.t("schema") : "اسکیما", value: st.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: st.schema_deferred ? "yellow" : "green" },
+                  { label: uiT("event_count", "تعداد رویداد"), value: String(st.history_count || 0), tone: (st.history_count || 0) ? "green" : "yellow" }
+                ]
+              };
             });
             showSection("invoices");
-            message.className = "message ok";
-            message.textContent = st.schema_deferred
+            showMessage("ok", function () { return st.schema_deferred
               ? uiT("history_graceful", "تاریخچه SdI به‌خاطر نبود اسکیما HAS-126 به‌صورت graceful کم‌رنگ شد.")
-              : uiT("history_loaded", "وضعیت ارسال/تاریخچه بارگذاری شد.");
+              : uiT("history_loaded", "وضعیت ارسال/تاریخچه بارگذاری شد."); });
             return;
           }
           if (fmt === "xml") {
@@ -1261,19 +1370,16 @@
               "/api/finance?action=einvoice_xml_draft&id=" + id,
               "havkar-doc-" + id + "-DRAFT-NOT-SDI.xml"
             );
-            message.className = "message ok";
-            message.textContent = uiT("xml_draft_done", "XML پیش‌نویس دانلود شد (NOT SdI / دروازه مالیاتی رعایت می‌شود).");
+            showMessage("ok", function () { return uiT("xml_draft_done", "XML پیش‌نویس دانلود شد (NOT SdI / دروازه مالیاتی رعایت می‌شود)."); });
             return;
           }
           await downloadBlob(
             "/api/finance?action=document&id=" + id + "&format=pdf&lang=" + encodeURIComponent(receiptLangValue()),
             "havkar-doc-" + id + ".pdf"
           );
-          message.className = "message ok";
-          message.textContent = uiT("doc_downloaded", "دانلود سند") + " " + id;
+          showMessage("ok", function () { return uiT("doc_downloaded", "دانلود سند") + " " + id; });
         } catch (err) {
-          message.className = "message err";
-          message.textContent = uiError(err);
+          showMessage("err", function () { return uiError(err); });
         }
       };
     });
@@ -1487,6 +1593,7 @@
       try { storedLang = localStorage.getItem("havkar_language") || "fa"; } catch (_e) {}
       fillFinanceLangSelect(langSelect, storedLang);
       applyFinanceLang(langSelect.value);
+      guardFinancePlaceholders();
       langSelect.onchange = function () {
         financeLangLockedToAccount = false;
         applyFinanceLang(langSelect.value);
@@ -1533,11 +1640,9 @@
 
     document.getElementById("reloadBtn").onclick = function () {
       loadDashboard().then(function () {
-        message.className = "message ok";
-        message.textContent = uiT("filter_applied", "فیلتر اعمال شد · منبع واحد snapshot.");
+        showMessage("ok", function () { return uiT("filter_applied", "فیلتر اعمال شد · منبع واحد snapshot."); });
       }).catch(function (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       });
     };
     document.getElementById("printBtn").onclick = function () { window.print(); };
@@ -1545,31 +1650,25 @@
       try {
         var body = await api("copy_summary", filterParams());
         await navigator.clipboard.writeText(body.text || "");
-        message.className = "message ok";
-        message.textContent = uiT("summary_copied", "خلاصه کپی شد.");
+        showMessage("ok", function () { return uiT("summary_copied", "خلاصه کپی شد."); });
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("csvBtn").onclick = async function () {
       try {
         await downloadBlob("/api/finance?action=export_csv", "havkar-finance-documents.csv");
-        message.className = "message ok";
-        message.textContent = uiT("csv_done", "CSV دانلود شد.");
+        showMessage("ok", function () { return uiT("csv_done", "CSV دانلود شد."); });
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("excelBtn").onclick = async function () {
       try {
         var bytes = await downloadBlob(downloadUrlFor("export_excel"), "havkar-owner-finance.xls");
-        message.className = "message ok";
-        message.textContent = uiT("excel_done", "Excel دانلود شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ").";
+        showMessage("ok", function () { return uiT("excel_done", "Excel دانلود شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ")."; });
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("jsonBtn").onclick = async function () {
@@ -1583,69 +1682,52 @@
         a.download = "havkar-owner-finance.json";
         a.click();
         URL.revokeObjectURL(objectUrl);
-        message.className = "message ok";
-        message.textContent = uiT("json_same", "JSON از همان منبع حسابداری داشبورد.");
+        showMessage("ok", function () { return uiT("json_same", "JSON از همان منبع حسابداری داشبورد."); });
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     async function downloadAccountantPdf(statusId) {
-      if (statusId) setBtnStatus(statusId, uiT("pdf_preparing", "در حال تهیه PDF…"), "wait");
-      message.className = "message";
-      message.textContent = uiT("pdf_preparing", "در حال تهیه PDF…");
+      if (statusId) paintBtnStatus(statusId, "wait", function () { return uiT("pdf_preparing", "در حال تهیه PDF…"); });
+      showMessage("", function () { return uiT("pdf_preparing", "در حال تهیه PDF…"); });
       try {
         await downloadBlob(downloadUrlFor("export_pdf_report"), "havkar-owner-finance-report.pdf");
-        message.className = "message ok";
-        message.textContent = uiT("pdf_same", "PDF از همان منبع حسابداری داشبورد.");
-        if (statusId) setBtnStatus(statusId, uiT("pdf_same", "PDF از همان منبع حسابداری داشبورد."), "ok");
+        showMessage("ok", function () { return uiT("pdf_same", "PDF از همان منبع حسابداری داشبورد."); });
+        if (statusId) paintBtnStatus(statusId, "ok", function () { return uiT("pdf_same", "PDF از همان منبع حسابداری داشبورد."); });
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
-        if (statusId) setBtnStatus(statusId, uiError(err), "err");
+        showMessage("err", function () { return uiError(err); });
+        if (statusId) paintBtnStatus(statusId, "err", function () { return uiError(err); });
       }
     }
     async function downloadAccountantPack(statusId) {
-      if (statusId) setBtnStatus(statusId, uiT("pack_preparing", "در حال تهیه گزارش حسابدار…"), "wait");
-      message.className = "message";
-      message.textContent = uiT("pack_preparing", "در حال تهیه گزارش حسابدار…");
+      if (statusId) paintBtnStatus(statusId, "wait", function () { return uiT("pack_preparing", "در حال تهیه گزارش حسابدار…"); });
+      showMessage("", function () { return uiT("pack_preparing", "در حال تهیه گزارش حسابدار…"); });
       try {
         var bytes = await downloadBlob(downloadUrlFor("giovanni_pack", { format: "zip" }), "havkar-accountant-pack.zip");
-        var okText = uiT("zip_ready", "بسته حسابدار ZIP آماده شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ") — " + uiT("no_auto_send", "بدون ارسال خودکار") + ".";
-        message.className = "message ok";
-        message.textContent = okText;
-        if (statusId) setBtnStatus(statusId, okText, "ok");
+        var packReady = function () {
+          return uiT("zip_ready", "بسته حسابدار ZIP آماده شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ") — " + uiT("no_auto_send", "بدون ارسال خودکار") + ".";
+        };
+        showMessage("ok", packReady);
+        if (statusId) paintBtnStatus(statusId, "ok", packReady);
         showSection("accountant");
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
-        if (statusId) setBtnStatus(statusId, uiError(err), "err");
+        showMessage("err", function () { return uiError(err); });
+        if (statusId) paintBtnStatus(statusId, "err", function () { return uiError(err); });
       }
     }
     async function loadAccountantJson(statusId) {
-      if (statusId) setBtnStatus(statusId, uiT("json_preparing", "در حال دریافت JSON بسته…"), "wait");
-      message.className = "message";
-      message.textContent = uiT("json_preparing", "در حال دریافت JSON بسته…");
+      if (statusId) paintBtnStatus(statusId, "wait", function () { return uiT("json_preparing", "در حال دریافت JSON بسته…"); });
+      showMessage("", function () { return uiT("json_preparing", "در حال دریافت JSON بسته…"); });
       try {
         var body = await api("giovanni_pack", Object.assign(filterParams(), { format: "json" }));
-        var acc = body.accounting || {};
-        paintBoard("giovanniOut", {
-          title: statusUi ? statusUi.t("accountant") : "بسته حسابدار",
-          note: uiT("accountant_note", "بدون دسترسی مستقیم Giovanni · بدون ارسال خودکار · تفکیک تجاری / آزمایشی مالک / بازپرداخت / کارمزد / عبوری."),
-          rows: [
-            { label: uiT("fingerprint", "اثرانگشت"), value: body.snapshot_fingerprint || "—", tone: "yellow" },
-            { label: uiT("stat_commercial", "درآمد تجاری"), value: euros(acc.commercial_revenue_cents), tone: "green" },
-            { label: uiT("auto_send", "ارسال خودکار"), value: body.auto_send === true || body.giovanni_auto_send === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "red" }
-          ]
-        });
-        message.className = "message ok";
-        message.textContent = uiT("pack_json_loaded", "JSON بسته حسابدار بارگذاری شد.");
-        if (statusId) setBtnStatus(statusId, uiT("pack_json_loaded", "JSON بسته حسابدار بارگذاری شد."), "ok");
+        lastPackJson = body;
+        paintPackJson(body);
+        showMessage("ok", function () { return uiT("pack_json_loaded", "JSON بسته حسابدار بارگذاری شد."); });
+        if (statusId) paintBtnStatus(statusId, "ok", function () { return uiT("pack_json_loaded", "JSON بسته حسابدار بارگذاری شد."); });
         showSection("accountant");
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
-        if (statusId) setBtnStatus(statusId, uiError(err), "err");
+        showMessage("err", function () { return uiError(err); });
+        if (statusId) paintBtnStatus(statusId, "err", function () { return uiError(err); });
       }
     }
     document.getElementById("pdfBtn").onclick =
@@ -1655,19 +1737,16 @@
     document.getElementById("giovanniBtn").onclick = function () { return downloadAccountantPack("giovanniBtnStatus"); };
     document.getElementById("reportCopyBtn").onclick = document.getElementById("copyBtn").onclick;
     document.getElementById("giovanniCopyBtn").onclick = async function () {
-      setBtnStatus("giovanniCopyBtnStatus", uiT("copy_preparing", "در حال کپی خلاصه بسته…"), "wait");
-      message.className = "message";
-      message.textContent = uiT("copy_preparing", "در حال کپی خلاصه بسته…");
+      paintBtnStatus("giovanniCopyBtnStatus", "wait", function () { return uiT("copy_preparing", "در حال کپی خلاصه بسته…"); });
+      showMessage("", function () { return uiT("copy_preparing", "در حال کپی خلاصه بسته…"); });
       try {
         var body = await api("copy_summary", filterParams());
         await navigator.clipboard.writeText(body.text || "");
-        message.className = "message ok";
-        message.textContent = uiT("summary_copied", "خلاصه کپی شد.");
-        setBtnStatus("giovanniCopyBtnStatus", uiT("summary_copied", "خلاصه کپی شد."), "ok");
+        showMessage("ok", function () { return uiT("summary_copied", "خلاصه کپی شد."); });
+        paintBtnStatus("giovanniCopyBtnStatus", "ok", function () { return uiT("summary_copied", "خلاصه کپی شد."); });
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
-        setBtnStatus("giovanniCopyBtnStatus", uiError(err), "err");
+        showMessage("err", function () { return uiError(err); });
+        paintBtnStatus("giovanniCopyBtnStatus", "err", function () { return uiError(err); });
       }
     };
     document.getElementById("reportJsonBtn").onclick = function () { return loadAccountantJson(""); };
@@ -1699,26 +1778,29 @@
           }
         }
         var body = await res.json();
-        if (statusUi && statusUi.renderPecConnection) {
-          statusUi.renderPecConnection(out, body);
-        } else {
-          paintBoard(out, {
-            title: "AUTH/NOOP",
-            rows: [
-              { label: "SMTP", value: body.smtp && body.smtp.noop === true ? uiT("yes", "بله") : uiT("no", "خیر"), tone: body.smtp && body.smtp.noop === true ? "green" : "red" },
-              { label: "IMAP", value: body.imap && body.imap.noop === true ? uiT("yes", "بله") : uiT("no", "خیر"), tone: body.imap && body.imap.noop === true ? "green" : "red" }
-            ]
-          });
-        }
-        message.className = res.ok && body.ok === true ? "message ok" : "message err";
-        message.textContent = res.ok
-          ? uiT("auth_noop_done", "بررسی AUTH/NOOP داخل سرور انجام شد. نامه‌ای ارسال نشد و متن پیامی خوانده نشد.")
-          : uiT("auth_noop_failed", "بررسی AUTH/NOOP انجام نشد.");
+        rememberLangPaint("pec", function () {
+          if (statusUi && statusUi.renderPecConnection) {
+            statusUi.renderPecConnection(out, body);
+          } else {
+            paintBoard(out, {
+              title: "AUTH/NOOP",
+              rows: [
+                { label: "SMTP", value: body.smtp && body.smtp.noop === true ? uiT("yes", "بله") : uiT("no", "خیر"), tone: body.smtp && body.smtp.noop === true ? "green" : "red" },
+                { label: "IMAP", value: body.imap && body.imap.noop === true ? uiT("yes", "بله") : uiT("no", "خیر"), tone: body.imap && body.imap.noop === true ? "green" : "red" }
+              ]
+            });
+          }
+        });
+        langRepaint.pec();
+        showMessage(res.ok && body.ok === true ? "ok" : "err", function () {
+          return res.ok
+            ? uiT("auth_noop_done", "بررسی AUTH/NOOP داخل سرور انجام شد. نامه‌ای ارسال نشد و متن پیامی خوانده نشد.")
+            : uiT("auth_noop_failed", "بررسی AUTH/NOOP انجام نشد.");
+        });
         showSection("invoices");
       } catch (err) {
         out.textContent = "";
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("has78Btn").onclick = async function () {
@@ -1726,54 +1808,55 @@
         var body = await api("has78_fatturapa_sdi_pec");
         var a = body.answers || {};
         var gatesSnap = body.gates_snapshot || {};
-        paintBoard("has78Out", {
-          title: "HAS-78",
-          note: uiT("sdi_send_blocker", a.real_sdi_send_blocker || ""),
-          rows: [
-            { label: statusUi ? statusUi.t("invoice_live") : "صدور زنده", value: statusUi ? statusUi.yn(a.invoice_generation_live) : (a.invoice_generation_live ? "بله" : "خیر"), tone: a.invoice_generation_live ? "green" : "red" },
-            { label: statusUi ? statusUi.t("pec_path") : "مسیر PEC", value: statusUi ? statusUi.yn(a.pec_path_ready) : (a.pec_path_ready ? "بله" : "خیر"), tone: a.pec_path_ready ? "green" : "yellow" },
-            { label: statusUi ? statusUi.t("agent_send") : "ارسال سامانه", value: statusUi ? statusUi.yn(a.real_sdi_send_possible) : "خیر", tone: "red" },
-            { label: statusUi ? statusUi.t("cost") : "هزینه", value: "€" + (a.any_new_cost_eur != null ? a.any_new_cost_eur : 0), tone: "green" },
-            { label: "RF19", value: gatesSnap.regime_fiscale_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.regime_fiscale_confirmed ? "green" : "yellow" },
-            { label: "Natura", value: gatesSnap.natura_policy_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.natura_policy_confirmed ? "green" : "yellow" },
-            { label: "Bollo", value: gatesSnap.bollo_policy_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.bollo_policy_confirmed ? "green" : "yellow" }
-          ]
+        paintBoardLang("has78", "has78Out", function () {
+          return {
+            title: "HAS-78",
+            note: uiT("sdi_send_blocker", a.real_sdi_send_blocker || ""),
+            rows: [
+              { label: statusUi ? statusUi.t("invoice_live") : "صدور زنده", value: statusUi ? statusUi.yn(a.invoice_generation_live) : (a.invoice_generation_live ? "بله" : "خیر"), tone: a.invoice_generation_live ? "green" : "red" },
+              { label: statusUi ? statusUi.t("pec_path") : "مسیر PEC", value: statusUi ? statusUi.yn(a.pec_path_ready) : (a.pec_path_ready ? "بله" : "خیر"), tone: a.pec_path_ready ? "green" : "yellow" },
+              { label: statusUi ? statusUi.t("agent_send") : "ارسال سامانه", value: statusUi ? statusUi.yn(a.real_sdi_send_possible) : "خیر", tone: "red" },
+              { label: statusUi ? statusUi.t("cost") : "هزینه", value: "€" + (a.any_new_cost_eur != null ? a.any_new_cost_eur : 0), tone: "green" },
+              { label: "RF19", value: gatesSnap.regime_fiscale_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.regime_fiscale_confirmed ? "green" : "yellow" },
+              { label: "Natura", value: gatesSnap.natura_policy_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.natura_policy_confirmed ? "green" : "yellow" },
+              { label: "Bollo", value: gatesSnap.bollo_policy_confirmed ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: gatesSnap.bollo_policy_confirmed ? "green" : "yellow" }
+            ]
+          };
         });
         if (statusUi && statusUi.renderGiovanni) {
           statusUi.renderGiovanni("giovanniApprovalOut", gatesSnap);
         }
-        message.className = "message ok";
-        message.textContent = uiT("has78_loaded", "گزارش HAS-78 بارگذاری شد (بدون ارسال واقعی SdI).");
+        showMessage("ok", function () { return uiT("has78_loaded", "گزارش HAS-78 بارگذاری شد (بدون ارسال واقعی SdI)."); });
         showSection("invoices");
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("has129Btn").onclick = async function () {
       try {
         var body = await api("has129_einvoice_ui");
-        var schemaNote = document.getElementById("has129SchemaNote");
-        if (schemaNote) {
-          schemaNote.textContent = body.schema_deferred
-            ? uiT("schema_missing", "اسکیمای HAS-126 روی این DB غایب است (has126_db_schema_deferred) — UI بدون crash کم‌رنگ می‌شود.")
-            : uiT("schema_present", "اسکیمای HAS-126 در دسترس است (یا probe موفق بود).");
-        }
-        paintBoard("has129Out", {
-          title: "HAS-129",
-          rows: [
-            { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? "green" : "red" },
-            { label: statusUi ? statusUi.t("schema") : "اسکیما", value: body.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: body.schema_deferred ? "yellow" : "green" },
-            { label: "Ads Codice/PEC", value: body.ui && body.ui.ads_codice_destinatario_collection ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "yellow" },
-            { label: "SdI live", value: body.sdi && body.sdi.live_submit ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "red" }
-          ]
+        rememberLangPaint("has129", function () {
+          var schemaNote = document.getElementById("has129SchemaNote");
+          if (schemaNote) {
+            schemaNote.textContent = body.schema_deferred
+              ? uiT("schema_missing", "اسکیمای HAS-126 روی این DB غایب است (has126_db_schema_deferred) — UI بدون crash کم‌رنگ می‌شود.")
+              : uiT("schema_present", "اسکیمای HAS-126 در دسترس است (یا probe موفق بود).");
+          }
+          paintBoard("has129Out", {
+            title: "HAS-129",
+            rows: [
+              { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? "green" : "red" },
+              { label: statusUi ? statusUi.t("schema") : "اسکیما", value: body.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: body.schema_deferred ? "yellow" : "green" },
+              { label: "Ads Codice/PEC", value: body.ui && body.ui.ads_codice_destinatario_collection ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "yellow" },
+              { label: "SdI live", value: body.sdi && body.sdi.live_submit ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "red" }
+            ]
+          });
         });
-        message.className = "message ok";
-        message.textContent = uiT("has129_loaded", "وضعیت HAS-129 UI بارگذاری شد (بدون صدور واقعی).");
+        langRepaint.has129();
+        showMessage("ok", function () { return uiT("has129_loaded", "وضعیت HAS-129 UI بارگذاری شد (بدون صدور واقعی)."); });
         showSection("invoices");
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("has129TestXmlBtn").onclick = async function () {
@@ -1782,108 +1865,101 @@
           "/api/finance?action=einvoice_xml_test_export",
           "havkar-fatturapa-TEST-ONLY.xml"
         );
-        message.className = "message ok";
-        message.textContent = uiT("test_xml_done", "XML آزمایشی TEST-ONLY دانلود شد — غیرقابل ارسال به SdI · بدون شماره‌گذاری واقعی.");
+        showMessage("ok", function () { return uiT("test_xml_done", "XML آزمایشی TEST-ONLY دانلود شد — غیرقابل ارسال به SdI · بدون شماره‌گذاری واقعی."); });
         showSection("invoices");
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("has164PolicyBtn").onclick = async function () {
       try {
         var body = await api("giovanni_forfettario_policy");
         var openQs = body.open_questions_for_accountant || [];
-        paintBoard("has164Out", {
-          title: "Giovanni " + (body.reply_date || "2026-12-12"),
-          note: uiT("official_issuing_note", (body.official_issuing && body.official_issuing.note) || ""),
-          rows: [
-            { label: uiT("regime", "رژیم"), value: (body.regime && body.regime.fatturapa_code) || "RF19", tone: "yellow" },
-            { label: uiT("ceiling", "سقف"), value: "€" + ((body.forfettario_ceiling && body.forfettario_ceiling.eur) || 85000), tone: "green" },
-            { label: uiT("official_off", "صدور رسمی"), value: statusUi ? statusUi.t("status_off") : "خاموش", tone: "red" },
-            { label: uiT("company", "شرکت"), value: body.company && body.company.ok ? (statusUi ? statusUi.t("status_ok") : "موفق") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: body.company && body.company.ok ? "green" : "yellow" },
-            { label: uiT("open_questions", "پرسش باز"), value: String(openQs.length), tone: openQs.length ? "yellow" : "green" }
-          ].concat(openQs.map(function (q) {
-            return {
-              label: faMap({}, q.status || "awaiting_accountant", q.status || ""),
-              value: faMap({}, q.id || "", q.question || q.status || ""),
-              tone: "yellow"
-            };
-          }))
+        paintBoardLang("has164", "has164Out", function () {
+          return {
+            title: "Giovanni " + (body.reply_date || "2026-12-12"),
+            note: uiT("official_issuing_note", (body.official_issuing && body.official_issuing.note) || ""),
+            rows: [
+              { label: uiT("regime", "رژیم"), value: (body.regime && body.regime.fatturapa_code) || "RF19", tone: "yellow" },
+              { label: uiT("ceiling", "سقف"), value: "€" + ((body.forfettario_ceiling && body.forfettario_ceiling.eur) || 85000), tone: "green" },
+              { label: uiT("official_off", "صدور رسمی"), value: statusUi ? statusUi.t("status_off") : "خاموش", tone: "red" },
+              { label: uiT("company", "شرکت"), value: body.company && body.company.ok ? (statusUi ? statusUi.t("status_ok") : "موفق") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: body.company && body.company.ok ? "green" : "yellow" },
+              { label: uiT("open_questions", "پرسش باز"), value: String(openQs.length), tone: openQs.length ? "yellow" : "green" }
+            ].concat(openQs.map(function (q) {
+              return {
+                label: faMap({}, q.status || "awaiting_accountant", q.status || ""),
+                value: faMap({}, q.id || "", q.question || q.status || ""),
+                tone: "yellow"
+              };
+            }))
+          };
         });
         if (statusUi && statusUi.renderGiovanni) {
           statusUi.renderGiovanni("giovanniApprovalOut", dashCache && dashCache.issuance_gates || {});
         }
-        message.className = "message ok";
-        message.textContent = uiT("policy_loaded", "سیاست Giovanni 2026-12-12 بارگذاری شد · صدور رسمی همچنان خاموش است.");
+        showMessage("ok", function () { return uiT("policy_loaded", "سیاست Giovanni 2026-12-12 بارگذاری شد · صدور رسمی همچنان خاموش است."); });
         showSection("invoices");
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("has164SamplesBtn").onclick = async function () {
       try {
         var body = await api("giovanni_sample_invoices");
-        paintBoard("has164Out", {
-          title: statusUi ? statusUi.t("samples") : "نمونه‌ها",
-          note: uiT("samples_loaded", "FAC-SIMILE · بدون شماره‌گذاری واقعی · بدون SdI"),
-          rows: [
-            { label: uiT("sample_only", "فقط نمونه"), value: body.sample_only === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "green" },
-            { label: uiT("never_sdi", "هرگز برای SdI"), value: body.never_for_sdi === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "green" },
-            { label: uiT("count", "تعداد"), value: String(body.count || 0), tone: "yellow" }
-          ].concat((body.samples || []).map(function (s) {
-            return {
-              label: s.case_id || s.title || "sample",
-              value: (s.ok ? uiT("sample_ok", "قبول") : uiT("sample_fail", "رد")) + " · " + (s.tipo_documento || "—"),
-              tone: s.ok ? "green" : "red"
-            };
-          }))
+        paintBoardLang("has164", "has164Out", function () {
+          return {
+            title: statusUi ? statusUi.t("samples") : "نمونه‌ها",
+            note: uiT("samples_loaded", "FAC-SIMILE · بدون شماره‌گذاری واقعی · بدون SdI"),
+            rows: [
+              { label: uiT("sample_only", "فقط نمونه"), value: body.sample_only === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "green" },
+              { label: uiT("never_sdi", "هرگز برای SdI"), value: body.never_for_sdi === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: "green" },
+              { label: uiT("count", "تعداد"), value: String(body.count || 0), tone: "yellow" }
+            ].concat((body.samples || []).map(function (s) {
+              return {
+                label: s.case_id || s.title || "sample",
+                value: (s.ok ? uiT("sample_ok", "قبول") : uiT("sample_fail", "رد")) + " · " + (s.tipo_documento || "—"),
+                tone: s.ok ? "green" : "red"
+              };
+            }))
+          };
         });
-        message.className = "message ok";
-        message.textContent = uiT("samples_loaded", "نمونه‌های FAC-SIMILE (متادیتا) · بدون شماره‌گذاری واقعی · بدون دفترکل · بدون SdI.");
+        showMessage("ok", function () { return uiT("samples_loaded", "نمونه‌های FAC-SIMILE (متادیتا) · بدون شماره‌گذاری واقعی · بدون دفترکل · بدون SdI."); });
         showSection("invoices");
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("has59Btn").onclick = async function () {
       try {
         var body = await api("has59_secure_backfill", {}, "POST");
-        message.className = "message ok";
-        message.textContent = uiT("has59_done", "پرکردن امن HAS-59 انجام شد") + " · " + uiT("count", "تعداد") + "=" + ((body.results && body.results.length) || 0) + " · " + uiT("no_new_charge", "بدون شارژ جدید");
+        showMessage("ok", function () { return uiT("has59_done", "پرکردن امن HAS-59 انجام شد") + " · " + uiT("count", "تعداد") + "=" + ((body.results && body.results.length) || 0) + " · " + uiT("no_new_charge", "بدون شارژ جدید"); });
         await loadDashboard();
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("reconcileBtn").onclick = async function () {
       try {
         var body = await api("reconcile_ledger", {}, "POST");
         var c = body.counts || {};
-        message.className = "message ok";
-        message.textContent =
-          uiT("recon_done", "تطبیق") + ": " + uiT("matched", "تطبیق‌شده") + "=" + (c.matched || 0) +
-          " · " + uiT("exception", "استثنا") + "=" + (c.exception || 0) +
-          " · " + uiT("unreconciled", "بدون تطبیق") + "=" + (c.unreconciled || 0);
+        showMessage("ok", function () {
+          return uiT("recon_done", "تطبیق") + ": " + uiT("matched", "تطبیق‌شده") + "=" + (c.matched || 0) +
+            " · " + uiT("exception", "استثنا") + "=" + (c.exception || 0) +
+            " · " + uiT("unreconciled", "بدون تطبیق") + "=" + (c.unreconciled || 0);
+        });
         await loadDashboard();
         showSection("reconciliation");
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("stellarBtn").onclick = async function () {
       try {
         var body = await api("backfill_stellar_settlements");
-        message.className = "message ok";
-        message.textContent = uiT("stellar_done", "پرکردن استلار") + ": " + ((body.results && body.results.length) || 0);
+        showMessage("ok", function () { return uiT("stellar_done", "پرکردن استلار") + ": " + ((body.results && body.results.length) || 0); });
         await loadDashboard();
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("searchBtn").onclick = async function () {
@@ -1892,9 +1968,8 @@
       root.textContent = "…";
       try {
         var body = await api("search", { q: q });
-        root.innerHTML = docsTable(body.documents || []);
-        bindDocButtons(root);
-        bindTxTable(root);
+        lastSearchDocs = body.documents || [];
+        paintSearchResults(lastSearchDocs);
         showSection("invoices");
       } catch (err) {
         root.textContent = uiError(err);
@@ -1906,13 +1981,12 @@
           vat_id: document.getElementById("viesVat").value,
           country: "DE"
         });
-        message.className = "message ok";
-        message.textContent =
-          "VIES: " + (body.vies && body.vies.label) +
-          " · " + uiT("vies_live_claim", "ادعای زنده") + "=" + ((body.vies && body.vies.vies_live_claimed) ? uiT("yes", "بله") : uiT("no", "خیر"));
+        showMessage("ok", function () {
+          return "VIES: " + faMap({}, (body.vies && body.vies.label) || "unknown", (body.vies && body.vies.label) || "—") +
+            " · " + uiT("vies_live_claim", "ادعای زنده") + "=" + ((body.vies && body.vies.vies_live_claimed) ? uiT("yes", "بله") : uiT("no", "خیر"));
+        });
       } catch (err) {
-        message.className = "message err";
-        message.textContent = uiError(err);
+        showMessage("err", function () { return uiError(err); });
       }
     };
     document.getElementById("taxBtn").onclick = async function () {
@@ -1924,15 +1998,17 @@
           vat_id: document.getElementById("taxVat").value
         }, "POST");
         var tax = body.tax || {};
-        paintBoard("taxOut", {
-          title: statusUi ? statusUi.t("tax_class") : "طبقه‌بندی مالیاتی",
-          rows: [
-            { label: uiT("result", "نتیجه"), value: faMap({}, tax.classification || "unknown", tax.classification || "—"), tone: tax.ok === false || tax.classification === "BLOCKED_FOR_TAX_REVIEW" ? "red" : "green" },
-            { label: uiT("country", "کشور"), value: tax.customer_country || "—", tone: "yellow" },
-            { label: uiT("col_type", "نوع"), value: tax.customer_type || "—", tone: "yellow" },
-            { label: "Natura", value: tax.natura_code || "—", tone: "yellow" },
-            { label: uiT("regime", "رژیم"), value: tax.regime_fiscale || "—", tone: "yellow" }
-          ]
+        paintBoardLang("tax", "taxOut", function () {
+          return {
+            title: statusUi ? statusUi.t("tax_class") : "طبقه‌بندی مالیاتی",
+            rows: [
+              { label: uiT("result", "نتیجه"), value: faMap({}, tax.classification || "unknown", tax.classification || "—"), tone: tax.ok === false || tax.classification === "BLOCKED_FOR_TAX_REVIEW" ? "red" : "green" },
+              { label: uiT("country", "کشور"), value: tax.customer_country || "—", tone: "yellow" },
+              { label: uiT("col_type", "نوع"), value: tax.customer_type || "—", tone: "yellow" },
+              { label: "Natura", value: tax.natura_code || "—", tone: "yellow" },
+              { label: uiT("regime", "رژیم"), value: tax.regime_fiscale || "—", tone: "yellow" }
+            ]
+          };
         });
       } catch (err) {
         paintBoard("taxOut", {
@@ -1971,11 +2047,9 @@
 
     try {
       await loadDashboard();
-      message.className = "message ok";
-      message.textContent = readinessMessage(dashCache);
+      showMessage("ok", function () { return readinessMessage(dashCache); });
     } catch (err) {
-      message.className = "message err";
-      message.textContent = uiError(err) || uiT("owner_only", "دسترسی فقط برای مالک اصلی است.");
+      showMessage("err", function () { return uiError(err) || uiT("owner_only", "دسترسی فقط برای مالک اصلی است."); });
       if (/owner_only|forbidden|403/i.test(String(err.message || ""))) {
         ownerUnauthorized = true;
         paintOwnerChip();

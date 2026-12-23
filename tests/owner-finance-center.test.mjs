@@ -557,6 +557,10 @@ assert.match(page, /giovanniCopyBtnStatus/);
 assert.match(page, /giovanniJsonBtnStatus/);
 assert.match(page, /receiptLang/);
 assert.match(page, /function downloadUrlFor\(action, extra\) \{[\s\S]*params\[key\] != null && params\[key\] !== ""[\s\S]*qs\.set\(key, params\[key\]\)/);
+assert.match(page, /function applyFinancePlaceholders\(/);
+assert.match(page, /function refreshBtnStatuses\(/);
+assert.match(page, /uiT\("auto_send"/);
+assert.match(page, /ynText\(autoSend\)/);
 assert.doesNotMatch(page, /new URLSearchParams\(Object\.assign\(\{ action: action \}, filterParams\(\)/);
 assert.doesNotMatch(page, /havkar-accountant-pack\.json/);
 

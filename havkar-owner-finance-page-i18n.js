@@ -217,7 +217,7 @@
       "fatturapa_xml": "FatturaPA XML",
       "sdi_live_submit": "Live SdI send",
       "ads_public_checkout": "Ads public checkout",
-      "vies_live": "Live VIES",
+      "vies_live": "VIES live",
       "auto_email": "Automatic email",
       "accountant_portal": "Accountant portal",
       "auto_renew": "Automatic renewal",
@@ -392,7 +392,11 @@
       "pack_preparing": "Preparing the accountant report…",
       "pdf_preparing": "Preparing the PDF…",
       "copy_preparing": "Copying the pack summary…",
-      "json_preparing": "Loading the pack JSON…"
+      "json_preparing": "Loading the pack JSON…",
+      "FORMAT_ONLY_NOT_VIES": "Format check only, not live VIES",
+      "LIVE_VIES_VALID": "Live VIES valid",
+      "LIVE_VIES_INVALID": "Live VIES invalid",
+      "LIVE_VIES_OUTAGE": "Live VIES unavailable",
     },
     "it": {
       "page_title": "Centro finanziario e fatture",
@@ -516,7 +520,7 @@
       "unknown": "Sconosciuto",
       "yes": "Sì",
       "no": "No",
-      "live": "Live",
+      "live": "Attivo",
       "empty": "Vuoto",
       "matched": "Riconciliato",
       "exception": "Eccezione",
@@ -754,7 +758,11 @@
       "pack_preparing": "Preparazione del rapporto per il commercialista…",
       "pdf_preparing": "Preparazione del PDF…",
       "copy_preparing": "Copia del riepilogo del pacchetto…",
-      "json_preparing": "Caricamento del JSON del pacchetto…"
+      "json_preparing": "Caricamento del JSON del pacchetto…",
+      "FORMAT_ONLY_NOT_VIES": "Solo controllo di formato, non VIES live",
+      "LIVE_VIES_VALID": "VIES live valido",
+      "LIVE_VIES_INVALID": "VIES live non valido",
+      "LIVE_VIES_OUTAGE": "VIES live non disponibile",
     },
     "sv": {
       "page_title": "Ekonomicenter och fakturor",
@@ -878,7 +886,7 @@
       "unknown": "Okänt",
       "yes": "Ja",
       "no": "Nej",
-      "live": "Live",
+      "live": "Aktiv",
       "empty": "Tom",
       "matched": "Avstämd",
       "exception": "Undantag",
@@ -941,7 +949,7 @@
       "fatturapa_xml": "FatturaPA-XML",
       "sdi_live_submit": "Live SdI-sändning",
       "ads_public_checkout": "Offentlig Ads-kassa",
-      "vies_live": "Live VIES",
+      "vies_live": "VIES live",
       "auto_email": "Automatisk e-post",
       "accountant_portal": "Revisorsportal",
       "auto_renew": "Automatisk förnyelse",
@@ -1116,7 +1124,11 @@
       "pack_preparing": "Förbereder revisorsrapporten…",
       "pdf_preparing": "Förbereder PDF…",
       "copy_preparing": "Kopierar paketets sammanfattning…",
-      "json_preparing": "Läser in paketets JSON…"
+      "json_preparing": "Läser in paketets JSON…",
+      "FORMAT_ONLY_NOT_VIES": "Endast formatkontroll, inte live-VIES",
+      "LIVE_VIES_VALID": "Live-VIES giltig",
+      "LIVE_VIES_INVALID": "Live-VIES ogiltig",
+      "LIVE_VIES_OUTAGE": "Live-VIES otillgänglig",
     },
     "de": {
       "page_title": "Finanzzentrum und Rechnungen",
@@ -1240,7 +1252,7 @@
       "unknown": "Unbekannt",
       "yes": "Ja",
       "no": "Nein",
-      "live": "Live",
+      "live": "Aktiv",
       "empty": "Leer",
       "matched": "Abgestimmt",
       "exception": "Ausnahme",
@@ -1478,7 +1490,11 @@
       "pack_preparing": "Buchhalterbericht wird erstellt…",
       "pdf_preparing": "PDF wird erstellt…",
       "copy_preparing": "Paketzusammenfassung wird kopiert…",
-      "json_preparing": "Paket-JSON wird geladen…"
+      "json_preparing": "Paket-JSON wird geladen…",
+      "FORMAT_ONLY_NOT_VIES": "Nur Formatprüfung, kein Live-VIES",
+      "LIVE_VIES_VALID": "Live-VIES gültig",
+      "LIVE_VIES_INVALID": "Live-VIES ungültig",
+      "LIVE_VIES_OUTAGE": "Live-VIES nicht verfügbar",
     },
     "fr": {
       "page_title": "Centre financier et factures",
@@ -1840,7 +1856,11 @@
       "pack_preparing": "Préparation du dossier comptable…",
       "pdf_preparing": "Préparation du PDF…",
       "copy_preparing": "Copie du résumé du dossier…",
-      "json_preparing": "Chargement du JSON du dossier…"
+      "json_preparing": "Chargement du JSON du dossier…",
+      "FORMAT_ONLY_NOT_VIES": "Contrôle de format uniquement, pas de VIES en direct",
+      "LIVE_VIES_VALID": "VIES en direct valide",
+      "LIVE_VIES_INVALID": "VIES en direct invalide",
+      "LIVE_VIES_OUTAGE": "VIES en direct indisponible",
     },
     "es": {
       "page_title": "Centro financiero y facturas",
@@ -2202,7 +2222,11 @@
       "pack_preparing": "Preparando el informe del contable…",
       "pdf_preparing": "Preparando el PDF…",
       "copy_preparing": "Copiando el resumen del paquete…",
-      "json_preparing": "Cargando el JSON del paquete…"
+      "json_preparing": "Cargando el JSON del paquete…",
+      "FORMAT_ONLY_NOT_VIES": "Solo comprobación de formato, no VIES en vivo",
+      "LIVE_VIES_VALID": "VIES en vivo válido",
+      "LIVE_VIES_INVALID": "VIES en vivo no válido",
+      "LIVE_VIES_OUTAGE": "VIES en vivo no disponible",
     },
     "pt": {
       "page_title": "Centro financeiro e faturas",
@@ -2564,7 +2588,11 @@
       "pack_preparing": "A preparar o relatório do contabilista…",
       "pdf_preparing": "A preparar o PDF…",
       "copy_preparing": "A copiar o resumo do pacote…",
-      "json_preparing": "A carregar o JSON do pacote…"
+      "json_preparing": "A carregar o JSON do pacote…",
+      "FORMAT_ONLY_NOT_VIES": "Apenas verificação de formato, sem VIES ao vivo",
+      "LIVE_VIES_VALID": "VIES ao vivo válido",
+      "LIVE_VIES_INVALID": "VIES ao vivo inválido",
+      "LIVE_VIES_OUTAGE": "VIES ao vivo indisponível",
     },
     "nl": {
       "page_title": "Financieel centrum en facturen",
@@ -2688,7 +2716,7 @@
       "unknown": "Onbekend",
       "yes": "Ja",
       "no": "Nee",
-      "live": "Live",
+      "live": "Actief",
       "empty": "Leeg",
       "matched": "Afgestemd",
       "exception": "Uitzondering",
@@ -2751,7 +2779,7 @@
       "fatturapa_xml": "FatturaPA-XML",
       "sdi_live_submit": "Live SdI-verzending",
       "ads_public_checkout": "Openbare Ads-checkout",
-      "vies_live": "Live VIES",
+      "vies_live": "VIES live",
       "auto_email": "Automatische e-mail",
       "accountant_portal": "Accountantsportaal",
       "auto_renew": "Automatische verlenging",
@@ -2926,7 +2954,11 @@
       "pack_preparing": "Accountantsrapport wordt voorbereid…",
       "pdf_preparing": "PDF wordt voorbereid…",
       "copy_preparing": "Pakketoverzicht wordt gekopieerd…",
-      "json_preparing": "Pakket-JSON wordt geladen…"
+      "json_preparing": "Pakket-JSON wordt geladen…",
+      "FORMAT_ONLY_NOT_VIES": "Alleen formaatcontrole, geen live VIES",
+      "LIVE_VIES_VALID": "Live VIES geldig",
+      "LIVE_VIES_INVALID": "Live VIES ongeldig",
+      "LIVE_VIES_OUTAGE": "Live VIES niet beschikbaar",
     },
     "pl": {
       "page_title": "Centrum finansowe i faktury",
@@ -3288,7 +3320,11 @@
       "pack_preparing": "Przygotowywanie raportu księgowego…",
       "pdf_preparing": "Przygotowywanie PDF…",
       "copy_preparing": "Kopiowanie podsumowania pakietu…",
-      "json_preparing": "Wczytywanie JSON pakietu…"
+      "json_preparing": "Wczytywanie JSON pakietu…",
+      "FORMAT_ONLY_NOT_VIES": "Tylko kontrola formatu, bez VIES na żywo",
+      "LIVE_VIES_VALID": "VIES na żywo prawidłowy",
+      "LIVE_VIES_INVALID": "VIES na żywo nieprawidłowy",
+      "LIVE_VIES_OUTAGE": "VIES na żywo niedostępny",
     },
     "id": {
       "page_title": "Pusat keuangan dan faktur",
@@ -3650,7 +3686,11 @@
       "pack_preparing": "Menyiapkan laporan akuntan…",
       "pdf_preparing": "Menyiapkan PDF…",
       "copy_preparing": "Menyalin ringkasan paket…",
-      "json_preparing": "Memuat JSON paket…"
+      "json_preparing": "Memuat JSON paket…",
+      "FORMAT_ONLY_NOT_VIES": "Hanya pemeriksaan format, bukan VIES langsung",
+      "LIVE_VIES_VALID": "VIES langsung valid",
+      "LIVE_VIES_INVALID": "VIES langsung tidak valid",
+      "LIVE_VIES_OUTAGE": "VIES langsung tidak tersedia",
     },
     "ckb": {
       "page_title": "ناوەندی دارایی و پسووڵە",
@@ -4012,7 +4052,11 @@
       "pack_preparing": "ڕاپۆرتی ژمێریار ئامادە دەکرێت…",
       "pdf_preparing": "PDF ئامادە دەکرێت…",
       "copy_preparing": "کورتەی پاکێج کۆپی دەکرێت…",
-      "json_preparing": "JSONی پاکێج بار دەکرێت…"
+      "json_preparing": "JSONی پاکێج بار دەکرێت…",
+      "FORMAT_ONLY_NOT_VIES": "تەنها پشکنینی فۆرمات، نەک VIESی ڕاستەوخۆ",
+      "LIVE_VIES_VALID": "VIESی ڕاستەوخۆ دروستە",
+      "LIVE_VIES_INVALID": "VIESی ڕاستەوخۆ نادروستە",
+      "LIVE_VIES_OUTAGE": "VIESی ڕاستەوخۆ بەردەست نییە",
     },
     "kmr": {
       "page_title": "Navenda darayî û fatûreyî",
@@ -4374,7 +4418,11 @@
       "pack_preparing": "Rapora hesabdar tê amadekirin…",
       "pdf_preparing": "PDF tê amadekirin…",
       "copy_preparing": "Kurteya pakêtê tê kopîkirin…",
-      "json_preparing": "JSON a pakêtê tê barkirin…"
+      "json_preparing": "JSON a pakêtê tê barkirin…",
+      "FORMAT_ONLY_NOT_VIES": "Tenê kontrola formatê, ne VIES-a zindî",
+      "LIVE_VIES_VALID": "VIES-a zindî derbasdar e",
+      "LIVE_VIES_INVALID": "VIES-a zindî nederbasdar e",
+      "LIVE_VIES_OUTAGE": "VIES-a zindî berdest nîne",
     },
     "tr": {
       "page_title": "Finans merkezi ve faturalar",
@@ -4736,7 +4784,11 @@
       "pack_preparing": "Muhasebeci raporu hazırlanıyor…",
       "pdf_preparing": "PDF hazırlanıyor…",
       "copy_preparing": "Paket özeti kopyalanıyor…",
-      "json_preparing": "Paket JSON yükleniyor…"
+      "json_preparing": "Paket JSON yükleniyor…",
+      "FORMAT_ONLY_NOT_VIES": "Yalnızca biçim kontrolü, canlı VIES değil",
+      "LIVE_VIES_VALID": "Canlı VIES geçerli",
+      "LIVE_VIES_INVALID": "Canlı VIES geçersiz",
+      "LIVE_VIES_OUTAGE": "Canlı VIES kullanılamıyor",
     },
     "ar": {
       "page_title": "المركز المالي والفواتير",
@@ -5098,7 +5150,11 @@
       "pack_preparing": "جارٍ إعداد تقرير المحاسب…",
       "pdf_preparing": "جارٍ إعداد ملف PDF…",
       "copy_preparing": "جارٍ نسخ ملخص الحزمة…",
-      "json_preparing": "جارٍ تحميل JSON الحزمة…"
+      "json_preparing": "جارٍ تحميل JSON الحزمة…",
+      "FORMAT_ONLY_NOT_VIES": "فحص الصيغة فقط، وليس VIES مباشر",
+      "LIVE_VIES_VALID": "VIES المباشر صالح",
+      "LIVE_VIES_INVALID": "VIES المباشر غير صالح",
+      "LIVE_VIES_OUTAGE": "VIES المباشر غير متاح",
     },
     "fa": {
       "page_title": "مرکز مالی و فاکتورها",
@@ -5460,7 +5516,11 @@
       "pack_preparing": "در حال تهیه گزارش حسابدار…",
       "pdf_preparing": "در حال تهیه PDF…",
       "copy_preparing": "در حال کپی خلاصه بسته…",
-      "json_preparing": "در حال دریافت JSON بسته…"
+      "json_preparing": "در حال دریافت JSON بسته…",
+      "FORMAT_ONLY_NOT_VIES": "فقط بررسی قالب، نه VIES زنده",
+      "LIVE_VIES_VALID": "VIES زنده معتبر",
+      "LIVE_VIES_INVALID": "VIES زنده نامعتبر",
+      "LIVE_VIES_OUTAGE": "VIES زنده در دسترس نیست",
     },
     "ur": {
       "page_title": "مالی مرکز اور انوائسز",
@@ -5822,7 +5882,11 @@
       "pack_preparing": "اکاؤنٹنٹ رپورٹ تیار ہو رہی ہے…",
       "pdf_preparing": "PDF تیار ہو رہی ہے…",
       "copy_preparing": "پیک خلاصہ کاپی ہو رہا ہے…",
-      "json_preparing": "پیک JSON لوڈ ہو رہا ہے…"
+      "json_preparing": "پیک JSON لوڈ ہو رہا ہے…",
+      "FORMAT_ONLY_NOT_VIES": "صرف فارمیٹ جانچ، لائیو VIES نہیں",
+      "LIVE_VIES_VALID": "لائیو VIES درست",
+      "LIVE_VIES_INVALID": "لائیو VIES غلط",
+      "LIVE_VIES_OUTAGE": "لائیو VIES دستیاب نہیں",
     },
     "hi": {
       "page_title": "वित्त केंद्र और चालान",
@@ -6184,7 +6248,11 @@
       "pack_preparing": "लेखा रिपोर्ट तैयार हो रही है…",
       "pdf_preparing": "PDF तैयार हो रहा है…",
       "copy_preparing": "पैक सारांश कॉपी हो रहा है…",
-      "json_preparing": "पैक JSON लोड हो रहा है…"
+      "json_preparing": "पैक JSON लोड हो रहा है…",
+      "FORMAT_ONLY_NOT_VIES": "केवल प्रारूप जाँच, लाइव VIES नहीं",
+      "LIVE_VIES_VALID": "लाइव VIES मान्य",
+      "LIVE_VIES_INVALID": "लाइव VIES अमान्य",
+      "LIVE_VIES_OUTAGE": "लाइव VIES उपलब्ध नहीं",
     },
     "ru": {
       "page_title": "Финансовый центр и счета",
@@ -6546,7 +6614,11 @@
       "pack_preparing": "Готовится отчёт бухгалтера…",
       "pdf_preparing": "Готовится PDF…",
       "copy_preparing": "Копируется сводка пакета…",
-      "json_preparing": "Загружается JSON пакета…"
+      "json_preparing": "Загружается JSON пакета…",
+      "FORMAT_ONLY_NOT_VIES": "Только проверка формата, не live VIES",
+      "LIVE_VIES_VALID": "Live VIES действителен",
+      "LIVE_VIES_INVALID": "Live VIES недействителен",
+      "LIVE_VIES_OUTAGE": "Live VIES недоступен",
     },
     "zh": {
       "page_title": "财务中心与发票",
@@ -6908,7 +6980,11 @@
       "pack_preparing": "正在准备会计报告…",
       "pdf_preparing": "正在准备 PDF…",
       "copy_preparing": "正在复制资料包摘要…",
-      "json_preparing": "正在加载资料包 JSON…"
+      "json_preparing": "正在加载资料包 JSON…",
+      "FORMAT_ONLY_NOT_VIES": "仅格式检查，不是实时 VIES",
+      "LIVE_VIES_VALID": "实时 VIES 有效",
+      "LIVE_VIES_INVALID": "实时 VIES 无效",
+      "LIVE_VIES_OUTAGE": "实时 VIES 不可用",
     },
     "ja": {
       "page_title": "財務センターと請求書",
@@ -7270,7 +7346,11 @@
       "pack_preparing": "会計レポートを準備しています…",
       "pdf_preparing": "PDFを準備しています…",
       "copy_preparing": "パック要約をコピーしています…",
-      "json_preparing": "パックJSONを読み込んでいます…"
+      "json_preparing": "パックJSONを読み込んでいます…",
+      "FORMAT_ONLY_NOT_VIES": "形式確認のみ。ライブVIESではありません",
+      "LIVE_VIES_VALID": "ライブVIESは有効です",
+      "LIVE_VIES_INVALID": "ライブVIESは無効です",
+      "LIVE_VIES_OUTAGE": "ライブVIESは利用できません",
     },
     "ko": {
       "page_title": "재무 센터와 청구서",
@@ -7632,7 +7712,11 @@
       "pack_preparing": "회계 보고서를 준비하는 중…",
       "pdf_preparing": "PDF를 준비하는 중…",
       "copy_preparing": "팩 요약을 복사하는 중…",
-      "json_preparing": "팩 JSON을 불러오는 중…"
+      "json_preparing": "팩 JSON을 불러오는 중…",
+      "FORMAT_ONLY_NOT_VIES": "형식 확인만 하며 실시간 VIES가 아닙니다",
+      "LIVE_VIES_VALID": "실시간 VIES 유효",
+      "LIVE_VIES_INVALID": "실시간 VIES 무효",
+      "LIVE_VIES_OUTAGE": "실시간 VIES 사용 불가",
     }
   };
   var current = "fa";
