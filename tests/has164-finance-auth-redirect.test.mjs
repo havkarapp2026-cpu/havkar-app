@@ -110,14 +110,28 @@ test("safeNext + allowlist reject open redirects and encodings", () => {
 });
 
 test("previewLoginUrl() with no args keeps Messenger Production redirect", () => {
+  const preview =
+    "https://havkar-qan49j5et-havkarapp2026-4055s-projects.vercel.app";
   const { auth } = loadBridge(
-    "https://havkar-qan49j5et-havkarapp2026-4055s-projects.vercel.app/login.html?havkar_db=staging&next=%2Fchat.html%3Fhavkar_db%3Dstaging"
+    preview + "/login.html?havkar_db=staging&next=%2Fchat.html%3Fhavkar_db%3Dstaging"
   );
   const url = auth.previewLoginUrl();
-  assert.match(url, /^https:\/\/havkar\.online\/login\.html\?/);
+  assert.equal(
+    url.startsWith(preview + "/login.html?"),
+    true,
+    "Preview messenger login must stay on the Preview origin"
+  );
+  assert.doesNotMatch(url, /^https:\/\/havkar\.online\/login\.html\?/);
   assert.match(url, /next=%2Fchat\.html/);
-  assert.match(url, /hm_deliv=hm-wa-20261212g/);
+  assert.match(url, /havkar_db%3Dstaging|havkar_db=staging/);
+  assert.match(url, /hm_deliv=hm-wa-20261213x/);
   assert.doesNotMatch(url, /owner-finance/);
+
+  const production = loadBridge("https://havkar.online/login.html");
+  const productionUrl = production.auth.previewLoginUrl();
+  assert.match(productionUrl, /^https:\/\/havkar\.online\/login\.html\?/);
+  assert.match(productionUrl, /next=%2Fchat\.html/);
+  assert.doesNotMatch(productionUrl, /owner-finance/);
 });
 
 test("previewLoginUrl(financeNext) stays same-origin and preserves next", () => {
@@ -136,12 +150,25 @@ test("previewLoginUrl(financeNext) stays same-origin and preserves next", () => 
 });
 
 test("previewLoginUrl ignores evil nextOverride (falls back to messenger)", () => {
-  const { auth } = loadBridge(
-    "https://havkar-qan49j5et-havkarapp2026-4055s-projects.vercel.app/login.html"
-  );
+  const preview =
+    "https://havkar-qan49j5et-havkarapp2026-4055s-projects.vercel.app";
+  const { auth } = loadBridge(preview + "/login.html");
   const url = auth.previewLoginUrl("//evil.example/phish");
-  assert.match(url, /^https:\/\/havkar\.online\/login\.html\?/);
+  assert.equal(
+    url.startsWith(preview + "/login.html?"),
+    true,
+    "evil next must fall back to Preview messenger login, not an external host"
+  );
+  assert.doesNotMatch(url, /evil\.example/);
   assert.match(url, /next=%2Fchat\.html/);
+  assert.match(url, /hm_deliv=hm-wa-20261213x/);
+  assert.doesNotMatch(url, /owner-finance/);
+
+  const production = loadBridge("https://havkar.online/login.html");
+  const productionUrl = production.auth.previewLoginUrl("//evil.example/phish");
+  assert.match(productionUrl, /^https:\/\/havkar\.online\/login\.html\?/);
+  assert.match(productionUrl, /next=%2Fchat\.html/);
+  assert.doesNotMatch(productionUrl, /evil\.example/);
 });
 
 test("login.html honours finance next before goMessengerAfterAuth", () => {
@@ -163,7 +190,8 @@ test("messenger chat next regression: login still remembers messenger intent", (
   const bridge = read("havkar-messenger-auth-bridge.js");
   assert.match(bridge, /function goMessengerAfterAuth/);
   assert.match(bridge, /defaultMessengerPath/);
-  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261212g"/);
+  assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
+  assert.doesNotMatch(bridge, /BUILD_DELIVERY = "hm-wa-20261212g"/);
   assert.match(bridge, /messe-5d57ea-havkarapp2026/);
 });
 
