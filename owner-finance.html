@@ -43,10 +43,14 @@
   header.appbar.is-compact .sub,
   header.appbar.is-compact .navlinks{display:none}
   header.appbar.is-compact h1{font-size:1.05rem}
-  header.appbar.is-compact .tabs{padding:4px 0 0;margin-top:2px}
+    header.appbar.is-compact .tabs{padding:12px 0 2px;margin-top:8px}
   header.appbar.is-compact .tabs button{padding:6px 10px;font-size:.82rem}
   header.appbar.is-compact .status-chip{padding:4px 8px;font-size:.75rem}
   header .top{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-start;justify-content:space-between}
+  .header-tools{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;justify-content:flex-end;max-width:100%}
+  .header-tools .lang-label{display:flex;align-items:center;gap:6px;margin:0}
+  [data-hk-theme-slot]{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  header.appbar .hk-theme-toggle{position:relative;inset:auto;top:auto}
   header h1{margin:0;font-size:clamp(1.35rem,2.2vw,1.9rem);font-weight:800;letter-spacing:.2px;transition:font-size .22s ease}
   header .sub{margin:4px 0 0;opacity:.92;font-size:.95rem;max-width:70ch;line-height:1.45}
   .navlinks{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -122,7 +126,7 @@
   .badge.off{background:#fff4e0;color:var(--hk-warn)}
   .badge.bad{background:#ffe8e8;color:var(--hk-danger)}
   .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
-  .table-wrap{width:100%;overflow-x:visible;border:1px solid var(--hk-line);border-radius:14px}
+  .table-wrap{width:100%;overflow-x:auto;border:1px solid var(--hk-line);border-radius:14px}
   table.tx-table{width:100%;border-collapse:collapse;min-width:0;table-layout:fixed}
   table.tx-table th,table.tx-table td{
     padding:10px 8px;border-bottom:1px solid #e4f0e7;text-align:right;font-size:.88rem;vertical-align:middle
@@ -132,8 +136,8 @@
   html[dir="ltr"] .filters-toggle{text-align:left}
   table.tx-table th{background:var(--hk-surface);color:var(--hk-green-deep);font-weight:800;position:sticky;top:0}
   table.tx-table tr:hover td{background:#f7fcf8}
-  table.tx-table .col-date{width:18%}
-  table.tx-table .col-amount{width:14%}
+  table.tx-table .col-date{width:18%;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+  table.tx-table .col-amount{width:14%;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
   table.tx-table .col-stream{width:16%}
   table.tx-table .col-id{width:34%}
   table.tx-table .col-act{width:18%}
@@ -142,18 +146,30 @@
     vertical-align:bottom;direction:ltr;unicode-bidi:plaintext;cursor:pointer;
     color:var(--hk-green-deep);font-weight:700;border-bottom:1px dashed rgba(20,108,46,.35)
   }
-  .docs-table{width:100%;border-collapse:collapse;min-width:0;table-layout:fixed}
-  .docs-table th,.docs-table td{padding:10px 8px;border-bottom:1px solid #e4f0e7;text-align:right;font-size:.88rem;vertical-align:middle}
+  .docs-table{width:100%;border-collapse:collapse;min-width:760px;table-layout:auto}
+  .docs-table th,.docs-table td{padding:10px 8px;border-bottom:1px solid #e4f0e7;text-align:right;font-size:.88rem;vertical-align:top}
   .docs-table th{background:var(--hk-surface);color:var(--hk-green-deep);font-weight:800}
+  .docs-table .doc-number{display:block;direction:ltr;unicode-bidi:isolate;white-space:normal;overflow-wrap:anywhere;font-weight:800;color:var(--hk-green-deep)}
+  .docs-table .doc-date,.docs-table .doc-amount{white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+  .docs-table .doc-actions{display:flex;flex-wrap:wrap;gap:6px}
+  .docs-table .doc-actions button{min-height:36px}
   .table-search{margin:0 0 10px;max-width:420px}
   .charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .charts-with-alerts{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
   .chart-box{background:linear-gradient(180deg,#fbfffc,#f3faf5);border:1px solid var(--hk-line);border-radius:16px;padding:12px;min-height:180px}
-  .chart{display:flex;align-items:flex-end;gap:10px;height:168px;padding:26px 6px 28px;overflow-x:auto}
-  .bar{flex:1 0 36px;background:linear-gradient(180deg,var(--hk-green-2),var(--hk-green-deep));border-radius:10px 10px 0 0;min-width:36px;position:relative}
+  .chart{display:flex;align-items:stretch;gap:10px;height:220px;padding:8px 6px 28px;overflow-x:auto}
+  .bar-col{flex:1 0 44px;min-width:44px;display:flex;flex-direction:column;position:relative}
+  .bar-pos,.bar-neg{flex:1 1 50%;display:flex;justify-content:center;position:relative}
+  .bar-pos{align-items:flex-end;border-bottom:2px solid #8eae96}
+  .bar-neg{align-items:flex-start}
+  .bar{width:70%;max-width:42px;background:linear-gradient(180deg,var(--hk-green-2),var(--hk-green-deep));border-radius:10px 10px 0 0;position:relative}
+  .bar.neg{background:linear-gradient(180deg,#c45454,#8d1f1f);border-radius:0 0 10px 10px}
   .bar.count{background:linear-gradient(180deg,#3d9b5c,#146c2e)}
-  .bar span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:10px;color:var(--hk-muted);white-space:nowrap;font-weight:700}
-  .bar .bar-label{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:10px;color:var(--hk-muted);white-space:nowrap;margin-top:4px;font-weight:700}
+  .bar span{position:absolute;left:50%;transform:translateX(-50%);font-size:10px;color:var(--hk-muted);white-space:nowrap;font-weight:700}
+  .bar-pos .bar span{bottom:100%;margin-bottom:2px}
+  .bar-neg .bar span{top:100%;margin-top:2px}
+  .bar-label{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:10px;color:var(--hk-muted);white-space:nowrap;margin-top:4px;font-weight:700}
+  .chart .empty{align-self:center;width:100%}
   .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
   .empty{padding:22px;text-align:center;color:var(--hk-muted);border:1px dashed var(--hk-line);border-radius:14px;background:#fbfffc}
   .split{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
@@ -170,7 +186,9 @@
   .tone-green{background:#e8f8ed;color:#146c2e;border-color:#9fd4ad}
   .tone-yellow{background:#fff6df;color:#8a5a00;border-color:#f0d59a}
   .tone-red{background:#fff0f0;color:#a11919;border-color:#f0c2c2}
-  .lang-select{min-height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:700;padding:6px 10px}
+  .lang-select{min-height:40px;min-width:148px;max-width:100%;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:700;padding:6px 10px}
+  html[dir="rtl"] .lang-select{text-align:right}
+  html[dir="ltr"] .lang-select{text-align:left}
   .lang-select option{color:#102418}
   .modal-backdrop{
     position:fixed;inset:0;background:rgba(8,24,14,.48);z-index:80;display:none;
@@ -199,13 +217,38 @@
     .charts,.charts-with-alerts,.split{grid-template-columns:1fr}
     .grid-stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
   }
+  @media (max-width:900px){
+    .docs-table{min-width:0}
+    .docs-table thead{display:none}
+    .docs-table,.docs-table tbody,.docs-table tr,.docs-table td{display:block;width:100%}
+    .docs-table tr{border-bottom:1px solid #e4f0e7;padding:8px 4px}
+    .docs-table td{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border:0;padding:6px 8px}
+    .docs-table td::before{content:attr(data-label);color:var(--hk-muted);font-weight:800;flex:0 0 38%}
+    .docs-table .doc-actions{justify-content:flex-end}
+    table.tx-table{table-layout:auto}
+    table.tx-table,table.tx-table tbody,table.tx-table tr{display:block;width:100%}
+    table.tx-table thead{display:none}
+    table.tx-table tr{border-bottom:1px solid #e4f0e7;padding:8px 4px}
+    table.tx-table td,table.tx-table .col-date,table.tx-table .col-amount,table.tx-table .col-stream,table.tx-table .col-id,table.tx-table .col-act{width:100%;max-width:none}
+    table.tx-table td{display:grid;grid-template-columns:minmax(92px,34%) minmax(0,1fr);gap:8px;align-items:start;border:0;padding:6px 8px}
+    table.tx-table td::before{content:attr(data-label);color:var(--hk-muted);font-weight:800}
+    table.tx-table .col-stream{display:grid}
+    table.tx-table .col-date,table.tx-table .col-amount{white-space:normal;overflow:visible}
+    table.tx-table .id-trunc{display:block;max-width:100%;white-space:normal;overflow:visible;text-overflow:unset;overflow-wrap:anywhere}
+    .table-wrap,.card{scroll-margin-top:190px}
+    .status-row{grid-template-columns:1fr}
+  }
   @media (max-width:720px){
-    main{padding:12px 10px 72px}
+    main{padding:12px 10px 120px}
     .filters-body{padding:10px}
     .filters .field,.filters .field.wide,.filters .field.actions{grid-column:span 12}
     header{padding:12px 12px 8px}
-    table.tx-table .col-stream{display:none}
+    header .top{align-items:stretch}
+    .header-tools{justify-content:space-between;width:100%}
     .detail-grid{grid-template-columns:1fr}
+  }
+  @media (min-width:721px){
+    main{padding-bottom:120px}
   }
   @media print{
     header .tabs,.filters-panel,button,.navlinks,.modal-backdrop,.copy-toast{display:none!important}
@@ -228,10 +271,13 @@
         <a href="/profile.html" data-i18n="nav_profile">پروفایل</a>
       </div>
     </div>
-    <div class="status-chip" id="ownerChip" data-i18n="session_wait">نشست…</div>
-    <label class="note" for="financeLang" style="color:#fff;font-weight:700"><span data-i18n="lang">زبان</span>
-      <select class="lang-select" id="financeLang" aria-label="Language" data-i18n-aria="lang"></select>
-    </label>
+    <div class="header-tools">
+      <div class="status-chip" id="ownerChip">نشست…</div>
+      <label class="note lang-label" for="financeLang" style="color:#fff;font-weight:700"><span data-i18n="lang">زبان</span>
+        <select class="lang-select" id="financeLang" aria-label="Language" data-i18n-aria="lang"></select>
+      </label>
+      <span data-hk-theme-slot></span>
+    </div>
   </div>
   <nav class="tabs" id="sectionTabs" aria-label="بخش‌های مالی" data-i18n-aria="sections">
     <button type="button" data-section="dashboard" class="active" data-i18n="tab_dashboard">داشبورد</button>
@@ -440,13 +486,13 @@
     </div>
     <div class="card" id="has129LegalBannerCard">
       <h2 data-i18n="legal_title">صدور قانونی فاکتور الکترونیکی</h2>
-      <p id="has129LegalBanner" class="message err" style="margin:0" data-i18n="legal_banner">صدور قانونی خاموش است · دروازه‌های مالیاتی OFF · بدون ارسال SdI · RF19/Natura/Bollo/footer فقط کاندید تا تأیید Giovanni Fazio</p>
+      <p id="has129LegalBanner" class="message err" style="margin:0" data-i18n="legal_banner">صدور قانونی خاموش است · دروازه‌های مالیاتی خاموش هستند · بدون ارسال SdI · RF19/Natura/Bollo/پاورقی فقط نامزد می‌مانند تا تأیید Giovanni Fazio</p>
       <span class="badge off" id="has129LegalBadge" data-i18n="legal_badge">LEGAL ISSUANCE DISABLED</span>
       <p id="has129SchemaNote" class="note"></p>
     </div>
     <div class="card" id="has164ForfettarioCard">
       <h2 data-i18n="forfettario_title">Regime Forfettario · Giovanni 2026-12-12 (HAS-164)</h2>
-      <p class="note" data-i18n="forfettario_note">سقف €85.000 · هشدار ۷۰/۸۰/۹۰/۱۰۰٪ · سقف احتمالی €100.000 سال ۲۰۲۷ غیرفعال · صدور رسمی OFF · SdI OFF · ایمیل PDF خارجی OFF · حالت bollo پیش‌فرض unset.</p>
+      <p class="note" data-i18n="forfettario_note">سقف €۸۵٬۰۰۰ · هشدار ۷۰/۸۰/۹۰/۱۰۰٪ · سقف احتمالی €۱۰۰٬۰۰۰ سال ۲۰۲۷ غیرفعال · صدور رسمی خاموش · SdI خاموش · ایمیل PDF خارجی خاموش · حالت پیش‌فرض bollo تنظیم نشده.</p>
       <div class="toolbar">
         <button type="button" id="has164PolicyBtn" class="secondary" data-i18n="giovanni_policy">سیاست Giovanni</button>
         <button type="button" id="has164SamplesBtn" class="ghost" data-i18n="facsimile_samples">نمونه‌های FAC-SIMILE (متادیتا)</button>
@@ -589,6 +635,9 @@
   var statusUi = window.HAVKAR_OWNER_FINANCE_STATUS || null;
   var pageI18n = window.HAVKAR_OWNER_FINANCE_PAGE_I18N || null;
   var financeLangLockedToAccount = false;
+  var ownerSignedInEmail = "";
+  var ownerSignedIn = false;
+  var ownerUnauthorized = false;
 
   function uiT(key, fallback) {
     if (pageI18n && pageI18n.t) return pageI18n.t(key);
@@ -626,7 +675,13 @@
       document.documentElement.dir = (statusUi && statusUi.isRtl && statusUi.isRtl(next)) ? "rtl" : "ltr";
     }
     try { localStorage.setItem("havkar_language", next); } catch (_e) {}
-    if (dashCache) renderAll(dashCache);
+    paintOwnerChip();
+    if (dashCache) {
+      renderAll(dashCache);
+      if (message && message.classList.contains("ok")) {
+        message.textContent = readinessMessage(dashCache);
+      }
+    }
     if (statusUi && statusUi.renderGiovanni) {
       statusUi.renderGiovanni("giovanniApprovalOut", (dashCache && dashCache.issuance_gates) || {});
     }
@@ -684,7 +739,7 @@
   };
 
   function euros(cents) {
-    return "€" + (Number(cents || 0) / 100).toFixed(2);
+    return "\u2066€" + (Number(cents || 0) / 100).toFixed(2) + "\u2069";
   }
 
   function esc(s) {
@@ -699,10 +754,57 @@
     if (key == null || key === "") return fallback || "—";
     var k = String(key);
     var alias = k === "expenses" ? "expenses_feat" : k;
+    if (alias === "ready") alias = "sdi_ready";
+    if (alias === "draft") alias = "doc_draft";
     if (pageI18n && pageI18n.strings && pageI18n.strings.en && pageI18n.strings.en[alias]) {
       return pageI18n.t(alias);
     }
+    var lower = alias.toLowerCase();
+    if (lower !== alias && pageI18n && pageI18n.strings && pageI18n.strings.en && pageI18n.strings.en[lower]) {
+      return pageI18n.t(lower);
+    }
     return map[k] || fallback || k;
+  }
+
+  function paintOwnerChip() {
+    if (!ownerChip) return;
+    ownerChip.removeAttribute("data-i18n");
+    if (ownerUnauthorized) {
+      ownerChip.textContent = uiT("unauthorized", "غیرمجاز");
+      return;
+    }
+    if (ownerSignedIn) {
+      ownerChip.textContent = ownerSignedInEmail
+        ? uiT("owner_signed_in", "وارد شده") + " · " + ownerSignedInEmail
+        : uiT("owner_session", "نشست مالک");
+      return;
+    }
+    ownerChip.textContent = uiT("session_wait", "نشست…");
+  }
+
+  function capabilityBucket(feature) {
+    var f = feature || {};
+    var label = String(f.status_label || "");
+    if (/waiting|pending|gated|inventory|manual|policy_recorded|facsimile|format_only|partial|threshold/i.test(label)) {
+      return "waiting";
+    }
+    if (f.enabled === false || /disabled|off/i.test(label)) return "inactive";
+    if (f.enabled === true) return "active";
+    return "waiting";
+  }
+
+  function readinessMessage(body) {
+    var features = (body && body.features) || {};
+    var counts = { active: 0, inactive: 0, waiting: 0 };
+    Object.keys(features).forEach(function (key) {
+      counts[capabilityBucket(features[key])] += 1;
+    });
+    var gates = (body && body.issuance_gates) || {};
+    if (gates.accountant_approved !== true && !gates.accountant_approved_at) counts.waiting += 1;
+    return uiT("ready", "مرکز مالی مالک آماده نمایش است") +
+      " · " + uiT("cap_active", "فعال") + ": " + counts.active +
+      " · " + uiT("cap_inactive", "غیرفعال") + ": " + counts.inactive +
+      " · " + uiT("cap_waiting", "منتظر تأیید") + ": " + counts.waiting;
   }
 
   function truncateId(value, maxLen) {
@@ -886,24 +988,37 @@
     keys.forEach(function (k) {
       var item = byStream[k] || {};
       var n = mode === "amount"
-        ? Math.abs(Number(item.revenue_cents || 0))
+        ? Number(item.revenue_cents || 0)
         : Number(item.entries || 0);
       values[k] = n;
-      max = Math.max(max, n);
+      max = Math.max(max, Math.abs(n));
     });
     var shown = 0;
     keys.forEach(function (k) {
       var n = values[k] || 0;
       if (!n) return;
       shown += 1;
+      var col = document.createElement("div");
+      col.className = "bar-col";
+      var pos = document.createElement("div");
+      pos.className = "bar-pos";
+      var neg = document.createElement("div");
+      neg.className = "bar-neg";
       var bar = document.createElement("div");
-      bar.className = "bar" + (mode === "count" ? " count" : "");
-      bar.style.height = Math.max(10, Math.round((n / max) * 100)) + "%";
-      var top = mode === "amount" ? euros(byStream[k].revenue_cents || 0) : String(n);
-      bar.innerHTML = "<span></span><div class='bar-label'></div>";
-      bar.querySelector("span").textContent = top;
-      bar.querySelector(".bar-label").textContent = faMap(STREAM_FA, k, k);
-      root.appendChild(bar);
+      var negative = mode === "amount" && n < 0;
+      bar.className = "bar" + (mode === "count" ? " count" : "") + (negative ? " neg" : "");
+      bar.style.height = Math.max(10, Math.round((Math.abs(n) / max) * 100)) + "%";
+      bar.innerHTML = "<span></span>";
+      bar.querySelector("span").textContent = mode === "amount" ? euros(n) : String(n);
+      if (negative) neg.appendChild(bar);
+      else pos.appendChild(bar);
+      var label = document.createElement("div");
+      label.className = "bar-label";
+      label.textContent = faMap(STREAM_FA, k, k);
+      col.appendChild(pos);
+      col.appendChild(neg);
+      col.appendChild(label);
+      root.appendChild(col);
     });
     if (!shown) {
       root.innerHTML = "<div class='empty'>" + esc(uiT("empty_chart", "هنوز تراکنشی در این بازه نیست — بدون درآمد جعلی")) + "</div>";
@@ -1010,12 +1125,12 @@
       var stream = row.revenue_stream || (row.metadata && row.metadata.revenue_stream) || "—";
       var idVal = rowIdValue(row);
       html += "<tr>" +
-        "<td class='col-date'>" + esc(formatDateFa(row.occurred_at)) + "</td>" +
-        "<td class='col-amount'>" + esc(amount) + "</td>" +
-        "<td class='col-stream'>" + esc(faMap(STREAM_FA, stream, stream)) + "</td>" +
-        "<td class='col-id'><span class='id-trunc' data-tx-id='1' data-full='" + esc(idVal) + "' title='" + esc(idVal) + "'>" +
-        esc(truncateId(idVal)) + "</span></td>" +
-        "<td class='col-act'><button type='button' class='tiny secondary' data-tx-key='" + esc(key) + "'>" + esc(uiT("view", "مشاهده")) + "</button></td>" +
+        "<td class='col-date' data-label='" + esc(uiT("col_date", "تاریخ")) + "'>" + esc(formatDateFa(row.occurred_at)) + "</td>" +
+        "<td class='col-amount' data-label='" + esc(uiT("col_amount", "مبلغ")) + "'>" + esc(amount) + "</td>" +
+        "<td class='col-stream' data-label='" + esc(uiT("col_stream", "جریان")) + "'>" + esc(faMap(STREAM_FA, stream, stream)) + "</td>" +
+        "<td class='col-id' data-label='" + esc(uiT("col_id", "شناسه")) + "'><span class='id-trunc' data-tx-id='1' data-full='" + esc(idVal) + "' title='" + esc(idVal) + "'>" +
+        esc(idVal) + "</span></td>" +
+        "<td class='col-act' data-label='" + esc(uiT("col_details", "جزئیات")) + "'><button type='button' class='tiny secondary' data-tx-key='" + esc(key) + "'>" + esc(uiT("view", "مشاهده")) + "</button></td>" +
         "</tr>";
     });
     return html + "</tbody></table>";
@@ -1030,16 +1145,21 @@
       "</tr></thead><tbody>";
     rows.forEach(function (row) {
       var num = row.document_number || "—";
-      html += "<tr><td><span class='id-trunc' data-tx-id='1' data-full='" + esc(num) + "' title='" + esc(num) + "'>" +
-        esc(truncateId(num, 16)) + "</span></td><td>" + esc(row.document_kind || "—") +
-        "</td><td>" + esc(row.invoice_status || row.status || "—") + "</td><td>" +
-        esc(row.issue_date || "—") + "</td><td>" + euros(row.amount_cents) + "</td><td>" +
-        esc(row.sdi_status || uiT("unknown", "نامشخص")) + "</td><td>" +
-        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='draft'>" + esc(uiT("draft", "پیش‌نویس")) + "</button> " +
-        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='status'>" + esc(uiT("status_word", "وضعیت")) + "</button> " +
-        "<button type='button' class='tiny' data-doc='" + esc(row.id) + "' data-fmt='pdf'>PDF</button> " +
+      var kind = row.document_kind || "—";
+      var status = row.invoice_status || row.status || "—";
+      var sdi = row.sdi_status || "unknown";
+      html += "<tr><td data-label='" + esc(uiT("col_number", "شماره")) + "'><span class='doc-number' title='" + esc(num) + "'>" +
+        esc(num) + "</span></td><td data-label='" + esc(uiT("col_type", "نوع")) + "'>" + esc(faMap({}, kind, kind)) +
+        "</td><td data-label='" + esc(uiT("col_status", "وضعیت")) + "'>" + esc(faMap({}, status, status)) +
+        "</td><td class='doc-date' data-label='" + esc(uiT("col_date", "تاریخ")) + "'>" +
+        esc(row.issue_date || "—") + "</td><td class='doc-amount' data-label='" + esc(uiT("col_amount", "مبلغ")) + "'>" + euros(row.amount_cents) +
+        "</td><td data-label='" + esc(uiT("col_sdi", "SdI")) + "'>" +
+        esc(faMap({}, sdi, sdi)) + "</td><td data-label='" + esc(uiT("col_actions", "عملیات")) + "'><div class='doc-actions'>" +
+        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='draft'>" + esc(uiT("draft", "پیش‌نویس")) + "</button>" +
+        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='status'>" + esc(uiT("status_word", "وضعیت")) + "</button>" +
+        "<button type='button' class='tiny' data-doc='" + esc(row.id) + "' data-fmt='pdf'>PDF</button>" +
         "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='xml'>XML</button>" +
-        "</td></tr>";
+        "</div></td></tr>";
     });
     return html + "</tbody></table>";
   }
@@ -1056,9 +1176,9 @@
               title: (statusUi ? statusUi.t("draft") : "پیش‌نویس") + " #" + id,
               rows: [
                 { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "خیر"), tone: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "green" : "red" },
-                { label: "SdI", value: draft.sdi_status || "—", tone: "yellow" },
+                { label: "SdI", value: faMap({}, draft.sdi_status || "unknown", draft.sdi_status || "—"), tone: "yellow" },
                 { label: uiT("col_number", "شماره"), value: draft.document_number || "—", tone: "yellow" },
-                { label: uiT("invoice_status", "وضعیت فاکتور"), value: draft.invoice_status || "—", tone: "yellow" },
+                { label: uiT("invoice_status", "وضعیت فاکتور"), value: faMap({}, draft.invoice_status || "unknown", draft.invoice_status || "—"), tone: "yellow" },
                 { label: statusUi ? statusUi.t("schema") : "اسکیما", value: draft.db_schema && draft.db_schema.deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: draft.db_schema && draft.db_schema.deferred ? "yellow" : "green" }
               ]
             });
@@ -1071,10 +1191,12 @@
             var st = await api("einvoice_submission_status", { id: id });
             paintBoard("has129StatusOut", {
               title: (statusUi ? statusUi.t("history") : "تاریخچه") + " #" + id,
-              note: st.note || "",
+              note: /No valid SdI connection|Finance Center does not depend on SdI/i.test(String(st.note || ""))
+                ? uiT("sdi_path_note", st.note)
+                : (st.note || ""),
               rows: [
-                { label: uiT("invoice_status", "وضعیت فاکتور"), value: st.invoice_status || "—", tone: "yellow" },
-                { label: "SdI", value: st.sdi_status || "—", tone: "yellow" },
+                { label: uiT("invoice_status", "وضعیت فاکتور"), value: faMap({}, st.invoice_status || "unknown", st.invoice_status || "—"), tone: "yellow" },
+                { label: "SdI", value: faMap({}, st.sdi_status || "unknown", st.sdi_status || "—"), tone: "yellow" },
                 { label: statusUi ? statusUi.t("schema") : "اسکیما", value: st.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: st.schema_deferred ? "yellow" : "green" },
                 { label: uiT("event_count", "تعداد رویداد"), value: String(st.history_count || 0), tone: (st.history_count || 0) ? "green" : "yellow" }
               ]
@@ -1185,7 +1307,7 @@
     var period = body.period || {};
     document.getElementById("compareNote").textContent =
       uiT("period", "بازه") + "=" + faMap(PERIOD_FA, period.period || "month") +
-      " · " + (period.from || "").slice(0, 10) + " → " + (period.to || "").slice(0, 10) +
+      " · \u2066" + (period.from || "").slice(0, 10) + " → " + (period.to || "").slice(0, 10) + "\u2069" +
       " · " + uiT("fingerprint", "اثرانگشت") + "=" + (body.snapshot_fingerprint || uiT("unknown", "نامشخص")) +
       " · " + uiT("stat_documents", "اسناد") + ": " + (cmp.current_entry_count || 0) + " / " + (cmp.previous_entry_count || 0);
 
@@ -1231,7 +1353,7 @@
 
     var gates = body.sdi_path || {};
     document.getElementById("gatesNote").textContent =
-      (gates.note || "") + " · " + uiT("status_word", "وضعیت") + "=" + faMap(STATUS_FA, gates.status || "unknown") +
+      uiT("sdi_path_note", "اتصال معتبر SdI در Production نیست · فقط پیش‌نویس XML و PDF داخلی و ثبت رسید · PDF داخلی پذیرش SdI نیست · مرکز مالی به SdI وابسته نیست.") + " · " + uiT("status_word", "وضعیت") + "=" + faMap(STATUS_FA, gates.status || "unknown") +
       " · " + uiT("partita_published", "پارتیتا منتشر شده") + "=" + ((body.operator && body.operator.partita_iva_published) ? uiT("yes", "بله") : uiT("no", "خیر"));
     document.getElementById("gatesBadge").textContent =
       uiT("sdi_live", "ارسال زنده SdI") + ": " + (gates.sdi_live_submit_available ? uiT("on", "روشن") : uiT("off", "خاموش"));
@@ -1243,7 +1365,7 @@
     }
     var legalBanner = document.getElementById("has129LegalBanner");
     if (legalBanner) {
-      legalBanner.textContent = uiT("legal_banner_live", "صدور قانونی فاکتور الکترونیکی خاموش است · tax_invoicing/SdI/RF19/Natura/Bollo تأییدنشده · بدون فاکتور واقعی · بدون ارسال SdI · XML آزمایشی فقط TEST-ONLY");
+      legalBanner.textContent = uiT("legal_banner_live", "صدور قانونی فاکتور الکترونیکی خاموش است · مالیات/SdI/RF19/Natura/Bollo تأییدنشده · بدون فاکتور واقعی · بدون ارسال SdI · XML آزمایشی فقط TEST-ONLY");
     }
     var legalBadge = document.getElementById("has129LegalBadge");
     if (legalBadge) {
@@ -1253,7 +1375,7 @@
 
     paintBoard("reportOut", {
       title: statusUi ? statusUi.t("report") : "خلاصه گزارش",
-      note: body.copy_summary || "",
+      note: uiT("period", "بازه") + " · " + faMap(PERIOD_FA, period.period || "month") + " · " + uiT("no_auto_send", "بدون ارسال خودکار"),
       rows: [
         { label: uiT("stat_commercial", "درآمد تجاری"), value: euros(n.commercial_revenue_cents), tone: "green" },
         { label: uiT("stat_owner_test", "آزمایشی مالک"), value: euros(n.owner_test_revenue_cents), tone: "yellow" },
@@ -1287,8 +1409,9 @@
         uiT("ceiling", "سقف") + " Forfettario €" + (ceil.ceiling_eur || 85000) +
         " · " + uiT("ceiling_used", "مصرف‌شده") + " " + (ceil.percent_used != null ? ceil.percent_used : "0") + "%" +
         " (€" + (ceil.ytd_havkar_income_eur || "0.00") + ")" +
-        " · bollo_payer=" + (ff.bollo_payer_mode || "unset") +
-        " · " + uiT("official_off", "صدور رسمی") + " OFF · " + uiT("ceiling_2027_off", "سقف ۲۰۲۷ €100k غیرفعال");
+        " · " + uiT("bollo_payer", "پرداخت‌کننده bollo") + ": " + faMap({}, ff.bollo_payer_mode || "unset", ff.bollo_payer_mode || "unset") +
+        " · " + uiT("official_off", "صدور رسمی") + ": " + uiT("off", "خاموش") +
+        " · " + uiT("ceiling_2027_off", "سقف ۲۰۲۷ €100k غیرفعال");
     }
   }
 
@@ -1341,8 +1464,11 @@
     }
     accessToken = session.access_token;
     var email = (session.user && session.user.email) || "";
-    ownerChip.textContent = email || uiT("owner_session", "نشست مالک");
+    ownerSignedIn = true;
+    ownerUnauthorized = false;
+    ownerSignedInEmail = email;
     applyAccountFinanceLang(session);
+    paintOwnerChip();
     return session;
   }
 
@@ -1449,7 +1575,7 @@
         var acc = body.accounting || {};
         paintBoard("giovanniOut", {
           title: statusUi ? statusUi.t("accountant") : "بسته حسابدار",
-          note: body.copy_summary || "",
+          note: uiT("accountant_note", "بدون دسترسی مستقیم Giovanni · بدون ارسال خودکار · تفکیک تجاری / آزمایشی مالک / بازپرداخت / کارمزد / عبوری."),
           rows: [
             { label: uiT("fingerprint", "اثرانگشت"), value: body.snapshot_fingerprint || "—", tone: "yellow" },
             { label: uiT("stat_commercial", "درآمد تجاری"), value: euros(acc.commercial_revenue_cents), tone: "green" },
@@ -1520,7 +1646,7 @@
         var gatesSnap = body.gates_snapshot || {};
         paintBoard("has78Out", {
           title: "HAS-78",
-          note: a.real_sdi_send_blocker || "",
+          note: uiT("sdi_send_blocker", a.real_sdi_send_blocker || ""),
           rows: [
             { label: statusUi ? statusUi.t("invoice_live") : "صدور زنده", value: statusUi ? statusUi.yn(a.invoice_generation_live) : (a.invoice_generation_live ? "بله" : "خیر"), tone: a.invoice_generation_live ? "green" : "red" },
             { label: statusUi ? statusUi.t("pec_path") : "مسیر PEC", value: statusUi ? statusUi.yn(a.pec_path_ready) : (a.pec_path_ready ? "بله" : "خیر"), tone: a.pec_path_ready ? "green" : "yellow" },
@@ -1588,7 +1714,7 @@
         var openQs = body.open_questions_for_accountant || [];
         paintBoard("has164Out", {
           title: "Giovanni " + (body.reply_date || "2026-12-12"),
-          note: (body.official_issuing && body.official_issuing.note) || "",
+          note: uiT("official_issuing_note", (body.official_issuing && body.official_issuing.note) || ""),
           rows: [
             { label: uiT("regime", "رژیم"), value: (body.regime && body.regime.fatturapa_code) || "RF19", tone: "yellow" },
             { label: uiT("ceiling", "سقف"), value: "€" + ((body.forfettario_ceiling && body.forfettario_ceiling.eur) || 85000), tone: "green" },
@@ -1596,14 +1722,18 @@
             { label: uiT("company", "شرکت"), value: body.company && body.company.ok ? (statusUi ? statusUi.t("status_ok") : "موفق") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: body.company && body.company.ok ? "green" : "yellow" },
             { label: uiT("open_questions", "پرسش باز"), value: String(openQs.length), tone: openQs.length ? "yellow" : "green" }
           ].concat(openQs.map(function (q) {
-            return { label: q.id || "question", value: q.question || q.status || "", tone: "yellow" };
+            return {
+              label: faMap({}, q.status || "awaiting_accountant", q.status || ""),
+              value: faMap({}, q.id || "", q.question || q.status || ""),
+              tone: "yellow"
+            };
           }))
         });
         if (statusUi && statusUi.renderGiovanni) {
           statusUi.renderGiovanni("giovanniApprovalOut", dashCache && dashCache.issuance_gates || {});
         }
         message.className = "message ok";
-        message.textContent = uiT("policy_loaded", "سیاست Giovanni 2026-12-12 بارگذاری شد · صدور رسمی همچنان OFF.");
+        message.textContent = uiT("policy_loaded", "سیاست Giovanni 2026-12-12 بارگذاری شد · صدور رسمی همچنان خاموش است.");
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
@@ -1623,7 +1753,7 @@
           ].concat((body.samples || []).map(function (s) {
             return {
               label: s.case_id || s.title || "sample",
-              value: (s.ok ? "OK" : "FAIL") + " · " + (s.tipo_documento || "—"),
+              value: (s.ok ? uiT("sample_ok", "قبول") : uiT("sample_fail", "رد")) + " · " + (s.tipo_documento || "—"),
               tone: s.ok ? "green" : "red"
             };
           }))
@@ -1715,7 +1845,7 @@
         paintBoard("taxOut", {
           title: statusUi ? statusUi.t("tax_class") : "طبقه‌بندی مالیاتی",
           rows: [
-            { label: uiT("result", "نتیجه"), value: tax.classification || "—", tone: tax.ok === false || tax.classification === "BLOCKED_FOR_TAX_REVIEW" ? "red" : "green" },
+            { label: uiT("result", "نتیجه"), value: faMap({}, tax.classification || "unknown", tax.classification || "—"), tone: tax.ok === false || tax.classification === "BLOCKED_FOR_TAX_REVIEW" ? "red" : "green" },
             { label: uiT("country", "کشور"), value: tax.customer_country || "—", tone: "yellow" },
             { label: uiT("col_type", "نوع"), value: tax.customer_type || "—", tone: "yellow" },
             { label: "Natura", value: tax.natura_code || "—", tone: "yellow" },
@@ -1760,12 +1890,13 @@
     try {
       await loadDashboard();
       message.className = "message ok";
-      message.textContent = uiT("ready", "مرکز مالی مالک آماده است · طراحی تمام‌عرض · همه بخش‌ها عملیاتی.");
+      message.textContent = readinessMessage(dashCache);
     } catch (err) {
       message.className = "message err";
       message.textContent = err.message || uiT("owner_only", "دسترسی فقط برای مالک اصلی است.");
       if (/owner_only|forbidden|403/i.test(String(err.message || ""))) {
-        ownerChip.textContent = uiT("unauthorized", "غیرمجاز");
+        ownerUnauthorized = true;
+        paintOwnerChip();
       }
     }
   });
