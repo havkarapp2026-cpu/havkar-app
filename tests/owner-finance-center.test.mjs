@@ -39,6 +39,7 @@ import {
   BOLLO_THRESHOLD_CENTS
 } from "../lib/havkar-finance-einvoice.cjs";
 import { buildOwnerReportPdf } from "../lib/havkar-finance-pdf.cjs";
+import { extractPdfText } from "./helpers/extract-pdf-text.mjs";
 import { buildZipBuffer } from "../lib/havkar-finance-zip.cjs";
 import { isOwnerIdentity } from "../lib/owner-eur1-checkout.cjs";
 
@@ -341,11 +342,11 @@ assert.equal(snap.revenue_credit_cents, 105);
 
 const pdfBuf = buildOwnerReportPdf(snap, []);
 assert.ok(Buffer.isBuffer(pdfBuf));
-const pdfText = pdfBuf.toString("latin1");
-assert.match(pdfText, /Commercial revenue/);
+const pdfText = extractPdfText(pdfBuf);
+assert.match(pdfText, /Ricavi commerciali/);
 assert.match(pdfText, /1\.05/);
 assert.match(pdfText, /4\.99/);
-assert.match(pdfText, /SdI live submit: OFF/);
+assert.match(pdfText, /Invio vivo SdI: SPENTO/);
 assert.doesNotMatch(pdfText, /Revenue credits \(cents\): 0/);
 
 const packLinesById = {
@@ -456,11 +457,11 @@ assert.match(pack.files["transactions.csv"], /adjusting_reversal/);
 assert.doesNotMatch(pack.files["transactions.csv"], /,amount_UNKNOWN,/);
 assert.match(pack.files["adjustments-audit.csv"], /JE-HAS64-REV-dup/);
 assert.match(pack.files["adjustments-audit.csv"], /JE-dup-pi/);
-const packPdfText = Buffer.from(pack.files["owner-report.pdf"]).toString("latin1");
+const packPdfText = extractPdfText(Buffer.from(pack.files["owner-report.pdf"]));
 assert.match(packPdfText, /1\.05/);
 assert.match(packPdfText, /4\.99/);
-assert.match(packPdfText, /Snapshot fingerprint/);
-assert.match(packPdfText, /adjusting/);
+assert.match(packPdfText, /Impronta snapshot/);
+assert.match(packPdfText, /Storni di rettifica/);
 
 const missingSnapPack = buildAccountantPackFiles({ nets: {} }, []);
 assert.equal(missingSnapPack.ok, false);
@@ -550,6 +551,17 @@ assert.match(page, /panel-accountant/);
 assert.match(page, /export_excel/);
 assert.match(page, /giovanni_pack/);
 assert.match(page, /max-width:100%/);
+assert.match(page, /giovanniBtnStatus/);
+assert.match(page, /giovanniPdfBtnStatus/);
+assert.match(page, /giovanniCopyBtnStatus/);
+assert.match(page, /giovanniJsonBtnStatus/);
+assert.match(page, /receiptLang/);
+assert.match(page, /function downloadUrlFor\(action, extra\) \{[\s\S]*params\[key\] != null && params\[key\] !== ""[\s\S]*qs\.set\(key, params\[key\]\)/);
+assert.match(page, /function applyFinancePlaceholders\(/);
+assert.match(page, /function refreshBtnStatuses\(/);
+assert.match(page, /uiT\("auto_send"/);
+assert.match(page, /ynText\(autoSend\)/);
+assert.doesNotMatch(page, /new URLSearchParams\(Object\.assign\(\{ action: action \}, filterParams\(\)/);
 assert.doesNotMatch(page, /havkar-accountant-pack\.json/);
 
 const profile = fs.readFileSync(path.join(root, "profile.html"), "utf8");
