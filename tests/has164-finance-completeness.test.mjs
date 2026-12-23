@@ -66,6 +66,16 @@ test("periodBounds supports day/month/year", () => {
   assert.ok(new Date(year.from) < new Date(year.to));
 });
 
+test("periodBounds ignores literal null date filters", () => {
+  const now = Date.parse("2026-12-12T12:00:00.000Z");
+  const bounds = periodBounds("month", "null", "null", now);
+  assert.equal(bounds.to, "2026-12-12T12:00:00.000Z");
+  assert.equal(bounds.from, "2026-11-12T12:00:00.000Z");
+  const empty = periodBounds("month", "", "", now);
+  assert.equal(empty.from, bounds.from);
+  assert.equal(empty.to, bounds.to);
+});
+
 test("Income split separates HAVKAR income, flow-through, fees, refunds, ceiling", () => {
   const snap = buildAccountingSnapshot({
     entries: [],

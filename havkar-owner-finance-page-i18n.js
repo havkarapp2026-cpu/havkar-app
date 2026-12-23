@@ -385,7 +385,14 @@
       "smtp_imap_ready_gates_off": "SMTP and IMAP ready, gates off",
       "ledger_receipt_pending_fatturapa": "Ledger receipt ready, FatturaPA pending",
       "manual_owner_spid_secondary": "Manual owner SPID, secondary path",
-      "owner_declared_identity_aa9": "Owner-declared identity and AA9"
+      "owner_declared_identity_aa9": "Owner-declared identity and AA9",
+      "not_applicable": "Not applicable",
+      "finance_api_failed": "Finance API failed",
+      "receipt_language": "Receipt language",
+      "pack_preparing": "Preparing the accountant report…",
+      "pdf_preparing": "Preparing the PDF…",
+      "copy_preparing": "Copying the pack summary…",
+      "json_preparing": "Loading the pack JSON…"
     },
     "it": {
       "page_title": "Centro finanziario e fatture",
@@ -740,7 +747,14 @@
       "smtp_imap_ready_gates_off": "SMTP e IMAP pronti, cancelli spenti",
       "ledger_receipt_pending_fatturapa": "Ricevuta di libro pronta, FatturaPA in attesa",
       "manual_owner_spid_secondary": "SPID manuale del titolare, percorso secondario",
-      "owner_declared_identity_aa9": "Identità dichiarata dal titolare e AA9"
+      "owner_declared_identity_aa9": "Identità dichiarata dal titolare e AA9",
+      "not_applicable": "Non applicabile",
+      "finance_api_failed": "API finanziaria non riuscita",
+      "receipt_language": "Lingua della ricevuta",
+      "pack_preparing": "Preparazione del rapporto per il commercialista…",
+      "pdf_preparing": "Preparazione del PDF…",
+      "copy_preparing": "Copia del riepilogo del pacchetto…",
+      "json_preparing": "Caricamento del JSON del pacchetto…"
     },
     "sv": {
       "page_title": "Ekonomicenter och fakturor",
@@ -1095,7 +1109,14 @@
       "smtp_imap_ready_gates_off": "SMTP och IMAP redo, spärrar av",
       "ledger_receipt_pending_fatturapa": "Huvudboks kvitto redo, FatturaPA väntar",
       "manual_owner_spid_secondary": "Manuell ägar-SPID, sekundär väg",
-      "owner_declared_identity_aa9": "Ägardeklarerad identitet och AA9"
+      "owner_declared_identity_aa9": "Ägardeklarerad identitet och AA9",
+      "not_applicable": "Inte tillämpligt",
+      "finance_api_failed": "Finans-API misslyckades",
+      "receipt_language": "Kvittots språk",
+      "pack_preparing": "Förbereder revisorsrapporten…",
+      "pdf_preparing": "Förbereder PDF…",
+      "copy_preparing": "Kopierar paketets sammanfattning…",
+      "json_preparing": "Läser in paketets JSON…"
     },
     "de": {
       "page_title": "Finanzzentrum und Rechnungen",
@@ -1450,7 +1471,14 @@
       "smtp_imap_ready_gates_off": "SMTP und IMAP bereit, Gates aus",
       "ledger_receipt_pending_fatturapa": "Hauptbuchbeleg bereit, FatturaPA ausstehend",
       "manual_owner_spid_secondary": "Manuelle Inhaber-SPID, Nebenweg",
-      "owner_declared_identity_aa9": "Vom Inhaber erklärte Identität und AA9"
+      "owner_declared_identity_aa9": "Vom Inhaber erklärte Identität und AA9",
+      "not_applicable": "Nicht zutreffend",
+      "finance_api_failed": "Finanz-API fehlgeschlagen",
+      "receipt_language": "Belegsprache",
+      "pack_preparing": "Buchhalterbericht wird erstellt…",
+      "pdf_preparing": "PDF wird erstellt…",
+      "copy_preparing": "Paketzusammenfassung wird kopiert…",
+      "json_preparing": "Paket-JSON wird geladen…"
     },
     "fr": {
       "page_title": "Centre financier et factures",
@@ -1805,7 +1833,14 @@
       "smtp_imap_ready_gates_off": "SMTP et IMAP prêts, portes éteintes",
       "ledger_receipt_pending_fatturapa": "Reçu du grand livre prêt, FatturaPA en attente",
       "manual_owner_spid_secondary": "SPID manuel du titulaire, voie secondaire",
-      "owner_declared_identity_aa9": "Identité déclarée par le titulaire et AA9"
+      "owner_declared_identity_aa9": "Identité déclarée par le titulaire et AA9",
+      "not_applicable": "Sans objet",
+      "finance_api_failed": "Échec de l’API finance",
+      "receipt_language": "Langue du reçu",
+      "pack_preparing": "Préparation du dossier comptable…",
+      "pdf_preparing": "Préparation du PDF…",
+      "copy_preparing": "Copie du résumé du dossier…",
+      "json_preparing": "Chargement du JSON du dossier…"
     },
     "es": {
       "page_title": "Centro financiero y facturas",
@@ -2160,7 +2195,14 @@
       "smtp_imap_ready_gates_off": "SMTP e IMAP listos, puertas apagadas",
       "ledger_receipt_pending_fatturapa": "Recibo del libro listo, FatturaPA pendiente",
       "manual_owner_spid_secondary": "SPID manual del titular, vía secundaria",
-      "owner_declared_identity_aa9": "Identidad declarada por el titular y AA9"
+      "owner_declared_identity_aa9": "Identidad declarada por el titular y AA9",
+      "not_applicable": "No aplicable",
+      "finance_api_failed": "Falló la API financiera",
+      "receipt_language": "Idioma del recibo",
+      "pack_preparing": "Preparando el informe del contable…",
+      "pdf_preparing": "Preparando el PDF…",
+      "copy_preparing": "Copiando el resumen del paquete…",
+      "json_preparing": "Cargando el JSON del paquete…"
     },
     "pt": {
       "page_title": "Centro financeiro e faturas",
@@ -2515,7 +2557,14 @@
       "smtp_imap_ready_gates_off": "SMTP e IMAP prontos, portas desligadas",
       "ledger_receipt_pending_fatturapa": "Recibo do livro pronto, FatturaPA pendente",
       "manual_owner_spid_secondary": "SPID manual do titular, caminho secundário",
-      "owner_declared_identity_aa9": "Identidade declarada pelo titular e AA9"
+      "owner_declared_identity_aa9": "Identidade declarada pelo titular e AA9",
+      "not_applicable": "Não aplicável",
+      "finance_api_failed": "A API financeira falhou",
+      "receipt_language": "Idioma do recibo",
+      "pack_preparing": "A preparar o relatório do contabilista…",
+      "pdf_preparing": "A preparar o PDF…",
+      "copy_preparing": "A copiar o resumo do pacote…",
+      "json_preparing": "A carregar o JSON do pacote…"
     },
     "nl": {
       "page_title": "Financieel centrum en facturen",
@@ -2870,7 +2919,14 @@
       "smtp_imap_ready_gates_off": "SMTP en IMAP gereed, poorten uit",
       "ledger_receipt_pending_fatturapa": "Grootboekbon gereed, FatturaPA in afwachting",
       "manual_owner_spid_secondary": "Handmatige eigenaar-SPID, secundair pad",
-      "owner_declared_identity_aa9": "Door eigenaar verklaarde identiteit en AA9"
+      "owner_declared_identity_aa9": "Door eigenaar verklaarde identiteit en AA9",
+      "not_applicable": "Niet van toepassing",
+      "finance_api_failed": "Financiële API mislukt",
+      "receipt_language": "Taal van het bewijs",
+      "pack_preparing": "Accountantsrapport wordt voorbereid…",
+      "pdf_preparing": "PDF wordt voorbereid…",
+      "copy_preparing": "Pakketoverzicht wordt gekopieerd…",
+      "json_preparing": "Pakket-JSON wordt geladen…"
     },
     "pl": {
       "page_title": "Centrum finansowe i faktury",
@@ -3225,7 +3281,14 @@
       "smtp_imap_ready_gates_off": "SMTP i IMAP gotowe, bramki wyłączone",
       "ledger_receipt_pending_fatturapa": "Pokwitowanie księgi gotowe, FatturaPA oczekuje",
       "manual_owner_spid_secondary": "Ręczny SPID właściciela, ścieżka zapasowa",
-      "owner_declared_identity_aa9": "Tożsamość zadeklarowana przez właściciela i AA9"
+      "owner_declared_identity_aa9": "Tożsamość zadeklarowana przez właściciela i AA9",
+      "not_applicable": "Nie dotyczy",
+      "finance_api_failed": "API finansowe nie powiodło się",
+      "receipt_language": "Język potwierdzenia",
+      "pack_preparing": "Przygotowywanie raportu księgowego…",
+      "pdf_preparing": "Przygotowywanie PDF…",
+      "copy_preparing": "Kopiowanie podsumowania pakietu…",
+      "json_preparing": "Wczytywanie JSON pakietu…"
     },
     "id": {
       "page_title": "Pusat keuangan dan faktur",
@@ -3580,7 +3643,14 @@
       "smtp_imap_ready_gates_off": "SMTP dan IMAP siap, gerbang mati",
       "ledger_receipt_pending_fatturapa": "Bukti buku besar siap, FatturaPA tertunda",
       "manual_owner_spid_secondary": "SPID manual pemilik, jalur sekunder",
-      "owner_declared_identity_aa9": "Identitas yang dinyatakan pemilik dan AA9"
+      "owner_declared_identity_aa9": "Identitas yang dinyatakan pemilik dan AA9",
+      "not_applicable": "Tidak berlaku",
+      "finance_api_failed": "API keuangan gagal",
+      "receipt_language": "Bahasa tanda terima",
+      "pack_preparing": "Menyiapkan laporan akuntan…",
+      "pdf_preparing": "Menyiapkan PDF…",
+      "copy_preparing": "Menyalin ringkasan paket…",
+      "json_preparing": "Memuat JSON paket…"
     },
     "ckb": {
       "page_title": "ناوەندی دارایی و پسووڵە",
@@ -3935,7 +4005,14 @@
       "smtp_imap_ready_gates_off": "SMTP و IMAP ئامادەن، دەروازەکان داخراون",
       "ledger_receipt_pending_fatturapa": "پسووڵەی دەفتەر ئامادەیە، فاکتوراپا چاوەڕوانە",
       "manual_owner_spid_secondary": "SPIDی دەستی خاوەن، ڕێڕەوی لاوەکی",
-      "owner_declared_identity_aa9": "ناسنامەی ڕاگەیەنراوی خاوەن و AA9"
+      "owner_declared_identity_aa9": "ناسنامەی ڕاگەیەنراوی خاوەن و AA9",
+      "not_applicable": "جێبەجێ نابێت",
+      "finance_api_failed": "API دارایی سەرکەوتوو نەبوو",
+      "receipt_language": "زمانی پسوولە",
+      "pack_preparing": "ڕاپۆرتی ژمێریار ئامادە دەکرێت…",
+      "pdf_preparing": "PDF ئامادە دەکرێت…",
+      "copy_preparing": "کورتەی پاکێج کۆپی دەکرێت…",
+      "json_preparing": "JSONی پاکێج بار دەکرێت…"
     },
     "kmr": {
       "page_title": "Navenda darayî û fatûreyî",
@@ -4290,7 +4367,14 @@
       "smtp_imap_ready_gates_off": "SMTP û IMAP amade ne, dergeh girtî ne",
       "ledger_receipt_pending_fatturapa": "Meqbûza defterê amade ye, FatturaPA li bendê ye",
       "manual_owner_spid_secondary": "SPID-a destî ya xwedî, rêya duyemîn",
-      "owner_declared_identity_aa9": "Nasnameya ku xwedî eşkere kiriye û AA9"
+      "owner_declared_identity_aa9": "Nasnameya ku xwedî eşkere kiriye û AA9",
+      "not_applicable": "Nabe tetbîqkirin",
+      "finance_api_failed": "API ya darayî bi ser neket",
+      "receipt_language": "Zimanê meqbize",
+      "pack_preparing": "Rapora hesabdar tê amadekirin…",
+      "pdf_preparing": "PDF tê amadekirin…",
+      "copy_preparing": "Kurteya pakêtê tê kopîkirin…",
+      "json_preparing": "JSON a pakêtê tê barkirin…"
     },
     "tr": {
       "page_title": "Finans merkezi ve faturalar",
@@ -4645,7 +4729,14 @@
       "smtp_imap_ready_gates_off": "SMTP ve IMAP hazır, kapılar kapalı",
       "ledger_receipt_pending_fatturapa": "Defter makbuzu hazır, FatturaPA bekliyor",
       "manual_owner_spid_secondary": "Sahibin elle SPID işlemi, ikincil yol",
-      "owner_declared_identity_aa9": "Sahibin bildirdiği kimlik ve AA9"
+      "owner_declared_identity_aa9": "Sahibin bildirdiği kimlik ve AA9",
+      "not_applicable": "Uygulanamaz",
+      "finance_api_failed": "Finans API başarısız oldu",
+      "receipt_language": "Makbuz dili",
+      "pack_preparing": "Muhasebeci raporu hazırlanıyor…",
+      "pdf_preparing": "PDF hazırlanıyor…",
+      "copy_preparing": "Paket özeti kopyalanıyor…",
+      "json_preparing": "Paket JSON yükleniyor…"
     },
     "ar": {
       "page_title": "المركز المالي والفواتير",
@@ -5000,7 +5091,14 @@
       "smtp_imap_ready_gates_off": "SMTP وIMAP جاهزان والبوابات مطفأة",
       "ledger_receipt_pending_fatturapa": "إيصال الدفتر جاهز وفاتورة با قيد الانتظار",
       "manual_owner_spid_secondary": "SPID يدوي للمالك، مسار ثانوي",
-      "owner_declared_identity_aa9": "هوية أعلنها المالك وAA9"
+      "owner_declared_identity_aa9": "هوية أعلنها المالك وAA9",
+      "not_applicable": "غير منطبق",
+      "finance_api_failed": "فشل واجهة المالية",
+      "receipt_language": "لغة الإيصال",
+      "pack_preparing": "جارٍ إعداد تقرير المحاسب…",
+      "pdf_preparing": "جارٍ إعداد ملف PDF…",
+      "copy_preparing": "جارٍ نسخ ملخص الحزمة…",
+      "json_preparing": "جارٍ تحميل JSON الحزمة…"
     },
     "fa": {
       "page_title": "مرکز مالی و فاکتورها",
@@ -5355,7 +5453,14 @@
       "smtp_imap_ready_gates_off": "SMTP و IMAP آماده، دروازه‌ها خاموش",
       "ledger_receipt_pending_fatturapa": "رسید دفترکل آماده، فاکتوراپا در انتظار",
       "manual_owner_spid_secondary": "SPID دستی مالک، مسیر فرعی",
-      "owner_declared_identity_aa9": "هویت اعلام‌شده مالک و AA9"
+      "owner_declared_identity_aa9": "هویت اعلام‌شده مالک و AA9",
+      "not_applicable": "قابل اعمال نیست",
+      "finance_api_failed": "رابط مالی ناموفق بود",
+      "receipt_language": "زبان رسید",
+      "pack_preparing": "در حال تهیه گزارش حسابدار…",
+      "pdf_preparing": "در حال تهیه PDF…",
+      "copy_preparing": "در حال کپی خلاصه بسته…",
+      "json_preparing": "در حال دریافت JSON بسته…"
     },
     "ur": {
       "page_title": "مالی مرکز اور انوائسز",
@@ -5710,7 +5815,14 @@
       "smtp_imap_ready_gates_off": "SMTP اور IMAP تیار، گیٹ بند",
       "ledger_receipt_pending_fatturapa": "لیجر رسید تیار، فاکتوراپا زیر التوا",
       "manual_owner_spid_secondary": "مالک کا دستی SPID، ثانوی راستہ",
-      "owner_declared_identity_aa9": "مالک کی اعلان کردہ شناخت اور AA9"
+      "owner_declared_identity_aa9": "مالک کی اعلان کردہ شناخت اور AA9",
+      "not_applicable": "لاگو نہیں",
+      "finance_api_failed": "مالی API ناکام ہوئی",
+      "receipt_language": "رسید کی زبان",
+      "pack_preparing": "اکاؤنٹنٹ رپورٹ تیار ہو رہی ہے…",
+      "pdf_preparing": "PDF تیار ہو رہی ہے…",
+      "copy_preparing": "پیک خلاصہ کاپی ہو رہا ہے…",
+      "json_preparing": "پیک JSON لوڈ ہو رہا ہے…"
     },
     "hi": {
       "page_title": "वित्त केंद्र और चालान",
@@ -6065,7 +6177,14 @@
       "smtp_imap_ready_gates_off": "SMTP और IMAP तैयार, द्वार बंद",
       "ledger_receipt_pending_fatturapa": "बही रसीद तैयार, FatturaPA लंबित",
       "manual_owner_spid_secondary": "मालिक का मैनुअल SPID, द्वितीयक मार्ग",
-      "owner_declared_identity_aa9": "मालिक द्वारा घोषित पहचान और AA9"
+      "owner_declared_identity_aa9": "मालिक द्वारा घोषित पहचान और AA9",
+      "not_applicable": "लागू नहीं",
+      "finance_api_failed": "वित्त API विफल रही",
+      "receipt_language": "रसीद की भाषा",
+      "pack_preparing": "लेखा रिपोर्ट तैयार हो रही है…",
+      "pdf_preparing": "PDF तैयार हो रहा है…",
+      "copy_preparing": "पैक सारांश कॉपी हो रहा है…",
+      "json_preparing": "पैक JSON लोड हो रहा है…"
     },
     "ru": {
       "page_title": "Финансовый центр и счета",
@@ -6420,7 +6539,14 @@
       "smtp_imap_ready_gates_off": "SMTP и IMAP готовы, шлюзы выключены",
       "ledger_receipt_pending_fatturapa": "Квитанция книги готова, FatturaPA ожидает",
       "manual_owner_spid_secondary": "Ручной SPID владельца, запасной путь",
-      "owner_declared_identity_aa9": "Личность, заявленная владельцем, и AA9"
+      "owner_declared_identity_aa9": "Личность, заявленная владельцем, и AA9",
+      "not_applicable": "Не применяется",
+      "finance_api_failed": "Финансовый API завершился ошибкой",
+      "receipt_language": "Язык квитанции",
+      "pack_preparing": "Готовится отчёт бухгалтера…",
+      "pdf_preparing": "Готовится PDF…",
+      "copy_preparing": "Копируется сводка пакета…",
+      "json_preparing": "Загружается JSON пакета…"
     },
     "zh": {
       "page_title": "财务中心与发票",
@@ -6775,7 +6901,14 @@
       "smtp_imap_ready_gates_off": "SMTP 与 IMAP 已就绪，闸门关闭",
       "ledger_receipt_pending_fatturapa": "账本收据已就绪，FatturaPA 待处理",
       "manual_owner_spid_secondary": "所有者手动 SPID，备用路径",
-      "owner_declared_identity_aa9": "所有者申报身份与 AA9"
+      "owner_declared_identity_aa9": "所有者申报身份与 AA9",
+      "not_applicable": "不适用",
+      "finance_api_failed": "财务接口失败",
+      "receipt_language": "收据语言",
+      "pack_preparing": "正在准备会计报告…",
+      "pdf_preparing": "正在准备 PDF…",
+      "copy_preparing": "正在复制资料包摘要…",
+      "json_preparing": "正在加载资料包 JSON…"
     },
     "ja": {
       "page_title": "財務センターと請求書",
@@ -7130,7 +7263,14 @@
       "smtp_imap_ready_gates_off": "SMTPとIMAPは準備済み、ゲートはオフ",
       "ledger_receipt_pending_fatturapa": "元帳の受領は準備済み、FatturaPAは保留",
       "manual_owner_spid_secondary": "所有者の手動SPID、予備経路",
-      "owner_declared_identity_aa9": "所有者が申告した本人確認とAA9"
+      "owner_declared_identity_aa9": "所有者が申告した本人確認とAA9",
+      "not_applicable": "該当なし",
+      "finance_api_failed": "財務APIが失敗しました",
+      "receipt_language": "領収書の言語",
+      "pack_preparing": "会計レポートを準備しています…",
+      "pdf_preparing": "PDFを準備しています…",
+      "copy_preparing": "パック要約をコピーしています…",
+      "json_preparing": "パックJSONを読み込んでいます…"
     },
     "ko": {
       "page_title": "재무 센터와 청구서",
@@ -7485,7 +7625,14 @@
       "smtp_imap_ready_gates_off": "SMTP 및 IMAP 준비됨, 게이트 꺼짐",
       "ledger_receipt_pending_fatturapa": "원장 영수증 준비됨, FatturaPA 대기",
       "manual_owner_spid_secondary": "소유자 수동 SPID, 보조 경로",
-      "owner_declared_identity_aa9": "소유자가 신고한 신원 및 AA9"
+      "owner_declared_identity_aa9": "소유자가 신고한 신원 및 AA9",
+      "not_applicable": "해당 없음",
+      "finance_api_failed": "재무 API가 실패했습니다",
+      "receipt_language": "영수증 언어",
+      "pack_preparing": "회계 보고서를 준비하는 중…",
+      "pdf_preparing": "PDF를 준비하는 중…",
+      "copy_preparing": "팩 요약을 복사하는 중…",
+      "json_preparing": "팩 JSON을 불러오는 중…"
     }
   };
   var current = "fa";

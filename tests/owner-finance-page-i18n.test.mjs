@@ -45,7 +45,12 @@ const capabilityKeys = [
 for (const code of expectedLangs) {
   pageI18n.setLang(code);
   const pack = pageI18n.strings[code];
-  assert.equal(Object.keys(pack).length, 353, code);
+  assert.equal(Object.keys(pack).length, 360, code);
+  assert.equal(String(pack.not_applicable || "").length > 1, true, code + " not_applicable");
+  assert.equal(String(pack.finance_api_failed || "").length > 1, true, code + " finance_api_failed");
+  assert.equal(String(pack.receipt_language || "").length > 1, true, code + " receipt_language");
+  assert.notEqual(pack.not_applicable, "not_applicable", code + " raw not_applicable");
+  if (code !== "en") assert.notEqual(pack.finance_api_failed, "Finance API failed", code + " raw finance api");
   assert.equal(String(pack.owner_signed_in || "").length > 1, true, code + " owner_signed_in");
   assert.equal(String(pack.payment_receipt || "").length > 1, true, code + " payment_receipt");
   assert.equal(String(pack.not_submitted || "").length > 1, true, code + " not_submitted");

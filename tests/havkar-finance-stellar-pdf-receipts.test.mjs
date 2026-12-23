@@ -10,6 +10,7 @@ import {
   buildOwnerReportPdf
 } from "../lib/havkar-finance-pdf.cjs";
 import { evaluateIssuanceGates } from "../lib/havkar-finance-documents.cjs";
+import { extractPdfText } from "./helpers/extract-pdf-text.mjs";
 
 const intent = {
   id: "39f59f21-ddd3-45ee-927a-87e6efc56641",
@@ -64,12 +65,19 @@ const pdf = buildReceiptPdf({
   amount_cents: 102,
   tax_cents: 0,
   currency: "EUR",
-  payment_reference: intent.tx_hash
-});
+  payment_reference: intent.tx_hash,
+  line_items: [{ description: "Stellar mainnet settlement" }],
+  seller_legal_name: "HAVKAR DI JALILNIA AMIR",
+  seller_rea: "KR-234170"
+}, { lang: "en" });
 assert.ok(Buffer.isBuffer(pdf));
 assert.equal(pdf.subarray(0, 5).toString("utf8"), "%PDF-");
-assert.match(pdf.toString("latin1"), /PAYMENT RECEIPT/);
-assert.doesNotMatch(pdf.toString("latin1"), /FatturaPA accepted/);
+const pdfText = extractPdfText(pdf);
+assert.match(pdfText, /HAVKAR payment receipt/);
+assert.match(pdfText, /Stellar mainnet settlement/);
+assert.match(pdfText, /Accounting role is not recorded on this receipt/);
+assert.doesNotMatch(pdfText, /FatturaPA accepted/);
+assert.doesNotMatch(pdfText, /source_object_id/);
 
 const report = buildOwnerReportPdf(
   { journal_entry_count: 1, receipt_count: 1, revenue_credit_cents: 5 },

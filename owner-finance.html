@@ -151,9 +151,15 @@
   .docs-table th,.docs-table td{padding:10px 8px;border-bottom:1px solid #e4f0e7;text-align:right;font-size:.88rem;vertical-align:top}
   .docs-table th{background:var(--hk-surface);color:var(--hk-green-deep);font-weight:800}
   .docs-table .doc-number{display:block;direction:ltr;unicode-bidi:isolate;white-space:normal;overflow-wrap:anywhere;font-weight:800;color:var(--hk-green-deep)}
-  .docs-table .doc-date,.docs-table .doc-amount{white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+  .docs-table .doc-date,.docs-table .doc-amount{white-space:nowrap}
+  .docs-table .tx-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;white-space:nowrap}
   .docs-table .doc-actions{display:flex;flex-wrap:wrap;gap:6px}
   .docs-table .doc-actions button{min-height:36px}
+  .action-row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+  .btn-status{font-size:.86rem;font-weight:700;min-height:1.2em}
+  .btn-status.ok{color:var(--hk-green-deep)}
+  .btn-status.err{color:var(--hk-danger)}
+  .btn-status.wait{color:var(--hk-warn)}
   .table-search{margin:0 0 10px;max-width:420px}
   .charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .charts-with-alerts{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
@@ -221,11 +227,14 @@
   @media (max-width:900px){
     .docs-table{min-width:0}
     .docs-table thead{display:none}
-    .docs-table,.docs-table tbody,.docs-table tr,.docs-table td{display:block;width:100%}
+    .docs-table,.docs-table tbody,.docs-table tr{display:block;width:100%}
     .docs-table tr{border-bottom:1px solid #e4f0e7;padding:8px 4px}
-    .docs-table td{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border:0;padding:6px 8px}
-    .docs-table td::before{content:attr(data-label);color:var(--hk-muted);font-weight:800;flex:0 0 38%}
-    .docs-table .doc-actions{justify-content:flex-end}
+    .docs-table td{display:grid;grid-template-columns:minmax(92px,34%) minmax(0,1fr);gap:8px;align-items:center;border:0;padding:6px 8px;direction:inherit;width:100%}
+    .docs-table td::before{content:attr(data-label);color:var(--hk-muted);font-weight:800;justify-self:start;text-align:start}
+    .docs-table td > *{justify-self:start;text-align:start;min-width:0}
+    .docs-table .doc-date,.docs-table .doc-amount{white-space:nowrap;overflow:visible;direction:inherit}
+    .docs-table .doc-date .tx-ltr,.docs-table .doc-amount .tx-ltr{justify-self:start}
+    .docs-table .doc-actions{justify-content:flex-start;justify-self:start}
     table.tx-table{table-layout:auto}
     table.tx-table,table.tx-table tbody,table.tx-table tr{display:block;width:100%}
     table.tx-table thead{display:none}
@@ -483,6 +492,9 @@
       <div class="toolbar">
         <input id="searchQ" placeholder="شماره فاکتور / مرجع پرداخت" data-i18n-placeholder="search_invoice" style="max-width:360px">
         <button type="button" id="searchBtn" data-i18n="search_archive_btn">جستجو آرشیو</button>
+        <label class="note" for="receiptLang"><span data-i18n="receipt_language">زبان رسید</span>
+          <select class="lang-select" id="receiptLang" aria-label="Receipt language" data-i18n-aria="receipt_language"></select>
+        </label>
       </div>
       <div class="table-wrap" id="invoicesWrap"></div>
       <div id="searchResults" style="margin-top:12px"></div>
@@ -561,11 +573,23 @@
     <div class="card">
       <h2 data-i18n="accountant_title">گزارش حسابدار Giovanni</h2>
       <p class="note" data-i18n="accountant_note">بدون دسترسی مستقیم Giovanni · بدون ارسال خودکار · تفکیک تجاری / آزمایشی مالک / بازپرداخت / کارمزد / عبوری.</p>
-      <button type="button" class="giant" id="giovanniBtn" data-i18n="prepare_pack">تهیه گزارش حسابدار</button>
+      <div class="action-row">
+        <button type="button" class="giant" id="giovanniBtn" data-i18n="prepare_pack">تهیه گزارش حسابدار</button>
+        <span class="btn-status" id="giovanniBtnStatus" role="status"></span>
+      </div>
       <div class="toolbar" style="margin-top:12px">
-        <button type="button" id="giovanniPdfBtn" class="secondary" data-i18n="pdf_only">فقط PDF</button>
-        <button type="button" id="giovanniCopyBtn" class="secondary" data-i18n="copy_pack">کپی خلاصه بسته</button>
-        <button type="button" id="giovanniJsonBtn" class="ghost" data-i18n="json_pack">JSON بسته</button>
+        <div class="action-row">
+          <button type="button" id="giovanniPdfBtn" class="secondary" data-i18n="pdf_only">فقط PDF</button>
+          <span class="btn-status" id="giovanniPdfBtnStatus" role="status"></span>
+        </div>
+        <div class="action-row">
+          <button type="button" id="giovanniCopyBtn" class="secondary" data-i18n="copy_pack">کپی خلاصه بسته</button>
+          <span class="btn-status" id="giovanniCopyBtnStatus" role="status"></span>
+        </div>
+        <div class="action-row">
+          <button type="button" id="giovanniJsonBtn" class="ghost" data-i18n="json_pack">JSON بسته</button>
+          <span class="btn-status" id="giovanniJsonBtnStatus" role="status"></span>
+        </div>
       </div>
       <div class="status-board" id="giovanniOut"></div>
     </div>
@@ -647,6 +671,25 @@
     return fallback || key;
   }
 
+  function uiError(err) {
+    var msg = String((err && err.message) || err || "");
+    if (msg === "Finance API failed") return uiT("finance_api_failed", "Finance API failed");
+    if (msg === "not_applicable") return uiT("not_applicable", "not_applicable");
+    return msg;
+  }
+
+  function setBtnStatus(id, text, tone) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.className = "btn-status" + (tone ? " " + tone : "");
+    el.textContent = text || "";
+  }
+
+  function receiptLangValue() {
+    var select = document.getElementById("receiptLang");
+    return (select && select.value) || (pageI18n && pageI18n.current) || "it";
+  }
+
   function paintBoard(id, spec) {
     if (statusUi && statusUi.renderBoard) {
       statusUi.renderBoard(id, spec);
@@ -678,6 +721,7 @@
       document.documentElement.dir = (statusUi && statusUi.isRtl && statusUi.isRtl(next)) ? "rtl" : "ltr";
     }
     try { localStorage.setItem("havkar_language", next); } catch (_e) {}
+    fillFinanceLangSelect(document.getElementById("receiptLang"), document.getElementById("receiptLang") && document.getElementById("receiptLang").value ? document.getElementById("receiptLang").value : "it");
     paintOwnerChip();
     if (dashCache) {
       renderAll(dashCache);
@@ -959,9 +1003,10 @@
   }
 
   function downloadUrlFor(action, extra) {
-    var qs = new URLSearchParams(Object.assign({ action: action }, filterParams(), extra || {}));
-    Object.keys(Object.assign({}, filterParams())).forEach(function (k) {
-      if (!qs.get(k)) qs.delete(k);
+    var params = Object.assign({ action: action }, filterParams(), extra || {});
+    var qs = new URLSearchParams();
+    Object.keys(params).forEach(function (key) {
+      if (params[key] != null && params[key] !== "") qs.set(key, params[key]);
     });
     return "/api/finance?" + qs.toString();
   }
@@ -1154,9 +1199,9 @@
       html += "<tr><td data-label='" + esc(uiT("col_number", "شماره")) + "'><span class='doc-number' title='" + esc(num) + "'>" +
         esc(num) + "</span></td><td data-label='" + esc(uiT("col_type", "نوع")) + "'>" + esc(faMap({}, kind, kind)) +
         "</td><td data-label='" + esc(uiT("col_status", "وضعیت")) + "'>" + esc(faMap({}, status, status)) +
-        "</td><td class='doc-date' data-label='" + esc(uiT("col_date", "تاریخ")) + "'>" +
-        esc(row.issue_date || "—") + "</td><td class='doc-amount' data-label='" + esc(uiT("col_amount", "مبلغ")) + "'>" + euros(row.amount_cents) +
-        "</td><td data-label='" + esc(uiT("col_sdi", "SdI")) + "'>" +
+        "</td><td class='doc-date' data-label='" + esc(uiT("col_date", "تاریخ")) + "'><span class='tx-ltr'>" +
+        esc(row.issue_date || "—") + "</span></td><td class='doc-amount' data-label='" + esc(uiT("col_amount", "مبلغ")) + "'><span class='tx-ltr'>" + euros(row.amount_cents) +
+        "</span></td><td data-label='" + esc(uiT("col_sdi", "SdI")) + "'>" +
         esc(faMap({}, sdi, sdi)) + "</td><td data-label='" + esc(uiT("col_actions", "عملیات")) + "'><div class='doc-actions'>" +
         "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='draft'>" + esc(uiT("draft", "پیش‌نویس")) + "</button>" +
         "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='status'>" + esc(uiT("status_word", "وضعیت")) + "</button>" +
@@ -1221,14 +1266,14 @@
             return;
           }
           await downloadBlob(
-            "/api/finance?action=document&id=" + id + "&format=pdf",
+            "/api/finance?action=document&id=" + id + "&format=pdf&lang=" + encodeURIComponent(receiptLangValue()),
             "havkar-doc-" + id + ".pdf"
           );
           message.className = "message ok";
           message.textContent = uiT("doc_downloaded", "دانلود سند") + " " + id;
         } catch (err) {
           message.className = "message err";
-          message.textContent = err.message;
+          message.textContent = uiError(err);
         }
       };
     });
@@ -1492,7 +1537,7 @@
         message.textContent = uiT("filter_applied", "فیلتر اعمال شد · منبع واحد snapshot.");
       }).catch(function (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       });
     };
     document.getElementById("printBtn").onclick = function () { window.print(); };
@@ -1504,7 +1549,7 @@
         message.textContent = uiT("summary_copied", "خلاصه کپی شد.");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("csvBtn").onclick = async function () {
@@ -1514,7 +1559,7 @@
         message.textContent = uiT("csv_done", "CSV دانلود شد.");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("excelBtn").onclick = async function () {
@@ -1524,7 +1569,7 @@
         message.textContent = uiT("excel_done", "Excel دانلود شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ").";
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("jsonBtn").onclick = async function () {
@@ -1542,37 +1587,45 @@
         message.textContent = uiT("json_same", "JSON از همان منبع حسابداری داشبورد.");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
-    document.getElementById("pdfBtn").onclick =
-    document.getElementById("reportPdfBtn").onclick =
-    document.getElementById("giovanniPdfBtn").onclick = async function () {
+    async function downloadAccountantPdf(statusId) {
+      if (statusId) setBtnStatus(statusId, uiT("pdf_preparing", "در حال تهیه PDF…"), "wait");
+      message.className = "message";
+      message.textContent = uiT("pdf_preparing", "در حال تهیه PDF…");
       try {
         await downloadBlob(downloadUrlFor("export_pdf_report"), "havkar-owner-finance-report.pdf");
         message.className = "message ok";
         message.textContent = uiT("pdf_same", "PDF از همان منبع حسابداری داشبورد.");
+        if (statusId) setBtnStatus(statusId, uiT("pdf_same", "PDF از همان منبع حسابداری داشبورد."), "ok");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
+        if (statusId) setBtnStatus(statusId, uiError(err), "err");
       }
-    };
-    document.getElementById("zipBtn").onclick =
-    document.getElementById("giovanniBtn").onclick = async function () {
+    }
+    async function downloadAccountantPack(statusId) {
+      if (statusId) setBtnStatus(statusId, uiT("pack_preparing", "در حال تهیه گزارش حسابدار…"), "wait");
+      message.className = "message";
+      message.textContent = uiT("pack_preparing", "در حال تهیه گزارش حسابدار…");
       try {
         var bytes = await downloadBlob(downloadUrlFor("giovanni_pack", { format: "zip" }), "havkar-accountant-pack.zip");
+        var okText = uiT("zip_ready", "بسته حسابدار ZIP آماده شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ") — " + uiT("no_auto_send", "بدون ارسال خودکار") + ".";
         message.className = "message ok";
-        message.textContent = uiT("zip_ready", "بسته حسابدار ZIP آماده شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ") — " + uiT("no_auto_send", "بدون ارسال خودکار") + ".";
+        message.textContent = okText;
+        if (statusId) setBtnStatus(statusId, okText, "ok");
         showSection("accountant");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
+        if (statusId) setBtnStatus(statusId, uiError(err), "err");
       }
-    };
-    document.getElementById("giovanniCopyBtn").onclick =
-    document.getElementById("reportCopyBtn").onclick = document.getElementById("copyBtn").onclick;
-    document.getElementById("giovanniJsonBtn").onclick =
-    document.getElementById("reportJsonBtn").onclick = async function () {
+    }
+    async function loadAccountantJson(statusId) {
+      if (statusId) setBtnStatus(statusId, uiT("json_preparing", "در حال دریافت JSON بسته…"), "wait");
+      message.className = "message";
+      message.textContent = uiT("json_preparing", "در حال دریافت JSON بسته…");
       try {
         var body = await api("giovanni_pack", Object.assign(filterParams(), { format: "json" }));
         var acc = body.accounting || {};
@@ -1587,12 +1640,38 @@
         });
         message.className = "message ok";
         message.textContent = uiT("pack_json_loaded", "JSON بسته حسابدار بارگذاری شد.");
+        if (statusId) setBtnStatus(statusId, uiT("pack_json_loaded", "JSON بسته حسابدار بارگذاری شد."), "ok");
         showSection("accountant");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
+        if (statusId) setBtnStatus(statusId, uiError(err), "err");
+      }
+    }
+    document.getElementById("pdfBtn").onclick =
+    document.getElementById("reportPdfBtn").onclick = function () { return downloadAccountantPdf(""); };
+    document.getElementById("giovanniPdfBtn").onclick = function () { return downloadAccountantPdf("giovanniPdfBtnStatus"); };
+    document.getElementById("zipBtn").onclick = function () { return downloadAccountantPack(""); };
+    document.getElementById("giovanniBtn").onclick = function () { return downloadAccountantPack("giovanniBtnStatus"); };
+    document.getElementById("reportCopyBtn").onclick = document.getElementById("copyBtn").onclick;
+    document.getElementById("giovanniCopyBtn").onclick = async function () {
+      setBtnStatus("giovanniCopyBtnStatus", uiT("copy_preparing", "در حال کپی خلاصه بسته…"), "wait");
+      message.className = "message";
+      message.textContent = uiT("copy_preparing", "در حال کپی خلاصه بسته…");
+      try {
+        var body = await api("copy_summary", filterParams());
+        await navigator.clipboard.writeText(body.text || "");
+        message.className = "message ok";
+        message.textContent = uiT("summary_copied", "خلاصه کپی شد.");
+        setBtnStatus("giovanniCopyBtnStatus", uiT("summary_copied", "خلاصه کپی شد."), "ok");
+      } catch (err) {
+        message.className = "message err";
+        message.textContent = uiError(err);
+        setBtnStatus("giovanniCopyBtnStatus", uiError(err), "err");
       }
     };
+    document.getElementById("reportJsonBtn").onclick = function () { return loadAccountantJson(""); };
+    document.getElementById("giovanniJsonBtn").onclick = function () { return loadAccountantJson("giovanniJsonBtnStatus"); };
     document.getElementById("pecAuthNoopBtn").onclick = async function () {
       var out = document.getElementById("pecAuthNoopOut");
       try {
@@ -1639,7 +1718,7 @@
       } catch (err) {
         out.textContent = "";
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("has78Btn").onclick = async function () {
@@ -1668,7 +1747,7 @@
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("has129Btn").onclick = async function () {
@@ -1694,7 +1773,7 @@
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("has129TestXmlBtn").onclick = async function () {
@@ -1708,7 +1787,7 @@
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("has164PolicyBtn").onclick = async function () {
@@ -1740,7 +1819,7 @@
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("has164SamplesBtn").onclick = async function () {
@@ -1766,7 +1845,7 @@
         showSection("invoices");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("has59Btn").onclick = async function () {
@@ -1777,7 +1856,7 @@
         await loadDashboard();
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("reconcileBtn").onclick = async function () {
@@ -1793,7 +1872,7 @@
         showSection("reconciliation");
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("stellarBtn").onclick = async function () {
@@ -1804,7 +1883,7 @@
         await loadDashboard();
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("searchBtn").onclick = async function () {
@@ -1818,7 +1897,7 @@
         bindTxTable(root);
         showSection("invoices");
       } catch (err) {
-        root.textContent = err.message;
+        root.textContent = uiError(err);
       }
     };
     document.getElementById("viesBtn").onclick = async function () {
@@ -1833,7 +1912,7 @@
           " · " + uiT("vies_live_claim", "ادعای زنده") + "=" + ((body.vies && body.vies.vies_live_claimed) ? uiT("yes", "بله") : uiT("no", "خیر"));
       } catch (err) {
         message.className = "message err";
-        message.textContent = err.message;
+        message.textContent = uiError(err);
       }
     };
     document.getElementById("taxBtn").onclick = async function () {
@@ -1858,7 +1937,7 @@
       } catch (err) {
         paintBoard("taxOut", {
           title: statusUi ? statusUi.t("tax_class") : "طبقه‌بندی مالیاتی",
-          rows: [{ label: uiT("error", "خطا"), value: err.message, tone: "red" }]
+          rows: [{ label: uiT("error", "خطا"), value: uiError(err), tone: "red" }]
         });
       }
     };
@@ -1896,7 +1975,7 @@
       message.textContent = readinessMessage(dashCache);
     } catch (err) {
       message.className = "message err";
-      message.textContent = err.message || uiT("owner_only", "دسترسی فقط برای مالک اصلی است.");
+      message.textContent = uiError(err) || uiT("owner_only", "دسترسی فقط برای مالک اصلی است.");
       if (/owner_only|forbidden|403/i.test(String(err.message || ""))) {
         ownerUnauthorized = true;
         paintOwnerChip();
