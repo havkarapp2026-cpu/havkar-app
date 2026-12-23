@@ -374,7 +374,18 @@
       "oss_required_blocked": "OSS required, blocked",
       "non_eu_supportable_out_of_scope_it_iva": "Non-EU, outside Italian IVA scope",
       "non_eu_blocked": "Non-EU blocked",
-      "sdi_send_blocker": "The owner must approve the invoice and then send it from the owner PEC to the official SdI PEC, or use the AdE portal. AUTH/NOOP success is not permission to send mail or invoices. Tax and RF19 gates stay off."
+      "sdi_send_blocker": "The owner must approve the invoice and then send it from the owner PEC to the official SdI PEC, or use the AdE portal. AUTH/NOOP success is not permission to send mail or invoices. Tax and RF19 gates stay off.",
+      "has126_fatturapa_xsd_issuance": "FatturaPA XSD issuance",
+      "has132_auto_einvoice": "Automatic electronic invoice",
+      "has133_aruba_pec_transport": "PEC transport",
+      "has72_ads_finance_bridge": "Ads finance bridge",
+      "visura_aa9_legal_sync": "Visura and AA9 legal sync",
+      "xsd_sample_numbering_conservazione_ready": "Sample XSD, numbering, and conservazione ready",
+      "pipeline_ready_gates_off": "Pipeline ready, gates off",
+      "smtp_imap_ready_gates_off": "SMTP and IMAP ready, gates off",
+      "ledger_receipt_pending_fatturapa": "Ledger receipt ready, FatturaPA pending",
+      "manual_owner_spid_secondary": "Manual owner SPID, secondary path",
+      "owner_declared_identity_aa9": "Owner-declared identity and AA9"
     },
     "it": {
       "page_title": "Centro finanziario e fatture",
@@ -718,7 +729,18 @@
       "oss_required_blocked": "OSS richiesto, bloccato",
       "non_eu_supportable_out_of_scope_it_iva": "Extra UE, fuori ambito IVA italiana",
       "non_eu_blocked": "Extra UE bloccato",
-      "sdi_send_blocker": "Il titolare deve approvare la fattura e poi inviarla dalla PEC del titolare alla PEC ufficiale SdI, oppure usare il portale AdE. Il successo AUTH/NOOP non autorizza l'invio di mail o fatture. I cancelli fiscali e RF19 restano spenti."
+      "sdi_send_blocker": "Il titolare deve approvare la fattura e poi inviarla dalla PEC del titolare alla PEC ufficiale SdI, oppure usare il portale AdE. Il successo AUTH/NOOP non autorizza l'invio di mail o fatture. I cancelli fiscali e RF19 restano spenti.",
+      "has126_fatturapa_xsd_issuance": "Emissione XSD FatturaPA",
+      "has132_auto_einvoice": "Fattura elettronica automatica",
+      "has133_aruba_pec_transport": "Trasporto PEC",
+      "has72_ads_finance_bridge": "Ponte finanziario annunci",
+      "visura_aa9_legal_sync": "Sincronizzazione legale visura e AA9",
+      "xsd_sample_numbering_conservazione_ready": "XSD campione, numerazione e conservazione pronti",
+      "pipeline_ready_gates_off": "Pipeline pronta, cancelli spenti",
+      "smtp_imap_ready_gates_off": "SMTP e IMAP pronti, cancelli spenti",
+      "ledger_receipt_pending_fatturapa": "Ricevuta di libro pronta, FatturaPA in attesa",
+      "manual_owner_spid_secondary": "SPID manuale del titolare, percorso secondario",
+      "owner_declared_identity_aa9": "Identità dichiarata dal titolare e AA9"
     },
     "sv": {
       "page_title": "Ekonomicenter och fakturor",
@@ -1062,7 +1084,18 @@
       "oss_required_blocked": "OSS krävs, blockerad",
       "non_eu_supportable_out_of_scope_it_iva": "Utanför EU, utanför italiensk moms",
       "non_eu_blocked": "Utanför EU, blockerad",
-      "sdi_send_blocker": "Ägaren måste godkänna fakturan och sedan skicka den från ägarens PEC till den officiella SdI-PEC:en, eller använda AdE-portalen. Lyckad AUTH/NOOP är inte tillstånd att skicka e-post eller fakturor. Skatte- och RF19-spärrar förblir av."
+      "sdi_send_blocker": "Ägaren måste godkänna fakturan och sedan skicka den från ägarens PEC till den officiella SdI-PEC:en, eller använda AdE-portalen. Lyckad AUTH/NOOP är inte tillstånd att skicka e-post eller fakturor. Skatte- och RF19-spärrar förblir av.",
+      "has126_fatturapa_xsd_issuance": "FatturaPA XSD-utfärdande",
+      "has132_auto_einvoice": "Automatisk e-faktura",
+      "has133_aruba_pec_transport": "PEC-transport",
+      "has72_ads_finance_bridge": "Annonsers finansbrygga",
+      "visura_aa9_legal_sync": "Juridisk synk av visura och AA9",
+      "xsd_sample_numbering_conservazione_ready": "Prov-XSD, numrering och conservazione redo",
+      "pipeline_ready_gates_off": "Pipeline redo, spärrar av",
+      "smtp_imap_ready_gates_off": "SMTP och IMAP redo, spärrar av",
+      "ledger_receipt_pending_fatturapa": "Huvudboks kvitto redo, FatturaPA väntar",
+      "manual_owner_spid_secondary": "Manuell ägar-SPID, sekundär väg",
+      "owner_declared_identity_aa9": "Ägardeklarerad identitet och AA9"
     },
     "de": {
       "page_title": "Finanzzentrum und Rechnungen",
@@ -1406,7 +1439,18 @@
       "oss_required_blocked": "OSS erforderlich, gesperrt",
       "non_eu_supportable_out_of_scope_it_iva": "Außerhalb der EU, außerhalb der italienischen MwSt.",
       "non_eu_blocked": "Außerhalb der EU gesperrt",
-      "sdi_send_blocker": "Der Inhaber muss die Rechnung freigeben und sie dann von der Inhaber-PEC an die offizielle SdI-PEC senden oder das AdE-Portal nutzen. Ein erfolgreiches AUTH/NOOP ist keine Erlaubnis, Mail oder Rechnungen zu senden. Steuer- und RF19-Gates bleiben aus."
+      "sdi_send_blocker": "Der Inhaber muss die Rechnung freigeben und sie dann von der Inhaber-PEC an die offizielle SdI-PEC senden oder das AdE-Portal nutzen. Ein erfolgreiches AUTH/NOOP ist keine Erlaubnis, Mail oder Rechnungen zu senden. Steuer- und RF19-Gates bleiben aus.",
+      "has126_fatturapa_xsd_issuance": "FatturaPA-XSD-Ausstellung",
+      "has132_auto_einvoice": "Automatische E-Rechnung",
+      "has133_aruba_pec_transport": "PEC-Transport",
+      "has72_ads_finance_bridge": "Anzeigen-Finanzbrücke",
+      "visura_aa9_legal_sync": "Rechtliche Synchronisierung von Visura und AA9",
+      "xsd_sample_numbering_conservazione_ready": "Muster-XSD, Nummerierung und Conservazione bereit",
+      "pipeline_ready_gates_off": "Pipeline bereit, Gates aus",
+      "smtp_imap_ready_gates_off": "SMTP und IMAP bereit, Gates aus",
+      "ledger_receipt_pending_fatturapa": "Hauptbuchbeleg bereit, FatturaPA ausstehend",
+      "manual_owner_spid_secondary": "Manuelle Inhaber-SPID, Nebenweg",
+      "owner_declared_identity_aa9": "Vom Inhaber erklärte Identität und AA9"
     },
     "fr": {
       "page_title": "Centre financier et factures",
@@ -1750,7 +1794,18 @@
       "oss_required_blocked": "OSS requis, bloqué",
       "non_eu_supportable_out_of_scope_it_iva": "Hors UE, hors champ de la TVA italienne",
       "non_eu_blocked": "Hors UE bloqué",
-      "sdi_send_blocker": "Le titulaire doit approuver la facture puis l'envoyer depuis la PEC du titulaire vers la PEC officielle SdI, ou utiliser le portail AdE. Un AUTH/NOOP réussi n'autorise pas l'envoi de courrier ou de factures. Les portes fiscales et RF19 restent éteintes."
+      "sdi_send_blocker": "Le titulaire doit approuver la facture puis l'envoyer depuis la PEC du titulaire vers la PEC officielle SdI, ou utiliser le portail AdE. Un AUTH/NOOP réussi n'autorise pas l'envoi de courrier ou de factures. Les portes fiscales et RF19 restent éteintes.",
+      "has126_fatturapa_xsd_issuance": "Émission XSD FatturaPA",
+      "has132_auto_einvoice": "Facture électronique automatique",
+      "has133_aruba_pec_transport": "Transport PEC",
+      "has72_ads_finance_bridge": "Pont financier des annonces",
+      "visura_aa9_legal_sync": "Synchronisation légale visura et AA9",
+      "xsd_sample_numbering_conservazione_ready": "XSD d'échantillon, numérotation et conservazione prêts",
+      "pipeline_ready_gates_off": "Pipeline prêt, portes éteintes",
+      "smtp_imap_ready_gates_off": "SMTP et IMAP prêts, portes éteintes",
+      "ledger_receipt_pending_fatturapa": "Reçu du grand livre prêt, FatturaPA en attente",
+      "manual_owner_spid_secondary": "SPID manuel du titulaire, voie secondaire",
+      "owner_declared_identity_aa9": "Identité déclarée par le titulaire et AA9"
     },
     "es": {
       "page_title": "Centro financiero y facturas",
@@ -2094,7 +2149,18 @@
       "oss_required_blocked": "OSS requerido, bloqueado",
       "non_eu_supportable_out_of_scope_it_iva": "Fuera de la UE, fuera del ámbito del IVA italiano",
       "non_eu_blocked": "Fuera de la UE bloqueado",
-      "sdi_send_blocker": "El titular debe aprobar la factura y luego enviarla desde la PEC del titular a la PEC oficial de SdI, o usar el portal AdE. Un AUTH/NOOP correcto no autoriza el envío de correo ni facturas. Las puertas fiscales y RF19 permanecen apagadas."
+      "sdi_send_blocker": "El titular debe aprobar la factura y luego enviarla desde la PEC del titular a la PEC oficial de SdI, o usar el portal AdE. Un AUTH/NOOP correcto no autoriza el envío de correo ni facturas. Las puertas fiscales y RF19 permanecen apagadas.",
+      "has126_fatturapa_xsd_issuance": "Emisión XSD de FatturaPA",
+      "has132_auto_einvoice": "Factura electrónica automática",
+      "has133_aruba_pec_transport": "Transporte PEC",
+      "has72_ads_finance_bridge": "Puente financiero de anuncios",
+      "visura_aa9_legal_sync": "Sincronización legal de visura y AA9",
+      "xsd_sample_numbering_conservazione_ready": "XSD de muestra, numeración y conservazione listos",
+      "pipeline_ready_gates_off": "Canal listo, puertas apagadas",
+      "smtp_imap_ready_gates_off": "SMTP e IMAP listos, puertas apagadas",
+      "ledger_receipt_pending_fatturapa": "Recibo del libro listo, FatturaPA pendiente",
+      "manual_owner_spid_secondary": "SPID manual del titular, vía secundaria",
+      "owner_declared_identity_aa9": "Identidad declarada por el titular y AA9"
     },
     "pt": {
       "page_title": "Centro financeiro e faturas",
@@ -2438,7 +2504,18 @@
       "oss_required_blocked": "OSS necessário, bloqueado",
       "non_eu_supportable_out_of_scope_it_iva": "Fora da UE, fora do âmbito do IVA italiano",
       "non_eu_blocked": "Fora da UE bloqueado",
-      "sdi_send_blocker": "O titular deve aprovar a fatura e depois enviá-la da PEC do titular para a PEC oficial do SdI, ou usar o portal AdE. Um AUTH/NOOP bem-sucedido não autoriza o envio de correio ou faturas. As portas fiscais e RF19 permanecem desligadas."
+      "sdi_send_blocker": "O titular deve aprovar a fatura e depois enviá-la da PEC do titular para a PEC oficial do SdI, ou usar o portal AdE. Um AUTH/NOOP bem-sucedido não autoriza o envio de correio ou faturas. As portas fiscais e RF19 permanecem desligadas.",
+      "has126_fatturapa_xsd_issuance": "Emissão XSD FatturaPA",
+      "has132_auto_einvoice": "Fatura eletrónica automática",
+      "has133_aruba_pec_transport": "Transporte PEC",
+      "has72_ads_finance_bridge": "Ponte financeira de anúncios",
+      "visura_aa9_legal_sync": "Sincronização legal de visura e AA9",
+      "xsd_sample_numbering_conservazione_ready": "XSD de amostra, numeração e conservazione prontos",
+      "pipeline_ready_gates_off": "Pipeline pronto, portas desligadas",
+      "smtp_imap_ready_gates_off": "SMTP e IMAP prontos, portas desligadas",
+      "ledger_receipt_pending_fatturapa": "Recibo do livro pronto, FatturaPA pendente",
+      "manual_owner_spid_secondary": "SPID manual do titular, caminho secundário",
+      "owner_declared_identity_aa9": "Identidade declarada pelo titular e AA9"
     },
     "nl": {
       "page_title": "Financieel centrum en facturen",
@@ -2782,7 +2859,18 @@
       "oss_required_blocked": "OSS vereist, geblokkeerd",
       "non_eu_supportable_out_of_scope_it_iva": "Buiten de EU, buiten de Italiaanse btw",
       "non_eu_blocked": "Buiten de EU geblokkeerd",
-      "sdi_send_blocker": "De eigenaar moet de factuur goedkeuren en die daarna vanaf de PEC van de eigenaar naar de officiële SdI-PEC sturen, of het AdE-portaal gebruiken. Een geslaagde AUTH/NOOP is geen toestemming om mail of facturen te versturen. Fiscale en RF19-poorten blijven uit."
+      "sdi_send_blocker": "De eigenaar moet de factuur goedkeuren en die daarna vanaf de PEC van de eigenaar naar de officiële SdI-PEC sturen, of het AdE-portaal gebruiken. Een geslaagde AUTH/NOOP is geen toestemming om mail of facturen te versturen. Fiscale en RF19-poorten blijven uit.",
+      "has126_fatturapa_xsd_issuance": "FatturaPA XSD-uitgifte",
+      "has132_auto_einvoice": "Automatische e-factuur",
+      "has133_aruba_pec_transport": "PEC-transport",
+      "has72_ads_finance_bridge": "Advertentie-financiële brug",
+      "visura_aa9_legal_sync": "Juridische sync van visura en AA9",
+      "xsd_sample_numbering_conservazione_ready": "Voorbeeld-XSD, nummering en conservazione gereed",
+      "pipeline_ready_gates_off": "Pipeline gereed, poorten uit",
+      "smtp_imap_ready_gates_off": "SMTP en IMAP gereed, poorten uit",
+      "ledger_receipt_pending_fatturapa": "Grootboekbon gereed, FatturaPA in afwachting",
+      "manual_owner_spid_secondary": "Handmatige eigenaar-SPID, secundair pad",
+      "owner_declared_identity_aa9": "Door eigenaar verklaarde identiteit en AA9"
     },
     "pl": {
       "page_title": "Centrum finansowe i faktury",
@@ -3126,7 +3214,18 @@
       "oss_required_blocked": "Wymagany OSS, zablokowane",
       "non_eu_supportable_out_of_scope_it_iva": "Spoza UE, poza zakresem włoskiego VAT",
       "non_eu_blocked": "Spoza UE, zablokowane",
-      "sdi_send_blocker": "Właściciel musi zatwierdzić fakturę, a potem wysłać ją z PEC właściciela na oficjalny PEC SdI albo użyć portalu AdE. Udany AUTH/NOOP nie uprawnia do wysyłania poczty ani faktur. Bramki podatkowe i RF19 pozostają wyłączone."
+      "sdi_send_blocker": "Właściciel musi zatwierdzić fakturę, a potem wysłać ją z PEC właściciela na oficjalny PEC SdI albo użyć portalu AdE. Udany AUTH/NOOP nie uprawnia do wysyłania poczty ani faktur. Bramki podatkowe i RF19 pozostają wyłączone.",
+      "has126_fatturapa_xsd_issuance": "Wystawianie XSD FatturaPA",
+      "has132_auto_einvoice": "Automatyczna faktura elektroniczna",
+      "has133_aruba_pec_transport": "Transport PEC",
+      "has72_ads_finance_bridge": "Most finansowy reklam",
+      "visura_aa9_legal_sync": "Prawna synchronizacja visura i AA9",
+      "xsd_sample_numbering_conservazione_ready": "Przykładowy XSD, numeracja i conservazione gotowe",
+      "pipeline_ready_gates_off": "Potok gotowy, bramki wyłączone",
+      "smtp_imap_ready_gates_off": "SMTP i IMAP gotowe, bramki wyłączone",
+      "ledger_receipt_pending_fatturapa": "Pokwitowanie księgi gotowe, FatturaPA oczekuje",
+      "manual_owner_spid_secondary": "Ręczny SPID właściciela, ścieżka zapasowa",
+      "owner_declared_identity_aa9": "Tożsamość zadeklarowana przez właściciela i AA9"
     },
     "id": {
       "page_title": "Pusat keuangan dan faktur",
@@ -3470,7 +3569,18 @@
       "oss_required_blocked": "OSS diperlukan, diblokir",
       "non_eu_supportable_out_of_scope_it_iva": "Di luar UE, di luar cakupan IVA Italia",
       "non_eu_blocked": "Di luar UE diblokir",
-      "sdi_send_blocker": "Pemilik harus menyetujui faktur lalu mengirimnya dari PEC pemilik ke PEC resmi SdI, atau memakai portal AdE. Keberhasilan AUTH/NOOP bukan izin mengirim surat atau faktur. Gerbang pajak dan RF19 tetap mati."
+      "sdi_send_blocker": "Pemilik harus menyetujui faktur lalu mengirimnya dari PEC pemilik ke PEC resmi SdI, atau memakai portal AdE. Keberhasilan AUTH/NOOP bukan izin mengirim surat atau faktur. Gerbang pajak dan RF19 tetap mati.",
+      "has126_fatturapa_xsd_issuance": "Penerbitan XSD FatturaPA",
+      "has132_auto_einvoice": "Faktur elektronik otomatis",
+      "has133_aruba_pec_transport": "Transport PEC",
+      "has72_ads_finance_bridge": "Jembatan keuangan iklan",
+      "visura_aa9_legal_sync": "Sinkronisasi hukum visura dan AA9",
+      "xsd_sample_numbering_conservazione_ready": "XSD sampel, penomoran, dan conservazione siap",
+      "pipeline_ready_gates_off": "Pipeline siap, gerbang mati",
+      "smtp_imap_ready_gates_off": "SMTP dan IMAP siap, gerbang mati",
+      "ledger_receipt_pending_fatturapa": "Bukti buku besar siap, FatturaPA tertunda",
+      "manual_owner_spid_secondary": "SPID manual pemilik, jalur sekunder",
+      "owner_declared_identity_aa9": "Identitas yang dinyatakan pemilik dan AA9"
     },
     "ckb": {
       "page_title": "ناوەندی دارایی و پسووڵە",
@@ -3814,7 +3924,18 @@
       "oss_required_blocked": "OSS پێویستە، ڕاگیراوە",
       "non_eu_supportable_out_of_scope_it_iva": "دەرەوەی یەکێتی ئەورووپا، دەرەوەی بواری IVAی ئیتاڵیا",
       "non_eu_blocked": "دەرەوەی یەکێتی ئەورووپا ڕاگیراوە",
-      "sdi_send_blocker": "خاوەن دەبێت پسووڵە پەسەند بکات و پاشان لە PECی خاوەنەوە بۆ PECی فەرمی SdI بینێرێت، یان پۆرتاڵی AdE بەکاربهێنێت. سەرکەوتنی AUTH/NOOP مۆڵەتی ناردنی نامە یان پسووڵە نییە. دەروازەکانی باج و RF19 داخراو دەمێننەوە."
+      "sdi_send_blocker": "خاوەن دەبێت پسووڵە پەسەند بکات و پاشان لە PECی خاوەنەوە بۆ PECی فەرمی SdI بینێرێت، یان پۆرتاڵی AdE بەکاربهێنێت. سەرکەوتنی AUTH/NOOP مۆڵەتی ناردنی نامە یان پسووڵە نییە. دەروازەکانی باج و RF19 داخراو دەمێننەوە.",
+      "has126_fatturapa_xsd_issuance": "دەرچوونی XSDی فاکتوراپا",
+      "has132_auto_einvoice": "پسووڵەی ئەلیکترۆنیی خۆکار",
+      "has133_aruba_pec_transport": "گواستنەوەی PEC",
+      "has72_ads_finance_bridge": "پردی دارایی ڕیکلام",
+      "visura_aa9_legal_sync": "هاوکاتکردنی یاسایی ڤیزورا و AA9",
+      "xsd_sample_numbering_conservazione_ready": "نموونەی XSD، ژمارەدانان و پاراستن ئامادەن",
+      "pipeline_ready_gates_off": "هێڵی کار ئامادەیە، دەروازەکان داخراون",
+      "smtp_imap_ready_gates_off": "SMTP و IMAP ئامادەن، دەروازەکان داخراون",
+      "ledger_receipt_pending_fatturapa": "پسووڵەی دەفتەر ئامادەیە، فاکتوراپا چاوەڕوانە",
+      "manual_owner_spid_secondary": "SPIDی دەستی خاوەن، ڕێڕەوی لاوەکی",
+      "owner_declared_identity_aa9": "ناسنامەی ڕاگەیەنراوی خاوەن و AA9"
     },
     "kmr": {
       "page_title": "Navenda darayî û fatûreyî",
@@ -4158,7 +4279,18 @@
       "oss_required_blocked": "OSS pêwîst e, hatiye astengkirin",
       "non_eu_supportable_out_of_scope_it_iva": "Derveyî YE, derveyî qada IVA ya Îtalyayê",
       "non_eu_blocked": "Derveyî YE hatiye astengkirin",
-      "sdi_send_blocker": "Xwedî divê fatûreyê bipejirîne û paşê ji PEC-a xwedî bişîne PEC-a fermî ya SdI, an jî portala AdE bi kar bîne. Serkeftina AUTH/NOOP destûra şandina name an fatûreyê nîne. Dergehên bacê û RF19 girtî dimînin."
+      "sdi_send_blocker": "Xwedî divê fatûreyê bipejirîne û paşê ji PEC-a xwedî bişîne PEC-a fermî ya SdI, an jî portala AdE bi kar bîne. Serkeftina AUTH/NOOP destûra şandina name an fatûreyê nîne. Dergehên bacê û RF19 girtî dimînin.",
+      "has126_fatturapa_xsd_issuance": "Derxistina XSD ya FatturaPA",
+      "has132_auto_einvoice": "Fatura elektronîk a otomatîk",
+      "has133_aruba_pec_transport": "Veguhestina PEC",
+      "has72_ads_finance_bridge": "Pira darayî ya reklaman",
+      "visura_aa9_legal_sync": "Hevdemkirina yasayî ya visura û AA9",
+      "xsd_sample_numbering_conservazione_ready": "XSD ya nimûne, hejmarkirin û conservazione amade ne",
+      "pipeline_ready_gates_off": "Xeta kar amade ye, dergeh girtî ne",
+      "smtp_imap_ready_gates_off": "SMTP û IMAP amade ne, dergeh girtî ne",
+      "ledger_receipt_pending_fatturapa": "Meqbûza defterê amade ye, FatturaPA li bendê ye",
+      "manual_owner_spid_secondary": "SPID-a destî ya xwedî, rêya duyemîn",
+      "owner_declared_identity_aa9": "Nasnameya ku xwedî eşkere kiriye û AA9"
     },
     "tr": {
       "page_title": "Finans merkezi ve faturalar",
@@ -4502,7 +4634,18 @@
       "oss_required_blocked": "OSS gerekli, engellendi",
       "non_eu_supportable_out_of_scope_it_iva": "AB dışı, İtalyan KDV kapsamı dışında",
       "non_eu_blocked": "AB dışı engellendi",
-      "sdi_send_blocker": "Sahip faturayı onaylamalı ve ardından sahip PEC üzerinden resmi SdI PEC adresine göndermeli veya AdE portalını kullanmalıdır. AUTH/NOOP başarısı posta veya fatura gönderme izni değildir. Vergi ve RF19 kapıları kapalı kalır."
+      "sdi_send_blocker": "Sahip faturayı onaylamalı ve ardından sahip PEC üzerinden resmi SdI PEC adresine göndermeli veya AdE portalını kullanmalıdır. AUTH/NOOP başarısı posta veya fatura gönderme izni değildir. Vergi ve RF19 kapıları kapalı kalır.",
+      "has126_fatturapa_xsd_issuance": "FatturaPA XSD kesimi",
+      "has132_auto_einvoice": "Otomatik elektronik fatura",
+      "has133_aruba_pec_transport": "PEC aktarımı",
+      "has72_ads_finance_bridge": "Reklam finans köprüsü",
+      "visura_aa9_legal_sync": "Visura ve AA9 yasal eşitlemesi",
+      "xsd_sample_numbering_conservazione_ready": "Örnek XSD, numaralandırma ve conservazione hazır",
+      "pipeline_ready_gates_off": "Hat hazır, kapılar kapalı",
+      "smtp_imap_ready_gates_off": "SMTP ve IMAP hazır, kapılar kapalı",
+      "ledger_receipt_pending_fatturapa": "Defter makbuzu hazır, FatturaPA bekliyor",
+      "manual_owner_spid_secondary": "Sahibin elle SPID işlemi, ikincil yol",
+      "owner_declared_identity_aa9": "Sahibin bildirdiği kimlik ve AA9"
     },
     "ar": {
       "page_title": "المركز المالي والفواتير",
@@ -4846,7 +4989,18 @@
       "oss_required_blocked": "OSS مطلوب، محظور",
       "non_eu_supportable_out_of_scope_it_iva": "خارج الاتحاد الأوروبي، خارج نطاق ضريبة القيمة المضافة الإيطالية",
       "non_eu_blocked": "خارج الاتحاد الأوروبي ومحظور",
-      "sdi_send_blocker": "يجب على المالك اعتماد الفاتورة ثم إرسالها من PEC المالك إلى PEC الرسمي لـ SdI، أو استخدام بوابة AdE. نجاح AUTH/NOOP ليس إذناً بإرسال بريد أو فواتير. بوابات الضريبة وRF19 تبقى مطفأة."
+      "sdi_send_blocker": "يجب على المالك اعتماد الفاتورة ثم إرسالها من PEC المالك إلى PEC الرسمي لـ SdI، أو استخدام بوابة AdE. نجاح AUTH/NOOP ليس إذناً بإرسال بريد أو فواتير. بوابات الضريبة وRF19 تبقى مطفأة.",
+      "has126_fatturapa_xsd_issuance": "إصدار XSD لفاتورة با",
+      "has132_auto_einvoice": "فاتورة إلكترونية تلقائية",
+      "has133_aruba_pec_transport": "نقل PEC",
+      "has72_ads_finance_bridge": "جسر مالي للإعلانات",
+      "visura_aa9_legal_sync": "مزامنة قانونية للسجل وAA9",
+      "xsd_sample_numbering_conservazione_ready": "عينة XSD والترقيم والحفظ جاهزة",
+      "pipeline_ready_gates_off": "المسار جاهز والبوابات مطفأة",
+      "smtp_imap_ready_gates_off": "SMTP وIMAP جاهزان والبوابات مطفأة",
+      "ledger_receipt_pending_fatturapa": "إيصال الدفتر جاهز وفاتورة با قيد الانتظار",
+      "manual_owner_spid_secondary": "SPID يدوي للمالك، مسار ثانوي",
+      "owner_declared_identity_aa9": "هوية أعلنها المالك وAA9"
     },
     "fa": {
       "page_title": "مرکز مالی و فاکتورها",
@@ -5190,7 +5344,18 @@
       "oss_required_blocked": "OSS لازم است، مسدود",
       "non_eu_supportable_out_of_scope_it_iva": "خارج از اتحادیه اروپا، خارج از دامنه مالیات بر ارزش افزوده ایتالیا",
       "non_eu_blocked": "خارج از اتحادیه اروپا، مسدود",
-      "sdi_send_blocker": "مالک باید فاکتور را تأیید کند و سپس آن را از PEC مالک به PEC رسمی SdI بفرستد، یا از درگاه AdE استفاده کند. موفقیت AUTH/NOOP اجازه ارسال نامه یا فاکتور نیست. دروازه‌های مالیاتی و RF19 خاموش می‌مانند."
+      "sdi_send_blocker": "مالک باید فاکتور را تأیید کند و سپس آن را از PEC مالک به PEC رسمی SdI بفرستد، یا از درگاه AdE استفاده کند. موفقیت AUTH/NOOP اجازه ارسال نامه یا فاکتور نیست. دروازه‌های مالیاتی و RF19 خاموش می‌مانند.",
+      "has126_fatturapa_xsd_issuance": "صدور XSD فاکتوراپا",
+      "has132_auto_einvoice": "فاکتور الکترونیکی خودکار",
+      "has133_aruba_pec_transport": "انتقال PEC",
+      "has72_ads_finance_bridge": "پل مالی تبلیغات",
+      "visura_aa9_legal_sync": "همگام‌سازی حقوقی ویزورا و AA9",
+      "xsd_sample_numbering_conservazione_ready": "نمونه XSD، شماره‌گذاری و نگهداری آماده",
+      "pipeline_ready_gates_off": "خط لوله آماده، دروازه‌ها خاموش",
+      "smtp_imap_ready_gates_off": "SMTP و IMAP آماده، دروازه‌ها خاموش",
+      "ledger_receipt_pending_fatturapa": "رسید دفترکل آماده، فاکتوراپا در انتظار",
+      "manual_owner_spid_secondary": "SPID دستی مالک، مسیر فرعی",
+      "owner_declared_identity_aa9": "هویت اعلام‌شده مالک و AA9"
     },
     "ur": {
       "page_title": "مالی مرکز اور انوائسز",
@@ -5534,7 +5699,18 @@
       "oss_required_blocked": "OSS درکار، مسدود",
       "non_eu_supportable_out_of_scope_it_iva": "یورپی یونین سے باہر، اطالوی IVA کے دائرے سے باہر",
       "non_eu_blocked": "یورپی یونین سے باہر، مسدود",
-      "sdi_send_blocker": "مالک کو انوائس منظور کرنی ہوگی اور پھر مالک کی PEC سے سرکاری SdI PEC پر بھیجنی ہوگی، یا AdE پورٹل استعمال کرنا ہوگا۔ AUTH/NOOP کامیابی خط یا انوائس بھیجنے کی اجازت نہیں۔ ٹیکس اور RF19 گیٹ بند رہتے ہیں۔"
+      "sdi_send_blocker": "مالک کو انوائس منظور کرنی ہوگی اور پھر مالک کی PEC سے سرکاری SdI PEC پر بھیجنی ہوگی، یا AdE پورٹل استعمال کرنا ہوگا۔ AUTH/NOOP کامیابی خط یا انوائس بھیجنے کی اجازت نہیں۔ ٹیکس اور RF19 گیٹ بند رہتے ہیں۔",
+      "has126_fatturapa_xsd_issuance": "فاکتوراپا XSD اجرا",
+      "has132_auto_einvoice": "خودکار الیکٹرانک انوائس",
+      "has133_aruba_pec_transport": "PEC منتقلی",
+      "has72_ads_finance_bridge": "اشتہارات کا مالی پل",
+      "visura_aa9_legal_sync": "ویزورا اور AA9 کی قانونی ہم آہنگی",
+      "xsd_sample_numbering_conservazione_ready": "نمونہ XSD، نمبرنگ اور حفاظت تیار",
+      "pipeline_ready_gates_off": "پائپ لائن تیار، گیٹ بند",
+      "smtp_imap_ready_gates_off": "SMTP اور IMAP تیار، گیٹ بند",
+      "ledger_receipt_pending_fatturapa": "لیجر رسید تیار، فاکتوراپا زیر التوا",
+      "manual_owner_spid_secondary": "مالک کا دستی SPID، ثانوی راستہ",
+      "owner_declared_identity_aa9": "مالک کی اعلان کردہ شناخت اور AA9"
     },
     "hi": {
       "page_title": "वित्त केंद्र और चालान",
@@ -5878,7 +6054,18 @@
       "oss_required_blocked": "OSS आवश्यक, अवरुद्ध",
       "non_eu_supportable_out_of_scope_it_iva": "यूरोपीय संघ से बाहर, इतालवी IVA क्षेत्र से बाहर",
       "non_eu_blocked": "यूरोपीय संघ से बाहर, अवरुद्ध",
-      "sdi_send_blocker": "मालिक को चालान स्वीकृत करना होगा और फिर मालिक PEC से आधिकारिक SdI PEC पर भेजना होगा, या AdE पोर्टल उपयोग करना होगा। AUTH/NOOP सफलता डाक या चालान भेजने की अनुमति नहीं है। कर और RF19 द्वार बंद रहते हैं।"
+      "sdi_send_blocker": "मालिक को चालान स्वीकृत करना होगा और फिर मालिक PEC से आधिकारिक SdI PEC पर भेजना होगा, या AdE पोर्टल उपयोग करना होगा। AUTH/NOOP सफलता डाक या चालान भेजने की अनुमति नहीं है। कर और RF19 द्वार बंद रहते हैं।",
+      "has126_fatturapa_xsd_issuance": "FatturaPA XSD जारी करना",
+      "has132_auto_einvoice": "स्वचालित इलेक्ट्रॉनिक चालान",
+      "has133_aruba_pec_transport": "PEC परिवहन",
+      "has72_ads_finance_bridge": "विज्ञापन वित्त सेतु",
+      "visura_aa9_legal_sync": "विसुरा और AA9 का कानूनी समन्वय",
+      "xsd_sample_numbering_conservazione_ready": "नमूना XSD, क्रमांकन और संरक्षण तैयार",
+      "pipeline_ready_gates_off": "पाइपलाइन तैयार, द्वार बंद",
+      "smtp_imap_ready_gates_off": "SMTP और IMAP तैयार, द्वार बंद",
+      "ledger_receipt_pending_fatturapa": "बही रसीद तैयार, FatturaPA लंबित",
+      "manual_owner_spid_secondary": "मालिक का मैनुअल SPID, द्वितीयक मार्ग",
+      "owner_declared_identity_aa9": "मालिक द्वारा घोषित पहचान और AA9"
     },
     "ru": {
       "page_title": "Финансовый центр и счета",
@@ -6222,7 +6409,18 @@
       "oss_required_blocked": "Требуется OSS, заблокировано",
       "non_eu_supportable_out_of_scope_it_iva": "Вне ЕС, вне сферы итальянского НДС",
       "non_eu_blocked": "Вне ЕС, заблокировано",
-      "sdi_send_blocker": "Владелец должен одобрить счёт и затем отправить его с PEC владельца на официальный PEC SdI либо использовать портал AdE. Успешный AUTH/NOOP не даёт права отправлять почту или счета. Налоговые шлюзы и RF19 остаются выключенными."
+      "sdi_send_blocker": "Владелец должен одобрить счёт и затем отправить его с PEC владельца на официальный PEC SdI либо использовать портал AdE. Успешный AUTH/NOOP не даёт права отправлять почту или счета. Налоговые шлюзы и RF19 остаются выключенными.",
+      "has126_fatturapa_xsd_issuance": "Выпуск XSD FatturaPA",
+      "has132_auto_einvoice": "Автоматический электронный счёт",
+      "has133_aruba_pec_transport": "Передача PEC",
+      "has72_ads_finance_bridge": "Финансовый мост рекламы",
+      "visura_aa9_legal_sync": "Юридическая синхронизация визауры и AA9",
+      "xsd_sample_numbering_conservazione_ready": "Образец XSD, нумерация и хранение готовы",
+      "pipeline_ready_gates_off": "Конвейер готов, шлюзы выключены",
+      "smtp_imap_ready_gates_off": "SMTP и IMAP готовы, шлюзы выключены",
+      "ledger_receipt_pending_fatturapa": "Квитанция книги готова, FatturaPA ожидает",
+      "manual_owner_spid_secondary": "Ручной SPID владельца, запасной путь",
+      "owner_declared_identity_aa9": "Личность, заявленная владельцем, и AA9"
     },
     "zh": {
       "page_title": "财务中心与发票",
@@ -6566,7 +6764,18 @@
       "oss_required_blocked": "需要 OSS，已阻止",
       "non_eu_supportable_out_of_scope_it_iva": "非欧盟，不在意大利增值税范围内",
       "non_eu_blocked": "非欧盟，已阻止",
-      "sdi_send_blocker": "所有者必须批准发票，然后从所有者 PEC 发送到官方 SdI PEC，或使用 AdE 门户。AUTH/NOOP 成功并不授权发送邮件或发票。税务和 RF19 闸门保持关闭。"
+      "sdi_send_blocker": "所有者必须批准发票，然后从所有者 PEC 发送到官方 SdI PEC，或使用 AdE 门户。AUTH/NOOP 成功并不授权发送邮件或发票。税务和 RF19 闸门保持关闭。",
+      "has126_fatturapa_xsd_issuance": "FatturaPA XSD 开具",
+      "has132_auto_einvoice": "自动电子发票",
+      "has133_aruba_pec_transport": "PEC 传输",
+      "has72_ads_finance_bridge": "广告财务桥接",
+      "visura_aa9_legal_sync": "Visura 与 AA9 法律同步",
+      "xsd_sample_numbering_conservazione_ready": "样本 XSD、编号与保存已就绪",
+      "pipeline_ready_gates_off": "流程已就绪，闸门关闭",
+      "smtp_imap_ready_gates_off": "SMTP 与 IMAP 已就绪，闸门关闭",
+      "ledger_receipt_pending_fatturapa": "账本收据已就绪，FatturaPA 待处理",
+      "manual_owner_spid_secondary": "所有者手动 SPID，备用路径",
+      "owner_declared_identity_aa9": "所有者申报身份与 AA9"
     },
     "ja": {
       "page_title": "財務センターと請求書",
@@ -6910,7 +7119,18 @@
       "oss_required_blocked": "OSSが必要、停止",
       "non_eu_supportable_out_of_scope_it_iva": "EU域外、イタリア付加価値税の対象外",
       "non_eu_blocked": "EU域外、停止",
-      "sdi_send_blocker": "所有者は請求書を承認し、所有者PECから公式SdI PECへ送るか、AdEポータルを使う必要があります。AUTH/NOOPの成功はメールや請求書の送信許可ではありません。税ゲートとRF19はオフのままです。"
+      "sdi_send_blocker": "所有者は請求書を承認し、所有者PECから公式SdI PECへ送るか、AdEポータルを使う必要があります。AUTH/NOOPの成功はメールや請求書の送信許可ではありません。税ゲートとRF19はオフのままです。",
+      "has126_fatturapa_xsd_issuance": "FatturaPA XSD発行",
+      "has132_auto_einvoice": "自動電子請求書",
+      "has133_aruba_pec_transport": "PEC転送",
+      "has72_ads_finance_bridge": "広告の財務連携",
+      "visura_aa9_legal_sync": "VisuraとAA9の法的同期",
+      "xsd_sample_numbering_conservazione_ready": "見本XSD、採番、保存の準備完了",
+      "pipeline_ready_gates_off": "処理経路は準備済み、ゲートはオフ",
+      "smtp_imap_ready_gates_off": "SMTPとIMAPは準備済み、ゲートはオフ",
+      "ledger_receipt_pending_fatturapa": "元帳の受領は準備済み、FatturaPAは保留",
+      "manual_owner_spid_secondary": "所有者の手動SPID、予備経路",
+      "owner_declared_identity_aa9": "所有者が申告した本人確認とAA9"
     },
     "ko": {
       "page_title": "재무 센터와 청구서",
@@ -7254,7 +7474,18 @@
       "oss_required_blocked": "OSS 필요, 차단됨",
       "non_eu_supportable_out_of_scope_it_iva": "EU 외, 이탈리아 부가세 범위 밖",
       "non_eu_blocked": "EU 외, 차단됨",
-      "sdi_send_blocker": "소유자는 송장을 승인한 뒤 소유자 PEC에서 공식 SdI PEC로 보내거나 AdE 포털을 사용해야 합니다. AUTH/NOOP 성공은 메일이나 송장 발송 권한이 아닙니다. 세금 게이트와 RF19는 꺼진 상태로 유지됩니다."
+      "sdi_send_blocker": "소유자는 송장을 승인한 뒤 소유자 PEC에서 공식 SdI PEC로 보내거나 AdE 포털을 사용해야 합니다. AUTH/NOOP 성공은 메일이나 송장 발송 권한이 아닙니다. 세금 게이트와 RF19는 꺼진 상태로 유지됩니다.",
+      "has126_fatturapa_xsd_issuance": "FatturaPA XSD 발행",
+      "has132_auto_einvoice": "자동 전자 송장",
+      "has133_aruba_pec_transport": "PEC 전송",
+      "has72_ads_finance_bridge": "광고 재무 연결",
+      "visura_aa9_legal_sync": "Visura 및 AA9 법적 동기화",
+      "xsd_sample_numbering_conservazione_ready": "샘플 XSD, 번호 매기기, 보존 준비됨",
+      "pipeline_ready_gates_off": "파이프라인 준비됨, 게이트 꺼짐",
+      "smtp_imap_ready_gates_off": "SMTP 및 IMAP 준비됨, 게이트 꺼짐",
+      "ledger_receipt_pending_fatturapa": "원장 영수증 준비됨, FatturaPA 대기",
+      "manual_owner_spid_secondary": "소유자 수동 SPID, 보조 경로",
+      "owner_declared_identity_aa9": "소유자가 신고한 신원 및 AA9"
     }
   };
   var current = "fa";
