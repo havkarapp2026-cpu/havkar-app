@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const require = createRequire(import.meta.url);
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const pageI18n = require("../havkar-owner-finance-page-i18n.js");
+const page = fs.readFileSync(path.join(root, "owner-finance.html"), "utf8");
+
+const expectedLangs = [
+  "en", "it", "sv", "de", "fr", "es", "pt", "nl", "pl", "id",
+  "ckb", "kmr", "tr", "ar", "fa", "ur", "hi", "ru", "zh", "ja", "ko"
+];
+
+assert.deepEqual(pageI18n.languages.map((item) => item.code), expectedLangs);
+assert.equal(page.includes("havkar-owner-finance-page-i18n.js"), true);
+assert.equal(page.includes("preferred_language"), true);
+assert.equal(page.includes("resolveAccountLang"), true);
+assert.match(page, /AUTH\/NOOP مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود/);
+assert.match(page, /اجازه ارسال نامه یا فاکتور نیست/);
+assert.match(page, /بررسی AUTH\/NOOP صندوق PEC/);
+
+const requiredKeys = [
+  "page_title", "tab_dashboard", "filters", "apply_filter", "auth_noop_btn",
+  "legal_banner", "recon_note", "col_date", "ready", "owner_only"
+];
+for (const code of expectedLangs) {
+  pageI18n.setLang(code);
+  const pack = pageI18n.strings[code];
+  assert.equal(Object.keys(pack).length, 273, code);
+  for (const key of requiredKeys) {
+    assert.equal(String(pack[key] || "").length > 1, true, code + " " + key);
+  }
+  if (code !== "fa") {
+    assert.notEqual(pack.page_title, pageI18n.strings.fa.page_title, code);
+    assert.notEqual(pack.apply_filter, pageI18n.strings.fa.apply_filter, code);
+  }
+}
+
+assert.equal(pageI18n.isRtl("fa"), true);
+assert.equal(pageI18n.isRtl("ar"), true);
+assert.equal(pageI18n.isRtl("ur"), true);
+assert.equal(pageI18n.isRtl("ckb"), true);
+assert.equal(pageI18n.isRtl("en"), false);
+assert.equal(pageI18n.isRtl("kmr"), false);
+assert.equal(
+  pageI18n.resolveAccountLang({ user: { user_metadata: { preferred_language: "de" } } }, "fa"),
+  "de"
+);
+assert.equal(
+  pageI18n.resolveAccountLang({ user: { user_metadata: { preferred_language: "ckb" } } }, "en"),
+  "ckb"
+);
+assert.equal(pageI18n.resolveAccountLang({ user: { user_metadata: {} } }, "it"), "it");
+
+pageI18n.setLang("en");
+assert.equal(pageI18n.t("page_title"), "Finance center and invoices");
+pageI18n.setLang("fa");
+assert.equal(pageI18n.t("page_title"), "مرکز مالی و فاکتورها");
+
+console.log("OWNER_FINANCE_PAGE_I18N_TEST_OK");

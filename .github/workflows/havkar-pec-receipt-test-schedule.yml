@@ -37,7 +37,9 @@ jobs:
             tests/sdi-receipt-validate.test.mjs \
             tests/sdi-receipt-crypto.test.mjs \
             tests/pec-mime-intake.test.mjs \
-            tests/pec-receipt-schedule.test.mjs
+            tests/pec-receipt-schedule.test.mjs \
+            tests/pec-auto-receipt-intake.test.mjs \
+            tests/owner-finance-page-i18n.test.mjs
 
       - name: Run the isolated test timer without a mailbox or Production cron
         env:
