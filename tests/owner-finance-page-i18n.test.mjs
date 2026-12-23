@@ -19,6 +19,10 @@ assert.equal(page.includes("havkar-owner-finance-page-i18n.js"), true);
 assert.equal(page.includes("preferred_language"), true);
 assert.equal(page.includes("resolveAccountLang"), true);
 assert.equal(page.includes("HAVKAR_I18N.setLanguage"), false);
+assert.equal(page.includes("data-hk-theme-slot"), true);
+assert.equal(page.includes("owner_signed_in"), true);
+assert.equal(page.includes("Math.abs(Number(item.revenue_cents"), false);
+assert.equal(page.includes('id="ownerChip" data-i18n="session_wait"'), false);
 assert.match(page, /AUTH\/NOOP مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود/);
 assert.match(page, /اجازه ارسال نامه یا فاکتور نیست/);
 assert.match(page, /بررسی AUTH\/NOOP صندوق PEC/);
@@ -30,7 +34,15 @@ const requiredKeys = [
 for (const code of expectedLangs) {
   pageI18n.setLang(code);
   const pack = pageI18n.strings[code];
-  assert.equal(Object.keys(pack).length, 273, code);
+  assert.equal(Object.keys(pack).length, 342, code);
+  assert.equal(String(pack.owner_signed_in || "").length > 1, true, code + " owner_signed_in");
+  assert.equal(String(pack.payment_receipt || "").length > 1, true, code + " payment_receipt");
+  assert.equal(String(pack.not_submitted || "").length > 1, true, code + " not_submitted");
+  assert.equal(String(pack.cap_waiting || "").length > 1, true, code + " cap_waiting");
+  assert.equal(String(pack.unset || "").length > 1, true, code + " unset");
+  assert.equal(String(pack.sdi_send_blocker || "").length > 8, true, code + " sdi_send_blocker");
+  assert.equal(/\bOFF\b/.test(pack.forfettario_note + " " + pack.legal_banner + " " + pack.policy_loaded), false, code + " raw OFF");
+  assert.equal(/all sections operational|همه بخش‌ها عملیاتی|tutte le sezioni operative/i.test(pack.ready), false, code + " ready");
   for (const key of requiredKeys) {
     assert.equal(String(pack[key] || "").length > 1, true, code + " " + key);
   }
