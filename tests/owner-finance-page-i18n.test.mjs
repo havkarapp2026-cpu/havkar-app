@@ -18,6 +18,7 @@ assert.deepEqual(pageI18n.languages.map((item) => item.code), expectedLangs);
 assert.equal(page.includes("havkar-owner-finance-page-i18n.js"), true);
 assert.equal(page.includes("preferred_language"), true);
 assert.equal(page.includes("resolveAccountLang"), true);
+assert.equal(page.includes("HAVKAR_I18N.setLanguage"), false);
 assert.match(page, /AUTH\/NOOP مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود/);
 assert.match(page, /اجازه ارسال نامه یا فاکتور نیست/);
 assert.match(page, /بررسی AUTH\/NOOP صندوق PEC/);
