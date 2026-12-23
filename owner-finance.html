@@ -136,8 +136,9 @@
   html[dir="ltr"] .filters-toggle{text-align:left}
   table.tx-table th{background:var(--hk-surface);color:var(--hk-green-deep);font-weight:800;position:sticky;top:0}
   table.tx-table tr:hover td{background:#f7fcf8}
-  table.tx-table .col-date{width:18%;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
-  table.tx-table .col-amount{width:14%;white-space:nowrap;direction:ltr;unicode-bidi:isolate}
+  table.tx-table .col-date{width:18%;white-space:nowrap}
+  table.tx-table .col-amount{width:14%;white-space:nowrap}
+  table.tx-table .tx-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block;white-space:nowrap}
   table.tx-table .col-stream{width:16%}
   table.tx-table .col-id{width:34%}
   table.tx-table .col-act{width:18%}
@@ -157,17 +158,17 @@
   .charts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .charts-with-alerts{display:grid;grid-template-columns:1.2fr .8fr;gap:12px}
   .chart-box{background:linear-gradient(180deg,#fbfffc,#f3faf5);border:1px solid var(--hk-line);border-radius:16px;padding:12px;min-height:180px}
-  .chart{display:flex;align-items:stretch;gap:10px;height:220px;padding:8px 6px 28px;overflow-x:auto}
-  .bar-col{flex:1 0 44px;min-width:44px;display:flex;flex-direction:column;position:relative}
-  .bar-pos,.bar-neg{flex:1 1 50%;display:flex;justify-content:center;position:relative}
-  .bar-pos{align-items:flex-end;border-bottom:2px solid #8eae96}
-  .bar-neg{align-items:flex-start}
-  .bar{width:70%;max-width:42px;background:linear-gradient(180deg,var(--hk-green-2),var(--hk-green-deep));border-radius:10px 10px 0 0;position:relative}
+  .chart{display:flex;align-items:stretch;gap:10px;height:252px;padding:22px 8px 32px;overflow-x:auto;overflow-y:hidden}
+  .bar-col{flex:1 0 58px;min-width:58px;display:flex;flex-direction:column;position:relative}
+  .bar-pos,.bar-neg{flex:1 1 50%;display:flex;justify-content:center;position:relative;min-height:0}
+  .bar-pos{align-items:flex-end;border-bottom:2px solid #8eae96;padding-top:18px;box-sizing:border-box}
+  .bar-neg{align-items:flex-start;padding-bottom:18px;box-sizing:border-box}
+  .bar{width:70%;max-width:42px;max-height:calc(100% - 18px);background:linear-gradient(180deg,var(--hk-green-2),var(--hk-green-deep));border-radius:10px 10px 0 0;position:relative}
   .bar.neg{background:linear-gradient(180deg,#c45454,#8d1f1f);border-radius:0 0 10px 10px}
   .bar.count{background:linear-gradient(180deg,#3d9b5c,#146c2e)}
-  .bar span{position:absolute;left:50%;transform:translateX(-50%);font-size:10px;color:var(--hk-muted);white-space:nowrap;font-weight:700}
-  .bar-pos .bar span{bottom:100%;margin-bottom:2px}
-  .bar-neg .bar span{top:100%;margin-top:2px}
+  .bar span{position:absolute;left:50%;transform:translateX(-50%);font-size:11px;line-height:1.2;color:var(--hk-ink);white-space:nowrap;font-weight:800;overflow:visible}
+  .bar-pos .bar span{bottom:100%;margin-bottom:3px}
+  .bar-neg .bar span{top:100%;margin-top:3px}
   .bar-label{position:absolute;top:100%;left:50%;transform:translateX(-50%);font-size:10px;color:var(--hk-muted);white-space:nowrap;margin-top:4px;font-weight:700}
   .chart .empty{align-self:center;width:100%}
   .legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -230,10 +231,12 @@
     table.tx-table thead{display:none}
     table.tx-table tr{border-bottom:1px solid #e4f0e7;padding:8px 4px}
     table.tx-table td,table.tx-table .col-date,table.tx-table .col-amount,table.tx-table .col-stream,table.tx-table .col-id,table.tx-table .col-act{width:100%;max-width:none}
-    table.tx-table td{display:grid;grid-template-columns:minmax(92px,34%) minmax(0,1fr);gap:8px;align-items:start;border:0;padding:6px 8px}
-    table.tx-table td::before{content:attr(data-label);color:var(--hk-muted);font-weight:800}
+    table.tx-table td{display:grid;grid-template-columns:minmax(92px,34%) minmax(0,1fr);gap:8px;align-items:center;border:0;padding:6px 8px;direction:inherit}
+    table.tx-table td::before{content:attr(data-label);color:var(--hk-muted);font-weight:800;justify-self:start;text-align:start}
+    table.tx-table td > *{justify-self:start;text-align:start;min-width:0}
     table.tx-table .col-stream{display:grid}
-    table.tx-table .col-date,table.tx-table .col-amount{white-space:normal;overflow:visible}
+    table.tx-table .col-date,table.tx-table .col-amount{white-space:nowrap;overflow:visible;direction:inherit}
+    table.tx-table .col-date .tx-ltr,table.tx-table .col-amount .tx-ltr{justify-self:start}
     table.tx-table .id-trunc{display:block;max-width:100%;white-space:normal;overflow:visible;text-overflow:unset;overflow-wrap:anywhere}
     .table-wrap,.card{scroll-margin-top:190px}
     .status-row{grid-template-columns:1fr}
@@ -1125,8 +1128,8 @@
       var stream = row.revenue_stream || (row.metadata && row.metadata.revenue_stream) || "—";
       var idVal = rowIdValue(row);
       html += "<tr>" +
-        "<td class='col-date' data-label='" + esc(uiT("col_date", "تاریخ")) + "'>" + esc(formatDateFa(row.occurred_at)) + "</td>" +
-        "<td class='col-amount' data-label='" + esc(uiT("col_amount", "مبلغ")) + "'>" + esc(amount) + "</td>" +
+        "<td class='col-date' data-label='" + esc(uiT("col_date", "تاریخ")) + "'><span class='tx-ltr'>" + esc(formatDateFa(row.occurred_at)) + "</span></td>" +
+        "<td class='col-amount' data-label='" + esc(uiT("col_amount", "مبلغ")) + "'><span class='tx-ltr'>" + esc(amount) + "</span></td>" +
         "<td class='col-stream' data-label='" + esc(uiT("col_stream", "جریان")) + "'>" + esc(faMap(STREAM_FA, stream, stream)) + "</td>" +
         "<td class='col-id' data-label='" + esc(uiT("col_id", "شناسه")) + "'><span class='id-trunc' data-tx-id='1' data-full='" + esc(idVal) + "' title='" + esc(idVal) + "'>" +
         esc(idVal) + "</span></td>" +

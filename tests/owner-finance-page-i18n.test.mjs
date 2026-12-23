@@ -19,6 +19,9 @@ assert.equal(page.includes("havkar-owner-finance-page-i18n.js"), true);
 assert.equal(page.includes("preferred_language"), true);
 assert.equal(page.includes("resolveAccountLang"), true);
 assert.equal(page.includes("HAVKAR_I18N.setLanguage"), false);
+assert.equal(page.includes("tx-ltr"), true);
+assert.equal(page.includes("max-height:calc(100% - 18px)"), true);
+assert.match(page, /padding:22px 8px 32px/);
 assert.equal(page.includes('+ "\\u2069" +\n      " · " + uiT("fingerprint"'), true);
 assert.equal(page.includes("data-hk-theme-slot"), true);
 assert.equal(page.includes("owner_signed_in"), true);
@@ -32,10 +35,17 @@ const requiredKeys = [
   "page_title", "tab_dashboard", "filters", "apply_filter", "auth_noop_btn",
   "legal_banner", "recon_note", "col_date", "ready", "owner_only"
 ];
+const capabilityKeys = [
+  "has126_fatturapa_xsd_issuance", "has132_auto_einvoice", "has133_aruba_pec_transport",
+  "has72_ads_finance_bridge", "visura_aa9_legal_sync",
+  "xsd_sample_numbering_conservazione_ready", "pipeline_ready_gates_off",
+  "smtp_imap_ready_gates_off", "ledger_receipt_pending_fatturapa",
+  "manual_owner_spid_secondary", "owner_declared_identity_aa9"
+];
 for (const code of expectedLangs) {
   pageI18n.setLang(code);
   const pack = pageI18n.strings[code];
-  assert.equal(Object.keys(pack).length, 342, code);
+  assert.equal(Object.keys(pack).length, 353, code);
   assert.equal(String(pack.owner_signed_in || "").length > 1, true, code + " owner_signed_in");
   assert.equal(String(pack.payment_receipt || "").length > 1, true, code + " payment_receipt");
   assert.equal(String(pack.not_submitted || "").length > 1, true, code + " not_submitted");
@@ -50,6 +60,12 @@ for (const code of expectedLangs) {
   assert.equal(/all sections operational|همه بخش‌ها عملیاتی|tutte le sezioni operative/i.test(pack.ready), false, code + " ready");
   for (const key of requiredKeys) {
     assert.equal(String(pack[key] || "").length > 1, true, code + " " + key);
+  }
+  for (const key of capabilityKeys) {
+    const value = String(pack[key] || "");
+    assert.equal(value.length > 2, true, code + " " + key);
+    assert.notEqual(value, key, code + " raw " + key);
+    assert.equal(/_/.test(value), false, code + " technical " + key);
   }
   if (code !== "fa") {
     assert.notEqual(pack.page_title, pageI18n.strings.fa.page_title, code);
