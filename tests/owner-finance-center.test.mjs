@@ -491,7 +491,7 @@ const copyText = buildCopySummaryText({
   },
   reconciliation: { matched_count: 12, unreconciled_count: 0, duplicate_exception_count: 2 }
 });
-assert.match(copyText, /Fingerprint: abc123/);
+assert.match(copyText, /Report fingerprint: abc123/);
 assert.match(copyText, /€11\.06/);
 assert.match(copyText, /Giovanni/);
 

@@ -36,6 +36,9 @@ assert.equal(pageGate.readPageHtml("owner-finance.html.bak"), null);
 
 const served = pageGate.readPageHtml("owner-finance.html");
 assert.match(served, /id="pecAuthNoopBtn"/);
+assert.match(served, /id="financeBackBar"/);
+assert.match(served, /id="fromDate"/);
+assert.match(served, /از تاریخ/);
 assert.match(served, /بررسی AUTH\/NOOP صندوق PEC/);
 assert.match(served, /\/api\/havkar-pec-worker\?action=auth_noop/);
 assert.match(served, /Authorization: "Bearer " \+ accessToken/);

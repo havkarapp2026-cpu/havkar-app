@@ -22,7 +22,7 @@ assert.equal(page.includes("HAVKAR_I18N.setLanguage"), false);
 assert.equal(page.includes("tx-ltr"), true);
 assert.equal(page.includes("max-height:calc(100% - 18px)"), true);
 assert.match(page, /padding:22px 8px 32px/);
-assert.equal(page.includes('+ "\\u2069" +\n      " · " + uiT("fingerprint"'), true);
+assert.equal(page.includes('+ "\\u2069" +\n      " · " + uiT("report_fingerprint"'), true);
 assert.equal(page.includes("data-hk-theme-slot"), true);
 assert.equal(page.includes("owner_signed_in"), true);
 assert.equal(page.includes("Math.abs(Number(item.revenue_cents"), false);
@@ -45,7 +45,7 @@ const capabilityKeys = [
 for (const code of expectedLangs) {
   pageI18n.setLang(code);
   const pack = pageI18n.strings[code];
-  assert.equal(Object.keys(pack).length, 364, code);
+  assert.equal(Object.keys(pack).length, 401, code);
   assert.equal(String(pack.FORMAT_ONLY_NOT_VIES || "").length > 3, true, code + " FORMAT_ONLY_NOT_VIES");
   assert.notEqual(pack.FORMAT_ONLY_NOT_VIES, "FORMAT_ONLY_NOT_VIES", code + " raw FORMAT_ONLY_NOT_VIES");
   assert.equal(String(pack.placeholder_method || "").length > 3, true, code + " placeholder_method");
@@ -60,10 +60,18 @@ for (const code of expectedLangs) {
     assert.equal(pack.placeholder_search, "Reference / note / stream");
     assert.equal(pack.auto_send, "Automatic send");
     assert.equal(pack.no, "No");
+    assert.equal(pack.from, "From date");
+    assert.equal(pack.to, "To date");
+    assert.equal(pack.back, "Back");
   }
   if (code === "fa") {
     assert.equal(pack.no, "نه");
     assert.equal(pack.off, "خاموش");
+    assert.equal(pack.from, "از تاریخ");
+    assert.equal(pack.to, "تا تاریخ");
+    assert.equal(pack.back, "بازگشت");
+    assert.equal(pack.dir_in, "ورود");
+    assert.equal(pack.dir_out, "خروج");
   }
   assert.notEqual(pack.no, "خبر", code + " no reads as news");
   assert.equal(String(pack.no || "").length > 0, true, code + " no");

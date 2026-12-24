@@ -32,8 +32,19 @@
   }
   a{color:inherit}
   .shell{min-height:100vh;display:flex;flex-direction:column}
+  .backbar{
+    position:sticky;top:0;z-index:50;
+    display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;
+    background:#0d4a1f;color:#fff;padding:10px 16px;
+    box-shadow:0 4px 16px rgba(13,74,31,.22)
+  }
+  .backbar a,.backbar button{
+    color:#fff;text-decoration:none;font-weight:800;border:1px solid rgba(255,255,255,.4);
+    background:rgba(255,255,255,.12);border-radius:10px;padding:8px 12px;min-height:40px
+  }
+  .backbar img{width:36px;height:36px;border-radius:8px;background:#fff;object-fit:contain}
   header.appbar{
-    position:sticky;top:0;z-index:40;
+    position:sticky;top:60px;z-index:40;
     background:linear-gradient(120deg,var(--hk-green-deep),var(--hk-green) 45%,var(--hk-green-2));
     color:#fff;padding:14px 20px 12px;
     box-shadow:0 8px 28px rgba(13,74,31,.28);
@@ -194,6 +205,10 @@
   .tone-yellow{background:#fff6df;color:#8a5a00;border-color:#f0d59a}
   .tone-red{background:#fff0f0;color:#a11919;border-color:#f0c2c2}
   .lang-select{min-height:40px;min-width:148px;max-width:100%;border-radius:10px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-weight:700;padding:6px 10px}
+  .receipt-lang-box{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:#e7f6eb;border:1px solid #9fd4ad;border-radius:12px;padding:8px 10px}
+  .receipt-lang-box .lang-select,.receipt-lang-select{
+    min-height:44px;min-width:180px;border:1px solid #146c2e;background:#fff;color:#102418
+  }
   html[dir="rtl"] .lang-select{text-align:right}
   html[dir="ltr"] .lang-select{text-align:left}
   .lang-select option{color:#102418}
@@ -270,8 +285,15 @@
   }
 </style>
 </head>
-<body>
+<body data-havkar-parent="admin.html">
 <div class="shell">
+<nav class="backbar" id="financeBackBar" aria-label="Back">
+  <img src="/assets/messages/owner-logo-final-20261215.png" alt="HAVKAR">
+  <a href="/admin.html" id="financeBackBtn" data-i18n="back">بازگشت</a>
+  <a href="/admin.html" data-i18n="nav_admin">مدیریت مالک</a>
+  <a href="/finance.html" data-i18n="nav_ledger">دفترکل کلاسیک</a>
+  <a href="/profile.html" data-i18n="nav_profile">پروفایل</a>
+</nav>
 <header class="appbar">
   <div class="top">
     <div>
@@ -311,6 +333,7 @@
   <p id="message" class="message" data-i18n="checking_session">در حال بررسی نشست مالک…</p>
 
   <div class="grid-stats" id="summaryGrid"></div>
+  <p class="note" id="indicatorNote" data-i18n="indicator_note">درآمد دفترکل پس از کسر معکوس‌ها است. بازه پیش‌فرض ماه غلتان است و با دفترکل کلاسیکِ بدون تاریخ یکی نیست. اثرانگشت گزارش با هش آرشیو فرق دارد.</p>
 
   <section class="filters-panel" id="filtersCard" hidden>
     <button type="button" class="filters-toggle" id="filtersToggle" aria-expanded="false">
@@ -331,8 +354,8 @@
             <option value="custom" data-i18n="custom">سفارشی</option>
           </select>
         </div>
-        <div class="field"><label for="fromDate" data-i18n="from">از</label><input id="fromDate" type="date"></div>
-        <div class="field"><label for="toDate" data-i18n="to">تا</label><input id="toDate" type="date"></div>
+        <div class="field"><label for="fromDate" data-i18n="from">از تاریخ</label><input id="fromDate" type="date"></div>
+        <div class="field"><label for="toDate" data-i18n="to">تا تاریخ</label><input id="toDate" type="date"></div>
         <div class="field wide">
           <label for="streamFilter" data-i18n="stream">خدمت / جریان درآمد</label>
           <select id="streamFilter">
@@ -492,8 +515,8 @@
       <div class="toolbar">
         <input id="searchQ" placeholder="شماره فاکتور / مرجع پرداخت" data-i18n-placeholder="search_invoice" style="max-width:360px">
         <button type="button" id="searchBtn" data-i18n="search_archive_btn">جستجو آرشیو</button>
-        <label class="note" for="receiptLang"><span data-i18n="receipt_language">زبان رسید</span>
-          <select class="lang-select" id="receiptLang" aria-label="Receipt language" data-i18n-aria="receipt_language"></select>
+        <label class="note receipt-lang-box" for="receiptLang"><span data-i18n="receipt_language">زبان رسید</span>
+          <select class="lang-select receipt-lang-select" id="receiptLang" aria-label="Receipt language" data-i18n-aria="receipt_language"></select>
         </label>
       </div>
       <div class="table-wrap" id="invoicesWrap"></div>
@@ -636,6 +659,7 @@
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
 <script src="/havkar-i18n.js"></script>
+<script src="/havkar-page-back.js"></script>
 <script src="/havkar-owner-finance-status.js"></script>
 <script src="/havkar-owner-finance-page-i18n.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -749,7 +773,7 @@
       title: statusUi ? statusUi.t("accountant") : "بسته حسابدار",
       note: uiT("accountant_note", "بدون دسترسی مستقیم Giovanni · بدون ارسال خودکار · تفکیک تجاری / آزمایشی مالک / بازپرداخت / کارمزد / عبوری."),
       rows: [
-        { label: uiT("fingerprint", "اثرانگشت"), value: (body && body.snapshot_fingerprint) || "—", tone: "yellow" },
+        { label: uiT("report_fingerprint", "اثرانگشت گزارش"), value: (body && body.snapshot_fingerprint) || "—", tone: "yellow" },
         { label: uiT("stat_commercial", "درآمد تجاری"), value: euros(acc.commercial_revenue_cents), tone: "green" },
         { label: uiT("auto_send", "ارسال خودکار"), value: ynText(autoSend), tone: "red" }
       ]
@@ -1209,6 +1233,8 @@
       "<div class='k'>" + esc(uiT("id_ref", "شناسه / مرجع")) + "</div><div class='v ltr' id='txModalIdValue'></div>" +
       "<div class='k'>" + esc(uiT("col_date", "تاریخ")) + "</div><div class='v'></div>" +
       "<div class='k'>" + esc(uiT("col_amount", "مبلغ")) + "</div><div class='v'></div>" +
+      "<div class='k'>" + esc(uiT("col_operation", "نوع عملیات")) + "</div><div class='v'></div>" +
+      "<div class='k'>" + esc(uiT("col_direction", "جهت پول")) + "</div><div class='v'></div>" +
       "<div class='k'>" + esc(uiT("col_stream", "جریان")) + "</div><div class='v'></div>" +
       "<div class='k'>" + esc(uiT("col_type", "نوع")) + "</div><div class='v'></div>" +
       "<div class='k'>" + esc(uiT("role", "نقش")) + "</div><div class='v'></div>" +
@@ -1220,13 +1246,15 @@
     vals[0].textContent = idVal;
     vals[1].textContent = formatDateFa(row.occurred_at);
     vals[2].textContent = amount;
-    vals[3].textContent = faMap(STREAM_FA, stream, stream);
-    vals[4].textContent = faMap(KIND_FA, row.event_kind, row.event_kind || "—");
-    vals[5].textContent = faMap(ROLE_FA, row.accounting_role, row.accounting_role || "—");
-    vals[6].textContent = faMap(RECON_FA, row.reconciliation_status || "unreconciled");
-    vals[7].textContent = faMap(CLASS_FA, row.entry_class || "canonical");
-    vals[8].textContent = row.source || row.source_system || "—";
-    vals[9].textContent = memo || "—";
+    vals[3].textContent = faMap(KIND_FA, row.operation_type || row.event_kind, row.operation_type || row.event_kind || "—");
+    vals[4].textContent = directionLabel(row.money_direction);
+    vals[5].textContent = faMap(STREAM_FA, stream, stream);
+    vals[6].textContent = faMap(KIND_FA, row.event_kind, row.event_kind || "—");
+    vals[7].textContent = faMap(ROLE_FA, row.accounting_role, row.accounting_role || "—");
+    vals[8].textContent = faMap(RECON_FA, row.reconciliation_status || "unreconciled");
+    vals[9].textContent = faMap(CLASS_FA, row.entry_class || "canonical");
+    vals[10].textContent = row.source || row.source_system || "—";
+    vals[11].textContent = memo || "—";
     txModal.hidden = false;
     txModal.classList.add("open");
   }
@@ -1266,6 +1294,8 @@
     var html = "<table class='tx-table'><thead><tr>" +
       "<th class='col-date'>" + esc(uiT("col_date", "تاریخ")) + "</th>" +
       "<th class='col-amount'>" + esc(uiT("col_amount", "مبلغ")) + "</th>" +
+      "<th class='col-stream'>" + esc(uiT("col_operation", "نوع عملیات")) + "</th>" +
+      "<th class='col-stream'>" + esc(uiT("col_direction", "جهت پول")) + "</th>" +
       "<th class='col-stream'>" + esc(uiT("col_stream", "جریان")) + "</th>" +
       "<th class='col-id'>" + esc(uiT("col_id", "شناسه")) + "</th>" +
       "<th class='col-act'>" + esc(uiT("col_details", "جزئیات")) + "</th>" +
@@ -1282,6 +1312,8 @@
       html += "<tr>" +
         "<td class='col-date' data-label='" + esc(uiT("col_date", "تاریخ")) + "'><span class='tx-ltr'>" + esc(formatDateFa(row.occurred_at)) + "</span></td>" +
         "<td class='col-amount' data-label='" + esc(uiT("col_amount", "مبلغ")) + "'><span class='tx-ltr'>" + esc(amount) + "</span></td>" +
+        "<td class='col-stream' data-label='" + esc(uiT("col_operation", "نوع عملیات")) + "'>" + esc(faMap(KIND_FA, row.operation_type || row.event_kind, row.operation_type || row.event_kind || "—")) + "</td>" +
+        "<td class='col-stream' data-label='" + esc(uiT("col_direction", "جهت پول")) + "'>" + esc(directionLabel(row.money_direction)) + "</td>" +
         "<td class='col-stream' data-label='" + esc(uiT("col_stream", "جریان")) + "'>" + esc(faMap(STREAM_FA, stream, stream)) + "</td>" +
         "<td class='col-id' data-label='" + esc(uiT("col_id", "شناسه")) + "'><span class='id-trunc' data-tx-id='1' data-full='" + esc(idVal) + "' title='" + esc(idVal) + "'>" +
         esc(idVal) + "</span></td>" +
@@ -1424,6 +1456,60 @@
     });
   }
 
+  function directionLabel(direction) {
+    if (direction === "in") return uiT("dir_in", "ورود");
+    if (direction === "out") return uiT("dir_out", "خروج");
+    return uiT("dir_none", "بدون جابه‌جایی");
+  }
+
+  function persistFinanceUi() {
+    try {
+      sessionStorage.setItem("havkar_owner_finance_ui", JSON.stringify({
+        section: activeSection,
+        filtersOpen: !!(filtersPanel && filtersPanel.classList.contains("open")),
+        period: document.getElementById("period") && document.getElementById("period").value,
+        from: document.getElementById("fromDate") && document.getElementById("fromDate").value,
+        to: document.getElementById("toDate") && document.getElementById("toDate").value,
+        stream: document.getElementById("streamFilter") && document.getElementById("streamFilter").value,
+        kind: document.getElementById("kindFilter") && document.getElementById("kindFilter").value,
+        role: document.getElementById("roleFilter") && document.getElementById("roleFilter").value,
+        recon: document.getElementById("reconFilter") && document.getElementById("reconFilter").value,
+        currency: document.getElementById("currencyFilter") && document.getElementById("currencyFilter").value,
+        country: document.getElementById("countryFilter") && document.getElementById("countryFilter").value,
+        method: document.getElementById("methodFilter") && document.getElementById("methodFilter").value,
+        q: document.getElementById("tableSearchGlobal") && document.getElementById("tableSearchGlobal").value,
+        receiptLang: document.getElementById("receiptLang") && document.getElementById("receiptLang").value
+      }));
+    } catch (_e) {}
+  }
+
+  function restoreFinanceUi() {
+    var saved = null;
+    try { saved = JSON.parse(sessionStorage.getItem("havkar_owner_finance_ui") || "null"); } catch (_e) { saved = null; }
+    if (!saved) return;
+    function setVal(id, value) {
+      var el = document.getElementById(id);
+      if (el && value != null) el.value = value;
+    }
+    setVal("period", saved.period);
+    setVal("fromDate", saved.from);
+    setVal("toDate", saved.to);
+    setVal("streamFilter", saved.stream);
+    setVal("kindFilter", saved.kind);
+    setVal("roleFilter", saved.role);
+    setVal("reconFilter", saved.recon);
+    setVal("currencyFilter", saved.currency);
+    setVal("countryFilter", saved.country);
+    setVal("methodFilter", saved.method);
+    setVal("tableSearchGlobal", saved.q);
+    if (saved.receiptLang) fillFinanceLangSelect(document.getElementById("receiptLang"), saved.receiptLang);
+    if (saved.filtersOpen && filtersPanel && filtersToggle) {
+      filtersPanel.classList.add("open");
+      filtersToggle.setAttribute("aria-expanded", "true");
+    }
+    if (saved.section) showSection(saved.section);
+  }
+
   function showSection(name) {
     activeSection = name;
     document.querySelectorAll(".panel").forEach(function (p) {
@@ -1432,6 +1518,7 @@
     document.querySelectorAll("#sectionTabs button").forEach(function (b) {
       b.classList.toggle("active", b.getAttribute("data-section") === name);
     });
+    persistFinanceUi();
   }
 
   function renderAll(body) {
@@ -1442,12 +1529,14 @@
     var n = body.nets || {};
     fillGrid("summaryGrid", [
       { label: uiT("stat_ledger_revenue", "درآمد دفترکل (پس از معکوس‌ها)"), value: euros(n.havkar_revenue_credits_cents) },
+      { label: uiT("stat_gross_revenue", "اعتبار ناخالص درآمد"), value: euros((body.accounting && body.accounting.gross_revenue_credits_cents) || n.gross_revenue_credits_cents) },
+      { label: uiT("stat_revenue_reversals", "بدهکار معکوس درآمد"), value: euros((body.accounting && body.accounting.revenue_reversal_debits_cents) || n.revenue_reversal_debits_cents) },
       { label: uiT("stat_commercial", "درآمد تجاری"), value: euros(n.commercial_revenue_cents) },
       { label: uiT("stat_owner_test", "آزمایشی مالک"), value: euros(n.owner_test_revenue_cents) },
       { label: uiT("stat_expenses", "هزینه‌ها"), value: euros(n.expenses_debits_cents) },
       { label: uiT("stat_fees", "کارمزد پردازنده"), value: euros(n.processor_fees_cents) },
       { label: uiT("stat_refunds", "بازپرداخت‌ها"), value: euros(n.refunds_cents) },
-      { label: uiT("stat_passthrough", "عبوری"), value: euros(n.flow_through_liability_cents) },
+      { label: uiT("stat_passthrough", "عبوری / بدهی فروشنده"), value: euros(n.flow_through_liability_cents) },
       { label: uiT("stat_commercial_net", "خالص تجاری"), value: euros(n.commercial_net_cents != null ? n.commercial_net_cents : n.net_cents) },
       { label: uiT("stat_documents", "اسناد"), value: (body.documents_summary && body.documents_summary.total) || (body.documents || []).length || 0 },
       { label: uiT("stat_period_tx", "تراکنش‌های بازه"), value: (body.comparison && body.comparison.current_entry_count) || 0 },
@@ -1462,7 +1551,7 @@
     document.getElementById("compareNote").textContent =
       uiT("period", "بازه") + "=" + faMap(PERIOD_FA, period.period || "month") +
       " · \u2066" + (period.from || "").slice(0, 10) + " → " + (period.to || "").slice(0, 10) + "\u2069" +
-      " · " + uiT("fingerprint", "اثرانگشت") + "=" + (body.snapshot_fingerprint || uiT("unknown", "نامشخص")) +
+      " · " + uiT("report_fingerprint", "اثرانگشت گزارش") + "=" + (body.snapshot_fingerprint || uiT("unknown", "نامشخص")) +
       " · " + uiT("stat_documents", "اسناد") + ": " + (cmp.current_entry_count || 0) + " / " + (cmp.previous_entry_count || 0);
 
     var sections = body.sections || {};
@@ -1541,7 +1630,7 @@
       title: statusUi ? statusUi.t("accountant") : "بسته حسابدار",
       note: uiT("pack_ready_for", "آماده ساخت بسته برای بازه") + " «" + faMap(PERIOD_FA, period.period || "month") + "»",
       rows: [
-        { label: uiT("fingerprint", "اثرانگشت"), value: body.snapshot_fingerprint || uiT("unknown", "نامشخص"), tone: "yellow" },
+        { label: uiT("report_fingerprint", "اثرانگشت گزارش"), value: body.snapshot_fingerprint || uiT("unknown", "نامشخص"), tone: "yellow" },
         { label: uiT("commercial", "تجاری"), value: euros(n.commercial_revenue_cents), tone: "green" },
         { label: uiT("owner_test", "آزمایشی"), value: euros(n.owner_test_revenue_cents), tone: "yellow" },
         { label: uiT("fees_short", "کارمزد"), value: euros(n.processor_fees_cents), tone: "yellow" },
@@ -1638,13 +1727,20 @@
   ensureSession().then(async function (session) {
     if (!session) return;
 
+    restoreFinanceUi();
     document.getElementById("reloadBtn").onclick = function () {
+      persistFinanceUi();
       loadDashboard().then(function () {
+        persistFinanceUi();
         showMessage("ok", function () { return uiT("filter_applied", "فیلتر اعمال شد · منبع واحد snapshot."); });
       }).catch(function (err) {
         showMessage("err", function () { return uiError(err); });
       });
     };
+    var receiptLangSelect = document.getElementById("receiptLang");
+    if (receiptLangSelect) {
+      receiptLangSelect.onchange = function () { persistFinanceUi(); };
+    }
     document.getElementById("printBtn").onclick = function () { window.print(); };
     document.getElementById("copyBtn").onclick = async function () {
       try {
@@ -2046,7 +2142,9 @@
     });
 
     try {
+      restoreFinanceUi();
       await loadDashboard();
+      persistFinanceUi();
       showMessage("ok", function () { return readinessMessage(dashCache); });
     } catch (err) {
       showMessage("err", function () { return uiError(err) || uiT("owner_only", "دسترسی فقط برای مالک اصلی است."); });
