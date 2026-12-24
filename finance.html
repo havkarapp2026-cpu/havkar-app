@@ -43,6 +43,7 @@
     .lang-box{display:flex;gap:8px;align-items:center;margin-top:8px}
     .lang-box select{min-height:40px;background:#fff;color:#123}
     .date-card{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+    .date-hint{font-size:12px;color:#456;font-weight:700}
   </style>
 </head>
 <body data-havkar-parent="owner-finance.html">
@@ -71,8 +72,8 @@
   <section class="card" id="classicDateCard">
     <h2 id="classicDateTitle">بازه تاریخ</h2>
     <div class="date-card">
-      <label class="date-field"><span id="fromDateLabel">از تاریخ</span><input id="fromDate" type="date"></label>
-      <label class="date-field"><span id="toDateLabel">تا تاریخ</span><input id="toDate" type="date"></label>
+      <label class="date-field"><span id="fromDateLabel">از تاریخ</span><input id="fromDate" type="date" lang="fa-IR"><span class="date-hint" id="fromDateHint">سال / ماه / روز</span></label>
+      <label class="date-field"><span id="toDateLabel">تا تاریخ</span><input id="toDate" type="date" lang="fa-IR"><span class="date-hint" id="toDateHint">سال / ماه / روز</span></label>
       <button type="button" id="reloadSummary">اعمال تاریخ‌ها</button>
     </div>
   </section>
@@ -155,7 +156,26 @@
     document.getElementById("classicFooterProfile").textContent = t("nav_profile", "پروفایل");
     document.getElementById("classicFooterReceipts").textContent = t("classic_receipts", "رسیدهای مشتری");
     if (document.title) document.title = "HAVKAR — " + t("classic_title", "حسابداری مالی مالک");
+    paintClassicDateHints();
+    var langSelect = document.getElementById("classicLang");
+    if (langSelect && pageI18n && pageI18n.languageLabel) {
+      Array.prototype.forEach.call(langSelect.options, function (opt) {
+        opt.textContent = pageI18n.languageLabel(opt.value);
+      });
+    }
     if (lastSummary) paintSummary(lastSummary);
+  }
+
+  function paintClassicDateHints() {
+    ["fromDate", "toDate"].forEach(function (id) {
+      var input = document.getElementById(id);
+      var hint = document.getElementById(id + "Hint");
+      if (!input || !hint) return;
+      input.setAttribute("lang", document.documentElement.lang === "fa" ? "fa-IR" : (document.documentElement.lang || "fa"));
+      hint.textContent = pageI18n && pageI18n.formatDateHint
+        ? pageI18n.formatDateHint(input.value)
+        : (input.value || "سال / ماه / روز");
+    });
   }
 
   function fillLangSelect() {
@@ -168,14 +188,29 @@
       pageI18n.languages.forEach(function (item) {
         var opt = document.createElement("option");
         opt.value = item.code;
-        opt.textContent = item.name;
+        opt.textContent = pageI18n && pageI18n.languageLabel ? pageI18n.languageLabel(item.code) : item.name;
         select.appendChild(opt);
       });
     }
     select.value = stored;
     if (!select.value) select.value = "fa";
     applyClassicLang(select.value || "fa");
-    select.onchange = function () { applyClassicLang(select.value); };
+    select.onchange = function () {
+      applyClassicLang(select.value);
+      fillLangSelectLabels();
+    };
+    ["fromDate", "toDate"].forEach(function (id) {
+      var input = document.getElementById(id);
+      if (input) input.addEventListener("change", paintClassicDateHints);
+    });
+  }
+
+  function fillLangSelectLabels() {
+    var select = document.getElementById("classicLang");
+    if (!select || !pageI18n || !pageI18n.languageLabel) return;
+    Array.prototype.forEach.call(select.options, function (opt) {
+      opt.textContent = pageI18n.languageLabel(opt.value);
+    });
   }
 
   function euros(cents) {

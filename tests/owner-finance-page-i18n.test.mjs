@@ -48,7 +48,8 @@ const capabilityKeys = [
 for (const code of expectedLangs) {
   pageI18n.setLang(code);
   const pack = pageI18n.strings[code];
-  assert.equal(Object.keys(pack).length, 406, code);
+  assert.equal(Object.keys(pack).length, 407, code);
+  assert.equal(String(pack.date_hint || "").length > 3, true, code + " date_hint");
   assert.equal(String(pack.FORMAT_ONLY_NOT_VIES || "").length > 3, true, code + " FORMAT_ONLY_NOT_VIES");
   assert.notEqual(pack.FORMAT_ONLY_NOT_VIES, "FORMAT_ONLY_NOT_VIES", code + " raw FORMAT_ONLY_NOT_VIES");
   assert.equal(String(pack.placeholder_method || "").length > 3, true, code + " placeholder_method");
@@ -132,5 +133,9 @@ pageI18n.setLang("en");
 assert.equal(pageI18n.t("page_title"), "Finance center and invoices");
 pageI18n.setLang("fa");
 assert.equal(pageI18n.t("page_title"), "مرکز مالی و فاکتورها");
+assert.equal(pageI18n.languageLabel("it"), "ایتالیایی");
+assert.equal(pageI18n.t("date_hint"), "سال / ماه / روز");
+assert.match(pageI18n.formatDateHint("2026-12-24"), /۱۴۰۵|دی/);
+assert.equal(pageI18n.formatDateHint(""), "سال / ماه / روز");
 
 console.log("OWNER_FINANCE_PAGE_I18N_TEST_OK");

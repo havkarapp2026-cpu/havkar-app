@@ -435,6 +435,7 @@
       "classic_stellar_done": "Stellar backfill done",
       "classic_ready": "Owner finance ledger ready.",
       "selected_range": "Selected range",
+      "date_hint": "Year / month / day",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -843,6 +844,7 @@
       "classic_stellar_done": "Completamento Stellar eseguito",
       "classic_ready": "Libro finanziario del titolare pronto.",
       "selected_range": "Intervallo selezionato",
+      "date_hint": "Anno / mese / giorno",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -1251,6 +1253,7 @@
       "classic_stellar_done": "Stellar-ifyllnad klar",
       "classic_ready": "Ägarens ekonomiliggaren är klar.",
       "selected_range": "Valt intervall",
+      "date_hint": "År / månad / dag",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -1659,6 +1662,7 @@
       "classic_stellar_done": "Stellar-Nachtrag fertig",
       "classic_ready": "Finanzbuch des Inhabers bereit.",
       "selected_range": "Gewählter Zeitraum",
+      "date_hint": "Jahr / Monat / Tag",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -2067,6 +2071,7 @@
       "classic_stellar_done": "Compléments Stellar terminés",
       "classic_ready": "Grand livre financier du titulaire prêt.",
       "selected_range": "Période sélectionnée",
+      "date_hint": "Année / mois / jour",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -2475,6 +2480,7 @@
       "classic_stellar_done": "Completado Stellar terminado",
       "classic_ready": "Libro financiero del titular listo.",
       "selected_range": "Intervalo seleccionado",
+      "date_hint": "Año / mes / día",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -2883,6 +2889,7 @@
       "classic_stellar_done": "Preenchimento Stellar concluído.",
       "classic_ready": "Livro financeiro do titular pronto.",
       "selected_range": "Intervalo selecionado",
+      "date_hint": "Ano / mês / dia",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -3291,6 +3298,7 @@
       "classic_stellar_done": "Stellar-aanvulling klaar",
       "classic_ready": "Financieel boek van de eigenaar gereed.",
       "selected_range": "Geselecteerd bereik",
+      "date_hint": "Jaar / maand / dag",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -3699,6 +3707,7 @@
       "classic_stellar_done": "Uzupełnienie Stellar zakończone",
       "classic_ready": "Księga finansowa właściciela gotowa.",
       "selected_range": "Wybrany zakres",
+      "date_hint": "Rok / miesiąc / dzień",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -4107,6 +4116,7 @@
       "classic_stellar_done": "Pengisian Stellar selesai",
       "classic_ready": "Buku keuangan pemilik siap.",
       "selected_range": "Rentang terpilih",
+      "date_hint": "Tahun / bulan / hari",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -4515,6 +4525,7 @@
       "classic_stellar_done": "پڕکردنەوەی Stellar تەواو بوو",
       "classic_ready": "دەفتەری دارایی خاوەن ئامادەیە.",
       "selected_range": "ماوەی هەڵبژێردراو",
+      "date_hint": "ساڵ / مانگ / ڕۆژ",
       "csv_btn": "سی‌ئێس‌ڤی",
       "excel_btn": "ئێکسڵ",
       "json_btn": "جەیسن",
@@ -4923,6 +4934,7 @@
       "classic_stellar_done": "Dagirtina Stellar qediya",
       "classic_ready": "Deftera darayî ya xwedî amade ye.",
       "selected_range": "Navbera hilbijartî",
+      "date_hint": "Sal / meh / roj",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -5331,6 +5343,7 @@
       "classic_stellar_done": "Stellar doldurma bitti",
       "classic_ready": "Sahip finans defteri hazır.",
       "selected_range": "Seçilen aralık",
+      "date_hint": "Yıl / ay / gün",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -5739,6 +5752,7 @@
       "classic_stellar_done": "اكتمل استكمال ستيلار",
       "classic_ready": "دفتر المالك المالي جاهز.",
       "selected_range": "النطاق المحدد",
+      "date_hint": "سنة / شهر / يوم",
       "csv_btn": "سي إس في",
       "excel_btn": "إكسل",
       "json_btn": "جيسون",
@@ -6147,6 +6161,7 @@
       "classic_stellar_done": "تکمیل استلار انجام شد",
       "classic_ready": "دفترکل مالی مالک آماده است.",
       "selected_range": "بازه انتخاب‌شده",
+      "date_hint": "سال / ماه / روز",
       "csv_btn": "سی‌اس‌وی",
       "excel_btn": "اکسل",
       "json_btn": "جیسون",
@@ -6555,6 +6570,7 @@
       "classic_stellar_done": "اسٹیلر بھرائی مکمل",
       "classic_ready": "مالک کا مالیاتی لیجر تیار ہے۔",
       "selected_range": "منتخب مدت",
+      "date_hint": "سال / مہینہ / دن",
       "csv_btn": "سی ایس وی",
       "excel_btn": "ایکسل",
       "json_btn": "جیسن",
@@ -6963,6 +6979,7 @@
       "classic_stellar_done": "स्टेलर भराई पूरी",
       "classic_ready": "स्वामी का वित्त खाता तैयार है।",
       "selected_range": "चयनित अवधि",
+      "date_hint": "वर्ष / माह / दिन",
       "csv_btn": "सीएसवी",
       "excel_btn": "एक्सेल",
       "json_btn": "जेसन",
@@ -7371,6 +7388,7 @@
       "classic_stellar_done": "Дозаполнение Stellar завершено",
       "classic_ready": "Финансовая книга владельца готова.",
       "selected_range": "Выбранный период",
+      "date_hint": "Год / месяц / день",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -7779,6 +7797,7 @@
       "classic_stellar_done": "Stellar 补记完成",
       "classic_ready": "业主财务账簿已就绪。",
       "selected_range": "已选区间",
+      "date_hint": "年 / 月 / 日",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -8187,6 +8206,7 @@
       "classic_stellar_done": "Stellar補完が完了しました",
       "classic_ready": "所有者の財務帳簿の準備ができました。",
       "selected_range": "選択中の期間",
+      "date_hint": "年 / 月 / 日",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -8595,6 +8615,7 @@
       "classic_stellar_done": "스텔라 보완 완료",
       "classic_ready": "소유자 재무 장부가 준비되었습니다.",
       "selected_range": "선택한 기간",
+      "date_hint": "년 / 월 / 일",
       "csv_btn": "CSV",
       "excel_btn": "Excel",
       "json_btn": "JSON",
@@ -8630,6 +8651,39 @@
     if (pack && pack[key]) return pack[key];
     if (STRINGS.en && STRINGS.en[key]) return STRINGS.en[key];
     return String(key || "");
+  }
+
+  function languageLabel(code) {
+    var next = normalizeLang(code);
+    var native = "";
+    for (var i = 0; i < LANGUAGES.length; i += 1) {
+      if (LANGUAGES[i].code === next) native = LANGUAGES[i].name;
+    }
+    try {
+      if (typeof Intl !== "undefined" && Intl.DisplayNames) {
+        var label = new Intl.DisplayNames([current], { type: "language" }).of(next);
+        if (label && label !== next) return label;
+      }
+    } catch (_e) {}
+    return native || next;
+  }
+
+  function formatDateHint(iso) {
+    if (!iso) return t("date_hint");
+    var parts = String(iso).split("-");
+    if (parts.length !== 3) return t("date_hint");
+    var date = new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2])));
+    if (isNaN(date.getTime())) return t("date_hint");
+    try {
+      return new Intl.DateTimeFormat(current === "fa" ? "fa-IR" : current, {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        timeZone: "UTC"
+      }).format(date);
+    } catch (_e) {
+      return t("date_hint");
+    }
   }
 
   function readStoredLang() {
@@ -8692,6 +8746,8 @@
     isRtl: isRtl,
     setLang: setLang,
     t: t,
+    languageLabel: languageLabel,
+    formatDateHint: formatDateHint,
     resolveAccountLang: resolveAccountLang,
     applyText: applyText,
     applyDocumentLang: applyDocumentLang

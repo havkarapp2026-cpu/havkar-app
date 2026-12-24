@@ -271,6 +271,7 @@
   }
   .range-bar .field{display:flex;flex-direction:column;gap:4px;min-width:0}
   .range-bar label,.range-bar .range-caption{font-size:.82rem;color:var(--hk-muted);font-weight:800}
+  .date-hint{font-size:.78rem;color:var(--hk-muted);font-weight:700}
   .range-bar select,.range-bar input{width:100%;border:1px solid var(--hk-line);border-radius:12px;padding:10px 12px;font:inherit;background:#fff;color:var(--hk-ink)}
   .range-bar .receipt-lang-box{grid-column:1 / -1}
   .range-bar{scroll-margin-top:120px}
@@ -361,14 +362,14 @@
         <option value="custom" data-i18n="custom">سفارشی</option>
       </select>
     </div>
-    <div class="field"><label for="fromDate" data-i18n="from">از تاریخ</label><input id="fromDate" type="date"></div>
-    <div class="field"><label for="toDate" data-i18n="to">تا تاریخ</label><input id="toDate" type="date"></div>
+    <div class="field"><label for="fromDate" data-i18n="from">از تاریخ</label><input id="fromDate" type="date" lang="fa-IR"><span class="date-hint" id="fromDateHint" data-date-for="fromDate">سال / ماه / روز</span></div>
+    <div class="field"><label for="toDate" data-i18n="to">تا تاریخ</label><input id="toDate" type="date" lang="fa-IR"><span class="date-hint" id="toDateHint" data-date-for="toDate">سال / ماه / روز</span></div>
     <div class="field">
       <span class="range-caption" data-i18n="selected_range">بازه انتخاب‌شده</span>
       <strong id="selectedRangeText">ماه · از تاریخ همه · تا تاریخ همه</strong>
     </div>
     <label class="note receipt-lang-box" for="receiptLang"><span data-i18n="receipt_language">زبان رسید</span>
-      <select class="lang-select receipt-lang-select" id="receiptLang" aria-label="زبان رسید" data-i18n-aria="receipt_language"><option value="it" selected>Italiano</option></select>
+      <select class="lang-select receipt-lang-select" id="receiptLang" aria-label="زبان رسید" data-i18n-aria="receipt_language"><option value="it" selected>ایتالیایی</option></select>
     </label>
   </section>
 
@@ -858,7 +859,7 @@
     langs.forEach(function (item) {
       var opt = document.createElement("option");
       opt.value = item.code;
-      opt.textContent = item.name;
+      opt.textContent = pageI18n && pageI18n.languageLabel ? pageI18n.languageLabel(item.code) : item.name;
       select.appendChild(opt);
     });
     select.value = next;
@@ -874,9 +875,26 @@
     var periodLabel = periodEl && periodEl.options[periodEl.selectedIndex]
       ? periodEl.options[periodEl.selectedIndex].textContent
       : uiT("month", "ماه");
-    var fromLabel = (fromEl && fromEl.value) || uiT("all", "همه");
-    var toLabel = (toEl && toEl.value) || uiT("all", "همه");
+    var fromLabel = (fromEl && fromEl.value)
+      ? (pageI18n && pageI18n.formatDateHint ? pageI18n.formatDateHint(fromEl.value) : fromEl.value)
+      : uiT("all", "همه");
+    var toLabel = (toEl && toEl.value)
+      ? (pageI18n && pageI18n.formatDateHint ? pageI18n.formatDateHint(toEl.value) : toEl.value)
+      : uiT("all", "همه");
     out.textContent = periodLabel + " · " + uiT("from", "از تاریخ") + " " + fromLabel + " · " + uiT("to", "تا تاریخ") + " " + toLabel;
+    paintDateHints();
+  }
+
+  function paintDateHints() {
+    ["fromDate", "toDate"].forEach(function (id) {
+      var input = document.getElementById(id);
+      var hint = document.getElementById(id + "Hint");
+      if (!input || !hint) return;
+      input.setAttribute("lang", document.documentElement.lang === "fa" ? "fa-IR" : (document.documentElement.lang || "fa"));
+      hint.textContent = pageI18n && pageI18n.formatDateHint
+        ? pageI18n.formatDateHint(input.value)
+        : (input.value || "سال / ماه / روز");
+    });
   }
 
   function applyFinanceLang(lang) {
@@ -904,6 +922,7 @@
     }
     applyFinancePlaceholders();
     paintSelectedRange();
+    fillFinanceLangSelect(document.getElementById("financeLang"), document.getElementById("financeLang") && document.getElementById("financeLang").value ? document.getElementById("financeLang").value : next);
     if (statusUi && statusUi.renderGiovanni) {
       statusUi.renderGiovanni("giovanniApprovalOut", (dashCache && dashCache.issuance_gates) || {});
     }
