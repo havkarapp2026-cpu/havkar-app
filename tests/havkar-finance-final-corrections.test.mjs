@@ -18,7 +18,9 @@ import { translatePaymentDescription } from "../lib/havkar-finance-pdf-i18n.cjs"
 import { extractPdfText } from "./helpers/extract-pdf-text.mjs";
 import {
   filterDocumentsByIssueDate,
-  normalizeCsvIssueDateBound
+  normalizeCsvIssueDateBound,
+  issueDateCalendarBounds,
+  inclusiveOccurredAtBound
 } from "../lib/havkar-finance-documents.cjs";
 
 const require = createRequire(import.meta.url);
@@ -234,6 +236,177 @@ assert.deepEqual(
 assert.equal(filterDocumentsByIssueDate(productionReceipts, "2026-12-01", "2026-12-24").length, 0);
 assert.equal(filterDocumentsByIssueDate(productionReceipts, "2026-11-10", null).length, 5);
 assert.equal(filterDocumentsByIssueDate(productionReceipts, null, "2026-11-10").length, 2);
+
+const customDayBounds = periodBounds(
+  "custom",
+  "2026-11-22",
+  "2026-11-23",
+  Date.parse("2026-12-24T08:00:00.000Z")
+);
+assert.equal(customDayBounds.from, "2026-11-22T00:00:00.000Z");
+assert.equal(customDayBounds.to, "2026-11-23T23:59:59.999Z");
+assert.equal(inclusiveOccurredAtBound("2026-11-23", "to"), "2026-11-23T23:59:59.999Z");
+assert.equal(inclusiveOccurredAtBound("2026-11-22", "from"), "2026-11-22T00:00:00.000Z");
+assert.equal(
+  inclusiveOccurredAtBound("2026-11-23T04:22:45.000Z", "to"),
+  "2026-11-23T04:22:45.000Z"
+);
+const isoBounds = periodBounds(
+  "custom",
+  "2026-11-22T08:00:00.000Z",
+  "2026-11-23T04:22:45.000Z"
+);
+assert.equal(isoBounds.from, "2026-11-22T08:00:00.000Z");
+assert.equal(isoBounds.to, "2026-11-23T04:22:45.000Z");
+
+const monthCalendar = issueDateCalendarBounds(monthBounds.from, monthBounds.to);
+assert.equal(monthCalendar.from, "2026-11-24");
+assert.equal(
+  filterDocumentsByIssueDate(
+    productionReceipts,
+    monthCalendar.from,
+    monthCalendar.to
+  ).length,
+  0
+);
+const allBounds = periodBounds("all", null, null, Date.parse("2026-12-24T08:00:00.000Z"));
+const allCalendar = issueDateCalendarBounds(allBounds.from, allBounds.to);
+assert.equal(
+  filterDocumentsByIssueDate(
+    productionReceipts,
+    allCalendar.from,
+    allCalendar.to
+  ).length,
+  6
+);
+const customCalendar = issueDateCalendarBounds(customDayBounds.from, customDayBounds.to);
+const customReceipts = filterDocumentsByIssueDate(
+  productionReceipts,
+  customCalendar.from,
+  customCalendar.to
+);
+assert.deepEqual(
+  customReceipts.map((row) => row.document_number),
+  ["RC-2026-000004", "RC-2026-000005", "RC-2026-000006"]
+);
+const customEntries = allEntries.filter(
+  (entry) =>
+    entry.occurred_at >= customDayBounds.from &&
+    entry.occurred_at <= customDayBounds.to
+);
+assert.deepEqual(
+  customEntries.map((entry) => entry.id),
+  [4, 5, 6, 7, 8, 17]
+);
+const customSnap = buildAccountingSnapshot({
+  entries: customEntries,
+  lines: allLines,
+  accounts,
+  documents: customReceipts,
+  period: customDayBounds,
+  requested: { period: "custom", from: "2026-11-22", to: "2026-11-23" },
+  generated_at: "2026-12-24T08:00:00.000Z"
+});
+assert.equal(customSnap.documents.total, customReceipts.length);
+assert.equal(customSnap.ledger_revenue_credits_cents, 604);
+assert.equal(customSnap.seller_payables_credit_cents, 0);
+assert.equal(customSnap.journal_entry_count, customEntries.length);
+
+const monthDocs = filterDocumentsByIssueDate(
+  productionReceipts,
+  monthCalendar.from,
+  monthCalendar.to
+);
+const alignedMonthSnap = buildAccountingSnapshot({
+  entries: monthEntries,
+  lines: allLines,
+  accounts,
+  documents: monthDocs,
+  period: monthBounds,
+  requested: { period: "month", from: null, to: null },
+  generated_at: "2026-12-24T08:00:00.000Z"
+});
+assert.equal(alignedMonthSnap.documents.total, 0);
+assert.equal(alignedMonthSnap.ledger_revenue_credits_cents, 297);
+assert.equal(alignedMonthSnap.commercial_revenue_cents, 0);
+
+assert.match(ownerPage, /downloadUrlFor\("export_csv"\)/);
+assert.match(ownerPage, /تراکنش‌ها: occurred_at · اسناد و سی‌اس‌وی: issue_date/);
+assert.match(classicPage, /تراکنش‌ها: occurred_at · اسناد و سی‌اس‌وی: issue_date/);
+assert.match(apiSource, /inclusiveOccurredAtBound/);
+assert.match(apiSource, /issueDateCalendarBounds/);
+assert.match(apiSource, /filters\.period/);
+assert.match(apiSource, /pdfDocs/);
+assert.match(apiSource, /packDocs/);
+const centerSource = fs.readFileSync(
+  path.join(root, "lib/havkar-owner-finance-center.cjs"),
+  "utf8"
+);
+assert.match(centerSource, /filterDocumentsByIssueDate/);
+assert.match(centerSource, /Transaction date basis: occurred_at/);
+assert.match(centerSource, /Document date basis: issue_date/);
+const pdfSource = fs.readFileSync(path.join(root, "lib/havkar-finance-pdf.cjs"), "utf8");
+assert.match(pdfSource, /Base date registrazioni: occurred_at/);
+assert.match(pdfSource, /Base date documenti: issue_date/);
+
+const alignedCopy = buildCopySummaryText({
+  period: customDayBounds,
+  snapshot_fingerprint: customSnap.snapshot_fingerprint,
+  documents_summary: customSnap.documents,
+  nets: {
+    havkar_revenue_credits_cents: customSnap.ledger_revenue_credits_cents,
+    commercial_revenue_cents: customSnap.commercial_revenue_cents,
+    owner_test_revenue_cents: customSnap.owner_test_revenue_cents,
+    processor_fees_cents: customSnap.processor_fees_cents,
+    refunds_cents: customSnap.refunds_cents,
+    flow_through_liability_cents: customSnap.flow_through_liability_cents,
+    commercial_net_cents: customSnap.commercial_net_cents
+  },
+  comparison: { current_entry_count: customSnap.journal_entry_count },
+  reconciliation: {
+    matched_count: customSnap.matched_count,
+    duplicate_exception_count: customSnap.duplicate_exception_count,
+    unreconciled_count: customSnap.unreconciled_count
+  }
+});
+assert.match(alignedCopy, /Transaction date basis: occurred_at/);
+assert.match(alignedCopy, /Document date basis: issue_date/);
+assert.match(alignedCopy, /Documents in range: 3/);
+const alignedPdf = extractPdfText(buildOwnerReportPdf(customSnap, customReceipts));
+assert.match(alignedPdf, /occurred_at/);
+assert.match(alignedPdf, /issue_date/);
+assert.match(alignedPdf, /RC-2026-000004/);
+assert.doesNotMatch(alignedPdf, /RC-2026-000001/);
+const alignedPack = buildAccountantPackFiles(
+  {
+    accounting: customSnap,
+    snapshot_fingerprint: customSnap.snapshot_fingerprint,
+    documents_summary: customSnap.documents,
+    date_basis: {
+      transactions: "occurred_at",
+      documents: "issue_date"
+    },
+    nets: {
+      havkar_revenue_credits_cents: customSnap.ledger_revenue_credits_cents,
+      commercial_revenue_cents: customSnap.commercial_revenue_cents
+    },
+    period_entries: [],
+    recent_transactions: [],
+    lines_by_entry_id: {}
+  },
+  customReceipts
+);
+assert.equal(alignedPack.ok, true);
+assert.equal(
+  JSON.parse(alignedPack.files["financial-summary.json"]).documents.total,
+  3
+);
+assert.equal(
+  alignedPack.files["documents.csv"].trim().split("\n").length - 1,
+  3
+);
+assert.match(alignedPack.files["documents.csv"], /RC-2026-000004/);
+assert.doesNotMatch(alignedPack.files["documents.csv"], /RC-2026-000001/);
 
 function fingerprintOutputs(snapshot, requested) {
   const dashboard = {

@@ -881,7 +881,8 @@
     var toLabel = (toEl && toEl.value)
       ? (pageI18n && pageI18n.formatDateHint ? pageI18n.formatDateHint(toEl.value) : toEl.value)
       : uiT("all", "همه");
-    out.textContent = periodLabel + " · " + uiT("from", "از تاریخ") + " " + fromLabel + " · " + uiT("to", "تا تاریخ") + " " + toLabel;
+    out.textContent = periodLabel + " · " + uiT("from", "از تاریخ") + " " + fromLabel + " · " + uiT("to", "تا تاریخ") + " " + toLabel +
+      " · " + "تراکنش‌ها: occurred_at · اسناد و سی‌اس‌وی: issue_date";
     paintDateHints();
   }
 
@@ -1622,7 +1623,8 @@
       uiT("period", "بازه") + "=" + faMap(PERIOD_FA, period.period || "month") +
       " · \u2066" + (period.from || "").slice(0, 10) + " → " + (period.to || "").slice(0, 10) + "\u2069" +
       " · " + uiT("report_fingerprint", "اثرانگشت گزارش") + "=" + (body.snapshot_fingerprint || uiT("unknown", "نامشخص")) +
-      " · " + uiT("stat_documents", "اسناد") + ": " + (cmp.current_entry_count || 0) + " / " + (cmp.previous_entry_count || 0);
+      " · " + uiT("stat_documents", "اسناد") + ": " + (cmp.current_entry_count || 0) + " / " + (cmp.previous_entry_count || 0) +
+      " · " + "تراکنش‌ها: occurred_at · اسناد: issue_date";
 
     var sections = body.sections || {};
     var periodEntries = body.period_entries || body.recent_transactions || [];
@@ -1829,7 +1831,7 @@
     };
     document.getElementById("csvBtn").onclick = async function () {
       try {
-        await downloadBlob("/api/finance?action=export_csv", "havkar-finance-documents.csv");
+        await downloadBlob(downloadUrlFor("export_csv"), "havkar-finance-documents.csv");
         showMessage("ok", function () { return uiT("csv_done", "سی‌اس‌وی دانلود شد."); });
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
