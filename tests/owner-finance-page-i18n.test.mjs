@@ -27,9 +27,12 @@ assert.equal(page.includes("data-hk-theme-slot"), true);
 assert.equal(page.includes("owner_signed_in"), true);
 assert.equal(page.includes("Math.abs(Number(item.revenue_cents"), false);
 assert.equal(page.includes('id="ownerChip" data-i18n="session_wait"'), false);
-assert.match(page, /AUTH\/NOOP مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود/);
+assert.match(page, /ورود بدون ارسال مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود/);
 assert.match(page, /اجازه ارسال نامه یا فاکتور نیست/);
-assert.match(page, /بررسی AUTH\/NOOP صندوق PEC/);
+assert.match(page, /بررسی ورود بدون ارسال صندوق پست گواهی‌شده/);
+assert.equal(pageI18n.strings.fa.page_sub.includes("FatturaPA"), false);
+assert.equal(pageI18n.strings.fa.page_sub.includes("Giovanni"), false);
+assert.equal(pageI18n.strings.sv.classic_ready.includes("ä"), true);
 
 const requiredKeys = [
   "page_title", "tab_dashboard", "filters", "apply_filter", "auth_noop_btn",
@@ -45,7 +48,7 @@ const capabilityKeys = [
 for (const code of expectedLangs) {
   pageI18n.setLang(code);
   const pack = pageI18n.strings[code];
-  assert.equal(Object.keys(pack).length, 401, code);
+  assert.equal(Object.keys(pack).length, 406, code);
   assert.equal(String(pack.FORMAT_ONLY_NOT_VIES || "").length > 3, true, code + " FORMAT_ONLY_NOT_VIES");
   assert.notEqual(pack.FORMAT_ONLY_NOT_VIES, "FORMAT_ONLY_NOT_VIES", code + " raw FORMAT_ONLY_NOT_VIES");
   assert.equal(String(pack.placeholder_method || "").length > 3, true, code + " placeholder_method");

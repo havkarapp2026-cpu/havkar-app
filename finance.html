@@ -10,7 +10,15 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HAVKAR Owner Finance</title>
+  <title>HAVKAR — حسابداری مالی مالک</title>
+  <script>
+    (function () {
+      var lang = "fa";
+      try { lang = localStorage.getItem("havkar_language") || "fa"; } catch (_e) {}
+      document.documentElement.lang = lang;
+      document.documentElement.dir = (lang === "fa" || lang === "ar" || lang === "ur" || lang === "ckb") ? "rtl" : "ltr";
+    })();
+  </script>
   <link rel="icon" type="image/png" href="/assets/icons/havkar-icon-32-20261022-v3.png">
   <style>
     body{font-family:Georgia,serif;background:linear-gradient(180deg,#f3faf4,#eef6f0);margin:0;color:#123;}
@@ -33,59 +41,66 @@
     .badge{display:inline-block;background:#e8f5e9;color:#1b5e20;padding:3px 8px;border-radius:999px;font-size:12px;font-weight:700;}
     .date-field{display:inline-flex;flex-direction:column;gap:4px;margin:0 8px 8px 0;font-weight:700}
     .lang-box{display:flex;gap:8px;align-items:center;margin-top:8px}
+    .lang-box select{min-height:40px;background:#fff;color:#123}
+    .date-card{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
   </style>
 </head>
 <body data-havkar-parent="owner-finance.html">
-<nav class="backbar" aria-label="Back">
-  <img src="/assets/messages/owner-logo-final-20261215.png" alt="HAVKAR">
-  <a href="/owner-finance.html" id="classicBackBtn">Back</a>
-  <a href="/admin.html" id="classicAdminLink">Owner admin</a>
-  <a href="/owner-finance.html" id="classicCenterLink">Finance center</a>
-  <a href="/profile.html" id="classicProfileLink">Profile</a>
+<nav class="backbar" aria-label="بازگشت">
+  <img src="/assets/messages/owner-logo-final-20261215.png" alt="HAVKAR" width="36" height="36">
+  <a href="/owner-finance.html" id="classicBackBtn">بازگشت</a>
+  <a href="/admin.html" id="classicAdminLink">مدیریت مالک</a>
+  <a href="/owner-finance.html" id="classicCenterLink">مرکز مالی</a>
+  <a href="/profile.html" id="classicProfileLink">پروفایل</a>
 </nav>
 <header>
   <div class="brand">
-    <img src="/assets/messages/owner-logo-final-20261215.png" alt="HAVKAR">
+    <img src="/assets/messages/owner-logo-final-20261215.png" alt="HAVKAR" width="48" height="48">
     <div>
-      <h1 id="classicTitle">Owner financial accounting</h1>
-      <p id="classicSub">Double-entry ledger · receipts · gated tax invoicing · no bank secrets</p>
+      <h1 id="classicTitle">حسابداری مالی مالک</h1>
+      <p id="classicSub">دفترکل دوطرفه · رسیدها · صدور مالیاتی مسدود · بدون اسرار بانکی</p>
       <div class="lang-box">
-        <label for="classicLang" id="classicLangLabel">Language</label>
-        <select id="classicLang"></select>
+        <label for="classicLang" id="classicLangLabel">زبان</label>
+        <select id="classicLang"><option value="fa" selected>فارسی</option></select>
       </div>
     </div>
   </div>
 </header>
 <main>
-  <p id="message" class="note">Checking Owner session…</p>
+  <p id="message" class="note">در حال بررسی نشست مالک…</p>
+  <section class="card" id="classicDateCard">
+    <h2 id="classicDateTitle">بازه تاریخ</h2>
+    <div class="date-card">
+      <label class="date-field"><span id="fromDateLabel">از تاریخ</span><input id="fromDate" type="date"></label>
+      <label class="date-field"><span id="toDateLabel">تا تاریخ</span><input id="toDate" type="date"></label>
+      <button type="button" id="reloadSummary">اعمال تاریخ‌ها</button>
+    </div>
+  </section>
   <section class="card" id="gatesCard" hidden>
-    <h2 id="gatesTitle">Legal issuance gates</h2>
+    <h2 id="gatesTitle">دروازه‌های صدور قانونی</h2>
     <p id="gatesNote" class="note"></p>
     <span class="badge" id="gatesBadge"></span>
   </section>
   <section class="card" id="summaryCard" hidden>
-    <h2 id="summaryTitle">Accounting summary</h2>
+    <h2 id="summaryTitle">خلاصه حسابداری</h2>
     <p class="note" id="classicPeriodNote"></p>
     <div class="grid" id="summaryGrid"></div>
-    <p class="note" id="classicFeeNote">Buy &amp; Sell fees: buyer 2% + seller 3%. Services: 10%. Personal listing publication: FREE. Seller GMV is liability, not HAVKAR revenue.</p>
+    <p class="note" id="classicFeeNote">کارمزد خرید و فروش: خریدار ۲٪ + فروشنده ۳٪. خدمات: ۱۰٪. انتشار آگهی شخصی: رایگان. حجم فروش فروشنده بدهی است، نه درآمد HAVKAR.</p>
   </section>
   <section class="card" id="toolsCard" hidden>
-    <h2 id="reportsTitle">Reports</h2>
+    <h2 id="reportsTitle">گزارش‌ها</h2>
     <p>
-      <label class="date-field"><span id="fromDateLabel">From date</span><input id="fromDate" type="date"></label>
-      <label class="date-field"><span id="toDateLabel">To date</span><input id="toDate" type="date"></label>
-      <button type="button" id="reloadSummary">Apply dates</button>
-      <a class="btn" id="csvLink" href="#">Download CSV</a>
-      <a class="btn" id="pdfReportLink" href="#">Download PDF report</a>
-      <button class="btn" type="button" id="stellarBackfillBtn">Backfill Stellar ledger</button>
+      <a class="btn" id="csvLink" href="#">دانلود سی‌اس‌وی</a>
+      <a class="btn" id="pdfReportLink" href="#">دانلود گزارش پی‌دی‌اف</a>
+      <button class="btn" type="button" id="stellarBackfillBtn">پرکردن دفترکل استلار</button>
     </p>
     <p>
-      <input id="searchQ" placeholder="Invoice / payment reference">
-      <button type="button" id="searchBtn">Search</button>
+      <input id="searchQ" placeholder="فاکتور / مرجع پرداخت">
+      <button type="button" id="searchBtn">جستجو</button>
     </p>
     <div id="searchResults"></div>
   </section>
-  <p><a href="/owner-finance.html" id="classicFooterCenter">Owner Finance Center</a> · <a href="/admin.html" id="classicFooterAdmin">Back to Owner Control</a> · <a href="/profile.html" id="classicFooterProfile">Profile</a> · <a href="/my-receipts.html" id="classicFooterReceipts">Customer receipts</a></p>
+  <p><a href="/owner-finance.html" id="classicFooterCenter">مرکز مالی مالک</a> · <a href="/admin.html" id="classicFooterAdmin">بازگشت به مدیریت مالک</a> · <a href="/profile.html" id="classicFooterProfile">پروفایل</a> · <a href="/my-receipts.html" id="classicFooterReceipts">رسیدهای مشتری</a></p>
 </main>
 <script src="/havkar-supabase-config.js"></script>
 <script src="/havkar-operator-config.js"></script>
@@ -116,46 +131,50 @@
     document.documentElement.lang = next;
     document.documentElement.dir = (pageI18n && pageI18n.isRtl && pageI18n.isRtl(next)) ? "rtl" : "ltr";
     try { localStorage.setItem("havkar_language", next); } catch (_e) {}
-    document.getElementById("classicBackBtn").textContent = t("back", "Back");
-    document.getElementById("classicAdminLink").textContent = t("nav_admin", "Owner admin");
-    document.getElementById("classicCenterLink").textContent = t("nav_center", "Finance center");
-    document.getElementById("classicProfileLink").textContent = t("nav_profile", "Profile");
-    document.getElementById("classicTitle").textContent = t("classic_title", "Owner financial accounting");
-    document.getElementById("classicSub").textContent = t("classic_sub", "Double-entry ledger · receipts · gated tax invoicing · no bank secrets");
-    document.getElementById("classicLangLabel").textContent = t("lang", "Language");
-    document.getElementById("gatesTitle").textContent = t("classic_gates", "Legal issuance gates");
-    document.getElementById("summaryTitle").textContent = t("classic_summary", "Accounting summary");
-    document.getElementById("classicFeeNote").textContent = t("classic_fee_note", "Buy & Sell fees: buyer 2% + seller 3%. Services: 10%. Personal listing publication: FREE. Seller GMV is liability, not HAVKAR revenue.");
-    document.getElementById("reportsTitle").textContent = t("classic_reports", "Reports");
-    document.getElementById("fromDateLabel").textContent = t("from", "From date");
-    document.getElementById("toDateLabel").textContent = t("to", "To date");
-    document.getElementById("reloadSummary").textContent = t("classic_apply_dates", "Apply dates");
-    document.getElementById("csvLink").textContent = t("classic_csv", "Download CSV");
-    document.getElementById("pdfReportLink").textContent = t("classic_pdf", "Download PDF report");
-    document.getElementById("stellarBackfillBtn").textContent = t("classic_stellar", "Backfill Stellar ledger");
-    document.getElementById("searchQ").placeholder = t("classic_search_ph", "Invoice / payment reference");
-    document.getElementById("searchBtn").textContent = t("search", "Search");
-    document.getElementById("classicFooterCenter").textContent = t("nav_center", "Finance center");
-    document.getElementById("classicFooterAdmin").textContent = t("nav_admin", "Owner admin");
-    document.getElementById("classicFooterProfile").textContent = t("nav_profile", "Profile");
-    document.getElementById("classicFooterReceipts").textContent = t("classic_receipts", "Customer receipts");
+    document.getElementById("classicBackBtn").textContent = t("back", "بازگشت");
+    document.getElementById("classicAdminLink").textContent = t("nav_admin", "مدیریت مالک");
+    document.getElementById("classicCenterLink").textContent = t("nav_center", "مرکز مالی");
+    document.getElementById("classicProfileLink").textContent = t("nav_profile", "پروفایل");
+    document.getElementById("classicTitle").textContent = t("classic_title", "حسابداری مالی مالک");
+    document.getElementById("classicSub").textContent = t("classic_sub", "دفترکل دوطرفه · رسیدها · صدور مالیاتی مسدود · بدون اسرار بانکی");
+    document.getElementById("classicLangLabel").textContent = t("lang", "زبان");
+    document.getElementById("gatesTitle").textContent = t("classic_gates", "دروازه‌های صدور قانونی");
+    document.getElementById("summaryTitle").textContent = t("classic_summary", "خلاصه حسابداری");
+    document.getElementById("classicFeeNote").textContent = t("classic_fee_note", "کارمزد خرید و فروش: خریدار ۲٪ + فروشنده ۳٪. خدمات: ۱۰٪. انتشار آگهی شخصی: رایگان. حجم فروش فروشنده بدهی است، نه درآمد HAVKAR.");
+    document.getElementById("reportsTitle").textContent = t("classic_reports", "گزارش‌ها");
+    document.getElementById("fromDateLabel").textContent = t("from", "از تاریخ");
+    document.getElementById("toDateLabel").textContent = t("to", "تا تاریخ");
+    document.getElementById("reloadSummary").textContent = t("classic_apply_dates", "اعمال تاریخ‌ها");
+    document.getElementById("csvLink").textContent = t("classic_csv", "دانلود سی‌اس‌وی");
+    document.getElementById("pdfReportLink").textContent = t("classic_pdf", "دانلود گزارش پی‌دی‌اف");
+    document.getElementById("stellarBackfillBtn").textContent = t("classic_stellar", "پرکردن دفترکل استلار");
+    document.getElementById("searchQ").placeholder = t("classic_search_ph", "فاکتور / مرجع پرداخت");
+    document.getElementById("searchBtn").textContent = t("search", "جستجو");
+    document.getElementById("classicFooterCenter").textContent = t("nav_center", "مرکز مالی");
+    document.getElementById("classicFooterAdmin").textContent = t("nav_admin", "مدیریت مالک");
+    document.getElementById("classicFooterProfile").textContent = t("nav_profile", "پروفایل");
+    document.getElementById("classicFooterReceipts").textContent = t("classic_receipts", "رسیدهای مشتری");
+    if (document.title) document.title = "HAVKAR — " + t("classic_title", "حسابداری مالی مالک");
     if (lastSummary) paintSummary(lastSummary);
   }
 
   function fillLangSelect() {
     var select = document.getElementById("classicLang");
-    if (!select || !pageI18n || !pageI18n.languages) return;
-    select.innerHTML = "";
-    pageI18n.languages.forEach(function (item) {
-      var opt = document.createElement("option");
-      opt.value = item.code;
-      opt.textContent = item.name;
-      select.appendChild(opt);
-    });
     var stored = "fa";
     try { stored = localStorage.getItem("havkar_language") || "fa"; } catch (_e) {}
+    if (!select) return;
+    if (pageI18n && pageI18n.languages) {
+      select.innerHTML = "";
+      pageI18n.languages.forEach(function (item) {
+        var opt = document.createElement("option");
+        opt.value = item.code;
+        opt.textContent = item.name;
+        select.appendChild(opt);
+      });
+    }
     select.value = stored;
-    applyClassicLang(select.value);
+    if (!select.value) select.value = "fa";
+    applyClassicLang(select.value || "fa");
     select.onchange = function () { applyClassicLang(select.value); };
   }
 
@@ -219,24 +238,24 @@
     var from = document.getElementById("fromDate").value;
     var to = document.getElementById("toDate").value;
     document.getElementById("classicPeriodNote").textContent =
-      t("classic_period_note", "This classic ledger uses all dates unless From date / To date are set. Ledger revenue is net after reversal debits. Seller payables are pass-through liability, not HAVKAR revenue.") +
-      " · " + t("from", "From date") + "=" + (from || t("all", "All")) +
-      " · " + t("to", "To date") + "=" + (to || t("all", "All")) +
-      " · " + t("report_fingerprint", "Report fingerprint") + "=" + (s.snapshot_fingerprint || "—");
+      t("classic_period_note", "این دفترکل کلاسیک همه تاریخ‌ها را می‌بیند مگر از تاریخ و تا تاریخ پر شوند. اعتبار درآمد پس از بدهکار معکوس خالص است. بدهی فروشنده عبوری است، درآمد هاوکار نیست.") +
+      " · " + t("from", "از تاریخ") + "=" + (from || t("all", "همه")) +
+      " · " + t("to", "تا تاریخ") + "=" + (to || t("all", "همه")) +
+      " · " + t("report_fingerprint", "اثرانگشت گزارش") + "=" + (s.snapshot_fingerprint || "—");
     fillGrid("summaryGrid", [
-      { label: t("classic_journal", "Journal entries"), value: s.journal_entries || 0 },
-      { label: t("classic_revenue_credits", "Revenue credits (net after reversals)"), value: euros(s.revenue_credits_cents) },
-      { label: t("stat_gross_revenue", "Gross revenue credits"), value: euros(s.gross_revenue_credits_cents) },
-      { label: t("stat_revenue_reversals", "Revenue reversal debits"), value: euros(s.revenue_reversal_debits_cents) },
-      { label: t("stat_commercial", "Commercial revenue"), value: euros(s.commercial_revenue_cents) },
-      { label: t("stat_owner_test", "Owner test"), value: euros(s.owner_test_revenue_cents) },
-      { label: t("classic_expense", "Expense debits"), value: euros(s.expense_debits_cents) },
-      { label: t("stat_fees", "Processor fees"), value: euros(s.processor_fees_cents) },
-      { label: t("stat_refunds", "Refunds"), value: euros(s.refunds_cents) },
-      { label: t("classic_seller", "Seller payables"), value: euros(s.seller_payables_credit_cents) },
-      { label: t("classic_receipts_count", "Receipts"), value: (s.documents && s.documents.receipts) || 0 },
-      { label: t("classic_tax_invoices", "Tax invoices"), value: (s.documents && s.documents.tax_invoices) || 0 },
-      { label: t("classic_stripe_live", "Live Stripe events"), value: s.stripe_webhook_events_live || 0 }
+      { label: t("classic_journal", "اسناد دفتر"), value: s.journal_entries || 0 },
+      { label: t("classic_revenue_credits", "اعتبار درآمد خالص پس از معکوس"), value: euros(s.revenue_credits_cents) },
+      { label: t("stat_gross_revenue", "اعتبار ناخالص درآمد"), value: euros(s.gross_revenue_credits_cents) },
+      { label: t("stat_revenue_reversals", "بدهکار معکوس درآمد"), value: euros(s.revenue_reversal_debits_cents) },
+      { label: t("stat_commercial", "درآمد تجاری"), value: euros(s.commercial_revenue_cents) },
+      { label: t("stat_owner_test", "آزمایش مالک"), value: euros(s.owner_test_revenue_cents) },
+      { label: t("classic_expense", "بدهکار هزینه"), value: euros(s.expense_debits_cents) },
+      { label: t("stat_fees", "کارمزد پردازشگر"), value: euros(s.processor_fees_cents) },
+      { label: t("stat_refunds", "بازپرداخت‌ها"), value: euros(s.refunds_cents) },
+      { label: t("classic_seller", "بدهی فروشنده"), value: euros(s.seller_payables_credit_cents) },
+      { label: t("classic_receipts_count", "رسیدها"), value: (s.documents && s.documents.receipts) || 0 },
+      { label: t("classic_tax_invoices", "فاکتورهای مالیاتی"), value: (s.documents && s.documents.tax_invoices) || 0 },
+      { label: t("classic_stripe_live", "رویدادهای زنده استرایپ"), value: s.stripe_webhook_events_live || 0 }
     ]);
     document.getElementById("summaryCard").hidden = false;
     document.getElementById("toolsCard").hidden = false;
@@ -257,7 +276,7 @@
     document.getElementById("gatesCard").hidden = false;
     document.getElementById("gatesNote").textContent = ev.reason || "";
     document.getElementById("gatesBadge").textContent =
-      "SDI: " + (ev.sdi_status || "unknown");
+      t("col_sdi", "سامانه تبادل") + ": " + (ev.sdi_status || t("unknown", "نامشخص"));
   }
 
   document.getElementById("reloadSummary").onclick = function () {
@@ -271,21 +290,21 @@
     persistClassicUi();
     var q = document.getElementById("searchQ").value.trim();
     var root = document.getElementById("searchResults");
-    root.textContent = t("classic_searching", "Searching…");
+    root.textContent = t("classic_searching", "در حال جستجو…");
     try {
       var body = await api("search", { q: q });
       var rows = body.documents || [];
       if (!rows.length) {
-        root.textContent = t("classic_no_docs", "No documents matched.");
+        root.textContent = t("classic_no_docs", "سندی پیدا نشد.");
         return;
       }
-      var html = "<table><thead><tr><th>" + t("col_number", "Number") + "</th><th>" + t("col_type", "Kind") + "</th><th>" + t("col_date", "Date") + "</th><th>" + t("col_amount", "Amount") + "</th><th></th></tr></thead><tbody>";
+      var html = "<table><thead><tr><th>" + t("col_number", "شماره") + "</th><th>" + t("col_type", "نوع") + "</th><th>" + t("col_date", "تاریخ") + "</th><th>" + t("col_amount", "مبلغ") + "</th><th></th></tr></thead><tbody>";
       rows.forEach(function (row) {
         html += "<tr><td>" + row.document_number + "</td><td>" + row.document_kind +
           "</td><td>" + row.issue_date + "</td><td>" + euros(row.amount_cents) +
           "</td><td><button type='button' data-doc='" + row.id +
-          "' data-fmt='html'>HTML</button> <button type='button' data-doc='" +
-          row.id + "' data-fmt='pdf'>PDF</button></td></tr>";
+          "' data-fmt='html'>" + (document.documentElement.lang === "fa" ? "اچ‌تی‌ام‌ال" : "HTML") + "</button> <button type='button' data-doc='" +
+          row.id + "' data-fmt='pdf'>" + t("pdf_btn", "پی‌دی‌اف") + "</button></td></tr>";
       });
       html += "</tbody></table>";
       root.innerHTML = html;
@@ -335,7 +354,7 @@
         );
       } catch (err) {
         message.className = "err";
-        message.textContent = err.message || "Document download failed.";
+        message.textContent = err.message || t("classic_pdf_fail", "دانلود سند ناموفق بود.");
       }
     };
 
@@ -347,7 +366,7 @@
         await downloadBlob("/api/finance?action=export_csv", "havkar-finance-documents.csv");
       } catch (err) {
         message.className = "err";
-        message.textContent = t("classic_csv_fail", "CSV export failed.");
+        message.textContent = t("classic_csv_fail", "خروجی سی‌اس‌وی ناموفق بود.");
       }
     };
     document.getElementById("pdfReportLink").onclick = async function (event) {
@@ -365,7 +384,7 @@
         await downloadBlob("/api/finance?" + qs.toString(), "havkar-owner-finance-report.pdf");
       } catch (err) {
         message.className = "err";
-        message.textContent = t("classic_pdf_fail", "PDF report export failed.");
+        message.textContent = t("classic_pdf_fail", "خروجی گزارش پی‌دی‌اف ناموفق بود.");
       }
     };
     document.getElementById("stellarBackfillBtn").onclick = async function () {
@@ -373,20 +392,20 @@
         var body = await api("backfill_stellar_settlements");
         message.className = "";
         message.textContent =
-          t("classic_stellar_done", "Stellar backfill done") + ": " + ((body.results && body.results.length) || 0);
+          t("classic_stellar_done", "پرکردن دفترکل استلار انجام شد") + ": " + ((body.results && body.results.length) || 0);
         await loadSummary();
       } catch (err) {
         message.className = "err";
-        message.textContent = err.message || "Stellar backfill failed.";
+        message.textContent = err.message || t("classic_stellar", "پرکردن دفترکل استلار ناموفق بود.");
       }
     };
     try {
       await loadGates();
       await loadSummary();
-      message.textContent = t("classic_ready", "Owner finance ledger ready.");
+      message.textContent = t("classic_ready", "دفترکل مالی مالک آماده است.");
     } catch (err) {
       message.className = "err";
-      message.textContent = err.message || t("owner_only", "Owner-only finance access required.");
+      message.textContent = err.message || t("owner_only", "فقط مالک به این بخش مالی دسترسی دارد.");
     }
   });
 })();

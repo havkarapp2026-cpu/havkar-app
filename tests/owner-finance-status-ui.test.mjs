@@ -17,7 +17,7 @@ assert.equal(page.includes("havkar-owner-finance-status.js"), true);
 assert.equal(page.includes('id="financeLang"'), true);
 assert.equal(page.includes("JSON.stringify(body.tax"), false);
 assert.equal(page.includes("JSON.stringify({\n            marks: body.marks"), false);
-assert.match(page, /AUTH\/NOOP مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود/);
+assert.match(page, /ورود بدون ارسال مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود/);
 assert.match(page, /اجازه ارسال نامه یا فاکتور نیست/);
 assert.doesNotMatch(page, /<pre class="out"/);
 
@@ -48,7 +48,8 @@ assert.deepEqual(status.languages.map((item) => item.code), expectedLangs);
 for (const code of expectedLangs) {
   status.setLang(code);
   assert.equal(status.t("pec_send_blocked").length > 8, true, code);
-  assert.equal(status.t("giovanni_title").includes("Giovanni Fazio"), true, code);
+  if (code === "fa") assert.equal(status.t("giovanni_title").includes("جووانی فازیو"), true, code);
+  else assert.equal(status.t("giovanni_title").includes("Giovanni Fazio"), true, code);
   assert.equal(status.strings[code].pec_auth_ok.length > 8, true, code);
 }
 assert.equal(status.isRtl("fa"), true);

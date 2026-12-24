@@ -145,7 +145,7 @@ assert.equal(
   translatePaymentDescription("Owner EUR 1.00 live card path verification", "fa"),
   "راستی‌آزمایی مسیر کارت زنده مالک ۱٫۰۰ یورو"
 );
-const receiptFa = buildReceiptPdf({
+const receiptSource = {
   document_kind: "payment_receipt",
   document_number: "RC-2026-000001",
   issue_date: "2026-11-10",
@@ -156,25 +156,16 @@ const receiptFa = buildReceiptPdf({
   seller_partita_iva: "04086440791",
   line_items: [{ description: "Owner EUR 1.00 live card path verification", amount_cents: 100 }],
   metadata: { not_a_tax_invoice: true }
-}, { lang: "fa" });
+};
+const receiptFa = buildReceiptPdf(receiptSource, { lang: "fa" });
 const receiptFaText = extractPdfText(receiptFa);
 assert.match(receiptFaText, /ﮏﻟﺎﻣ/);
 assert.match(receiptFaText, /ﺕﺭﺎﮐ/);
 assert.match(receiptFaText, /ﺶﻘﻧ/);
 assert.doesNotMatch(receiptFaText, /Owner EUR 1.00 live card path verification/);
-const receiptEn = buildReceiptPdf({
-  document_kind: "payment_receipt",
-  document_number: "RC-2026-000001",
-  issue_date: "2026-11-10",
-  amount_cents: 100,
-  currency: "EUR",
-  status: "issued",
-  payment_reference: "cs_live_example",
-  seller_partita_iva: "04086440791",
-  line_items: [{ description: "Owner EUR 1.00 live card path verification", amount_cents: 100 }],
-  metadata: { not_a_tax_invoice: true }
-}, { lang: "en" });
+const receiptEn = buildReceiptPdf(receiptSource, { lang: "en" });
 assert.match(extractPdfText(receiptEn), /Owner EUR 1.00 live card path verification/);
+assert.equal(receiptSource.line_items[0].description, "Owner EUR 1.00 live card path verification");
 
 const ownerPage = fs.readFileSync(path.join(root, "owner-finance.html"), "utf8");
 const classicPage = fs.readFileSync(path.join(root, "finance.html"), "utf8");
@@ -188,6 +179,14 @@ assert.match(ownerPage, /sessionStorage.setItem\("havkar_owner_finance_ui"/);
 assert.match(classicPage, /id="classicBackBtn"/);
 assert.match(classicPage, /id="fromDateLabel"/);
 assert.match(classicPage, /id="toDateLabel"/);
+assert.match(classicPage, /از تاریخ/);
+assert.match(classicPage, /تا تاریخ/);
+assert.match(classicPage, />فارسی</);
+assert.match(classicPage, /حسابداری مالی مالک/);
+assert.match(ownerPage, /flex-wrap:wrap/);
+assert.doesNotMatch(ownerPage, /\.tabs\{[^}]*overflow-x:auto/);
+assert.match(ownerPage, /id="selectedRangeText"/);
+assert.match(ownerPage, />فارسی</);
 assert.match(classicPage, /href="\/admin.html"/);
 assert.match(classicPage, /href="\/profile.html"/);
 assert.match(classicPage, /href="\/owner-finance.html"/);

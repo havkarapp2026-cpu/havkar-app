@@ -68,12 +68,12 @@
   .navlinks a{color:#fff;text-decoration:none;font-weight:700;border-bottom:1px solid rgba(255,255,255,.35);padding-bottom:1px}
   .status-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 12px;font-size:.85rem;font-weight:700}
   .tabs{
-    display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;
-    padding:10px 0 2px;scrollbar-width:thin;margin-top:8px;
+    display:flex;flex-wrap:wrap;gap:6px;overflow:visible;
+    padding:10px 0 2px;margin-top:8px;
   }
   .tabs button{
-    flex:0 0 auto;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);
-    color:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap
+    flex:1 1 auto;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.1);
+    color:#fff;border-radius:999px;padding:9px 14px;font:inherit;font-weight:700;cursor:pointer;white-space:normal;min-height:40px
   }
   .tabs button.active{background:#fff;color:var(--hk-green-deep);border-color:#fff}
   main{width:100%;max-width:100%;padding:14px 16px 56px;flex:1}
@@ -265,6 +265,20 @@
     .table-wrap,.card{scroll-margin-top:190px}
     .status-row{grid-template-columns:1fr}
   }
+  .range-bar{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
+    background:#fff;border:1px solid var(--hk-line);border-radius:16px;padding:12px;margin:0 0 14px
+  }
+  .range-bar .field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .range-bar label,.range-bar .range-caption{font-size:.82rem;color:var(--hk-muted);font-weight:800}
+  .range-bar select,.range-bar input{width:100%;border:1px solid var(--hk-line);border-radius:12px;padding:10px 12px;font:inherit;background:#fff;color:var(--hk-ink)}
+  .range-bar .receipt-lang-box{grid-column:1 / -1}
+  .range-bar{scroll-margin-top:120px}
+  @media (max-width:900px){
+    header.appbar{position:static}
+    .range-bar{grid-template-columns:1fr 1fr}
+    .tabs button{flex:1 1 calc(33.333% - 6px);padding:8px 10px;font-size:.86rem}
+  }
   @media (max-width:720px){
     main{padding:12px 10px 120px}
     .filters-body{padding:10px}
@@ -273,6 +287,8 @@
     header .top{align-items:stretch}
     .header-tools{justify-content:space-between;width:100%}
     .detail-grid{grid-template-columns:1fr}
+    .range-bar{grid-template-columns:1fr}
+    .tabs button{flex:1 1 calc(50% - 6px)}
   }
   @media (min-width:721px){
     main{padding-bottom:120px}
@@ -288,7 +304,7 @@
 <body data-havkar-parent="admin.html">
 <div class="shell">
 <nav class="backbar" id="financeBackBar" aria-label="Back">
-  <img src="/assets/messages/owner-logo-final-20261215.png" alt="HAVKAR">
+  <img src="/assets/messages/owner-logo-final-20261215.png" alt="HAVKAR" width="36" height="36">
   <a href="/admin.html" id="financeBackBtn" data-i18n="back">بازگشت</a>
   <a href="/admin.html" data-i18n="nav_admin">مدیریت مالک</a>
   <a href="/finance.html" data-i18n="nav_ledger">دفترکل کلاسیک</a>
@@ -298,7 +314,7 @@
   <div class="top">
     <div>
       <h1 data-i18n="page_title">مرکز مالی و فاکتورها</h1>
-      <p class="sub" data-i18n="page_sub">داشبورد تمام‌عرض · دفترکل زنده · گزارش‌ها · فاکتور داخلی · FatturaPA پیش‌نویس · بسته حسابدار Giovanni · فقط مالک اصلی</p>
+      <p class="sub" data-i18n="page_sub">داشبورد تمام‌عرض · دفترکل زنده · گزارش‌ها · فاکتور داخلی · پیش‌نویس فاکتوراپا · بسته حسابدار جووانی · فقط مالک اصلی</p>
       <div class="navlinks" style="margin-top:10px">
         <a href="/admin.html" data-i18n="nav_admin">مدیریت مالک</a>
         <a href="/finance.html" data-i18n="nav_ledger">دفترکل کلاسیک</a>
@@ -308,7 +324,7 @@
     <div class="header-tools">
       <div class="status-chip" id="ownerChip">نشست…</div>
       <label class="note lang-label" for="financeLang" style="color:#fff;font-weight:700"><span data-i18n="lang">زبان</span>
-        <select class="lang-select" id="financeLang" aria-label="Language" data-i18n-aria="lang"></select>
+        <select class="lang-select" id="financeLang" aria-label="زبان" data-i18n-aria="lang"><option value="fa" selected>فارسی</option></select>
       </label>
       <span data-hk-theme-slot></span>
     </div>
@@ -332,6 +348,30 @@
 <main>
   <p id="message" class="message" data-i18n="checking_session">در حال بررسی نشست مالک…</p>
 
+  <section class="range-bar" id="rangeBar" aria-label="بازه تاریخ">
+    <div class="field">
+      <label for="period" data-i18n="period">بازه</label>
+      <select id="period">
+        <option value="day" data-i18n="day">روز</option>
+        <option value="week" data-i18n="week">هفته</option>
+        <option value="month" selected data-i18n="month">ماه</option>
+        <option value="quarter" data-i18n="quarter">فصل</option>
+        <option value="year" data-i18n="year">سال</option>
+        <option value="all" data-i18n="all">همه</option>
+        <option value="custom" data-i18n="custom">سفارشی</option>
+      </select>
+    </div>
+    <div class="field"><label for="fromDate" data-i18n="from">از تاریخ</label><input id="fromDate" type="date"></div>
+    <div class="field"><label for="toDate" data-i18n="to">تا تاریخ</label><input id="toDate" type="date"></div>
+    <div class="field">
+      <span class="range-caption" data-i18n="selected_range">بازه انتخاب‌شده</span>
+      <strong id="selectedRangeText">ماه · از تاریخ همه · تا تاریخ همه</strong>
+    </div>
+    <label class="note receipt-lang-box" for="receiptLang"><span data-i18n="receipt_language">زبان رسید</span>
+      <select class="lang-select receipt-lang-select" id="receiptLang" aria-label="زبان رسید" data-i18n-aria="receipt_language"><option value="it" selected>Italiano</option></select>
+    </label>
+  </section>
+
   <div class="grid-stats" id="summaryGrid"></div>
   <p class="note" id="indicatorNote" data-i18n="indicator_note">درآمد دفترکل پس از کسر معکوس‌ها است. بازه پیش‌فرض ماه غلتان است و با دفترکل کلاسیکِ بدون تاریخ یکی نیست. اثرانگشت گزارش با هش آرشیو فرق دارد.</p>
 
@@ -342,20 +382,6 @@
     </button>
     <div class="filters-body" id="filtersBody">
       <div class="filters">
-        <div class="field">
-          <label for="period" data-i18n="period">بازه</label>
-          <select id="period">
-            <option value="day" data-i18n="day">روز</option>
-            <option value="week" data-i18n="week">هفته</option>
-            <option value="month" selected data-i18n="month">ماه</option>
-            <option value="quarter" data-i18n="quarter">فصل</option>
-            <option value="year" data-i18n="year">سال</option>
-            <option value="all" data-i18n="all">همه</option>
-            <option value="custom" data-i18n="custom">سفارشی</option>
-          </select>
-        </div>
-        <div class="field"><label for="fromDate" data-i18n="from">از تاریخ</label><input id="fromDate" type="date"></div>
-        <div class="field"><label for="toDate" data-i18n="to">تا تاریخ</label><input id="toDate" type="date"></div>
         <div class="field wide">
           <label for="streamFilter" data-i18n="stream">خدمت / جریان درآمد</label>
           <select id="streamFilter">
@@ -370,7 +396,7 @@
             <option value="health" data-i18n="health">سلامت</option>
             <option value="events" data-i18n="events">رویدادها</option>
             <option value="ai_subscriptions" data-i18n="ai_subscriptions">اشتراک هوش مصنوعی</option>
-            <option value="stellar" data-i18n="stellar">استلار / XLM</option>
+            <option value="stellar" data-i18n="stellar">استلار</option>
             <option value="other" data-i18n="other">سایر</option>
           </select>
         </div>
@@ -410,22 +436,22 @@
           <select id="currencyFilter">
             <option value="" data-i18n="all">همه</option>
             <option value="EUR" data-i18n="eur">یورو</option>
-            <option value="XLM">XLM</option>
+            <option value="XLM">استلار</option>
             <option value="USD" data-i18n="usd">دلار</option>
           </select>
         </div>
-        <div class="field"><label for="countryFilter" data-i18n="country">کشور</label><input id="countryFilter" placeholder="IT / DE / …" data-i18n-placeholder="placeholder_country" maxlength="2"></div>
+        <div class="field"><label for="countryFilter" data-i18n="country">کشور</label><input id="countryFilter" placeholder="کد کشور دو حرفی" data-i18n-placeholder="placeholder_country" maxlength="2"></div>
         <div class="field"><label for="methodFilter" data-i18n="method">روش پرداخت</label><input id="methodFilter" placeholder="استرایپ / استلار / کارت" data-i18n-placeholder="placeholder_method"></div>
         <div class="field wide"><label for="tableSearchGlobal" data-i18n="search">جستجو</label><input id="tableSearchGlobal" placeholder="مرجع / یادداشت / جریان" data-i18n-placeholder="placeholder_search"></div>
         <div class="field actions">
           <button type="button" id="reloadBtn" data-i18n="apply_filter">اعمال فیلتر</button>
           <button type="button" id="printBtn" class="secondary" data-i18n="print">چاپ</button>
           <button type="button" id="copyBtn" class="secondary" data-i18n="copy_summary">کپی خلاصه</button>
-          <button type="button" id="csvBtn" class="ghost">CSV</button>
-          <button type="button" id="excelBtn" class="ghost">Excel</button>
-          <button type="button" id="jsonBtn" class="ghost">JSON</button>
-          <button type="button" id="pdfBtn" class="ghost">PDF</button>
-          <button type="button" id="zipBtn" class="ghost" data-i18n="zip_accountant">ZIP حسابدار</button>
+          <button type="button" id="csvBtn" class="ghost" data-i18n="csv_btn">سی‌اس‌وی</button>
+          <button type="button" id="excelBtn" class="ghost" data-i18n="excel_btn">اکسل</button>
+          <button type="button" id="jsonBtn" class="ghost" data-i18n="json_btn">جیسون</button>
+          <button type="button" id="pdfBtn" class="ghost" data-i18n="pdf_btn">پی‌دی‌اف</button>
+          <button type="button" id="zipBtn" class="ghost" data-i18n="zip_accountant">زیپ حسابدار</button>
         </div>
       </div>
     </div>
@@ -435,7 +461,7 @@
     <div class="card" id="featuresCard" hidden>
       <h2 data-i18n="features">وضعیت قابلیت‌ها</h2>
       <div id="featuresWrap"></div>
-      <p class="note" data-i18n="features_note">قابلیت ناقص صریحاً خاموش است و مرکز را مسدود نمی‌کند. پرداخت عمومی تبلیغات = خاموش · ارسال SdI = خاموش.</p>
+      <p class="note" data-i18n="features_note">قابلیت ناقص با وضعیت واقعی خودش نمایش داده می‌شود و مرکز را مسدود نمی‌کند. ارسال زنده سامانه تبادل خاموش می‌ماند.</p>
     </div>
     <div class="charts">
       <div class="card">
@@ -515,40 +541,37 @@
       <div class="toolbar">
         <input id="searchQ" placeholder="شماره فاکتور / مرجع پرداخت" data-i18n-placeholder="search_invoice" style="max-width:360px">
         <button type="button" id="searchBtn" data-i18n="search_archive_btn">جستجو آرشیو</button>
-        <label class="note receipt-lang-box" for="receiptLang"><span data-i18n="receipt_language">زبان رسید</span>
-          <select class="lang-select receipt-lang-select" id="receiptLang" aria-label="Receipt language" data-i18n-aria="receipt_language"></select>
-        </label>
       </div>
       <div class="table-wrap" id="invoicesWrap"></div>
       <div id="searchResults" style="margin-top:12px"></div>
     </div>
     <div class="card" id="has129LegalBannerCard">
       <h2 data-i18n="legal_title">صدور قانونی فاکتور الکترونیکی</h2>
-      <p id="has129LegalBanner" class="message err" style="margin:0" data-i18n="legal_banner">صدور قانونی خاموش است · دروازه‌های مالیاتی خاموش هستند · بدون ارسال SdI · RF19/Natura/Bollo/پاورقی فقط نامزد می‌مانند تا تأیید Giovanni Fazio</p>
-      <span class="badge off" id="has129LegalBadge" data-i18n="legal_badge">LEGAL ISSUANCE DISABLED</span>
+      <p id="has129LegalBanner" class="message err" style="margin:0" data-i18n="legal_banner">صدور قانونی خاموش است · دروازه‌های مالیاتی خاموش هستند · بدون ارسال سامانه تبادل · رژیم مقطوع/ماهیت/تمبر/پاورقی فقط نامزد می‌مانند تا تأیید جووانی فازیو</p>
+      <span class="badge off" id="has129LegalBadge" data-i18n="legal_badge">صدور قانونی غیرفعال</span>
       <p id="has129SchemaNote" class="note"></p>
     </div>
     <div class="card" id="has164ForfettarioCard">
-      <h2 data-i18n="forfettario_title">Regime Forfettario · Giovanni 2026-12-12 (HAS-164)</h2>
-      <p class="note" data-i18n="forfettario_note">سقف €۸۵٬۰۰۰ · هشدار ۷۰/۸۰/۹۰/۱۰۰٪ · سقف احتمالی €۱۰۰٬۰۰۰ سال ۲۰۲۷ غیرفعال · صدور رسمی خاموش · SdI خاموش · ایمیل PDF خارجی خاموش · حالت پیش‌فرض bollo تنظیم نشده.</p>
+      <h2 data-i18n="forfettario_title">رژیم مقطوع · جووانی ۲۰۲۶-۱۲-۱۲</h2>
+      <p class="note" data-i18n="forfettario_note">سقف €۸۵٬۰۰۰ · هشدار ۷۰/۸۰/۹۰/۱۰۰٪ · سقف احتمالی €۱۰۰٬۰۰۰ سال ۲۰۲۷ غیرفعال · صدور رسمی خاموش · سامانه تبادل خاموش · ایمیل پی‌دی‌اف خارجی خاموش · حالت پیش‌فرض تمبر تنظیم نشده.</p>
       <div class="toolbar">
-        <button type="button" id="has164PolicyBtn" class="secondary" data-i18n="giovanni_policy">سیاست Giovanni</button>
-        <button type="button" id="has164SamplesBtn" class="ghost" data-i18n="facsimile_samples">نمونه‌های FAC-SIMILE (متادیتا)</button>
+        <button type="button" id="has164PolicyBtn" class="secondary" data-i18n="giovanni_policy">سیاست جووانی</button>
+        <button type="button" id="has164SamplesBtn" class="ghost" data-i18n="facsimile_samples">نمونه‌های نمایشی (فراداده)</button>
       </div>
       <div class="status-board" id="has164Out" style="margin-top:8px"></div>
       <p id="has164CeilingNote" class="note"></p>
     </div>
     <div class="card">
-      <h2 data-i18n="fattura_title">FatturaPA / SdI (HAS-78 · HAS-129 UI)</h2>
+      <h2 data-i18n="fattura_title">فاکتوراپا / سامانه تبادل</h2>
       <p id="gatesNote" class="note"></p>
       <span class="badge" id="gatesBadge"></span>
       <p id="pecPathNote" class="note"></p>
-      <p class="note" data-i18n="fattura_note">وضعیت‌های واقعی SdI: ready · pending_send · sent · accepted · rejected · needs_correction · XML وقتی Partita+دروازه اجازه دهند · ارسال زنده فقط از PEC مالک پس از تأیید فاکتور · پذیرش جعلی ممنوع · تفکیک درآمد Ads / کمیسیون Events ۵٪ / GMV برگزارکننده · خروجی XML آزمایشی = TEST-ONLY / غیرقابل ارسال.</p>
+      <p class="note" data-i18n="fattura_note">وضعیت‌های واقعی سامانه تبادل: آماده · منتظر ارسال (pending_send) · ارسال‌شده · پذیرفته‌شده · ردشده · نیازمند اصلاح (needs_correction) · ایکس‌ام‌ال فقط وقتی پارتیتا و دروازه‌ها اجازه دهند · ارسال زنده فقط از صندوق پست گواهی‌شده مالک پس از تأیید فاکتور · پذیرش جعلی ممنوع · درآمد تبلیغات / کمیسیون ۵٪ رویداد / حجم فروش برگزارکننده جدا می‌مانند · خروجی ایکس‌ام‌ال آزمایشی فقط آزمایشی است و قابل ارسال نیست.</p>
       <div class="toolbar" style="margin-top:8px">
-        <button type="button" id="has78Btn" class="secondary" data-i18n="has78_btn">وضعیت HAS-78 FatturaPA/PEC</button>
-        <button type="button" id="pecAuthNoopBtn" class="secondary" data-i18n="auth_noop_btn">بررسی AUTH/NOOP صندوق PEC</button>
-        <button type="button" id="has129Btn" class="secondary" data-i18n="has129_btn">وضعیت HAS-129 UI</button>
-        <button type="button" id="has129TestXmlBtn" class="ghost" data-i18n="test_xml_btn">دانلود XML آزمایشی (TEST-ONLY)</button>
+        <button type="button" id="has78Btn" class="secondary" data-i18n="has78_btn">وضعیت فاکتوراپا و صندوق پست گواهی‌شده</button>
+        <button type="button" id="pecAuthNoopBtn" class="secondary" data-i18n="auth_noop_btn">بررسی ورود بدون ارسال صندوق پست گواهی‌شده</button>
+        <button type="button" id="has129Btn" class="secondary" data-i18n="has129_btn">وضعیت رابط صدور الکترونیکی</button>
+        <button type="button" id="has129TestXmlBtn" class="ghost" data-i18n="test_xml_btn">دانلود ایکس‌ام‌ال آزمایشی (فقط آزمایشی)</button>
       </div>
       <div class="status-board" id="pecAuthNoopOut" style="margin-top:8px"></div>
       <div class="status-board" id="has78Out" style="margin-top:8px"></div>
@@ -557,7 +580,7 @@
       <div class="status-board" id="has129StatusOut" style="margin-top:8px"></div>
     </div>
     <div class="card" id="giovanniApprovalCard">
-      <h2 data-i18n="giovanni_written">تأیید کتبی Giovanni Fazio</h2>
+      <h2 data-i18n="giovanni_written">تأیید کتبی جووانی فازیو</h2>
       <div class="status-board" id="giovanniApprovalOut"></div>
     </div>
   </section>
@@ -566,26 +589,26 @@
     <div class="split">
       <div class="card">
         <h2 data-i18n="report_title">گزارش مالی دوره</h2>
-        <p class="note" data-i18n="report_note">فیلترهای بالا منبع واحد داشبورد / PDF / CSV / Excel / JSON / ZIP هستند. ماه در برابر همه را صریحاً انتخاب کنید.</p>
+        <p class="note" data-i18n="report_note">فیلترهای بالا منبع واحد داشبورد / پی‌دی‌اف / سی‌اس‌وی / اکسل / جیسون / زیپ هستند. ماه در برابر همه را صریحاً انتخاب کنید.</p>
         <div class="toolbar">
-          <button type="button" id="reportPdfBtn" data-i18n="pdf_report">PDF گزارش</button>
-          <button type="button" id="reportJsonBtn" class="secondary" data-i18n="json_report">JSON گزارش</button>
+          <button type="button" id="reportPdfBtn" data-i18n="pdf_report">گزارش پی‌دی‌اف</button>
+          <button type="button" id="reportJsonBtn" class="secondary" data-i18n="json_report">گزارش جیسون</button>
           <button type="button" id="reportCopyBtn" class="secondary" data-i18n="copy_summary">کپی خلاصه</button>
         </div>
         <div class="status-board" id="reportOut"></div>
       </div>
       <div class="card">
-        <h2 data-i18n="tax_vies">ابزار مالیاتی / VIES</h2>
+        <h2 data-i18n="tax_vies">ابزار مالیاتی / سامانه مالیات اروپا</h2>
         <div class="toolbar">
           <select id="taxCountry"><option value="IT">IT</option><option value="DE">DE</option><option value="US">US</option></select>
-          <select id="taxType"><option value="b2c" data-i18n="b2c">مصرف‌کننده (B2C)</option><option value="b2b" data-i18n="b2b">کسب‌وکار (B2B)</option></select>
+          <select id="taxType"><option value="b2c" data-i18n="b2c">مصرف‌کننده</option><option value="b2b" data-i18n="b2b">کسب‌وکار</option></select>
           <select id="taxStream"><option value="ads" data-i18n="ads">تبلیغات</option><option value="buysell" data-i18n="buysell">خرید و فروش</option><option value="services" data-i18n="services">خدمات</option></select>
-          <input id="taxVat" placeholder="شماره مالیات برای B2B" data-i18n-placeholder="tax_vat" style="max-width:160px">
+          <input id="taxVat" placeholder="شماره مالیات برای کسب‌وکار" data-i18n-placeholder="tax_vat" style="max-width:160px">
           <button type="button" id="taxBtn" data-i18n="classify">طبقه‌بندی</button>
         </div>
         <div class="toolbar">
           <input id="viesVat" placeholder="شماره مالیات اتحادیه اروپا" data-i18n-placeholder="vies_vat" style="max-width:200px">
-          <button type="button" id="viesBtn" class="secondary" data-i18n="vies_check">بررسی قالب VIES</button>
+          <button type="button" id="viesBtn" class="secondary" data-i18n="vies_check">بررسی قالب سامانه مالیات اروپا</button>
         </div>
         <div class="status-board" id="taxOut"></div>
       </div>
@@ -594,15 +617,15 @@
 
   <section class="panel" id="panel-accountant">
     <div class="card">
-      <h2 data-i18n="accountant_title">گزارش حسابدار Giovanni</h2>
-      <p class="note" data-i18n="accountant_note">بدون دسترسی مستقیم Giovanni · بدون ارسال خودکار · تفکیک تجاری / آزمایشی مالک / بازپرداخت / کارمزد / عبوری.</p>
+      <h2 data-i18n="accountant_title">گزارش حسابدار جووانی</h2>
+      <p class="note" data-i18n="accountant_note">بدون دسترسی مستقیم جووانی · بدون ارسال خودکار · تفکیک تجاری / آزمایشی مالک / بازپرداخت / کارمزد / عبوری.</p>
       <div class="action-row">
         <button type="button" class="giant" id="giovanniBtn" data-i18n="prepare_pack">تهیه گزارش حسابدار</button>
         <span class="btn-status" id="giovanniBtnStatus" role="status"></span>
       </div>
       <div class="toolbar" style="margin-top:12px">
         <div class="action-row">
-          <button type="button" id="giovanniPdfBtn" class="secondary" data-i18n="pdf_only">فقط PDF</button>
+          <button type="button" id="giovanniPdfBtn" class="secondary" data-i18n="pdf_only">فقط پی‌دی‌اف</button>
           <span class="btn-status" id="giovanniPdfBtnStatus" role="status"></span>
         </div>
         <div class="action-row">
@@ -610,7 +633,7 @@
           <span class="btn-status" id="giovanniCopyBtnStatus" role="status"></span>
         </div>
         <div class="action-row">
-          <button type="button" id="giovanniJsonBtn" class="ghost" data-i18n="json_pack">JSON بسته</button>
+          <button type="button" id="giovanniJsonBtn" class="ghost" data-i18n="json_pack">جیسون بسته</button>
           <span class="btn-status" id="giovanniJsonBtnStatus" role="status"></span>
         </div>
       </div>
@@ -628,15 +651,15 @@
 
   <section class="panel" id="panel-reconciliation">
     <div class="card">
-      <h2 data-i18n="recon_title">تطبیق Stripe / Stellar</h2>
+      <h2 data-i18n="recon_title">تطبیق استرایپ / استلار</h2>
       <div class="toolbar">
         <button type="button" id="reconcileBtn" data-i18n="recon_btn">تطبیق استرایپ / استلار</button>
-        <button type="button" id="has59Btn" class="secondary" data-i18n="has59_btn">پرکردن امن HAS-59</button>
+        <button type="button" id="has59Btn" class="secondary" data-i18n="has59_btn">پرکردن امن دفترکل</button>
         <button type="button" id="stellarBtn" class="secondary" data-i18n="stellar_btn">پرکردن استلار</button>
       </div>
       <div class="grid-stats" id="reconStats"></div>
       <div class="table-wrap" id="reconWrap"></div>
-      <p class="note" data-i18n="recon_note">موارد تکراری حذف نمی‌شوند — با سند اصلاحیه معکوس می‌شوند. بدون شارژ / بازپرداخت / انتقال XLM جدید.</p>
+      <p class="note" data-i18n="recon_note">موارد تکراری حذف نمی‌شوند — با سند اصلاحیه معکوس می‌شوند. بدون شارژ / بازپرداخت / انتقال استلار جدید.</p>
     </div>
   </section>
 </main>
@@ -703,8 +726,8 @@
 
   function uiError(err) {
     var msg = String((err && err.message) || err || "");
-    if (msg === "Finance API failed") return uiT("finance_api_failed", "Finance API failed");
-    if (msg === "not_applicable") return uiT("not_applicable", "not_applicable");
+    if (msg === "Finance API failed") return uiT("finance_api_failed", "درخواست مالی ناموفق بود");
+    if (msg === "not_applicable") return uiT("not_applicable", "قابل اعمال نیست");
     return msg;
   }
 
@@ -771,7 +794,7 @@
     var autoSend = body && (body.auto_send === true || body.giovanni_auto_send === true);
     paintBoard("giovanniOut", {
       title: statusUi ? statusUi.t("accountant") : "بسته حسابدار",
-      note: uiT("accountant_note", "بدون دسترسی مستقیم Giovanni · بدون ارسال خودکار · تفکیک تجاری / آزمایشی مالک / بازپرداخت / کارمزد / عبوری."),
+      note: uiT("accountant_note", "بدون دسترسی مستقیم جووانی · بدون ارسال خودکار · تفکیک تجاری / آزمایشی مالک / بازپرداخت / کارمزد / عبوری."),
       rows: [
         { label: uiT("report_fingerprint", "اثرانگشت گزارش"), value: (body && body.snapshot_fingerprint) || "—", tone: "yellow" },
         { label: uiT("stat_commercial", "درآمد تجاری"), value: euros(acc.commercial_revenue_cents), tone: "green" },
@@ -819,16 +842,41 @@
     bindTxTable(root);
   }
 
+  function financeLanguages() {
+    if (statusUi && statusUi.languages && statusUi.languages.length) return statusUi.languages;
+    if (pageI18n && pageI18n.languages && pageI18n.languages.length) return pageI18n.languages;
+    return [{ code: "fa", name: "فارسی" }, { code: "it", name: "Italiano" }];
+  }
+
   function fillFinanceLangSelect(select, selected) {
-    if (!select || !statusUi || !statusUi.languages) return;
+    if (!select) return;
+    var langs = financeLanguages();
+    var next = selected || select.value || "fa";
+    if (statusUi && statusUi.normalizeLang) next = statusUi.normalizeLang(next);
+    else if (pageI18n && pageI18n.normalizeLang) next = pageI18n.normalizeLang(next);
     select.innerHTML = "";
-    statusUi.languages.forEach(function (item) {
+    langs.forEach(function (item) {
       var opt = document.createElement("option");
       opt.value = item.code;
       opt.textContent = item.name;
       select.appendChild(opt);
     });
-    select.value = statusUi.normalizeLang ? statusUi.normalizeLang(selected) : selected;
+    select.value = next;
+    if (!select.value) select.value = langs[0] ? langs[0].code : "fa";
+  }
+
+  function paintSelectedRange() {
+    var periodEl = document.getElementById("period");
+    var fromEl = document.getElementById("fromDate");
+    var toEl = document.getElementById("toDate");
+    var out = document.getElementById("selectedRangeText");
+    if (!out) return;
+    var periodLabel = periodEl && periodEl.options[periodEl.selectedIndex]
+      ? periodEl.options[periodEl.selectedIndex].textContent
+      : uiT("month", "ماه");
+    var fromLabel = (fromEl && fromEl.value) || uiT("all", "همه");
+    var toLabel = (toEl && toEl.value) || uiT("all", "همه");
+    out.textContent = periodLabel + " · " + uiT("from", "از تاریخ") + " " + fromLabel + " · " + uiT("to", "تا تاریخ") + " " + toLabel;
   }
 
   function applyFinanceLang(lang) {
@@ -855,6 +903,7 @@
       message.textContent = readinessMessage(dashCache);
     }
     applyFinancePlaceholders();
+    paintSelectedRange();
     if (statusUi && statusUi.renderGiovanni) {
       statusUi.renderGiovanni("giovanniApprovalOut", (dashCache && dashCache.issuance_gates) || {});
     }
@@ -884,7 +933,7 @@
   var STREAM_FA = {
     ads: "تبلیغات", buysell: "خرید و فروش", jobs: "مشاغل", services: "خدمات",
     hotels: "هتل‌ها", transport: "حمل‌ونقل", delivery: "پیک", health: "سلامت",
-    events: "رویدادها", ai_subscriptions: "اشتراک هوش مصنوعی", stellar: "استلار/XLM", other: "سایر"
+    events: "رویدادها", ai_subscriptions: "اشتراک هوش مصنوعی", stellar: "استلار", other: "سایر"
   };
   var KIND_FA = {
     payment_success: "پرداخت موفق", revenue: "درآمد", commission: "کمیسیون",
@@ -899,14 +948,14 @@
     fees: "کارمزدها", refunds: "بازپرداخت‌ها", settlements: "تسویه‌ها", invoices: "فاکتورها",
     reports: "گزارش‌ها", accountant_pack: "بسته حسابدار", document_archive: "آرشیو اسناد",
     reconciliation: "تطبیق", exports: "خروجی‌ها", invoices_internal: "فاکتور داخلی",
-    fatturapa_xml: "فاکتوراپی‌ای XML", sdi_live_submit: "ارسال زنده SdI",
-    ads_public_checkout: "پرداخت عمومی تبلیغات", vies_live: "VIES زنده",
+    fatturapa_xml: "فاکتوراپا", sdi_live_submit: "ارسال زنده سامانه تبادل",
+    ads_public_checkout: "پرداخت عمومی تبلیغات", vies_live: "سامانه مالیات اروپا زنده",
     auto_email: "ایمیل خودکار", accountant_portal: "پورتال حسابدار",
     auto_renew: "تمدید خودکار"
   };
   var STATUS_FA = {
     live: "فعال", on: "روشن", off: "خاموش", enabled: "فعال", disabled: "خاموش",
-    xml_generate_on_gates: "تولید XML با دروازه", disabled_format_only: "فقط قالب",
+    xml_generate_on_gates: "تولید ایکس‌ام‌ال با دروازه", disabled_format_only: "فقط قالب",
     empty: "خالی", yes: "بله", no: "نه", unknown: "نامشخص", blocked: "مسدود"
   };
   var PERIOD_FA = {
@@ -1328,7 +1377,7 @@
       return "<div class='empty'>" + esc(uiT("empty_docs", "سندی در آرشیو این نما نیست.")) + "</div>";
     }
     var html = "<table class='docs-table'><thead><tr>" +
-      "<th>" + esc(uiT("col_number", "شماره")) + "</th><th>" + esc(uiT("col_type", "نوع")) + "</th><th>" + esc(uiT("col_status", "وضعیت")) + "</th><th>" + esc(uiT("col_date", "تاریخ")) + "</th><th>" + esc(uiT("col_amount", "مبلغ")) + "</th><th>" + esc(uiT("col_sdi", "SdI")) + "</th><th>" + esc(uiT("col_actions", "عملیات")) + "</th>" +
+      "<th>" + esc(uiT("col_number", "شماره")) + "</th><th>" + esc(uiT("col_type", "نوع")) + "</th><th>" + esc(uiT("col_status", "وضعیت")) + "</th><th>" + esc(uiT("col_date", "تاریخ")) + "</th><th>" + esc(uiT("col_amount", "مبلغ")) + "</th><th>" + esc(uiT("col_sdi", "سامانه تبادل")) + "</th><th>" + esc(uiT("col_actions", "عملیات")) + "</th>" +
       "</tr></thead><tbody>";
     rows.forEach(function (row) {
       var num = row.document_number || "—";
@@ -1340,12 +1389,12 @@
         "</td><td data-label='" + esc(uiT("col_status", "وضعیت")) + "'>" + esc(faMap({}, status, status)) +
         "</td><td class='doc-date' data-label='" + esc(uiT("col_date", "تاریخ")) + "'><span class='tx-ltr'>" +
         esc(row.issue_date || "—") + "</span></td><td class='doc-amount' data-label='" + esc(uiT("col_amount", "مبلغ")) + "'><span class='tx-ltr'>" + euros(row.amount_cents) +
-        "</span></td><td data-label='" + esc(uiT("col_sdi", "SdI")) + "'>" +
+        "</span></td><td data-label='" + esc(uiT("col_sdi", "سامانه تبادل")) + "'>" +
         esc(faMap({}, sdi, sdi)) + "</td><td data-label='" + esc(uiT("col_actions", "عملیات")) + "'><div class='doc-actions'>" +
         "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='draft'>" + esc(uiT("draft", "پیش‌نویس")) + "</button>" +
         "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='status'>" + esc(uiT("status_word", "وضعیت")) + "</button>" +
-        "<button type='button' class='tiny' data-doc='" + esc(row.id) + "' data-fmt='pdf'>PDF</button>" +
-        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='xml'>XML</button>" +
+        "<button type='button' class='tiny' data-doc='" + esc(row.id) + "' data-fmt='pdf'>" + esc(uiT("pdf_btn", "پی‌دی‌اف")) + "</button>" +
+        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='xml'>ایکس‌ام‌ال</button>" +
         "</div></td></tr>";
     });
     return html + "</tbody></table>";
@@ -1365,7 +1414,7 @@
                 title: (statusUi ? statusUi.t("draft") : "پیش‌نویس") + " #" + id,
                 rows: [
                   { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "green" : "red" },
-                  { label: "SdI", value: faMap({}, draft.sdi_status || "unknown", draft.sdi_status || "—"), tone: "yellow" },
+                  { label: uiT("col_sdi", "سامانه تبادل"), value: faMap({}, draft.sdi_status || "unknown", draft.sdi_status || "—"), tone: "yellow" },
                   { label: uiT("col_number", "شماره"), value: draft.document_number || "—", tone: "yellow" },
                   { label: uiT("invoice_status", "وضعیت فاکتور"), value: faMap({}, draft.invoice_status || "unknown", draft.invoice_status || "—"), tone: "yellow" },
                   { label: statusUi ? statusUi.t("schema") : "اسکیما", value: draft.db_schema && draft.db_schema.deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: draft.db_schema && draft.db_schema.deferred ? "yellow" : "green" }
@@ -1386,7 +1435,7 @@
                   : (st.note || ""),
                 rows: [
                   { label: uiT("invoice_status", "وضعیت فاکتور"), value: faMap({}, st.invoice_status || "unknown", st.invoice_status || "—"), tone: "yellow" },
-                  { label: "SdI", value: faMap({}, st.sdi_status || "unknown", st.sdi_status || "—"), tone: "yellow" },
+                  { label: uiT("col_sdi", "سامانه تبادل"), value: faMap({}, st.sdi_status || "unknown", st.sdi_status || "—"), tone: "yellow" },
                   { label: statusUi ? statusUi.t("schema") : "اسکیما", value: st.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: st.schema_deferred ? "yellow" : "green" },
                   { label: uiT("event_count", "تعداد رویداد"), value: String(st.history_count || 0), tone: (st.history_count || 0) ? "green" : "yellow" }
                 ]
@@ -1394,7 +1443,7 @@
             });
             showSection("invoices");
             showMessage("ok", function () { return st.schema_deferred
-              ? uiT("history_graceful", "تاریخچه SdI به‌خاطر نبود اسکیما HAS-126 به‌صورت graceful کم‌رنگ شد.")
+              ? uiT("history_graceful", "تاریخچه سامانه تبادل به‌خاطر نبود اسکیما کم‌رنگ شد.")
               : uiT("history_loaded", "وضعیت ارسال/تاریخچه بارگذاری شد."); });
             return;
           }
@@ -1403,7 +1452,7 @@
               "/api/finance?action=einvoice_xml_draft&id=" + id,
               "havkar-doc-" + id + "-DRAFT-NOT-SDI.xml"
             );
-            showMessage("ok", function () { return uiT("xml_draft_done", "XML پیش‌نویس دانلود شد (NOT SdI / دروازه مالیاتی رعایت می‌شود)."); });
+            showMessage("ok", function () { return uiT("xml_draft_done", "ایکس‌ام‌ال پیش‌نویس دانلود شد. این ارسال سامانه تبادل نیست. دروازه مالیاتی رعایت می‌شود."); });
             return;
           }
           await downloadBlob(
@@ -1509,6 +1558,7 @@
       filtersToggle.setAttribute("aria-expanded", "true");
     }
     if (saved.section) showSection(saved.section);
+    paintSelectedRange();
   }
 
   function showSection(name) {
@@ -1597,23 +1647,23 @@
 
     var gates = body.sdi_path || {};
     document.getElementById("gatesNote").textContent =
-      uiT("sdi_path_note", "اتصال معتبر SdI در Production نیست · فقط پیش‌نویس XML و PDF داخلی و ثبت رسید · PDF داخلی پذیرش SdI نیست · مرکز مالی به SdI وابسته نیست.") + " · " + uiT("status_word", "وضعیت") + "=" + faMap(STATUS_FA, gates.status || "unknown") +
+      uiT("sdi_path_note", "اتصال معتبر سامانه تبادل در محیط اصلی نیست. فقط پیش‌نویس ایکس‌ام‌ال و پی‌دی‌اف داخلی و ثبت رسید. پی‌دی‌اف داخلی پذیرش سامانه تبادل نیست. مرکز مالی به سامانه تبادل وابسته نیست.") + " · " + uiT("status_word", "وضعیت") + "=" + faMap(STATUS_FA, gates.status || "unknown") +
       " · " + uiT("partita_published", "پارتیتا منتشر شده") + "=" + ((body.operator && body.operator.partita_iva_published) ? uiT("yes", "بله") : uiT("no", "نه"));
     document.getElementById("gatesBadge").textContent =
-      uiT("sdi_live", "ارسال زنده SdI") + ": " + (gates.sdi_live_submit_available ? uiT("on", "روشن") : uiT("off", "خاموش"));
+      uiT("sdi_live", "ارسال زنده سامانه تبادل") + ": " + (gates.sdi_live_submit_available ? uiT("on", "روشن") : uiT("off", "خاموش"));
     document.getElementById("gatesBadge").className =
       "badge" + (gates.sdi_live_submit_available ? "" : " off");
     var pecEl = document.getElementById("pecPathNote");
     if (pecEl) {
-      pecEl.textContent = uiT("pec_path_note", "مسیر رایگان اولویت HAS-78: PEC مالک amirjalilnia@pec.it ←→ مقصد رسمی SdI sdi01@pec.fatturapa.it · AUTH/NOOP مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود · این موفقیت اجازه ارسال نامه یا فاکتور نیست · ارسال زنده خاموش است");
+      pecEl.textContent = uiT("pec_path_note", "مسیر رایگان اولویت: صندوق پست گواهی‌شده مالک به مقصد رسمی سامانه تبادل sdi01@pec.fatturapa.it · ورود بدون ارسال مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود · این موفقیت اجازه ارسال نامه یا فاکتور نیست · ارسال زنده خاموش است");
     }
     var legalBanner = document.getElementById("has129LegalBanner");
     if (legalBanner) {
-      legalBanner.textContent = uiT("legal_banner_live", "صدور قانونی فاکتور الکترونیکی خاموش است · مالیات/SdI/RF19/Natura/Bollo تأییدنشده · بدون فاکتور واقعی · بدون ارسال SdI · XML آزمایشی فقط TEST-ONLY");
+      legalBanner.textContent = uiT("legal_banner_live", "صدور قانونی فاکتور الکترونیکی خاموش است · مالیات و سامانه تبادل و رژیم مقطوع و ماهیت و تمبر تأییدنشده · بدون فاکتور واقعی · بدون ارسال سامانه تبادل · ایکس‌ام‌ال آزمایشی فقط آزمایشی");
     }
     var legalBadge = document.getElementById("has129LegalBadge");
     if (legalBadge) {
-      legalBadge.textContent = uiT("legal_badge", "LEGAL ISSUANCE DISABLED");
+      legalBadge.textContent = uiT("legal_badge", "صدور قانونی غیرفعال");
       legalBadge.className = "badge off";
     }
 
@@ -1682,7 +1732,13 @@
       var storedLang = "fa";
       try { storedLang = localStorage.getItem("havkar_language") || "fa"; } catch (_e) {}
       fillFinanceLangSelect(langSelect, storedLang);
+      fillFinanceLangSelect(document.getElementById("receiptLang"), "it");
       applyFinanceLang(langSelect.value);
+      paintSelectedRange();
+      ["period", "fromDate", "toDate"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener("change", paintSelectedRange);
+      });
       guardFinancePlaceholders();
       langSelect.onchange = function () {
         financeLangLockedToAccount = false;
@@ -1755,7 +1811,7 @@
     document.getElementById("csvBtn").onclick = async function () {
       try {
         await downloadBlob("/api/finance?action=export_csv", "havkar-finance-documents.csv");
-        showMessage("ok", function () { return uiT("csv_done", "CSV دانلود شد."); });
+        showMessage("ok", function () { return uiT("csv_done", "سی‌اس‌وی دانلود شد."); });
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
       }
@@ -1763,7 +1819,7 @@
     document.getElementById("excelBtn").onclick = async function () {
       try {
         var bytes = await downloadBlob(downloadUrlFor("export_excel"), "havkar-owner-finance.xls");
-        showMessage("ok", function () { return uiT("excel_done", "Excel دانلود شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ")."; });
+        showMessage("ok", function () { return uiT("excel_done", "اکسل دانلود شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ")."; });
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
       }
@@ -1779,18 +1835,18 @@
         a.download = "havkar-owner-finance.json";
         a.click();
         URL.revokeObjectURL(objectUrl);
-        showMessage("ok", function () { return uiT("json_same", "JSON از همان منبع حسابداری داشبورد."); });
+        showMessage("ok", function () { return uiT("json_same", "جیسون از همان منبع حسابداری داشبورد."); });
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
       }
     };
     async function downloadAccountantPdf(statusId) {
-      if (statusId) paintBtnStatus(statusId, "wait", function () { return uiT("pdf_preparing", "در حال تهیه PDF…"); });
-      showMessage("", function () { return uiT("pdf_preparing", "در حال تهیه PDF…"); });
+      if (statusId) paintBtnStatus(statusId, "wait", function () { return uiT("pdf_preparing", "در حال تهیه پی‌دی‌اف…"); });
+      showMessage("", function () { return uiT("pdf_preparing", "در حال تهیه پی‌دی‌اف…"); });
       try {
         await downloadBlob(downloadUrlFor("export_pdf_report"), "havkar-owner-finance-report.pdf");
-        showMessage("ok", function () { return uiT("pdf_same", "PDF از همان منبع حسابداری داشبورد."); });
-        if (statusId) paintBtnStatus(statusId, "ok", function () { return uiT("pdf_same", "PDF از همان منبع حسابداری داشبورد."); });
+        showMessage("ok", function () { return uiT("pdf_same", "پی‌دی‌اف از همان منبع حسابداری داشبورد."); });
+        if (statusId) paintBtnStatus(statusId, "ok", function () { return uiT("pdf_same", "پی‌دی‌اف از همان منبع حسابداری داشبورد."); });
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
         if (statusId) paintBtnStatus(statusId, "err", function () { return uiError(err); });
@@ -1802,7 +1858,7 @@
       try {
         var bytes = await downloadBlob(downloadUrlFor("giovanni_pack", { format: "zip" }), "havkar-accountant-pack.zip");
         var packReady = function () {
-          return uiT("zip_ready", "بسته حسابدار ZIP آماده شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ") — " + uiT("no_auto_send", "بدون ارسال خودکار") + ".";
+          return uiT("zip_ready", "بسته حسابدار زیپ آماده شد") + " (" + bytes + " " + uiT("bytes", "بایت") + ") — " + uiT("no_auto_send", "بدون ارسال خودکار") + ".";
         };
         showMessage("ok", packReady);
         if (statusId) paintBtnStatus(statusId, "ok", packReady);
@@ -1813,14 +1869,14 @@
       }
     }
     async function loadAccountantJson(statusId) {
-      if (statusId) paintBtnStatus(statusId, "wait", function () { return uiT("json_preparing", "در حال دریافت JSON بسته…"); });
-      showMessage("", function () { return uiT("json_preparing", "در حال دریافت JSON بسته…"); });
+      if (statusId) paintBtnStatus(statusId, "wait", function () { return uiT("json_preparing", "در حال دریافت جیسون بسته…"); });
+      showMessage("", function () { return uiT("json_preparing", "در حال دریافت جیسون بسته…"); });
       try {
         var body = await api("giovanni_pack", Object.assign(filterParams(), { format: "json" }));
         lastPackJson = body;
         paintPackJson(body);
-        showMessage("ok", function () { return uiT("pack_json_loaded", "JSON بسته حسابدار بارگذاری شد."); });
-        if (statusId) paintBtnStatus(statusId, "ok", function () { return uiT("pack_json_loaded", "JSON بسته حسابدار بارگذاری شد."); });
+        showMessage("ok", function () { return uiT("pack_json_loaded", "جیسون بسته حسابدار بارگذاری شد."); });
+        if (statusId) paintBtnStatus(statusId, "ok", function () { return uiT("pack_json_loaded", "جیسون بسته حسابدار بارگذاری شد."); });
         showSection("accountant");
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
@@ -1880,10 +1936,10 @@
             statusUi.renderPecConnection(out, body);
           } else {
             paintBoard(out, {
-              title: "AUTH/NOOP",
+              title: "ورود بدون ارسال",
               rows: [
-                { label: "SMTP", value: body.smtp && body.smtp.noop === true ? uiT("yes", "بله") : uiT("no", "نه"), tone: body.smtp && body.smtp.noop === true ? "green" : "red" },
-                { label: "IMAP", value: body.imap && body.imap.noop === true ? uiT("yes", "بله") : uiT("no", "نه"), tone: body.imap && body.imap.noop === true ? "green" : "red" }
+                { label: "پروتکل ارسال", value: body.smtp && body.smtp.noop === true ? uiT("yes", "بله") : uiT("no", "نه"), tone: body.smtp && body.smtp.noop === true ? "green" : "red" },
+                { label: "پروتکل دریافت", value: body.imap && body.imap.noop === true ? uiT("yes", "بله") : uiT("no", "نه"), tone: body.imap && body.imap.noop === true ? "green" : "red" }
               ]
             });
           }
@@ -1891,8 +1947,8 @@
         langRepaint.pec();
         showMessage(res.ok && body.ok === true ? "ok" : "err", function () {
           return res.ok
-            ? uiT("auth_noop_done", "بررسی AUTH/NOOP داخل سرور انجام شد. نامه‌ای ارسال نشد و متن پیامی خوانده نشد.")
-            : uiT("auth_noop_failed", "بررسی AUTH/NOOP انجام نشد.");
+            ? uiT("auth_noop_done", "بررسی ورود بدون ارسال داخل سرور انجام شد. نامه‌ای ارسال نشد و متن پیامی خوانده نشد.")
+            : uiT("auth_noop_failed", "بررسی ورود بدون ارسال انجام نشد.");
         });
         showSection("invoices");
       } catch (err) {
@@ -1923,7 +1979,7 @@
         if (statusUi && statusUi.renderGiovanni) {
           statusUi.renderGiovanni("giovanniApprovalOut", gatesSnap);
         }
-        showMessage("ok", function () { return uiT("has78_loaded", "گزارش HAS-78 بارگذاری شد (بدون ارسال واقعی SdI)."); });
+        showMessage("ok", function () { return uiT("has78_loaded", "گزارش وضعیت فاکتوراپا بارگذاری شد (بدون ارسال واقعی سامانه تبادل)."); });
         showSection("invoices");
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
@@ -1936,7 +1992,7 @@
           var schemaNote = document.getElementById("has129SchemaNote");
           if (schemaNote) {
             schemaNote.textContent = body.schema_deferred
-              ? uiT("schema_missing", "اسکیمای HAS-126 روی این DB غایب است (has126_db_schema_deferred) — UI بدون crash کم‌رنگ می‌شود.")
+              ? uiT("schema_missing", "اسکیمای صدور روی این پایگاه غایب است — رابط بدون توقف کم‌رنگ می‌شود.")
               : uiT("schema_present", "اسکیمای HAS-126 در دسترس است (یا probe موفق بود).");
           }
           paintBoard("has129Out", {
@@ -1944,13 +2000,13 @@
             rows: [
               { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? "green" : "red" },
               { label: statusUi ? statusUi.t("schema") : "اسکیما", value: body.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: body.schema_deferred ? "yellow" : "green" },
-              { label: "Ads Codice/PEC", value: body.ui && body.ui.ads_codice_destinatario_collection ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: "yellow" },
-              { label: "SdI live", value: body.sdi && body.sdi.live_submit ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: "red" }
+              { label: "کد گیرنده و صندوق پست گواهی‌شده تبلیغات", value: body.ui && body.ui.ads_codice_destinatario_collection ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: "yellow" },
+              { label: "ارسال زنده سامانه تبادل", value: body.sdi && body.sdi.live_submit ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: "red" }
             ]
           });
         });
         langRepaint.has129();
-        showMessage("ok", function () { return uiT("has129_loaded", "وضعیت HAS-129 UI بارگذاری شد (بدون صدور واقعی)."); });
+        showMessage("ok", function () { return uiT("has129_loaded", "وضعیت رابط صدور الکترونیکی بارگذاری شد (بدون صدور واقعی)."); });
         showSection("invoices");
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
@@ -1962,7 +2018,7 @@
           "/api/finance?action=einvoice_xml_test_export",
           "havkar-fatturapa-TEST-ONLY.xml"
         );
-        showMessage("ok", function () { return uiT("test_xml_done", "XML آزمایشی TEST-ONLY دانلود شد — غیرقابل ارسال به SdI · بدون شماره‌گذاری واقعی."); });
+        showMessage("ok", function () { return uiT("test_xml_done", "ایکس‌ام‌ال آزمایشی فقط آزمایشی دانلود شد — غیرقابل ارسال به سامانه تبادل · بدون شماره‌گذاری واقعی."); });
         showSection("invoices");
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
@@ -1974,10 +2030,10 @@
         var openQs = body.open_questions_for_accountant || [];
         paintBoardLang("has164", "has164Out", function () {
           return {
-            title: "Giovanni " + (body.reply_date || "2026-12-12"),
+            title: "جووانی " + (body.reply_date || "2026-12-12"),
             note: uiT("official_issuing_note", (body.official_issuing && body.official_issuing.note) || ""),
             rows: [
-              { label: uiT("regime", "رژیم"), value: (body.regime && body.regime.fatturapa_code) || "RF19", tone: "yellow" },
+              { label: uiT("regime", "رژیم"), value: (body.regime && body.regime.fatturapa_code) || "رژیم مقطوع", tone: "yellow" },
               { label: uiT("ceiling", "سقف"), value: "€" + ((body.forfettario_ceiling && body.forfettario_ceiling.eur) || 85000), tone: "green" },
               { label: uiT("official_off", "صدور رسمی"), value: statusUi ? statusUi.t("status_off") : "خاموش", tone: "red" },
               { label: uiT("company", "شرکت"), value: body.company && body.company.ok ? (statusUi ? statusUi.t("status_ok") : "موفق") : (statusUi ? statusUi.t("status_waiting") : "منتظر"), tone: body.company && body.company.ok ? "green" : "yellow" },
@@ -1994,7 +2050,7 @@
         if (statusUi && statusUi.renderGiovanni) {
           statusUi.renderGiovanni("giovanniApprovalOut", dashCache && dashCache.issuance_gates || {});
         }
-        showMessage("ok", function () { return uiT("policy_loaded", "سیاست Giovanni 2026-12-12 بارگذاری شد · صدور رسمی همچنان خاموش است."); });
+        showMessage("ok", function () { return uiT("policy_loaded", "سیاست جووانی بارگذاری شد · صدور رسمی همچنان خاموش است."); });
         showSection("invoices");
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
@@ -2006,10 +2062,10 @@
         paintBoardLang("has164", "has164Out", function () {
           return {
             title: statusUi ? statusUi.t("samples") : "نمونه‌ها",
-            note: uiT("samples_loaded", "FAC-SIMILE · بدون شماره‌گذاری واقعی · بدون SdI"),
+            note: uiT("samples_loaded", "نمونه‌های نمایشی · بدون شماره‌گذاری واقعی · بدون سامانه تبادل"),
             rows: [
               { label: uiT("sample_only", "فقط نمونه"), value: body.sample_only === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: "green" },
-              { label: uiT("never_sdi", "هرگز برای SdI"), value: body.never_for_sdi === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: "green" },
+              { label: uiT("never_sdi", "هرگز برای سامانه تبادل"), value: body.never_for_sdi === true ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: "green" },
               { label: uiT("count", "تعداد"), value: String(body.count || 0), tone: "yellow" }
             ].concat((body.samples || []).map(function (s) {
               return {
@@ -2020,7 +2076,7 @@
             }))
           };
         });
-        showMessage("ok", function () { return uiT("samples_loaded", "نمونه‌های FAC-SIMILE (متادیتا) · بدون شماره‌گذاری واقعی · بدون دفترکل · بدون SdI."); });
+        showMessage("ok", function () { return uiT("samples_loaded", "نمونه‌های نمایشی · بدون شماره‌گذاری واقعی · بدون دفترکل · بدون سامانه تبادل."); });
         showSection("invoices");
       } catch (err) {
         showMessage("err", function () { return uiError(err); });

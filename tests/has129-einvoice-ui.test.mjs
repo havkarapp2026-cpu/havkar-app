@@ -233,8 +233,8 @@ test("HAS-129 wires Owner Finance + Ads UI without touching supabase migrations"
   assert.match(page, /einvoice_draft_view/);
   assert.match(page, /einvoice_submission_status/);
   assert.match(page, /einvoice_xml_test_export/);
-  assert.match(page, /LEGAL ISSUANCE DISABLED/);
-  assert.match(page, /TEST-ONLY/);
+  assert.match(page, /صدور قانونی غیرفعال/);
+  assert.match(page, /فقط آزمایشی/);
 
   const adView = fs.readFileSync(path.join(root, "ad-view.html"), "utf8");
   assert.match(adView, /payCodiceDestinatario/);
