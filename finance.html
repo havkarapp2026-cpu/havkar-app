@@ -393,12 +393,22 @@
       }
     };
 
-    document.getElementById("csvLink").href = "/api/finance?action=export_csv";
+    function classicCsvExportUrl() {
+      var from = document.getElementById("fromDate").value || "";
+      var to = document.getElementById("toDate").value || "";
+      var qs = new URLSearchParams();
+      qs.set("action", "export_csv");
+      if (from) qs.set("from", from);
+      if (to) qs.set("to", to);
+      return "/api/finance?" + qs.toString();
+    }
+    document.getElementById("csvLink").href = classicCsvExportUrl();
     document.getElementById("csvLink").onclick = async function (event) {
       event.preventDefault();
       persistClassicUi();
       try {
-        await downloadBlob("/api/finance?action=export_csv", "havkar-finance-documents.csv");
+        document.getElementById("csvLink").href = classicCsvExportUrl();
+        await downloadBlob(classicCsvExportUrl(), "havkar-finance-documents.csv");
       } catch (err) {
         message.className = "err";
         message.textContent = t("classic_csv_fail", "خروجی سی‌اس‌وی ناموفق بود.");

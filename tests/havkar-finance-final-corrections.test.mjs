@@ -5,15 +5,21 @@ import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import {
   buildAccountingSnapshot,
-  periodBounds
+  periodBounds,
+  buildAccountantPackFiles,
+  buildCopySummaryText
 } from "../lib/havkar-owner-finance-center.cjs";
 import {
   enrichTransactionRow,
   moneyDirectionForEntry
 } from "../lib/havkar-finance-reconciliation.cjs";
-import { buildReceiptPdf } from "../lib/havkar-finance-pdf.cjs";
+import { buildReceiptPdf, buildOwnerReportPdf } from "../lib/havkar-finance-pdf.cjs";
 import { translatePaymentDescription } from "../lib/havkar-finance-pdf-i18n.cjs";
 import { extractPdfText } from "./helpers/extract-pdf-text.mjs";
+import {
+  filterDocumentsByIssueDate,
+  normalizeCsvIssueDateBound
+} from "../lib/havkar-finance-documents.cjs";
 
 const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -88,6 +94,9 @@ assert.equal(allSnap.commercial_revenue_cents, 205);
 assert.equal(allSnap.owner_test_revenue_cents, 1001);
 assert.equal(allSnap.processor_fees_cents, 32);
 assert.equal(allSnap.refunds_cents, 499);
+assert.equal(allSnap.owner_test_refunds_cents, 499);
+assert.equal(allSnap.commercial_refunds_cents, 0);
+assert.equal(allSnap.commercial_net_cents, 205);
 assert.equal(allSnap.seller_payables_credit_cents, 97);
 assert.equal(allSnap.fingerprint_kind, "report");
 
@@ -196,5 +205,93 @@ assert.match(classicPage, /href="\/profile.html"/);
 assert.match(classicPage, /href="\/owner-finance.html"/);
 const apiSource = fs.readFileSync(path.join(root, "lib/havkar-finance-api.cjs"), "utf8");
 assert.match(apiSource, /id,document_number,document_kind,status,amount_cents,currency,issue_date/);
+assert.match(classicPage, /classicCsvExportUrl/);
+assert.match(classicPage, /qs.set\("from", from\)/);
+assert.match(classicPage, /qs.set\("to", to\)/);
+assert.match(apiSource, /normalizeCsvIssueDateBound/);
+assert.match(apiSource, /filterDocumentsByIssueDate/);
+assert.match(apiSource, /gte\("issue_date"/);
+assert.match(apiSource, /lte\("issue_date"/);
+
+assert.deepEqual(normalizeCsvIssueDateBound(""), { ok: true, date: null });
+assert.deepEqual(normalizeCsvIssueDateBound("2026-11-22"), { ok: true, date: "2026-11-22" });
+assert.equal(normalizeCsvIssueDateBound("22/11/2026").ok, false);
+assert.equal(normalizeCsvIssueDateBound("2026-02-31").ok, false);
+
+const productionReceipts = [
+  { document_number: "RC-2026-000003", issue_date: "2026-11-09", amount_cents: 102 },
+  { document_number: "RC-2026-000001", issue_date: "2026-11-10", amount_cents: 100 },
+  { document_number: "RC-2026-000002", issue_date: "2026-11-12", amount_cents: 100 },
+  { document_number: "RC-2026-000004", issue_date: "2026-11-22", amount_cents: 100 },
+  { document_number: "RC-2026-000005", issue_date: "2026-11-23", amount_cents: 102 },
+  { document_number: "RC-2026-000006", issue_date: "2026-11-23", amount_cents: 100 }
+];
+assert.equal(filterDocumentsByIssueDate(productionReceipts).length, 6);
+assert.deepEqual(
+  filterDocumentsByIssueDate(productionReceipts, "2026-11-22", "2026-11-23").map((row) => row.document_number),
+  ["RC-2026-000004", "RC-2026-000005", "RC-2026-000006"]
+);
+assert.equal(filterDocumentsByIssueDate(productionReceipts, "2026-12-01", "2026-12-24").length, 0);
+assert.equal(filterDocumentsByIssueDate(productionReceipts, "2026-11-10", null).length, 5);
+assert.equal(filterDocumentsByIssueDate(productionReceipts, null, "2026-11-10").length, 2);
+
+function fingerprintOutputs(snapshot, requested) {
+  const dashboard = {
+    ok: true,
+    period: snapshot.period,
+    accounting: snapshot,
+    snapshot_fingerprint: snapshot.snapshot_fingerprint,
+    nets: {
+      havkar_revenue_credits_cents: snapshot.ledger_revenue_credits_cents,
+      commercial_revenue_cents: snapshot.commercial_revenue_cents,
+      owner_test_revenue_cents: snapshot.owner_test_revenue_cents,
+      processor_fees_cents: snapshot.processor_fees_cents,
+      refunds_cents: snapshot.refunds_cents,
+      flow_through_liability_cents: snapshot.flow_through_liability_cents,
+      commercial_net_cents: snapshot.commercial_net_cents
+    },
+    comparison: { current_entry_count: snapshot.journal_entry_count },
+    reconciliation: {
+      matched_count: snapshot.matched_count,
+      duplicate_exception_count: snapshot.duplicate_exception_count,
+      unreconciled_count: snapshot.unreconciled_count
+    },
+    recent_transactions: [],
+    period_entries: [],
+    lines_by_entry_id: {},
+    requested
+  };
+  const copy = buildCopySummaryText(dashboard);
+  const pdfText = extractPdfText(buildOwnerReportPdf(snapshot, documents));
+  const pack = buildAccountantPackFiles(dashboard, documents);
+  const manifest = JSON.parse(pack.files["manifest.json"]);
+  const summaryJson = JSON.parse(pack.files["financial-summary.json"]);
+  return {
+    dashboard: dashboard.snapshot_fingerprint,
+    json: snapshot.snapshot_fingerprint,
+    copy,
+    pdfText,
+    zip: pack.snapshot_fingerprint,
+    manifest: manifest.snapshot_fingerprint,
+    summaryJson: summaryJson.snapshot_fingerprint,
+    packOk: pack.ok
+  };
+}
+
+const allOutputs = fingerprintOutputs(allSnap, { period: "all", from: null, to: null });
+const monthOutputs = fingerprintOutputs(monthSnap, { period: "month", from: null, to: null });
+assert.equal(allOutputs.packOk, true);
+assert.equal(allOutputs.dashboard, allSnap.snapshot_fingerprint);
+assert.equal(allOutputs.json, allSnap.snapshot_fingerprint);
+assert.equal(allOutputs.zip, allSnap.snapshot_fingerprint);
+assert.equal(allOutputs.manifest, allSnap.snapshot_fingerprint);
+assert.equal(allOutputs.summaryJson, allSnap.snapshot_fingerprint);
+assert.match(allOutputs.copy, new RegExp("Report fingerprint: " + allSnap.snapshot_fingerprint));
+assert.match(allOutputs.pdfText, new RegExp(allSnap.snapshot_fingerprint));
+assert.equal(monthOutputs.zip, monthSnap.snapshot_fingerprint);
+assert.equal(monthOutputs.manifest, monthSnap.snapshot_fingerprint);
+assert.match(monthOutputs.copy, new RegExp("Report fingerprint: " + monthSnap.snapshot_fingerprint));
+assert.match(monthOutputs.pdfText, new RegExp(monthSnap.snapshot_fingerprint));
+assert.notEqual(allSnap.snapshot_fingerprint, monthSnap.snapshot_fingerprint);
 
 console.log("HAVKAR_FINANCE_FINAL_CORRECTIONS_TEST_OK");
