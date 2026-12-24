@@ -191,5 +191,7 @@ assert.match(classicPage, /id="toDateLabel"/);
 assert.match(classicPage, /href="\/admin.html"/);
 assert.match(classicPage, /href="\/profile.html"/);
 assert.match(classicPage, /href="\/owner-finance.html"/);
+const apiSource = fs.readFileSync(path.join(root, "lib/havkar-finance-api.cjs"), "utf8");
+assert.match(apiSource, /id,document_number,document_kind,status,amount_cents,currency,issue_date/);
 
 console.log("HAVKAR_FINANCE_FINAL_CORRECTIONS_TEST_OK");

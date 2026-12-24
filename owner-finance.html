@@ -1356,6 +1356,7 @@
       btn.onclick = async function () {
         var id = btn.getAttribute("data-doc");
         var fmt = btn.getAttribute("data-fmt");
+        persistFinanceUi();
         try {
           if (fmt === "draft") {
             var draft = await api("einvoice_draft_view", { id: id });
