@@ -48,7 +48,10 @@ const capabilityKeys = [
 for (const code of expectedLangs) {
   pageI18n.setLang(code);
   const pack = pageI18n.strings[code];
-  assert.equal(Object.keys(pack).length, 412, code);
+  assert.equal(Object.keys(pack).length, 415, code);
+  assert.equal(String(pack.load_failed || "").length > 8, true, code + " load_failed");
+  assert.equal(String(pack.schema_load_failed || "").length > 8, true, code + " schema_load_failed");
+  assert.equal(String(pack.date_basis_note || "").length > 8, true, code + " date_basis_note");
   assert.equal(String(pack.date_hint || "").length > 3, true, code + " date_hint");
   assert.equal(String(pack.FORMAT_ONLY_NOT_VIES || "").length > 3, true, code + " FORMAT_ONLY_NOT_VIES");
   assert.notEqual(pack.FORMAT_ONLY_NOT_VIES, "FORMAT_ONLY_NOT_VIES", code + " raw FORMAT_ONLY_NOT_VIES");
