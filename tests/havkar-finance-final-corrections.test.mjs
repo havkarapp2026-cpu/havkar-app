@@ -7,8 +7,14 @@ import {
   buildAccountingSnapshot,
   periodBounds,
   buildAccountantPackFiles,
-  buildCopySummaryText
+  buildCopySummaryText,
+  buildIncomeSplitSummary,
+  isTestFinanceDocument,
+  taxCeilingIncomeCents,
+  annotateAndFilterDocuments,
+  publicFinanceDocument
 } from "../lib/havkar-owner-finance-center.cjs";
+import { documentsToCsv } from "../lib/havkar-finance-documents.cjs";
 import {
   enrichTransactionRow,
   moneyDirectionForEntry
@@ -101,6 +107,60 @@ assert.equal(allSnap.commercial_refunds_cents, 0);
 assert.equal(allSnap.commercial_net_cents, 205);
 assert.equal(allSnap.seller_payables_credit_cents, 97);
 assert.equal(allSnap.fingerprint_kind, "report");
+assert.equal(allSnap.tax_ceiling_income_cents, 205);
+assert.equal(taxCeilingIncomeCents(allSnap), 205);
+assert.equal(buildIncomeSplitSummary(allSnap).forfettario_ceiling.ytd_havkar_income_cents, 205);
+assert.equal(allSnap.tax_ceiling_income_cents === allSnap.ledger_revenue_credits_cents, false);
+assert.equal(isTestFinanceDocument({
+  document_number: "HAS164-TEST-DOC-001",
+  payment_reference: "HAS164-TEST-ADS-DAY",
+  metadata: { owner_test: true, has164_test: true, facsimile_only: true }
+}), true);
+assert.equal(isTestFinanceDocument({
+  document_number: "RC-2026-000001",
+  payment_reference: "pi_real",
+  metadata: {}
+}), false);
+const classifiedDocs = annotateAndFilterDocuments(
+  [
+    {
+      id: 6,
+      document_number: "HAS164-TEST-DOC-001",
+      document_kind: "payment_receipt",
+      payment_reference: "HAS164-TEST-ADS-DAY",
+      issue_date: "2026-12-12",
+      amount_cents: 12000,
+      currency: "EUR",
+      metadata: { owner_test: true, has164_test: true, facsimile_only: true }
+    },
+    {
+      id: 1,
+      document_number: "RC-2026-000001",
+      document_kind: "payment_receipt",
+      payment_reference: "pi_real",
+      issue_date: "2026-11-10",
+      amount_cents: 100,
+      currency: "EUR",
+      metadata: {}
+    }
+  ],
+  [{ id: 1, entry_ref: "HAS164-TEST-ADS-DAY", revenue_stream: "ads" }],
+  {}
+);
+assert.equal(classifiedDocs[0].document_class, "test");
+assert.equal(classifiedDocs[0].revenue_stream, "ads");
+assert.equal(classifiedDocs[1].document_class, "recorded");
+assert.equal(publicFinanceDocument(classifiedDocs[0]).metadata, undefined);
+assert.match(documentsToCsv(classifiedDocs), /document_class/);
+assert.match(documentsToCsv(classifiedDocs), /HAS164-TEST-DOC-001[\s\S]*test/);
+assert.equal(
+  annotateAndFilterDocuments(classifiedDocs, [], { accounting_role: "owner_test" }).length,
+  1
+);
+assert.equal(
+  annotateAndFilterDocuments(classifiedDocs, [], { q: "HAS164-TEST-DOC-001" }).length,
+  1
+);
 
 const monthBounds = periodBounds("month", null, null, Date.parse("2026-12-24T08:00:00.000Z"));
 assert.equal(monthBounds.from.slice(0, 10), "2026-11-24");
@@ -201,12 +261,23 @@ assert.match(classicPage, /حسابداری مالی مالک/);
 assert.match(ownerPage, /flex-wrap:wrap/);
 assert.doesNotMatch(ownerPage, /\.tabs\{[^}]*overflow-x:auto/);
 assert.match(ownerPage, /id="selectedRangeText"/);
+assert.match(ownerPage, /scrollIntoView/);
+assert.match(ownerPage, /scrollMarginTop/);
+assert.match(ownerPage, /document_count/);
+assert.match(ownerPage, /stat_test_receipts/);
+assert.match(ownerPage, /doc_test/);
+assert.match(ownerPage, /reconBusy/);
+assert.match(ownerPage, /backfill_stellar_settlements", \{\}, "POST"/);
+assert.match(ownerPage, /effectiveRangeDays/);
+assert.doesNotMatch(ownerPage, /item\.entries \|\| 0/);
+assert.match(classicPage, /normalizeLang/);
 assert.match(ownerPage, />فارسی</);
 assert.match(classicPage, /href="\/admin.html"/);
 assert.match(classicPage, /href="\/profile.html"/);
 assert.match(classicPage, /href="\/owner-finance.html"/);
 const apiSource = fs.readFileSync(path.join(root, "lib/havkar-finance-api.cjs"), "utf8");
 assert.match(apiSource, /id,document_number,document_kind,status,amount_cents,currency,issue_date/);
+assert.match(apiSource, /backfill_stellar_settlements[\s\S]*POST required/);
 assert.match(classicPage, /classicCsvExportUrl/);
 assert.match(classicPage, /qs.set\("from", from\)/);
 assert.match(classicPage, /qs.set\("to", to\)/);

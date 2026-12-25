@@ -117,8 +117,11 @@
   .message{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--hk-line);line-height:1.5}
   .message.ok{border-color:#9fd4ad;background:#f1fbf4;color:var(--hk-green-deep);font-weight:700}
   .message.err{border-color:#f0c2c2;background:#fff5f5;color:var(--hk-danger);font-weight:700}
-  .panel{display:none}
+  .panel{display:none;scroll-margin-top:148px}
   .panel.active{display:block}
+  .doc-class{display:inline-block;border-radius:999px;padding:2px 8px;font-size:.78rem;font-weight:800}
+  .doc-class.test{background:#fff4d6;color:#7a4b00;border:1px solid #e2c36a}
+  .doc-class.recorded{background:#e7f6eb;color:#0d4a1f;border:1px solid #9fd4ad}
   .grid-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
   .stat{
     background:var(--hk-card);border:1px solid var(--hk-line);border-radius:18px;padding:16px 14px;
@@ -886,21 +889,23 @@
   }
 
   function financeLanguages() {
-    if (statusUi && statusUi.languages && statusUi.languages.length) return statusUi.languages;
     if (pageI18n && pageI18n.languages && pageI18n.languages.length) return pageI18n.languages;
-    return [{ code: "fa", name: "فارسی" }, { code: "it", name: "Italiano" }];
+    if (statusUi && statusUi.languages && statusUi.languages.length) return statusUi.languages;
+    return [{ code: "fa", name: "فارسی", dir: "rtl" }, { code: "it", name: "Italiano", dir: "ltr" }];
   }
 
   function fillFinanceLangSelect(select, selected) {
     if (!select) return;
     var langs = financeLanguages();
     var next = selected || select.value || "fa";
-    if (statusUi && statusUi.normalizeLang) next = statusUi.normalizeLang(next);
-    else if (pageI18n && pageI18n.normalizeLang) next = pageI18n.normalizeLang(next);
+    if (pageI18n && pageI18n.normalizeLang) next = pageI18n.normalizeLang(next);
+    else if (statusUi && statusUi.normalizeLang) next = statusUi.normalizeLang(next);
     select.innerHTML = "";
     langs.forEach(function (item) {
       var opt = document.createElement("option");
       opt.value = item.code;
+      opt.lang = item.code;
+      opt.dir = item.dir || ((item.code === "fa" || item.code === "ar" || item.code === "ur" || item.code === "ckb") ? "rtl" : "ltr");
       opt.textContent = pageI18n && pageI18n.languageLabel ? pageI18n.languageLabel(item.code) : item.name;
       select.appendChild(opt);
     });
@@ -908,22 +913,57 @@
     if (!select.value) select.value = langs[0] ? langs[0].code : "fa";
   }
 
-  function paintSelectedRange() {
+  function utcDay(value) {
+    var raw = String(value || "");
+    return /^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : "";
+  }
+
+  function effectiveRangeDays() {
     var periodEl = document.getElementById("period");
     var fromEl = document.getElementById("fromDate");
     var toEl = document.getElementById("toDate");
+    var period = (periodEl && periodEl.value) || "month";
+    var fromValue = fromEl && fromEl.value ? fromEl.value : "";
+    var toValue = toEl && toEl.value ? toEl.value : "";
+    if (dashCache && dashCache.date_basis && dashCache.date_basis.document_from && dashCache.date_basis.document_to &&
+        String((dashCache.period && dashCache.period.period) || "") === period &&
+        (!fromValue || utcDay(dashCache.period && dashCache.period.from) === fromValue) &&
+        (!toValue || utcDay(dashCache.period && dashCache.period.to) === toValue)) {
+      return {
+        from: dashCache.date_basis.document_from,
+        to: dashCache.date_basis.document_to
+      };
+    }
+    var end = toValue ? new Date(toValue + "T23:59:59.999Z") : new Date();
+    var start;
+    if (fromValue) start = new Date(fromValue + "T00:00:00.000Z");
+    else {
+      start = new Date(end.getTime());
+      if (period === "day") start.setUTCDate(start.getUTCDate() - 1);
+      else if (period === "week") start.setUTCDate(start.getUTCDate() - 7);
+      else if (period === "quarter") start.setUTCMonth(start.getUTCMonth() - 3);
+      else if (period === "year") start.setUTCFullYear(start.getUTCFullYear() - 1);
+      else if (period === "custom" || period === "all") start = new Date(0);
+      else start.setUTCMonth(start.getUTCMonth() - 1);
+    }
+    return { from: utcDay(start.toISOString()), to: utcDay(end.toISOString()) };
+  }
+
+  function formatRangeDay(day) {
+    if (!day) return "—";
+    return pageI18n && pageI18n.formatDateHint ? pageI18n.formatDateHint(day) : day;
+  }
+
+  function paintSelectedRange() {
+    var periodEl = document.getElementById("period");
     var out = document.getElementById("selectedRangeText");
     if (!out) return;
     var periodLabel = periodEl && periodEl.options[periodEl.selectedIndex]
       ? periodEl.options[periodEl.selectedIndex].textContent
       : uiT("month", "ماه");
-    var fromLabel = (fromEl && fromEl.value)
-      ? (pageI18n && pageI18n.formatDateHint ? pageI18n.formatDateHint(fromEl.value) : fromEl.value)
-      : uiT("all", "همه");
-    var toLabel = (toEl && toEl.value)
-      ? (pageI18n && pageI18n.formatDateHint ? pageI18n.formatDateHint(toEl.value) : toEl.value)
-      : uiT("all", "همه");
-    out.textContent = periodLabel + " · " + uiT("from", "از تاریخ") + " " + fromLabel + " · " + uiT("to", "تا تاریخ") + " " + toLabel +
+    var range = effectiveRangeDays();
+    out.textContent = periodLabel + " · " + uiT("from", "از تاریخ") + " " + formatRangeDay(range.from) +
+      " · " + uiT("to", "تا تاریخ") + " " + formatRangeDay(range.to) +
       " · " + uiT("date_basis_note", "تراکنش‌ها بر اساس زمان وقوع · اسناد بر اساس تاریخ صدور");
     paintDateHints();
   }
@@ -1299,7 +1339,7 @@
       var item = byStream[k] || {};
       var n = mode === "amount"
         ? Number(item.revenue_cents || 0)
-        : Number(item.entries || 0);
+        : Number(item.document_count || 0);
       values[k] = n;
       max = Math.max(max, Math.abs(n));
     });
@@ -1461,15 +1501,18 @@
       return "<div class='empty'>" + esc(uiT("empty_docs", "سندی در آرشیو این نما نیست.")) + "</div>";
     }
     var html = "<table class='docs-table'><thead><tr>" +
-      "<th>" + esc(uiT("col_number", "شماره")) + "</th><th>" + esc(uiT("col_type", "نوع")) + "</th><th>" + esc(uiT("col_status", "وضعیت")) + "</th><th>" + esc(uiT("col_date", "تاریخ")) + "</th><th>" + esc(uiT("col_amount", "مبلغ")) + "</th><th>" + esc(uiT("col_sdi", "سامانه تبادل")) + "</th><th>" + esc(uiT("col_actions", "عملیات")) + "</th>" +
+      "<th>" + esc(uiT("col_number", "شماره")) + "</th><th>" + esc(uiT("col_class", "نوع سند")) + "</th><th>" + esc(uiT("col_type", "نوع")) + "</th><th>" + esc(uiT("col_status", "وضعیت")) + "</th><th>" + esc(uiT("col_date", "تاریخ")) + "</th><th>" + esc(uiT("col_amount", "مبلغ")) + "</th><th>" + esc(uiT("col_sdi", "سامانه تبادل")) + "</th><th>" + esc(uiT("col_actions", "عملیات")) + "</th>" +
       "</tr></thead><tbody>";
     rows.forEach(function (row) {
       var num = row.document_number || "—";
       var kind = row.document_kind || "—";
       var status = row.invoice_status || row.status || "—";
       var sdi = row.sdi_status || "unknown";
+      var docClass = row.document_class === "test" || /HAS164-TEST|TEST-DOC/i.test(String(row.document_number || "")) ? "test" : "recorded";
+      var docClassLabel = docClass === "test" ? uiT("doc_test", "سند آزمایشی") : uiT("doc_recorded", "سند ثبت‌شده");
       html += "<tr><td data-label='" + esc(uiT("col_number", "شماره")) + "'><span class='doc-number' title='" + esc(num) + "'>" +
-        esc(num) + "</span></td><td data-label='" + esc(uiT("col_type", "نوع")) + "'>" + esc(faMap({}, kind, kind)) +
+        esc(num) + "</span></td><td data-label='" + esc(uiT("col_class", "نوع سند")) + "'><span class='doc-class " + docClass + "'>" +
+        esc(docClassLabel) + "</span></td><td data-label='" + esc(uiT("col_type", "نوع")) + "'>" + esc(faMap({}, kind, kind)) +
         "</td><td data-label='" + esc(uiT("col_status", "وضعیت")) + "'>" + esc(faMap({}, status, status)) +
         "</td><td class='doc-date' data-label='" + esc(uiT("col_date", "تاریخ")) + "'><span class='tx-ltr'>" +
         esc(row.issue_date || "—") + "</span></td><td class='doc-amount' data-label='" + esc(uiT("col_amount", "مبلغ")) + "'><span class='tx-ltr'>" + euros(row.amount_cents) +
@@ -1478,7 +1521,7 @@
         "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='draft'>" + esc(uiT("draft", "پیش‌نویس")) + "</button>" +
         "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='status'>" + esc(uiT("status_word", "وضعیت")) + "</button>" +
         "<button type='button' class='tiny' data-doc='" + esc(row.id) + "' data-fmt='pdf'>" + esc(uiT("pdf_btn", "پی‌دی‌اف")) + "</button>" +
-        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='xml'>ایکس‌ام‌ال</button>" +
+        "<button type='button' class='tiny secondary' data-doc='" + esc(row.id) + "' data-fmt='xml'>" + esc(uiT("xml_btn", "ایکس‌ام‌ال")) + "</button>" +
         "</div></td></tr>";
     });
     return html + "</tbody></table>";
@@ -1658,6 +1701,15 @@
       b.classList.toggle("active", b.getAttribute("data-section") === name);
     });
     persistFinanceUi();
+    var panel = document.getElementById("panel-" + name);
+    if (panel && panel.scrollIntoView) {
+      var back = document.getElementById("financeBackBar");
+      var header = document.querySelector("header.appbar");
+      var headerSticky = header && window.getComputedStyle(header).position === "sticky";
+      var offset = (back ? back.offsetHeight : 0) + (headerSticky ? header.offsetHeight : 0) + 8;
+      panel.style.scrollMarginTop = offset + "px";
+      panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   function renderAll(body) {
@@ -1677,7 +1729,8 @@
       { label: uiT("stat_refunds", "بازپرداخت‌ها"), value: euros(n.refunds_cents) },
       { label: uiT("stat_passthrough", "عبوری / بدهی فروشنده"), value: euros(n.flow_through_liability_cents) },
       { label: uiT("stat_commercial_net", "خالص تجاری"), value: euros(n.commercial_net_cents != null ? n.commercial_net_cents : n.net_cents) },
-      { label: uiT("stat_documents", "اسناد"), value: (body.documents_summary && body.documents_summary.total) || (body.documents || []).length || 0 },
+      { label: uiT("stat_documents", "اسناد"), value: (body.documents_summary && body.documents_summary.total) || 0 },
+      { label: uiT("stat_test_receipts", "رسید آزمایشی"), value: (body.documents_summary && (body.documents_summary.owner_test_receipts != null ? body.documents_summary.owner_test_receipts : body.documents_summary.test_documents)) || 0 },
       { label: uiT("stat_period_tx", "تراکنش‌های بازه"), value: (body.comparison && body.comparison.current_entry_count) || 0 },
       { label: uiT("stat_matched", "تطبیق‌شده"), value: (body.reconciliation && body.reconciliation.matched_count) || 0 },
       { label: uiT("stat_unreconciled", "بدون تطبیق"), value: (body.reconciliation && body.reconciliation.unreconciled_count) || 0 },
@@ -1687,11 +1740,15 @@
     renderCharts(body.by_stream || {});
     var cmp = body.comparison || {};
     var period = body.period || {};
+    var range = effectiveRangeDays();
+    paintSelectedRange();
     document.getElementById("compareNote").textContent =
       uiT("period", "بازه") + "=" + faMap(PERIOD_FA, period.period || "month") +
-      " · \u2066" + (period.from || "").slice(0, 10) + " → " + (period.to || "").slice(0, 10) + "\u2069" +
+      " · \u2066" + (range.from || "") + " → " + (range.to || "") + "\u2069" +
       " · " + uiT("report_fingerprint", "اثرانگشت گزارش") + "=" + (body.snapshot_fingerprint || uiT("unknown", "نامشخص")) +
-      " · " + uiT("stat_documents", "اسناد") + ": " + (cmp.current_entry_count || 0) + " / " + (cmp.previous_entry_count || 0) +
+      " · " + uiT("stat_documents", "اسناد") + ": " + ((body.documents_summary && body.documents_summary.total) || 0) +
+      " · " + uiT("stat_test_receipts", "رسید آزمایشی") + ": " + ((body.documents_summary && body.documents_summary.owner_test_receipts) || 0) +
+      " · " + uiT("stat_period_tx", "تراکنش‌های بازه") + ": " + (cmp.current_entry_count || 0) + " / " + (cmp.previous_entry_count || 0) +
       " · " + uiT("date_basis_note", "تراکنش‌ها بر اساس زمان وقوع · اسناد بر اساس تاریخ صدور");
 
     var sections = body.sections || {};
@@ -1791,10 +1848,11 @@
     var ceilEl = document.getElementById("has164CeilingNote");
     if (ceilEl) {
       ceilEl.textContent =
-        uiT("ceiling", "سقف") + " Forfettario €" + (ceil.ceiling_eur || 85000) +
+        uiT("ceiling", "سقف") + " " + uiT("forfettario_short", "رژیم مقطوع") + " €" + (ceil.ceiling_eur || 85000) +
         " · " + uiT("ceiling_used", "مصرف‌شده") + " " + (ceil.percent_used != null ? ceil.percent_used : "0") + "%" +
         " (€" + (ceil.ytd_havkar_income_eur || "0.00") + ")" +
-        " · " + uiT("bollo_payer", "پرداخت‌کننده bollo") + ": " + faMap({}, ff.bollo_payer_mode || "unset", ff.bollo_payer_mode || "unset") +
+        " · " + uiT("ceiling_basis", "درآمد تجاری همین بازه؛ آزمایشی مالک و وجوه عبوری حساب نمی‌شوند") +
+        " · " + uiT("bollo_payer", "پرداخت‌کننده تمبر") + ": " + faMap({}, ff.bollo_payer_mode || "unset", uiT("unset", "تنظیم‌نشده")) +
         " · " + uiT("official_off", "صدور رسمی") + ": " + uiT("off", "خاموش") +
         " · " + uiT("ceiling_2027_off", "سقف ۲۰۲۷ €100k غیرفعال");
     }
@@ -2450,38 +2508,65 @@
         showMessage("err", function () { return uiError(err); });
       }
     };
-    document.getElementById("has59Btn").onclick = async function () {
+    var reconBusy = false;
+    function setReconBusy(busy) {
+      reconBusy = busy;
+      ["reconcileBtn", "has59Btn", "stellarBtn"].forEach(function (id) {
+        var btn = document.getElementById(id);
+        if (btn) btn.disabled = busy;
+      });
+    }
+    async function runReconAction(confirmKey, confirmFallback, work) {
+      if (reconBusy) return;
+      if (!window.confirm(uiT(confirmKey, confirmFallback))) return;
+      setReconBusy(true);
+      showMessage("ok", function () { return uiT("recon_busy", "در حال اجرا. دوباره نفرستید."); });
       try {
-        var body = await api("has59_secure_backfill", {}, "POST");
-        showMessage("ok", function () { return uiT("has59_done", "پرکردن امن دفترکل انجام شد") + " · " + uiT("count", "تعداد") + "=" + ((body.results && body.results.length) || 0) + " · " + uiT("no_new_charge", "بدون شارژ جدید"); });
-        await loadDashboard();
+        await work();
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
+      } finally {
+        setReconBusy(false);
       }
+    }
+    document.getElementById("has59Btn").onclick = function () {
+      return runReconAction(
+        "has59_confirm",
+        "پرکردن امن دفترکل فقط ردیف‌های جاافتاده را ثبت می‌کند. پرداخت، بازپرداخت یا انتقال انجام نمی‌شود. ادامه؟",
+        async function () {
+          var body = await api("has59_secure_backfill", {}, "POST");
+          showMessage("ok", function () { return uiT("has59_done", "پرکردن امن دفترکل انجام شد") + " · " + uiT("count", "تعداد") + "=" + ((body.results && body.results.length) || 0) + " · " + uiT("no_new_charge", "بدون شارژ جدید"); });
+          await loadDashboard();
+        }
+      );
     };
-    document.getElementById("reconcileBtn").onclick = async function () {
-      try {
-        var body = await api("reconcile_ledger", {}, "POST");
-        var c = body.counts || {};
-        showMessage("ok", function () {
-          return uiT("recon_done", "تطبیق") + ": " + uiT("matched", "تطبیق‌شده") + "=" + (c.matched || 0) +
-            " · " + uiT("exception", "استثنا") + "=" + (c.exception || 0) +
-            " · " + uiT("unreconciled", "بدون تطبیق") + "=" + (c.unreconciled || 0);
-        });
-        await loadDashboard();
-        showSection("reconciliation");
-      } catch (err) {
-        showMessage("err", function () { return uiError(err); });
-      }
+    document.getElementById("reconcileBtn").onclick = function () {
+      return runReconAction(
+        "recon_confirm",
+        "تطبیق ممکن است وضعیت دفترکل را به‌روز کند یا اصلاحیه ثبت کند. شارژ، بازپرداخت و انتقال استلار انجام نمی‌شود. ادامه؟",
+        async function () {
+          var body = await api("reconcile_ledger", {}, "POST");
+          var c = body.counts || {};
+          showMessage("ok", function () {
+            return uiT("recon_done", "تطبیق") + ": " + uiT("matched", "تطبیق‌شده") + "=" + (c.matched || 0) +
+              " · " + uiT("exception", "استثنا") + "=" + (c.exception || 0) +
+              " · " + uiT("unreconciled", "بدون تطبیق") + "=" + (c.unreconciled || 0);
+          });
+          await loadDashboard();
+          showSection("reconciliation");
+        }
+      );
     };
-    document.getElementById("stellarBtn").onclick = async function () {
-      try {
-        var body = await api("backfill_stellar_settlements");
-        showMessage("ok", function () { return uiT("stellar_done", "پرکردن استلار") + ": " + ((body.results && body.results.length) || 0); });
-        await loadDashboard();
-      } catch (err) {
-        showMessage("err", function () { return uiError(err); });
-      }
+    document.getElementById("stellarBtn").onclick = function () {
+      return runReconAction(
+        "stellar_confirm",
+        "پرکردن استلار فقط تسویه‌های انجام‌شده را در دفترکل ثبت می‌کند. انتقال جدید انجام نمی‌شود. ادامه؟",
+        async function () {
+          var body = await api("backfill_stellar_settlements", {}, "POST");
+          showMessage("ok", function () { return uiT("stellar_done", "پرکردن استلار") + ": " + ((body.results && body.results.length) || 0); });
+          await loadDashboard();
+        }
+      );
     };
     document.getElementById("searchBtn").onclick = async function () {
       var q = document.getElementById("searchQ").value.trim();

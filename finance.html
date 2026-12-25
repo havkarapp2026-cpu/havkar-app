@@ -191,11 +191,14 @@
       pageI18n.languages.forEach(function (item) {
         var opt = document.createElement("option");
         opt.value = item.code;
+        opt.lang = item.code;
+        opt.dir = item.dir || "ltr";
         opt.textContent = pageI18n && pageI18n.languageLabel ? pageI18n.languageLabel(item.code) : item.name;
         select.appendChild(opt);
       });
     }
-    select.value = stored;
+    var normalized = pageI18n && pageI18n.normalizeLang ? pageI18n.normalizeLang(stored) : stored;
+    select.value = normalized;
     if (!select.value) select.value = "fa";
     applyClassicLang(select.value || "fa");
     select.onchange = function () {
@@ -212,6 +215,9 @@
     var select = document.getElementById("classicLang");
     if (!select || !pageI18n || !pageI18n.languageLabel) return;
     Array.prototype.forEach.call(select.options, function (opt) {
+      var info = (pageI18n.languages || []).filter(function (item) { return item.code === opt.value; })[0];
+      opt.lang = opt.value;
+      opt.dir = info && info.dir ? info.dir : "ltr";
       opt.textContent = pageI18n.languageLabel(opt.value);
     });
   }
@@ -233,7 +239,7 @@
     });
   }
 
-  async function api(action, params) {
+  async function api(action, params, method) {
     var url = new URL("/api/finance", window.location.origin);
     url.searchParams.set("action", action);
     Object.keys(params || {}).forEach(function (key) {
@@ -242,7 +248,12 @@
       }
     });
     var res = await fetch(url.toString(), {
-      headers: { Authorization: "Bearer " + accessToken }
+      method: method || "GET",
+      headers: {
+        Authorization: "Bearer " + accessToken,
+        "Content-Type": "application/json"
+      },
+      body: method === "POST" ? JSON.stringify(Object.assign({ action: action }, params || {})) : undefined
     });
     var text = await res.text();
     var body = null;
@@ -437,8 +448,12 @@
       }
     };
     document.getElementById("stellarBackfillBtn").onclick = async function () {
+      var btn = document.getElementById("stellarBackfillBtn");
+      if (btn.disabled) return;
       try {
-        var body = await api("backfill_stellar_settlements");
+        if (!window.confirm(t("stellar_confirm", "پرکردن استلار فقط تسویه‌های انجام‌شده را در دفترکل ثبت می‌کند. انتقال جدید انجام نمی‌شود. ادامه؟"))) return;
+        btn.disabled = true;
+        var body = await api("backfill_stellar_settlements", {}, "POST");
         message.className = "";
         message.textContent =
           t("classic_stellar_done", "پرکردن دفترکل استلار انجام شد") + ": " + ((body.results && body.results.length) || 0);
@@ -446,6 +461,8 @@
       } catch (err) {
         message.className = "err";
         message.textContent = err.message || t("classic_stellar", "پرکردن دفترکل استلار ناموفق بود.");
+      } finally {
+        btn.disabled = false;
       }
     };
     try {
