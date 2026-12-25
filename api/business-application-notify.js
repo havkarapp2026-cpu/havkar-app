@@ -1,8 +1,18 @@
+import { createRequire } from "module";
 import { createClient } from "@supabase/supabase-js";
 import {
     createSupportRequestHandler,
     isSupportRequest
 } from "../lib/support-request.cjs";
+
+const require = createRequire(import.meta.url);
+const presenceHandler = require("../lib/messenger-presence.cjs");
+
+function isPresenceRequest(req) {
+    const action = String(req && req.query && req.query.havkarAction || "");
+    const url = String(req && req.url || "");
+    return action === "presence" || url.indexOf("messenger-presence") !== -1;
+}
 
 const FIELD_LIMITS = {
     business_name: 160,
@@ -132,6 +142,10 @@ export function createBusinessNotificationHandler({
     createSupabase = createDefaultSupabase
 } = {}) {
     return async function handler(req, res) {
+        if (isPresenceRequest(req)) {
+            return presenceHandler(req, res);
+        }
+
         if (isSupportRequest(req)) {
             return createSupportRequestHandler({
                 fetchImpl,

@@ -72,6 +72,7 @@ test("presence heartbeat cannot be forged for another user", () => {
   assert.match(session, /STALE_MS/);
   assert.match(session, /keepalive:\s*true/);
   assert.match(session, /\/api\/messenger-presence/);
+  assert.match(fs.readFileSync("vercel.json", "utf8"), /\/api\/messenger-presence/);
   assert.match(chat, /\[0, 180, 420, 760, 1200\]/);
   assert.match(session, /p_seq: nextHeartbeatSeq\(\)/);
   assert.match(session, /presenceClosing/);

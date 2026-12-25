@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import test from "node:test";
 
 const require = createRequire(import.meta.url);
-const handlerPath = require.resolve("../api/messenger-presence.js");
+const handlerPath = require.resolve("../lib/messenger-presence.cjs");
 const supabasePath = require.resolve("@supabase/supabase-js");
 
 function mockResponse() {
@@ -43,7 +43,7 @@ test("presence heartbeat API rejects missing auth and forwards the caller token"
     }
   };
   delete require.cache[handlerPath];
-  const handler = require("../api/messenger-presence.js");
+  const handler = require("../lib/messenger-presence.cjs");
 
   const denied = mockResponse();
   await handler({ method: "POST", headers: {}, body: { deviceId: "dev-1", offline: true, seq: 3 } }, denied);
