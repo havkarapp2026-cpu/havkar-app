@@ -24,6 +24,8 @@
   var lastPeerPresence = null;
   var presenceReq = 0;
   var presenceApplied = 0;
+  var presenceClosing = false;
+  var presenceSeqKey = "havkar_presence_heartbeat_seq";
 
   function $(id) {
     return document.getElementById(id);
@@ -404,6 +406,16 @@
     return "";
   }
 
+  function nextHeartbeatSeq() {
+    var next = 1;
+    try {
+      next = Number(localStorage.getItem(presenceSeqKey) || "0") + 1;
+      if (!isFinite(next) || next < 1) next = 1;
+      localStorage.setItem(presenceSeqKey, String(next));
+    } catch (_e) {}
+    return next;
+  }
+
   function heartbeatKeepalive(offline) {
     var cfg = supabaseConfig();
     var token = accessToken();
@@ -419,7 +431,8 @@
         },
         body: JSON.stringify({
           p_device_id: deviceId(),
-          p_offline: !!offline
+          p_offline: !!offline,
+          p_seq: nextHeartbeatSeq()
         })
       }).catch(function () {});
     } catch (_e) {}
@@ -427,17 +440,28 @@
 
   async function heartbeat(offline) {
     if (!presenceClient || !presenceUserId) return;
+    if (!offline && presenceClosing) return;
     try {
       await presenceClient.rpc("havkar_presence_heartbeat", {
         p_device_id: deviceId(),
-        p_offline: !!offline
+        p_offline: !!offline,
+        p_seq: nextHeartbeatSeq()
       });
     } catch (_e) {}
+  }
+
+  function markPresenceClosing() {
+    presenceClosing = true;
+    if (heartbeatTimer) {
+      clearInterval(heartbeatTimer);
+      heartbeatTimer = null;
+    }
   }
 
   function startPresence(client, userId) {
     presenceClient = client;
     presenceUserId = userId;
+    presenceClosing = false;
     heartbeat(false);
     if (heartbeatTimer) clearInterval(heartbeatTimer);
     heartbeatTimer = setInterval(function () {
@@ -534,21 +558,31 @@
   function bindLifecycle() {
     document.addEventListener("visibilitychange", function () {
       if (document.visibilityState === "hidden") {
+        markPresenceClosing();
         heartbeatKeepalive(true);
         heartbeat(true);
-      } else heartbeat(false);
+      } else if (presenceClient && presenceUserId) {
+        startPresence(presenceClient, presenceUserId);
+      } else {
+        presenceClosing = false;
+        heartbeat(false);
+      }
     });
     root.addEventListener("pagehide", function () {
+      markPresenceClosing();
       heartbeatKeepalive(true);
       heartbeat(true);
     });
     root.addEventListener("beforeunload", function () {
+      markPresenceClosing();
       heartbeatKeepalive(true);
     });
     root.addEventListener("online", function () {
+      presenceClosing = false;
       heartbeat(false);
     });
     root.addEventListener("offline", function () {
+      markPresenceClosing();
       heartbeatKeepalive(true);
       heartbeat(true);
     });

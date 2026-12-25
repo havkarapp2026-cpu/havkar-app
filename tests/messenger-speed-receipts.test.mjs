@@ -71,6 +71,8 @@ test("presence heartbeat cannot be forged for another user", () => {
   assert.match(chat, /formatLastSeen/);
   assert.match(session, /STALE_MS/);
   assert.match(session, /keepalive:\s*true/);
+  assert.match(session, /p_seq: nextHeartbeatSeq\(\)/);
+  assert.match(session, /presenceClosing/);
   assert.match(session, /pagehide/);
   assert.match(session, /peerLooksOnline/);
   assert.match(session, /PRESENCE_POLL_MS = 1000/);
