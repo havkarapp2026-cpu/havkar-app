@@ -512,7 +512,7 @@
   function refreshPeerPresence(peerId, onUpdate) {
     var req = ++presenceReq;
     return fetchPeerPresence(peerId).then(function (row) {
-      if (!row || req < presenceApplied) return row;
+      if (!row || req !== presenceReq) return row;
       if (staleOnlineAfterOffline(row)) return lastPeerPresence;
       presenceApplied = req;
       lastPeerPresence = row;
