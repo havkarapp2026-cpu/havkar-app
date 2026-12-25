@@ -212,8 +212,14 @@ assert.match(classicPage, /qs.set\("from", from\)/);
 assert.match(classicPage, /qs.set\("to", to\)/);
 assert.match(apiSource, /normalizeCsvIssueDateBound/);
 assert.match(apiSource, /filterDocumentsByIssueDate/);
-assert.match(apiSource, /gte\("issue_date"/);
-assert.match(apiSource, /lte\("issue_date"/);
+assert.match(apiSource, /fetchFinanceDocuments/);
+const documentsSource = fs.readFileSync(
+  path.join(root, "lib/havkar-finance-documents.cjs"),
+  "utf8"
+);
+assert.match(documentsSource, /gte\("issue_date"/);
+assert.match(documentsSource, /lte\("issue_date"/);
+assert.match(documentsSource, /\.range\(/);
 
 assert.deepEqual(normalizeCsvIssueDateBound(""), { ok: true, date: null });
 assert.deepEqual(normalizeCsvIssueDateBound("2026-11-22"), { ok: true, date: "2026-11-22" });
