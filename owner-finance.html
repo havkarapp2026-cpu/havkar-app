@@ -702,7 +702,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
-  var cfg = window.HAVKAR_SUPABASE_CONFIG || {};
+  var previewHost = /\.vercel\.app$/i.test(location.hostname) && location.hostname !== "havkar-app.vercel.app";
+  var cfg = previewHost
+    ? (window.HAVKAR_SUPABASE_STAGING_CONFIG || window.HAVKAR_SUPABASE_CONFIG || {})
+    : (window.HAVKAR_SUPABASE_CONFIG || {});
   var message = document.getElementById("message");
   var ownerChip = document.getElementById("ownerChip");
   var db = window.supabase.createClient(cfg.url, cfg.publishableKey, {

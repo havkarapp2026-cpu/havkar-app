@@ -105,6 +105,16 @@ assert.match(gate, /financePage && previewHost/);
 assert.match(gate, /keglioewbkgdabsizvys/);
 assert.match(gate, /gispovnciifgikvgpzck/);
 assert.match(gate, /HAVKAR_SUPABASE_STAGING_CONFIG/);
+assert.match(gate, /previewFinanceOwnerEmail/);
+assert.match(gate, /PRIMARY_OWNER_EMAIL/);
+
+const ownerFinance = fs.readFileSync("owner-finance.html", "utf8");
+const classicFinance = fs.readFileSync("finance.html", "utf8");
+for (const page of [ownerFinance, classicFinance]) {
+  assert.match(page, /HAVKAR_SUPABASE_STAGING_CONFIG/);
+  assert.match(page, /havkar-app\.vercel\.app/);
+  assert.match(page, /previewHost/);
+}
 
 const middleware = fs.readFileSync("middleware.js", "utf8");
 assert.match(middleware, /\/login\.html/);
