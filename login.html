@@ -720,13 +720,30 @@ import {
 const HAVKAR_FINANCE_LOGIN_NEXT =
     window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
     typeof HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath === "function"
-        ? HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath(
-            new URLSearchParams(window.location.search).get("next")
+        ? (
+            HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath(
+              new URLSearchParams(window.location.search).get("next")
+            ) ||
+            (typeof HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext === "function"
+              ? HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext()
+              : "")
           )
         : "";
 
+const HAVKAR_PREVIEW_FINANCE_LOGIN =
+    Boolean(HAVKAR_FINANCE_LOGIN_NEXT) &&
+    window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
+    typeof HAVKAR_FINANCE_PREVIEW_OAUTH.isPreviewHost === "function" &&
+    HAVKAR_FINANCE_PREVIEW_OAUTH.isPreviewHost(window.location.hostname);
+
 const HAVKAR_ACTIVE_SUPABASE =
-    HAVKAR_FINANCE_LOGIN_NEXT
+    HAVKAR_PREVIEW_FINANCE_LOGIN && window.HAVKAR_SUPABASE_STAGING_CONFIG
+        ? {
+            url: window.HAVKAR_SUPABASE_STAGING_CONFIG.url,
+            publishableKey: window.HAVKAR_SUPABASE_STAGING_CONFIG.publishableKey,
+            env: "staging"
+          }
+        : HAVKAR_FINANCE_LOGIN_NEXT
         ? {
             url: window.HAVKAR_SUPABASE_CONFIG.url,
             publishableKey: window.HAVKAR_SUPABASE_CONFIG.publishableKey,
@@ -803,6 +820,16 @@ function getAllowedOwnerFinanceNextFromUrl() {
     const cleaned = HAVKAR_CANONICAL.safeNextPath(raw);
     if (cleaned && HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(cleaned)) {
       return cleaned;
+    }
+    if (
+      window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
+      typeof HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext === "function" &&
+      HAVKAR_FINANCE_PREVIEW_OAUTH.isPreviewHost(location.hostname)
+    ) {
+      const remembered = HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext();
+      if (remembered && HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(remembered)) {
+        return remembered;
+      }
     }
   } catch (_e) {}
   return "";
@@ -1232,8 +1259,9 @@ googleBtn.addEventListener("click", async () => {
             HAVKAR_MESSENGER_AUTH.rememberReturn(messengerNext);
         }
         /*
-         * Owner Finance next: Preview starts Production Auth and returns through
-         * the allowlisted Production login URL, then back to this Preview origin.
+         * Owner Finance next: Preview uses Staging Auth and the exact branch
+         * login URL that Staging Auth accepts. Production finance stays on
+         * Production Auth and the Production login URL.
          * Messenger Staging Google: previewLoginUrl() (Production-safe messenger path).
          * Do NOT use staging.havkar.online Site-URL bridge here — production still
          * ships a stale bridge PREVIEW (daca79) that delivers OLD Messenger
@@ -1242,7 +1270,13 @@ googleBtn.addEventListener("click", async () => {
         let redirectTo;
         if (financeNext && window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
             typeof HAVKAR_FINANCE_PREVIEW_OAUTH.oauthRedirectUrl === "function") {
+            if (typeof HAVKAR_FINANCE_PREVIEW_OAUTH.rememberFinanceNext === "function") {
+                HAVKAR_FINANCE_PREVIEW_OAUTH.rememberFinanceNext(financeNext);
+            }
             redirectTo = HAVKAR_FINANCE_PREVIEW_OAUTH.oauthRedirectUrl(financeNext);
+            if (!redirectTo) {
+                throw new Error("Preview finance login must start on the branch Preview domain.");
+            }
         } else if (financeNext || healthNext) {
             const u = new URL("/login.html", window.location.origin);
             u.searchParams.set("next", financeNext || healthNext);
@@ -2313,8 +2347,13 @@ function authCallbackMessage(){
     var el = document.getElementById("stagingLoginBanner");
     var financeNext = window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
       typeof HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath === "function"
-        ? HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath(
-            new URLSearchParams(location.search || "").get("next")
+        ? (
+            HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath(
+              new URLSearchParams(location.search || "").get("next")
+            ) ||
+            (typeof HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext === "function"
+              ? HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext()
+              : "")
           )
         : "";
     if (el && cfg && cfg.env === "staging" && !financeNext) el.style.display = "block";

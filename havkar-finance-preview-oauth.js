@@ -1,15 +1,14 @@
 /**
  * Owner Finance Preview OAuth return.
- * Production and Staging Auth reject *.vercel.app redirect_to and fall back
- * to the Site URL. Finance sign-in therefore returns to the allowlisted
- * Production login URL, then immediately returns the same query and hash to
- * the originating Preview login. The PKCE verifier stays on that Preview origin.
- * Messenger Preview login is unchanged. No tokens are logged.
+ * Staging Auth accepts only the exact branch login URL, with no query string.
+ * Preview finance sign-in therefore returns to that stable branch login,
+ * then continues to the finance page on the same Preview origin.
+ * Production finance login is unchanged. No tokens are logged.
  */
 (function (root) {
   "use strict";
 
-  var PRODUCTION_LOGIN = "https://havkar.online/login.html";
+  var FINANCE_NEXT_KEY = "havkar_finance_preview_next";
   var FINANCE_NEXT = {
     "/owner-finance.html": true,
     "/finance.html": true
@@ -45,12 +44,57 @@
     return Boolean(previewOrigin("https://" + String(hostname || "").toLowerCase()));
   }
 
+  function isBranchAliasHost(hostname) {
+    var host = String(hostname || "").toLowerCase();
+    return isPreviewHost(host) && host.indexOf("-git-") !== -1;
+  }
+
+  function rememberFinanceNext(nextPath) {
+    var next = financeNextPath(nextPath);
+    if (!next) return "";
+    try {
+      sessionStorage.setItem(FINANCE_NEXT_KEY, next);
+    } catch (_e) {}
+    return next;
+  }
+
+  function rememberedFinanceNext() {
+    try {
+      return financeNextPath(sessionStorage.getItem(FINANCE_NEXT_KEY));
+    } catch (_e) {
+      return "";
+    }
+  }
+
+  function restoreFinanceNextInUrl() {
+    try {
+      if (typeof location === "undefined" || typeof history === "undefined") return "";
+      if (!isPreviewHost(location.hostname)) return "";
+      var params = new URLSearchParams(location.search || "");
+      var current = financeNextPath(params.get("next"));
+      var next = current || rememberedFinanceNext();
+      if (!next) return "";
+      rememberFinanceNext(next);
+      if (current) return next;
+      params.set("next", next);
+      var search = params.toString();
+      history.replaceState(
+        {},
+        document.title,
+        location.pathname + (search ? "?" + search : "") + String(location.hash || "")
+      );
+      return next;
+    } catch (_e) {
+      return "";
+    }
+  }
+
   function oauthRedirectUrl(nextPath, currentHref) {
     var next = financeNextPath(nextPath);
     if (!next) return "";
     var href = String(
       currentHref ||
-        (typeof location !== "undefined" ? location.href : PRODUCTION_LOGIN)
+        (typeof location !== "undefined" ? location.href : "")
     );
     var current;
     try {
@@ -58,50 +102,33 @@
     } catch (_e) {
       return "";
     }
-    var origin = previewOrigin(current.origin);
-    if (!origin) {
+    if (!isPreviewHost(current.hostname)) {
       var same = new URL("/login.html", current.origin);
       same.searchParams.set("next", next);
       return same.href;
     }
-    var bounce = new URL(PRODUCTION_LOGIN);
-    bounce.searchParams.set("next", next);
-    bounce.searchParams.set("havkar_preview_return", origin);
-    return bounce.href;
+    if (!isBranchAliasHost(current.hostname)) return "";
+    rememberFinanceNext(next);
+    return current.origin + "/login.html";
   }
 
   function bouncePreviewReturnIfNeeded() {
-    try {
-      var host = String(location.hostname || "").toLowerCase();
-      if (host !== "havkar.online" && host !== "www.havkar.online") return false;
-      var params = new URLSearchParams(location.search || "");
-      var origin = previewOrigin(params.get("havkar_preview_return"));
-      var next = financeNextPath(params.get("next"));
-      if (!origin || !next) return false;
-      var dest = new URL(origin + "/login.html");
-      dest.searchParams.set("next", next);
-      params.forEach(function (value, key) {
-        if (key === "havkar_preview_return" || key === "next" || key === "havkar_db") {
-          return;
-        }
-        dest.searchParams.set(key, value);
-      });
-      location.replace(dest.href + String(location.hash || ""));
-      return true;
-    } catch (_e) {
-      return false;
-    }
+    return false;
   }
 
   root.HAVKAR_FINANCE_PREVIEW_OAUTH = {
     financeNextPath: financeNextPath,
     previewOrigin: previewOrigin,
     isPreviewHost: isPreviewHost,
+    isBranchAliasHost: isBranchAliasHost,
+    rememberFinanceNext: rememberFinanceNext,
+    rememberedFinanceNext: rememberedFinanceNext,
+    restoreFinanceNextInUrl: restoreFinanceNextInUrl,
     oauthRedirectUrl: oauthRedirectUrl,
     bouncePreviewReturnIfNeeded: bouncePreviewReturnIfNeeded
   };
 
   if (typeof location !== "undefined") {
-    bouncePreviewReturnIfNeeded();
+    restoreFinanceNextInUrl();
   }
 })(typeof window !== "undefined" ? window : globalThis);
