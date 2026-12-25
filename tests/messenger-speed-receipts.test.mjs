@@ -87,6 +87,8 @@ test("presence heartbeat cannot be forged for another user", () => {
   assert.match(chat, /hmBroadcastPresenceSignal\(true\)/);
   assert.match(chat, /realtime\/v1\/api\/broadcast\//);
   assert.match(chat, /keepalive: true/);
+  assert.match(chat, /realtimeChannel\.untrack/);
+  assert.match(chat, /Keep the chat socket open through unload/);
   assert.match(chat, /allowWhileSending/);
 });
 
