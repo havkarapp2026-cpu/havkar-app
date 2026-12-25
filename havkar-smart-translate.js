@@ -30,11 +30,8 @@
   function enqueueTranslateJob(job) {
     if (!job) return;
     if (job.priority) {
-      var insertAt = 0;
-      while (insertAt < translateQueue.length && translateQueue[insertAt].priority) {
-        insertAt += 1;
-      }
-      translateQueue.splice(insertAt, 0, job);
+      /* Newest live message goes to the front so it does not wait behind older priority work. */
+      translateQueue.unshift(job);
     } else {
       translateQueue.push(job);
     }
@@ -42,7 +39,11 @@
   }
 
   function pumpTranslateQueue() {
-    while (translateActive < TRANSLATE_CONCURRENCY && translateQueue.length) {
+    while (translateQueue.length) {
+      var next = translateQueue[0];
+      var canRun = translateActive < TRANSLATE_CONCURRENCY;
+      var prioritySlot = next && next.priority && translateActive < TRANSLATE_CONCURRENCY + 1;
+      if (!canRun && !prioritySlot) break;
       var job = translateQueue.shift();
       translateActive += 1;
       Promise.resolve()
@@ -975,7 +976,7 @@
           sourceLanguage: opts.sourceLanguage || "auto",
           targetLanguage: viewerLang,
           getAccessToken: opts.getAccessToken,
-          priority: opts.priority !== false || attempt === 0
+          priority: opts.priority === true
         }).then(function (res) {
           if ((!res || !res.ok) && res && res.error === "auth_required" && attempt < 2) {
             return new Promise(function (resolve) {

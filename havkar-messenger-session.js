@@ -10,8 +10,8 @@
   var OUTBOX_KEY_V1 = "havkar_chat_outbox_v1";
   var PREFS_KEY = "havkar_chat_conv_translate_v1";
   var DEVICE_KEY = "havkar_messenger_device_id";
-  var HEARTBEAT_MS = 4000;
-  var STALE_MS = 10000;
+  var HEARTBEAT_MS = 3000;
+  var STALE_MS = 7000;
   var PRESENCE_POLL_MS = 1000;
   var NEAR_BOTTOM_PX = 72;
 
