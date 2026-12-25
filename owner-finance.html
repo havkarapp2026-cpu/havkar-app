@@ -711,6 +711,8 @@
   var DOCUMENT_PAGE_LIMIT = 200;
   var transactionPageOffset = 0;
   var TRANSACTION_PAGE_LIMIT = 200;
+  var txSnapshotMaxId = null;
+  var docSnapshotMaxId = null;
   var activeSection = "dashboard";
   var txRowsByKey = {};
   var txRowSeq = 0;
@@ -1136,7 +1138,9 @@
       limit: DOCUMENT_PAGE_LIMIT,
       offset: documentPageOffset,
       tx_limit: TRANSACTION_PAGE_LIMIT,
-      tx_offset: transactionPageOffset
+      tx_offset: transactionPageOffset,
+      tx_snapshot_max_id: txSnapshotMaxId,
+      doc_snapshot_max_id: docSnapshotMaxId
     };
   }
 
@@ -1216,6 +1220,14 @@
     }
     if (exportBytes && blob.size !== exportBytes) {
       throw new Error("incomplete_export_refused");
+    }
+    var exportHash = res.headers.get("X-HAVKAR-Export-Sha256");
+    if (exportHash && window.crypto && crypto.subtle) {
+      var digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+      var hex = Array.prototype.map.call(new Uint8Array(digest), function (b) {
+        return b.toString(16).padStart(2, "0");
+      }).join("");
+      if (hex !== exportHash) throw new Error("incomplete_export_refused");
     }
     var objectUrl = URL.createObjectURL(blob);
     var a = document.createElement("a");
@@ -1764,6 +1776,10 @@
 
   async function loadDashboard() {
     var body = await api("owner_finance_dashboard", filterParams());
+    if (body && body.snapshot) {
+      if (body.snapshot.tx_snapshot_max_id != null) txSnapshotMaxId = body.snapshot.tx_snapshot_max_id;
+      if (body.snapshot.doc_snapshot_max_id != null) docSnapshotMaxId = body.snapshot.doc_snapshot_max_id;
+    }
     renderAll(body);
     document.getElementById("filtersCard").hidden = false;
     return body;
@@ -1908,20 +1924,84 @@
     return filterLocal(documents, query);
   }
 
+  async function collectPagedPackJson(firstPage) {
+    var page = firstPage || {};
+    var files = {
+      "manifest.json": "",
+      "financial-summary.json": "",
+      "financial-summary.csv": "",
+      "documents.csv": "",
+      "transactions.csv": "",
+      "refunds.csv": "",
+      "adjustments-audit.csv": ""
+    };
+    var snapshot = {};
+    while (true) {
+      var meta = page.files_page || {};
+      if (!meta.file || files[meta.file] == null) throw new Error("incomplete_export_refused");
+      var piece = String(meta.text || "");
+      if (files[meta.file]) files[meta.file] += (piece ? "\n" : "") + piece;
+      else files[meta.file] = piece;
+      if (page.snapshot) snapshot = {
+        tx_snapshot_max_id: page.snapshot.tx_snapshot_max_id,
+        doc_snapshot_max_id: page.snapshot.doc_snapshot_max_id
+      };
+      if (!meta.has_more) {
+        page.files = files;
+        page.files_page = null;
+        page.json_complete = true;
+        return page;
+      }
+      page = await api("giovanni_pack", Object.assign(filterParams(), snapshot, {
+        format: "json",
+        json_file: meta.next_file,
+        json_offset: meta.next_offset,
+        json_limit: meta.limit || 200
+      }));
+      if (!page || !page.files_page) throw new Error("incomplete_export_refused");
+    }
+  }
+
   async function exportAllJsonDocuments() {
-    var offset = 0;
     var merged = null;
     var documents = [];
+    var transactions = [];
+    var snapshot = {};
+    var docOffset = 0;
     while (true) {
-      var params = Object.assign({}, filterParams(), { limit: DOCUMENT_PAGE_LIMIT, offset: offset });
-      var page = await api("export_json", params);
-      if (!merged) merged = page;
-      documents = documents.concat(page.documents || []);
-      var meta = page.documents_page || {};
-      if (!meta.has_more) break;
-      offset = meta.next_offset != null ? Number(meta.next_offset) : offset + DOCUMENT_PAGE_LIMIT;
+      var docParams = Object.assign({}, filterParams(), snapshot, {
+        limit: DOCUMENT_PAGE_LIMIT,
+        offset: docOffset,
+        tx_limit: TRANSACTION_PAGE_LIMIT,
+        tx_offset: 0
+      });
+      var docPage = await api("export_json", docParams);
+      if (!merged) merged = docPage;
+      if (docPage.snapshot) snapshot = {
+        tx_snapshot_max_id: docPage.snapshot.tx_snapshot_max_id,
+        doc_snapshot_max_id: docPage.snapshot.doc_snapshot_max_id
+      };
+      documents = documents.concat(docPage.documents || []);
+      var docMeta = docPage.documents_page || {};
+      if (!docMeta.has_more) break;
+      docOffset = docMeta.next_offset != null ? Number(docMeta.next_offset) : docOffset + DOCUMENT_PAGE_LIMIT;
+    }
+    var txOffset = 0;
+    while (true) {
+      var txParams = Object.assign({}, filterParams(), snapshot, {
+        limit: DOCUMENT_PAGE_LIMIT,
+        offset: 0,
+        tx_limit: TRANSACTION_PAGE_LIMIT,
+        tx_offset: txOffset
+      });
+      var txPage = await api("export_json", txParams);
+      transactions = transactions.concat(txPage.period_entries || []);
+      var txMeta = txPage.transactions_page || {};
+      if (!txMeta.has_more) break;
+      txOffset = txMeta.next_offset != null ? Number(txMeta.next_offset) : txOffset + TRANSACTION_PAGE_LIMIT;
     }
     merged.documents = documents;
+    merged.period_entries = transactions;
     merged.documents_page = {
       total: (merged.documents_summary && merged.documents_summary.total) || documents.length,
       limit: documents.length,
@@ -1930,6 +2010,17 @@
       has_more: false,
       next_offset: null
     };
+    merged.transactions_page = {
+      total: (merged.journal_entry_count != null ? merged.journal_entry_count : transactions.length),
+      limit: transactions.length,
+      offset: 0,
+      returned: transactions.length,
+      has_more: false,
+      next_offset: null
+    };
+    merged.json_complete = documents.length === merged.documents_page.total &&
+      transactions.length === merged.transactions_page.total;
+    if (!merged.json_complete) throw new Error("incomplete_export_refused");
     return merged;
   }
 
@@ -2006,6 +2097,8 @@
       persistFinanceUi();
       documentPageOffset = 0;
       transactionPageOffset = 0;
+      txSnapshotMaxId = null;
+      docSnapshotMaxId = null;
       loadDashboard().then(function () {
         persistFinanceUi();
         showMessage("ok", function () { return uiT("filter_applied", "فیلتر اعمال شد · منبع واحد snapshot."); });
@@ -2092,6 +2185,9 @@
       showMessage("", function () { return uiT("json_preparing", "در حال دریافت جیسون بسته…"); });
       try {
         var body = await api("giovanni_pack", Object.assign(filterParams(), { format: "json" }));
+        if (body && body.files_page) {
+          body = await collectPagedPackJson(body);
+        }
         lastPackJson = body;
         paintPackJson(body);
         showMessage("ok", function () { return uiT("pack_json_loaded", "جیسون بسته حسابدار بارگذاری شد."); });

@@ -26,6 +26,25 @@ function pad(value, width) {
   return String(value).padStart(width, "0");
 }
 
+function compareBound(left, right) {
+  const leftNum = Number(left);
+  const rightNum = Number(right);
+  if (
+    left !== "" &&
+    left != null &&
+    right !== "" &&
+    right != null &&
+    Number.isFinite(leftNum) &&
+    Number.isFinite(rightNum)
+  ) {
+    return leftNum === rightNum ? 0 : leftNum > rightNum ? 1 : -1;
+  }
+  const leftText = String(left || "");
+  const rightText = String(right || "");
+  if (leftText === rightText) return 0;
+  return leftText > rightText ? 1 : -1;
+}
+
 function isRefund(id) {
   return id % 10 === 0;
 }
@@ -173,19 +192,19 @@ function createFinanceDb(journal, options) {
         },
         gte(col, value) {
           state.filters.push(function (row) {
-            return String(row[col] || "") >= String(value);
+            return compareBound(row[col], value) >= 0;
           });
           return api;
         },
         lte(col, value) {
           state.filters.push(function (row) {
-            return String(row[col] || "") <= String(value);
+            return compareBound(row[col], value) <= 0;
           });
           return api;
         },
         lt(col, value) {
           state.filters.push(function (row) {
-            return String(row[col] || "") < String(value);
+            return compareBound(row[col], value) < 0;
           });
           return api;
         },
