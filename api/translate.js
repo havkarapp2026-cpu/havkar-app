@@ -1,7 +1,7 @@
 /**
  * HAVKAR Translation API
  * Server-side Google Cloud Translation (v3) with durable cache, auth,
- * skip rules, mock-on-preview, and Owner usage monitoring.
+ * skip rules, Preview uses configured Google credentials, and Owner usage monitoring.
  *
  * Env (Vercel):
  *   GOOGLE_TRANSLATION_PROJECT_ID | GOOGLE_CLOUD_PROJECT_ID
@@ -10,7 +10,7 @@
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
  *   HAVKAR_STAGING_SUPABASE_URL, HAVKAR_STAGING_SERVICE_ROLE_KEY
  *     → Preview-only JWT fallback (Staging logins). Never used to authorize
- *       Production paid Google; mayCallGoogle still blocks Preview.
+ *       Production Staging sessions stay mock. Preview may call Google when credentials are present.
  *   NEXT_PUBLIC_SUPABASE_ANON_KEY (Owner usage RPC)
  *   HAVKAR_TRANSLATE_SOFT_KILL=1  → no Google; cache/mock only (Owner)
  *   HAVKAR_TRANSLATE_PRICE_PER_MILLION (default 20)
@@ -181,16 +181,19 @@ function mayCallGoogle(origin, softKillDb, authProject) {
   if (softKillDb === true) {
     return false;
   }
-  /* Staging sessions on Production may paint mock translations only.
-     They must never spend Production Google quota. */
-  if (String(authProject || "") === "staging") {
+  /* Staging sessions on Production stay mock-only.
+     Preview may use the already configured translation credentials. */
+  if (
+    String(authProject || "") === "staging" &&
+    String(process.env.VERCEL_ENV || "").toLowerCase() !== "preview"
+  ) {
     return false;
   }
   if (String(process.env.HAVKAR_TRANSLATE_SOFT_KILL || "").trim() === "1") {
     return false;
   }
   if (String(process.env.VERCEL_ENV || "").toLowerCase() === "preview") {
-    return false;
+    return true;
   }
   if (String(process.env.NODE_ENV || "").toLowerCase() === "test") {
     return false;

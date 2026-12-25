@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import test from "node:test";
+
+const require = createRequire(import.meta.url);
+const handlerPath = require.resolve("../lib/messenger-presence.cjs");
+const supabasePath = require.resolve("@supabase/supabase-js");
+
+function mockResponse() {
+  return {
+    statusCode: 200,
+    headers: {},
+    body: "",
+    setHeader(key, value) { this.headers[key] = value; },
+    end(chunk) { this.body = String(chunk || ""); }
+  };
+}
+
+test("presence heartbeat API rejects missing auth and forwards the caller token", async () => {
+  const calls = [];
+  require.cache[supabasePath] = {
+    id: supabasePath,
+    filename: supabasePath,
+    loaded: true,
+    exports: {
+      createClient(url, _key, opts) {
+        return {
+          auth: {
+            async getUser(token) {
+              calls.push({ url, token, kind: "user" });
+              if (String(url).includes("keglioewbkgdabsizvys") && token === "staging-token") {
+                return { data: { user: { id: "user-b" } }, error: null };
+              }
+              return { data: { user: null }, error: { message: "no" } };
+            }
+          },
+          async rpc(name, args) {
+            calls.push({ url, name, args, auth: opts && opts.global && opts.global.headers && opts.global.headers.Authorization });
+            return { data: { ok: true }, error: null };
+          }
+        };
+      }
+    }
+  };
+  delete require.cache[handlerPath];
+  const handler = require("../lib/messenger-presence.cjs");
+
+  const denied = mockResponse();
+  await handler({ method: "POST", headers: {}, body: { deviceId: "dev-1", offline: true, seq: 3 } }, denied);
+  assert.equal(denied.statusCode, 401);
+
+  const ok = mockResponse();
+  await handler({
+    method: "POST",
+    headers: { authorization: "Bearer staging-token" },
+    body: { deviceId: "dev-1", offline: true, seq: 4 }
+  }, ok);
+  assert.equal(ok.statusCode, 200);
+  const rpc = calls.find((row) => row.name === "havkar_presence_heartbeat");
+  assert.equal(rpc.args.p_device_id, "dev-1");
+  assert.equal(rpc.args.p_offline, true);
+  assert.equal(rpc.args.p_seq, 4);
+  assert.equal(rpc.auth, "Bearer staging-token");
+  assert.match(rpc.url, /keglioewbkgdabsizvys/);
+});

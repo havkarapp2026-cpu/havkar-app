@@ -44,12 +44,14 @@ test("smart-translate loads in head before boot", () => {
   assert.ok(smartPos > 0 && smartPos < headEnd);
 });
 
-test("translation prefs v3 sync target to UI language", () => {
+test("translation prefs keep helper and independent conversation target", () => {
   assert.match(chat, /havkar_chat_translation_v3/);
   assert.match(chat, /function hmSyncTranslationTargetToUiLang/);
   assert.match(chat, /hmUiLangDisplayName/);
   assert.match(chat, /autoTranslateBarOn/);
   assert.match(chat, /Traduzione automatica →/);
+  assert.match(chat, /hmPersistConversationTranslationPrefs/);
+  assert.match(chat, /hmViewerTranslateLang/);
 });
 
 test("ensure incoming translations after load + retry", () => {

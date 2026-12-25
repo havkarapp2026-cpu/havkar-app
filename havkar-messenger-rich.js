@@ -886,7 +886,7 @@
       } else if (kind === "image" || isGifLoop || /^image\//.test(mime)) {
         var img = document.createElement("img");
         img.alt = media.name || (isGifLoop ? "GIF" : "عکس");
-        img.loading = "eager";
+        img.loading = "lazy";
         img.decoding = "async";
         img.style.cursor = "zoom-in";
         img.setAttribute("data-hm-openable", "1");

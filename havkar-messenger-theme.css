@@ -1379,13 +1379,15 @@ body[data-hm-theme="light"] .hm-call-row-meta{ color:#2e5a3a; }
   max-width:100%;
   unicode-bidi:plaintext;
 }
-/* Narrow phones: drop non-essential composer chrome so send+mic always fit */
+/* Narrow phones: keep conversation translation; drop share chrome so send+mic still fit */
 @media (max-width:480px){
-  #translateSettingsButton,
-  #translationSettingsButton,
   #shareContentButton,
   #shareListingButton{
     display:none !important;
+  }
+  #translateSettingsButton,
+  #translationSettingsButton{
+    display:inline-flex !important;
   }
   .message-input-area .emoji-btn{
     width:36px; min-width:36px; height:36px; font-size:17px;
@@ -2257,9 +2259,9 @@ button.hm-unblock-btn{
     height:40px !important;
     flex:0 0 40px !important;
   }
-  /* Hide translate settings gear on narrow composers if present as tray btn */
+  /* Conversation translation stays reachable on narrow composers. */
   body.messenger-theme #translateSettingsButton{
-    display:none !important;
+    display:inline-flex !important;
   }
 }
 

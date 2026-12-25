@@ -128,7 +128,7 @@ html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="soft"]{background:lin
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
 <script src="/havkar-messages-simple.js?v=hm-chat-text-sizes-dec17s"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-chat-text-sizes-dec17s"></script>
+<script src="/havkar-smart-translate.js?v=hm-messenger-speed-receipts-20261225n"></script>
 <script>
 (function () {
   try {
@@ -2382,12 +2382,14 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         min-width:42px;
         height:42px;
     }
-    /* Real id is translateSettingsButton (typo used to leave it visible). */
-    #translateSettingsButton,
-    #translationSettingsButton,
+    /* Keep conversation translation reachable on phones. Share stays off the narrow composer. */
     #shareContentButton,
     #shareListingButton{
         display:none !important;
+    }
+    #translateSettingsButton,
+    #translationSettingsButton{
+        display:inline-flex !important;
     }
 }
 
@@ -2525,6 +2527,27 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 #hmMsgMenu button.hm-msg-menu-item.danger{color:#ffab91}
 .hm-reply-quote{font-size:.72rem;color:#2e7d32;border-right:3px solid #2ee54d;padding:2px 8px;margin-bottom:4px}
 .hm-edited-tag{font-size:.65rem;color:#789;margin-inline-start:6px}
+.hm-jump-latest{
+    position:absolute;
+    inset-inline-end:14px;
+    bottom:84px;
+    z-index:30;
+    width:46px;height:46px;border:0;border-radius:50%;
+    background:#128c4a;color:#fff;cursor:pointer;
+    box-shadow:0 8px 22px rgba(0,0,0,.28);
+    display:grid;place-items:center;
+}
+.hm-jump-latest[hidden]{display:none!important}
+.hm-jump-latest-count{
+    position:absolute;top:-6px;inset-inline-end:-4px;
+    min-width:18px;height:18px;padding:0 5px;border-radius:999px;
+    background:#d32f2f;color:#fff;font-size:11px;font-weight:800;
+    display:grid;place-items:center;line-height:1;
+}
+.hm-jump-latest-count[hidden]{display:none!important}
+.hm-translate-extra{display:grid;gap:8px;margin-top:10px}
+.hm-translate-extra label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:.86rem}
+.hm-translate-extra select{max-width:58%;font:inherit}
 </style>
 </head>
 
@@ -3057,6 +3080,24 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
             </button>
             <input type="hidden" id="translationTargetLanguage" value="en">
 
+            <div class="hm-translate-extra" id="hmTranslateExtra">
+                <label>
+                    <span id="hmWriteLangLabel">Write language</span>
+                    <select id="hmWriteLangSelect"></select>
+                </label>
+                <label>
+                    <span id="hmAutoDetectLabel">Automatic source detection</span>
+                    <input type="checkbox" id="hmAutoDetectSource" checked>
+                </label>
+                <label>
+                    <span id="hmContactTargetLabel">Use contact language as target</span>
+                    <input type="checkbox" id="hmUseContactLangTarget">
+                </label>
+                <p class="translation-help" id="hmTranslateIndependentHint">
+                    Translation language is independent of the app UI language. Original text is always kept.
+                </p>
+            </div>
+
             <button
                 id="autoTranslateToggle"
                 class="auto-translate-toggle"
@@ -3111,6 +3152,11 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         </div>
 
     </main>
+
+    <button type="button" id="hmJumpLatest" class="hm-jump-latest" hidden aria-label="Jump to latest message">
+        <i class="fas fa-chevron-down" aria-hidden="true"></i>
+        <span id="hmJumpLatestCount" class="hm-jump-latest-count" hidden></span>
+    </button>
 
     <div id="attachTray" class="havkar-attach-tray" hidden>
         <button type="button" id="attachLocationBtn">مکان</button>
@@ -3280,6 +3326,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-rich.js?v=hm-chat-text-sizes-dec17s"></script>
+<script src="/havkar-messenger-session.js?v=hm-messenger-speed-receipts-20261225n"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3307,7 +3354,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-chat-text-sizes-dec17s";
+    "hm-messenger-speed-receipts-20261225n";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "messages-settings-hindi";
 const HAVKAR_MESSENGER_PR =
@@ -4173,18 +4220,92 @@ function hmUiLangDisplayName(code){
     return lang;
 }
 
-/** Recipient translate target = UI language only (never a separate English default). */
+function hmSession(){
+    return window.HAVKAR_MESSENGER_SESSION || null;
+}
+
+function hmViewerTranslateLang(){
+    const target = hmNormalizeLang(state.translationTarget) || hmUiLang();
+    return target;
+}
+
+/** Keep helper name for existing tests; translation target is independent of UI language. */
 function hmSyncTranslationTargetToUiLang(persist){
     const ui = hmUiLang();
-    state.translationTarget = ui;
+    if(!state.translationTarget){
+        state.translationTarget = ui;
+    }
     try{
         const hidden = $("translationTargetLanguage");
-        if(hidden) hidden.value = ui;
+        if(hidden) hidden.value = state.translationTarget || ui;
     }catch(_e){}
     if(persist){
         try{ saveTranslationPreferences(); }catch(_s){}
     }
-    return ui;
+    return state.translationTarget || ui;
+}
+
+function hmFillWriteLangSelect(){
+    const sel = $("hmWriteLangSelect");
+    if(!sel) return;
+    if(!sel.options.length){
+        TRANSLATION_LANGUAGES.forEach(function(lang){
+            const opt = document.createElement("option");
+            opt.value = lang.code;
+            opt.textContent = lang.native;
+            sel.appendChild(opt);
+        });
+    }
+    sel.value = state.writeLang || hmUiLang();
+}
+
+async function hmLoadConversationTranslationPrefs(){
+    const session = hmSession();
+    const uid = state.currentUser && state.currentUser.id;
+    const cid = state.currentConversationId;
+    const ui = hmUiLang();
+    let prefs = session
+        ? session.loadLocalPrefs(uid, cid, ui)
+        : { writeLang: ui, targetLang: ui, autoDetectSource: true, useContactLangTarget: false, autoTranslate: state.autoTranslate !== false };
+    if(session && supabaseClient && uid && cid){
+        const remote = await session.loadServerPrefs(supabaseClient, uid, cid);
+        if(remote){
+            prefs = Object.assign({}, prefs, remote);
+            session.saveLocalPrefs(uid, cid, prefs);
+        }
+    }
+    state.writeLang = prefs.writeLang || ui;
+    state.translationTarget = prefs.targetLang || ui;
+    state.autoDetectSource = prefs.autoDetectSource !== false;
+    state.useContactLangTarget = prefs.useContactLangTarget === true;
+    if(typeof prefs.autoTranslate === "boolean"){
+        state.autoTranslate = prefs.autoTranslate;
+    }
+    hmFillWriteLangSelect();
+    const detect = $("hmAutoDetectSource");
+    const contact = $("hmUseContactLangTarget");
+    if(detect) detect.checked = state.autoDetectSource !== false;
+    if(contact) contact.checked = state.useContactLangTarget === true;
+    updateTranslationUI();
+}
+
+function hmPersistConversationTranslationPrefs(){
+    const session = hmSession();
+    const uid = state.currentUser && state.currentUser.id;
+    const cid = state.currentConversationId;
+    const prefs = {
+        writeLang: state.writeLang || hmUiLang(),
+        targetLang: state.translationTarget || hmUiLang(),
+        autoDetectSource: state.autoDetectSource !== false,
+        useContactLangTarget: state.useContactLangTarget === true,
+        autoTranslate: state.autoTranslate !== false
+    };
+    if(session){
+        session.saveLocalPrefs(uid, cid, prefs);
+        if(supabaseClient) session.saveServerPrefs(supabaseClient, uid, cid, prefs);
+    }else{
+        saveTranslationPreferences();
+    }
 }
 
 function hmUiLang(){
@@ -4563,8 +4684,8 @@ function hmTranslateIncomingMessageNow(message, bubble){
         ){
             return;
         }
-        const viewerLang = hmUiLang();
-        const guessed = hmGuessMessageLang(original);
+        const viewerLang = hmViewerTranslateLang();
+        const guessed = state.autoDetectSource === false ? "" : hmGuessMessageLang(original);
         if(guessed && guessed === viewerLang) return;
         if(state.autoTranslate === false) return;
         async function token(){
@@ -4595,7 +4716,8 @@ function hmTranslateIncomingMessageNow(message, bubble){
                     null
             },
             {
-                targetLanguage: viewerLang,
+                targetLanguage: hmViewerTranslateLang(),
+                sourceLanguage: state.autoDetectSource === false ? (state.writeLang || "auto") : "auto",
                 autoTranslate: true,
                 compact: true,
                 priority: true,
@@ -4610,8 +4732,7 @@ function hmEnsureIncomingTranslations(options){
     const box = opts.root || $("chatMessages");
     if(!box) return;
     hmStripBadTranslationDom(box);
-    const viewerLang = hmUiLang();
-    hmSyncTranslationTargetToUiLang(false);
+    const viewerLang = hmViewerTranslateLang();
     const autoOn = state.autoTranslate !== false;
     const recentLimit =
         (window.HAVKAR_SMART_TRANSLATE &&
@@ -4689,7 +4810,7 @@ function hmEnsureIncomingTranslations(options){
             ){
                 return;
             }
-            const guessed = hmGuessMessageLang(original);
+            const guessed = state.autoDetectSource === false ? "" : hmGuessMessageLang(original);
             if(guessed && guessed === viewerLang) return;
             if(me && bubble.closest(".message-row.sent")) return;
             const allowAuto = autoOn && index >= autoStartIndex;
@@ -4710,10 +4831,11 @@ function hmEnsureIncomingTranslations(options){
                             null
                     },
                     {
-                        targetLanguage: viewerLang,
+                        targetLanguage: hmViewerTranslateLang(),
+                        sourceLanguage: state.autoDetectSource === false ? (state.writeLang || "auto") : "auto",
                         autoTranslate: allowAuto,
                         compact: true,
-                        priority: isNewest || opts.priority === true,
+                        priority: isNewest,
                         getAccessToken: hmTranslateAccessToken
                     }
                 );
@@ -5001,7 +5123,17 @@ const TRANSLATION_LANGUAGES = [
     { code:"sv", english:"Swedish", native:"Svenska", dir:"ltr" },
     { code:"tr", english:"Turkish", native:"Türkçe", dir:"ltr" },
     { code:"ckb", english:"Kurdish (Sorani)", native:"کوردی سۆرانی", dir:"rtl" },
-    { code:"kmr", english:"Kurdish (Kurmanji)", native:"Kurdî Kurmancî", dir:"ltr" }
+    { code:"kmr", english:"Kurdish (Kurmanji)", native:"Kurdî Kurmancî", dir:"ltr" },
+    { code:"pt", english:"Portuguese", native:"Português", dir:"ltr" },
+    { code:"nl", english:"Dutch", native:"Nederlands", dir:"ltr" },
+    { code:"pl", english:"Polish", native:"Polski", dir:"ltr" },
+    { code:"id", english:"Indonesian", native:"Bahasa Indonesia", dir:"ltr" },
+    { code:"ur", english:"Urdu", native:"اردو", dir:"rtl" },
+    { code:"hi", english:"Hindi", native:"हिन्दी", dir:"ltr" },
+    { code:"ru", english:"Russian", native:"Русский", dir:"ltr" },
+    { code:"zh", english:"Chinese", native:"中文", dir:"ltr" },
+    { code:"ja", english:"Japanese", native:"日本語", dir:"ltr" },
+    { code:"ko", english:"Korean", native:"한국어", dir:"ltr" }
 ];
 
 
@@ -5400,8 +5532,10 @@ function loadTranslationPreferences(){
             state.autoTranslate = true;
         }
 
-        /* CRITICAL: never keep a separate English (or other) target vs UI language. */
-        hmSyncTranslationTargetToUiLang(true);
+        /* Default target starts as UI language only when this conversation has no saved target. */
+        if(!state.translationTarget){
+            state.translationTarget = hmUiLang();
+        }
 
     }catch(error){
 
@@ -5680,8 +5814,7 @@ function updateTranslationUI(){
     const activeText =
         $("translationActiveText");
 
-    /* Bar + picker always follow chosen UI language (Agata=it, Amir=fa). */
-    hmSyncTranslationTargetToUiLang(false);
+    hmFillWriteLangSelect();
 
     syncTranslationLanguageButton();
 
@@ -5744,7 +5877,7 @@ function updateTranslationUI(){
     }
 
     if(target){
-        target.value = hmUiLang();
+        target.value = state.translationTarget || hmUiLang();
     }
 
     if(activeBar){
@@ -5814,7 +5947,7 @@ function toggleAutoTranslate(){
     state.autoTranslate =
         !state.autoTranslate;
 
-    saveTranslationPreferences();
+    hmPersistConversationTranslationPrefs();
 
     updateTranslationUI();
 
@@ -5853,7 +5986,7 @@ function changeTranslationTarget(
     }catch(_e){}
 
     state.translationTarget = target;
-    saveTranslationPreferences();
+    hmPersistConversationTranslationPrefs();
     try{
         if(typeof applyHmChatChromeI18n === "function"){
             applyHmChatChromeI18n();
@@ -9047,6 +9180,22 @@ async function openConversation(
 
     closeAllReactionPickers();
 
+    try{
+        const sessionLocal = hmSession();
+        const uidLocal = state.currentUser && state.currentUser.id;
+        const uiLocal = hmUiLang();
+        if(sessionLocal && uidLocal && conversation.id){
+            const localPrefs = sessionLocal.loadLocalPrefs(uidLocal, conversation.id, uiLocal);
+            state.writeLang = localPrefs.writeLang || uiLocal;
+            state.translationTarget = localPrefs.targetLang || uiLocal;
+            state.autoDetectSource = localPrefs.autoDetectSource !== false;
+            state.useContactLangTarget = localPrefs.useContactLangTarget === true;
+            if(typeof localPrefs.autoTranslate === "boolean"){
+                state.autoTranslate = localPrefs.autoTranslate;
+            }
+        }
+    }catch(_localPrefs){}
+
     await loadMessages(
         conversation.id
     );
@@ -9068,13 +9217,16 @@ async function openConversation(
         conversation.id
     );
 
-    await markMessagesRead(
-        conversation.id
-    );
+    await hmLoadConversationTranslationPrefs();
+    try{ hmEnsureIncomingTranslations(); }catch(_prefTranslate){}
+    hmRestorePendingForConversation(conversation.id);
+    hmStartOpenThreadCatchUp(conversation.id);
+    await hmMarkVisibleMessagesRead(conversation.id);
 
     subscribeToConversation(
         conversation.id
     );
+    hmStartPeerPresence(conversation);
 
     subscribeToReactions(
         conversation.id
@@ -9354,15 +9506,28 @@ function refreshChatPresenceSubtitle(){
             hmUiText("typing", "Typing…");
         return;
     }
-    if(
-        state.peerOnline &&
-        !(
-            conversation &&
-            conversation.peer_last_seen_visible === false
-        )
-    ){
+    const privacyHidden =
+        conversation &&
+        conversation.peer_last_seen_visible === false;
+    const peerPresence = state.peerPresence || null;
+    const sessionOnline = hmSession();
+    const durableOnline = sessionOnline && typeof sessionOnline.peerLooksOnline === "function"
+        ? sessionOnline.peerLooksOnline(peerPresence)
+        : !!(peerPresence && peerPresence.online && peerPresence.hidden !== true);
+    if(!privacyHidden && durableOnline){
         subtitle.textContent =
             hmUiText("online", "Online");
+        return;
+    }
+    if(!privacyHidden && peerPresence && peerPresence.last_seen_at){
+        const session = hmSession();
+        subtitle.textContent = session
+            ? session.formatLastSeen(peerPresence.last_seen_at, hmUiLang())
+            : hmUiText("offline", "Offline");
+        return;
+    }
+    if(!privacyHidden && peerPresence && peerPresence.online === false){
+        subtitle.textContent = hmUiText("offline", "Offline");
         return;
     }
     subtitle.textContent =
@@ -9377,6 +9542,103 @@ function refreshChatPresenceSubtitle(){
                 "marketChat",
                 "Market chat"
             );
+}
+
+function hmPresenceAccessToken(){
+    try{
+        for(let i = 0; i < localStorage.length; i += 1){
+            const key = localStorage.key(i);
+            if(!key || key.indexOf("-auth-token") === -1) continue;
+            const parsed = JSON.parse(localStorage.getItem(key) || "null");
+            const token =
+                (parsed && parsed.access_token) ||
+                (parsed && parsed.currentSession && parsed.currentSession.access_token) ||
+                "";
+            if(token) return String(token);
+        }
+    }catch(_e){}
+    return "";
+}
+
+let hmPresenceSignalCount = 0;
+let hmPresenceSignalAt = 0;
+
+function hmBroadcastPresenceSignal(offline){
+    if(!state.currentUser || !state.currentConversationId){
+        return;
+    }
+    if(offline){
+        const now = Date.now();
+        if(now - hmPresenceSignalAt > 1200){
+            hmPresenceSignalCount = 0;
+            hmPresenceSignalAt = now;
+        }
+        if(hmPresenceSignalCount >= 2) return;
+        hmPresenceSignalCount += 1;
+    }else{
+        hmPresenceSignalCount = 0;
+    }
+    const payload = {
+        user_id: String(state.currentUser.id),
+        offline: !!offline
+    };
+    try{
+        if(state.realtimeChannel){
+            if(offline && typeof state.realtimeChannel.untrack === "function"){
+                state.realtimeChannel.untrack();
+            }
+            state.realtimeChannel.send({
+                type: "broadcast",
+                event: "presence-signal",
+                payload: payload
+            });
+        }
+    }catch(_e){}
+    if(!offline) return;
+    try{
+        const cfg = HAVKAR_ACTIVE_SUPABASE || {};
+        const token = hmPresenceAccessToken();
+        if(!cfg.url || !cfg.publishableKey || !token) return;
+        const topic = "havkar-chat-" + String(state.currentConversationId);
+        fetch(
+            String(cfg.url).replace(/\/$/, "") +
+                "/realtime/v1/api/broadcast/" +
+                encodeURIComponent(topic) +
+                "/events/presence-signal",
+            {
+                method: "POST",
+                keepalive: true,
+                headers: {
+                    apikey: cfg.publishableKey,
+                    Authorization: "Bearer " + token,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            }
+        ).catch(function(){});
+    }catch(_keep){}
+}
+
+function hmRefreshPeerPresenceSoon(){
+    const session = window.HAVKAR_MESSENGER_SESSION;
+    const peerId =
+        typeof conversationPeerUserId === "function"
+            ? conversationPeerUserId(state.currentConversation)
+            : null;
+    if(!session || !peerId) return;
+    const applyPeerRow = function(row){
+        if(!row) return;
+        state.peerPresence = row;
+        state.peerOnline = !!(session.peerLooksOnline && session.peerLooksOnline(row));
+        refreshChatPresenceSubtitle();
+    };
+    const refresh = session.refreshPeerPresence || session.fetchPeerPresence;
+    if(typeof refresh !== "function") return;
+    [0, 180, 420, 760, 1200].forEach(function(delay){
+        window.setTimeout(function(){
+            refresh.call(session, peerId, applyPeerRow);
+        }, delay);
+    });
 }
 
 function broadcastTypingState(isTyping){
@@ -9984,6 +10246,9 @@ function renderMessages(
     }catch(_ens){}
 
     scrollMessagesToBottom();
+    if(window.HAVKAR_MESSENGER_SESSION){
+        window.HAVKAR_MESSENGER_SESSION.renderJump();
+    }
 
 }
 
@@ -10171,7 +10436,7 @@ function appendMessage(
         });
     }
 
-    const viewerLang = hmUiLang();
+    const viewerLang = hmViewerTranslateLang();
     const usefulStored =
         hmUsefulStoredTranslation(
             message,
@@ -10211,25 +10476,6 @@ function appendMessage(
             }
         }catch(_paintStored){}
     }
-
-    /*
-     * Recipient-side translation: target = THIS device UI language only.
-     * Preserve useful stored translations; do not clear on mount.
-     * Auto-translate budget is applied in hmEnsureIncomingTranslations (recent N).
-     */
-    try {
-        if (!sent && !shareRendered) {
-            text.setAttribute("data-original-text", rawMessageText);
-            /* Immediate for THIS bubble, then recent-N scan (newest-first). */
-            try{
-                hmTranslateIncomingMessageNow(message, bubble);
-            }catch(_imm){}
-            hmEnsureIncomingTranslations({
-                root: $("chatMessages"),
-                priority: true
-            });
-        }
-    } catch (_smartTranslateError) {}
 
     const meta =
         document.createElement(
@@ -10347,9 +10593,29 @@ function appendMessage(
         messageId
     );
 
-    if(scroll){
+    const sessionJump = window.HAVKAR_MESSENGER_SESSION;
+    const livePaint = scroll !== false;
+    const stick = !sessionJump || sessionJump.isNearBottom() || scroll === "force";
+    if(livePaint && stick){
         scrollMessagesToBottom();
     }
+    if(sessionJump && !prepend){
+        sessionJump.noteIncoming(!!sent);
+        sessionJump.renderJump();
+    }
+
+    /*
+     * Translate only after the text node is inside the bubble and the row
+     * is in the document. The earlier call ran before .message-text existed.
+     */
+    try {
+        if (!sent && !shareRendered && !prepend) {
+            text.setAttribute("data-original-text", rawMessageText);
+            try{
+                hmTranslateIncomingMessageNow(message, bubble);
+            }catch(_imm){}
+        }
+    } catch (_smartTranslateError) {}
 
 }
 
@@ -11400,6 +11666,213 @@ async function dispatchChatPush(
 
 }
 
+
+function hmShowLocalPending(conversationId, text, clientMessageId, preview){
+    if(!conversationId || !text || !clientMessageId){
+        return;
+    }
+    if(String(state.currentConversationId || "") !== String(conversationId)){
+        return;
+    }
+    const existingLocal = document.querySelector('.message-row[data-message-id="local:' + cssEscape(clientMessageId) + '"]');
+    if(existingLocal){
+        return;
+    }
+    appendMessage({
+        id: "local:" + clientMessageId,
+        conversation_id: conversationId,
+        sender_id: state.currentUser && state.currentUser.id,
+        message_text: text,
+        created_at: new Date().toISOString(),
+        client_message_id: clientMessageId,
+        _local_sending: true,
+        send_status: "sending",
+        _local_preview_url: preview && preview.url ? preview.url : "",
+        _local_preview_kind: preview && preview.kind ? preview.kind : ""
+    }, "force");
+    if(preview && preview.url && preview.kind === "image"){
+        const localBubble = document.querySelector('.message[data-message-id="local:' + cssEscape(clientMessageId) + '"] .message-text');
+        if(localBubble){
+            localBubble.textContent = "";
+            const img = document.createElement("img");
+            img.alt = preview.name || "عکس";
+            img.src = preview.url;
+            img.style.maxWidth = "100%";
+            img.style.borderRadius = "10px";
+            img.style.display = "block";
+            localBubble.appendChild(img);
+        }
+    }
+}
+
+function hmReplaceLocalPending(clientMessageId, saved){
+    const box = $("chatMessages");
+    if(!box || !clientMessageId) return;
+    const localId = "local:" + clientMessageId;
+    const row = box.querySelector('.message-row[data-message-id="' + cssEscape(localId) + '"]');
+    if(row) row.remove();
+    if(state.knownMessageIds) delete state.knownMessageIds[localId];
+}
+
+function hmMarkLocalPendingFailed(clientMessageId){
+    const box = $("chatMessages");
+    if(!box || !clientMessageId) return;
+    const localId = "local:" + clientMessageId;
+    const checks = box.querySelector('.message-checks[data-message-id="' + cssEscape(localId) + '"]');
+    if(checks){
+        applyMessageChecks(checks, { _local_failed: true, send_status: "failed" });
+    }
+}
+
+function hmRestorePendingForConversation(conversationId){
+    const session = window.HAVKAR_MESSENGER_SESSION;
+    if(!session || !conversationId) return;
+    session.readOutbox().forEach(function(item){
+        if(String(item.conversationId) !== String(conversationId)) return;
+        hmShowLocalPending(conversationId, item.text, item.clientMessageId);
+    });
+}
+
+let hmCatchUpTimer = null;
+let hmCatchUpInflight = false;
+let hmCatchUpConversationId = null;
+
+function hmStopOpenThreadCatchUp(){
+    if(hmCatchUpTimer){
+        clearInterval(hmCatchUpTimer);
+        hmCatchUpTimer = null;
+    }
+    hmCatchUpConversationId = null;
+}
+
+function hmStartOpenThreadCatchUp(conversationId){
+    hmStopOpenThreadCatchUp();
+    if(!conversationId) return;
+    hmCatchUpConversationId = String(conversationId);
+    hmCatchUpTimer = window.setInterval(function(){
+        if(document.visibilityState !== "visible") return;
+        if(!hmCatchUpConversationId) return;
+        if(String(state.currentConversationId || "") !== String(hmCatchUpConversationId)) return;
+        hmCatchUpMissedMessages(hmCatchUpConversationId);
+    }, 400);
+}
+
+async function hmCatchUpMissedMessages(conversationId){
+    if(!supabaseClient || !conversationId || !state.currentUser) return;
+    if(hmCatchUpInflight) return;
+    hmCatchUpInflight = true;
+    try{
+        /* Latest rows by id. A local pending bubble has a client clock time and
+           must not hide a peer message whose server timestamp is slightly earlier. */
+        const result = await withTimeout(
+            supabaseClient
+                .from("messages")
+                .select(HM_MESSAGE_SELECT)
+                .eq("conversation_id", conversationId)
+                .order("created_at", { ascending: false })
+                .limit(12),
+            8000
+        );
+        if(result.error || !Array.isArray(result.data)) return;
+        if(String(state.currentConversationId || "") !== String(conversationId)) return;
+        let sawPeer = false;
+        result.data.slice().reverse().forEach(function(message){
+            if(!message || !message.id) return;
+            if(state.knownMessageIds[String(message.id)]){
+                updateRenderedMessage(message);
+                return;
+            }
+            state.knownMessageIds[String(message.id)] = true;
+            appendMessage(
+                message,
+                window.HAVKAR_MESSENGER_SESSION
+                    ? window.HAVKAR_MESSENGER_SESSION.isNearBottom()
+                    : true
+            );
+            if(String(message.sender_id) !== String(state.currentUser.id)){
+                sawPeer = true;
+                markMessagesDelivered(conversationId, [message.id]);
+            }
+        });
+        if(sawPeer){
+            hmMarkVisibleMessagesRead(conversationId);
+        }
+    }catch(_catchup){}
+    finally{
+        hmCatchUpInflight = false;
+    }
+}
+
+function hmVisibleReceivedMessageIds(){
+    const box = $("chatMessages");
+    if(!box) return [];
+    const boxRect = box.getBoundingClientRect();
+    const ids = [];
+    box.querySelectorAll(".message-row.received .message").forEach(function(bubble){
+        const id = bubble.dataset.messageId;
+        if(!id || String(id).indexOf("local:") === 0) return;
+        const rect = bubble.getBoundingClientRect();
+        const visible = rect.bottom > boxRect.top + 8 && rect.top < boxRect.bottom - 8;
+        if(visible) ids.push(id);
+    });
+    return ids;
+}
+
+async function hmMarkVisibleMessagesRead(conversationId){
+    if(!state.currentUser || !conversationId) return;
+    if(document.visibilityState !== "visible") return;
+    if(String(state.currentConversationId || "") !== String(conversationId)) return;
+    const ids = hmVisibleReceivedMessageIds();
+    if(!ids.length){
+        const conversation = state.conversations.find(function(item){
+            return String(item.id) === String(conversationId);
+        });
+        if(conversation) conversation.unreadCount = 0;
+        return;
+    }
+    try{
+        const viewed = await withTimeout(
+            supabaseClient.rpc("havkar_mark_viewed_messages_read", {
+                p_conversation_id: conversationId,
+                p_message_ids: ids
+            }),
+            12000
+        );
+        if(viewed.error){
+            /* Fallback only when the latest messages are actually on screen. */
+            if(window.HAVKAR_MESSENGER_SESSION && window.HAVKAR_MESSENGER_SESSION.isNearBottom()){
+                await markMessagesRead(conversationId);
+            }
+        }
+    }catch(_e){
+        if(window.HAVKAR_MESSENGER_SESSION && window.HAVKAR_MESSENGER_SESSION.isNearBottom()){
+            await markMessagesRead(conversationId);
+        }
+    }
+    const conversation = state.conversations.find(function(item){
+        return String(item.id) === String(conversationId);
+    });
+    if(conversation) conversation.unreadCount = 0;
+    if(typeof syncInboxChrome === "function") syncInboxChrome();
+}
+
+function hmStartPeerPresence(conversation){
+    const session = window.HAVKAR_MESSENGER_SESSION;
+    if(!session || !conversation) return;
+    const resolved =
+        typeof conversationPeerUserId === "function"
+            ? conversationPeerUserId(conversation)
+            : (conversation.peer_id || conversation.seller_id || conversation.buyer_id);
+    if(!resolved) return;
+    session.startPeerPresencePoll(resolved, function(row){
+        state.peerPresence = row;
+        state.peerOnline = !!(session && typeof session.peerLooksOnline === "function"
+            ? session.peerLooksOnline(row)
+            : (row && row.online && row.hidden !== true));
+        refreshChatPresenceSubtitle();
+    });
+}
+
 async function sendMessage(
     options
 ){
@@ -11445,8 +11918,40 @@ async function sendMessage(
         return;
     }
 
-    if(state.sending){
-        return;
+    if(state.sending && !opts.fromOutbox && !opts._queued && !opts.allowWhileSending){
+        const queuedText = unicodeSafeTrim(
+            opts.forceText != null ? opts.forceText : (($("messageInput") && $("messageInput").value) || "")
+        );
+        if(queuedText){
+            const queuedId = opts.clientMessageId || newClientMessageId();
+            hmShowLocalPending(opts.conversationId || state.currentConversationId, queuedText, queuedId);
+            try{
+                if(window.HAVKAR_MESSENGER_SESSION){
+                    window.HAVKAR_MESSENGER_SESSION.upsertOutbox({
+                        clientMessageId: queuedId,
+                        conversationId: opts.conversationId || state.currentConversationId,
+                        text: queuedText,
+                        queuedAt: new Date().toISOString(),
+                        status: "pending"
+                    });
+                }
+            }catch(_q){}
+            if(!opts.forceText && $("messageInput")){
+                $("messageInput").value = "";
+                autoSizeMessageInput();
+            }
+            state._sendTail = Promise.resolve(state._sendTail)
+                .catch(function(){})
+                .then(function(){
+                    return sendMessage(Object.assign({}, opts, {
+                        forceText: queuedText,
+                        clientMessageId: queuedId,
+                        conversationId: opts.conversationId || state.currentConversationId,
+                        _queued: true
+                    }));
+                });
+        }
+        return state._sendTail;
     }
 
     const originalText =
@@ -11480,50 +11985,39 @@ async function sendMessage(
 
     hideSendRetry();
 
-    input.disabled =
-        true;
-
-    button.disabled =
-        true;
-
-    if(translationButton){
-
-        translationButton.disabled =
-            true;
-
+    const retrySame =
+        !opts.clientMessageId &&
+        state.lastFailedText &&
+        state.lastFailedText === originalText &&
+        state.pendingClientMessageId;
+    state.pendingClientMessageId =
+        opts.clientMessageId ||
+        (retrySame ? state.pendingClientMessageId : newClientMessageId());
+    const earlyClientId = state.pendingClientMessageId;
+    const conversationIdForSend =
+        opts.conversationId || state.currentConversationId;
+    hmShowLocalPending(conversationIdForSend, originalText, earlyClientId);
+    try{
+        const sessionOut = window.HAVKAR_MESSENGER_SESSION;
+        if(sessionOut){
+            sessionOut.upsertOutbox({
+                clientMessageId: earlyClientId,
+                conversationId: conversationIdForSend,
+                text: originalText,
+                queuedAt: new Date().toISOString(),
+                status: "pending"
+            });
+        }
+    }catch(_ob){}
+    if(!opts.forceText){
+        input.value = "";
+        state.pendingDraft = "";
+        autoSizeMessageInput();
     }
 
-    /* Offline outbox: queue locally when offline; never mark delivered/read here. */
+    /* Offline outbox: keep pending locally; never mark delivered/read here. */
     try {
         if (typeof navigator !== "undefined" && navigator.onLine === false) {
-            var outboxKey = "havkar_chat_outbox_v1";
-            var outbox = [];
-            try {
-                outbox = JSON.parse(localStorage.getItem(outboxKey) || "[]");
-            } catch (_parseOutbox) {
-                outbox = [];
-            }
-            if (!Array.isArray(outbox)) outbox = [];
-            outbox.push({
-                conversationId: state.currentConversationId,
-                text: originalText,
-                queuedAt: new Date().toISOString()
-            });
-            localStorage.setItem(outboxKey, JSON.stringify(outbox.slice(-50)));
-            input.value = "";
-            state.pendingDraft = "";
-            try{
-                if(
-                    window.HAVKAR_MESSENGER_MESSAGING &&
-                    typeof HAVKAR_MESSENGER_MESSAGING.saveDraft === "function" &&
-                    state.currentConversationId
-                ){
-                    HAVKAR_MESSENGER_MESSAGING.saveDraft(
-                        state.currentConversationId,
-                        ""
-                    );
-                }
-            }catch(_od){}
             showToast(hmUiText("offlineQueued", "Offline — message queued on this device."), "info");
             state.sending = false;
             input.disabled = false;
@@ -11562,14 +12056,14 @@ async function sendMessage(
         /* Reuse the same client id across Retry so RPC idempotency holds. */
         if(!state.pendingClientMessageId){
             state.pendingClientMessageId =
-                newClientMessageId();
+                opts.clientMessageId || newClientMessageId();
         }
         const clientMessageId =
             state.pendingClientMessageId;
 
         let rpcPayload = {
             p_conversation_id:
-                state.currentConversationId,
+                conversationIdForSend || state.currentConversationId,
             p_message_text:
                 originalText,
             p_client_message_id:
@@ -11668,6 +12162,7 @@ async function sendMessage(
         setTimeout(hmClearComposerAfterSend, 400);
         state.pendingClientMessageId =
             null;
+        state.lastFailedText = "";
         hideSendRetry();
         if(typeof clearHmReplyTarget === "function"){
             clearHmReplyTarget();
@@ -11675,6 +12170,14 @@ async function sendMessage(
             state.replyToMessageId = null;
             state.replyToPreview = "";
         }
+
+        try{
+            hmReplaceLocalPending(earlyClientId, saved);
+        }catch(_rep){}
+        try{
+            const sessionDone = window.HAVKAR_MESSENGER_SESSION;
+            if(sessionDone) sessionDone.removeOutbox(earlyClientId);
+        }catch(_rm){}
 
         state.knownMessageIds[
             String(saved.id)
@@ -11699,6 +12202,18 @@ async function sendMessage(
         }
 
         dispatchChatPush(saved);
+        try{
+            if(state.realtimeChannel && saved && saved.id){
+                state.realtimeChannel.send({
+                    type: "broadcast",
+                    event: "saved-message",
+                    payload: {
+                        id: String(saved.id),
+                        conversation_id: String(saved.conversation_id || state.currentConversationId || "")
+                    }
+                });
+            }
+        }catch(_broadcastSaved){}
 
     }catch(error){
 
@@ -11708,6 +12223,8 @@ async function sendMessage(
         );
 
         // Preserve the original draft for retry.
+        hmMarkLocalPendingFailed(earlyClientId);
+        state.lastFailedText = originalText;
         input.value =
             state.pendingDraft ||
             originalText;
@@ -12237,9 +12754,7 @@ function attachConversationRealtime(
                     "havkar-chat-" +
                     String(
                         conversationId
-                    ) +
-                    "-" +
-                    Date.now()
+                    )
                 )
                 .on(
                     "postgres_changes",
@@ -12289,7 +12804,9 @@ function attachConversationRealtime(
                             }
                             appendMessage(
                                 message,
-                                true
+                                window.HAVKAR_MESSENGER_SESSION
+                                    ? window.HAVKAR_MESSENGER_SESSION.isNearBottom()
+                                    : true
                             );
                         }
 
@@ -12309,7 +12826,7 @@ function attachConversationRealtime(
                                     : null
                             );
 
-                            await markMessagesRead(
+                            await hmMarkVisibleMessagesRead(
                                 conversationId
                             );
 
@@ -12338,6 +12855,72 @@ function attachConversationRealtime(
                             payload?.new
                         );
 
+                    }
+                )
+                .on(
+                    "broadcast",
+                    {
+                        event: "saved-message"
+                    },
+                    async function(payload){
+                        const body =
+                            payload && payload.payload
+                                ? payload.payload
+                                : payload;
+                        const messageId = body && body.id ? String(body.id) : "";
+                        if(
+                            !messageId ||
+                            !supabaseClient ||
+                            String(body.conversation_id || "") !== String(conversationId) ||
+                            (state.knownMessageIds && state.knownMessageIds[messageId])
+                        ){
+                            return;
+                        }
+                        try{
+                            const fetched = await supabaseClient
+                                .from("messages")
+                                .select(HM_MESSAGE_SELECT)
+                                .eq("id", messageId)
+                                .maybeSingle();
+                            const message = fetched && fetched.data;
+                            if(!message || !message.id) return;
+                            if(state.knownMessageIds[String(message.id)]) return;
+                            state.knownMessageIds[String(message.id)] = true;
+                            appendMessage(
+                                message,
+                                window.HAVKAR_MESSENGER_SESSION
+                                    ? window.HAVKAR_MESSENGER_SESSION.isNearBottom()
+                                    : true
+                            );
+                            if(
+                                state.currentUser &&
+                                String(message.sender_id) !== String(state.currentUser.id)
+                            ){
+                                markMessagesDelivered(conversationId, [message.id]);
+                                hmMarkVisibleMessagesRead(conversationId);
+                            }
+                        }catch(_savedFetch){}
+                    }
+                )
+                .on(
+                    "broadcast",
+                    {
+                        event: "presence-signal"
+                    },
+                    function(payload){
+                        const body =
+                            payload && payload.payload
+                                ? payload.payload
+                                : payload;
+                        if(
+                            !body ||
+                            !state.currentUser ||
+                            String(body.user_id || "") === String(state.currentUser.id)
+                        ){
+                            return;
+                        }
+                        /* Broadcast is only a hint. Online display stays on durable heartbeat. */
+                        hmRefreshPeerPresenceSoon();
                     }
                 )
                 .on(
@@ -12394,6 +12977,37 @@ function attachConversationRealtime(
                 .on(
                     "presence",
                     {
+                        event: "leave"
+                    },
+                    function(){
+                        try{
+                            if(typeof hmStartPeerPresence === "function" && state.currentConversation){
+                                const session = window.HAVKAR_MESSENGER_SESSION;
+                                const peerId =
+                                    typeof conversationPeerUserId === "function"
+                                        ? conversationPeerUserId(state.currentConversation)
+                                        : null;
+                                if(session && peerId){
+                                    const applyPeerRow = function(row){
+                                        if(!row) return;
+                                        state.peerPresence = row;
+                                        state.peerOnline = !!(session.peerLooksOnline && session.peerLooksOnline(row));
+                                        refreshChatPresenceSubtitle();
+                                    };
+                                    const refresh = session.refreshPeerPresence || session.fetchPeerPresence;
+                                    [0, 280, 700].forEach(function(delay){
+                                        window.setTimeout(function(){
+                                            refresh.call(session, peerId, applyPeerRow);
+                                        }, delay);
+                                    });
+                                }
+                            }
+                        }catch(_leave){}
+                    }
+                )
+                .on(
+                    "presence",
+                    {
                         event: "sync"
                     },
                     function(){
@@ -12429,8 +13043,29 @@ function attachConversationRealtime(
                                     }
                                 });
                             });
-                            state.peerOnline =
-                                online;
+                            /* Realtime presence is only a hint. Online display stays on durable heartbeat. */
+                            const sessionHint = window.HAVKAR_MESSENGER_SESSION;
+                            const durableHint = sessionHint && typeof sessionHint.peerLooksOnline === "function"
+                                ? sessionHint.peerLooksOnline(state.peerPresence)
+                                : false;
+                            state.peerOnline = !!(online && durableHint);
+                            if(!online){
+                                try{
+                                    const peerIdHint =
+                                        typeof conversationPeerUserId === "function"
+                                            ? conversationPeerUserId(state.currentConversation)
+                                            : null;
+                                    if(sessionHint && peerIdHint && (sessionHint.refreshPeerPresence || sessionHint.fetchPeerPresence)){
+                                        const refreshHint = sessionHint.refreshPeerPresence || sessionHint.fetchPeerPresence;
+                                        refreshHint.call(sessionHint, peerIdHint, function(row){
+                                            if(!row) return;
+                                            state.peerPresence = row;
+                                            state.peerOnline = !!(sessionHint.peerLooksOnline && sessionHint.peerLooksOnline(row));
+                                            refreshChatPresenceSubtitle();
+                                        });
+                                    }
+                                }catch(_syncFetch){}
+                            }
                             if(!state.peerTyping){
                                 refreshChatPresenceSubtitle();
                             }
@@ -12446,10 +13081,18 @@ function attachConversationRealtime(
                         );
 
                         if(
+                            (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") &&
+                            state.currentConversationId
+                        ){
+                            hmCatchUpMissedMessages(state.currentConversationId);
+                        }
+
+                        if(
                             status ===
                             "SUBSCRIBED" &&
                             state.currentUser
                         ){
+                            hmCatchUpMissedMessages(conversationId);
                             try{
                                 var allowSeen = true;
                                 if(
@@ -12601,6 +13244,14 @@ async function subscribeInboxRealtime(){
     ){
         return;
     }
+    try{
+        if(window.HAVKAR_MESSENGER_SESSION){
+            window.HAVKAR_MESSENGER_SESSION.startPresence(
+                supabaseClient,
+                state.currentUser.id
+            );
+        }
+    }catch(_pres){}
 
     await prepareChatRealtimeAuth();
 
@@ -13562,10 +14213,24 @@ function updateRenderedMessage(
         )
     ){
 
-        applyMessageChecks(
-            element,
-            message
-        );
+        const prevState = element.dataset.receiptState || "";
+        const nextState = messageReceiptState(message);
+        const sessionRank = window.HAVKAR_MESSENGER_SESSION;
+        const kept = sessionRank
+            ? sessionRank.mergeReceipt(prevState, nextState)
+            : nextState;
+        const paintMsg = Object.assign({}, message);
+        if(kept === "read"){
+            paintMsg.read_at = paintMsg.read_at || "kept";
+        }else if(kept === "delivered"){
+            paintMsg.read_at = null;
+            paintMsg.delivered_at = paintMsg.delivered_at || "kept";
+        }else if(kept === "sent"){
+            paintMsg.read_at = null;
+            paintMsg.delivered_at = null;
+        }
+        applyMessageChecks(element, paintMsg);
+        element.dataset.receiptState = kept;
 
     }
 
@@ -13583,6 +14248,8 @@ function closeChat(){
             "Live sharing ended because the chat was closed."
         );
     }
+
+    hmStopOpenThreadCatchUp();
 
     removeRealtimeSubscription();
 
@@ -13739,6 +14406,9 @@ function scrollMessagesToBottom(){
 
             box.scrollTop =
                 box.scrollHeight;
+            if(window.HAVKAR_MESSENGER_SESSION){
+                window.HAVKAR_MESSENGER_SESSION.renderJump();
+            }
 
         }
     );
@@ -14627,12 +15297,16 @@ function toggleAttachTray(force){
     }
 }
 
-async function sendEncodedMessengerPayload(encoded){
+async function sendEncodedMessengerPayload(encoded, clientMessageId){
     if(!state.currentConversationId){
         showToast("Open a conversation first.", "error");
         return;
     }
-    await sendMessage({ forceText: encoded });
+    await sendMessage({
+        forceText: encoded,
+        allowWhileSending: true,
+        clientMessageId: clientMessageId || undefined
+    });
 }
 
 function updateLiveLocationBar(){
@@ -15070,14 +15744,32 @@ window.pickAndSendMedia = async function pickAndSendMedia(file, kindHint){
         return;
     }
     const kind = mediaGate.kind;
+    if(!state.currentConversationId){
+        showToast("ابتدا یک گفت‌وگو را باز کنید.", "error");
+        return;
+    }
+    const pendingMediaId = newClientMessageId();
+    let pendingMediaUrl = "";
+    try{
+        pendingMediaUrl = URL.createObjectURL(file);
+    }catch(_url){}
+    hmShowLocalPending(
+        state.currentConversationId,
+        kind === "image" ? "عکس" : "رسانه",
+        pendingMediaId,
+        kind === "image" && pendingMediaUrl
+            ? { url: pendingMediaUrl, kind: "image", name: file.name || "عکس" }
+            : null
+    );
+    if(kind === "image" && window.HAVKAR_MESSENGER_SESSION){
+        try{
+            file = await window.HAVKAR_MESSENGER_SESSION.compressImageFile(file);
+        }catch(_cmp){}
+    }
     const retryFn = function(){
         pickAndSendMedia(file, kindHint);
     };
     try{
-        if(!state.currentConversationId){
-            showToast("ابتدا یک گفت‌وگو را باز کنید.", "error");
-            return;
-        }
         setMediaUploadUi({ text: "آپلود رسانه…", progress: 5 });
         if(typeof showToast === "function"){
             showToast(
@@ -15234,7 +15926,11 @@ window.pickAndSendMedia = async function pickAndSendMedia(file, kindHint){
             name: file.name || kind,
             mime: file.type || ""
         });
-        await sendEncodedMessengerPayload(encoded);
+        await sendEncodedMessengerPayload(encoded, pendingMediaId);
+        if(pendingMediaUrl){
+            try{ URL.revokeObjectURL(pendingMediaUrl); }catch(_rev){}
+            pendingMediaUrl = "";
+        }
         setMediaUploadUi({ text: "ارسال شد", progress: 100 });
         setTimeout(function(){
             setMediaUploadUi({ hide: true });
@@ -15242,6 +15938,7 @@ window.pickAndSendMedia = async function pickAndSendMedia(file, kindHint){
         toggleAttachTray(false);
         closeMediaPreview();
     }catch(err){
+        hmMarkLocalPendingFailed(pendingMediaId);
         setMediaUploadUi({
             text:
                 (err && err.message) ||
@@ -16395,8 +17092,10 @@ $("chatBackButton")
                 subscribeToConversation(
                     state.currentConversationId
                 );
+                hmCatchUpMissedMessages(state.currentConversationId);
             }
             subscribeInboxRealtime();
+            flushChatOutbox();
             if(!state.currentConversationId){
                 loadConversations();
             }
@@ -16418,7 +17117,7 @@ $("chatBackButton")
                         state.currentConversationId
                     );
                     /* Read only when the open thread is actually visible — not app boot alone. */
-                    markMessagesRead(
+                    hmMarkVisibleMessagesRead(
                         state.currentConversationId
                     );
                 }else{
@@ -16525,6 +17224,50 @@ async function startPage(){
     loadTranslationPreferences();
 
     updateTranslationUI();
+    try{
+        if(window.HAVKAR_MESSENGER_SESSION){
+            window.HAVKAR_MESSENGER_SESSION.wireJump();
+        }
+    }catch(_jumpBoot){}
+    try{
+        const writeSel = $("hmWriteLangSelect");
+        if(writeSel && !writeSel.dataset.wired){
+            writeSel.dataset.wired = "1";
+            writeSel.addEventListener("change", function(){
+                state.writeLang = writeSel.value;
+                hmPersistConversationTranslationPrefs();
+            });
+        }
+        const detect = $("hmAutoDetectSource");
+        if(detect && !detect.dataset.wired){
+            detect.dataset.wired = "1";
+            detect.addEventListener("change", function(){
+                state.autoDetectSource = !!detect.checked;
+                hmPersistConversationTranslationPrefs();
+            });
+        }
+        const contact = $("hmUseContactLangTarget");
+        if(contact && !contact.dataset.wired){
+            contact.dataset.wired = "1";
+            contact.addEventListener("change", function(){
+                state.useContactLangTarget = !!contact.checked;
+                if(state.useContactLangTarget && state.currentConversation){
+                    const guessed = hmGuessMessageLang(
+                        (state.currentConversation.lastMessage &&
+                            state.currentConversation.lastMessage.message_text) || ""
+                    );
+                    if(guessed) state.translationTarget = guessed;
+                }
+                hmPersistConversationTranslationPrefs();
+                hmEnsureIncomingTranslations();
+            });
+        }
+        window.addEventListener("havkar-jump-latest", function(){
+            if(state.currentConversationId){
+                hmMarkVisibleMessagesRead(state.currentConversationId);
+            }
+        });
+    }catch(_prefWire){}
 
     setupEvents();
     try{
@@ -16767,42 +17510,26 @@ async function flushChatOutbox(){
     ){
         return;
     }
-    let outbox = [];
-    try{
-        outbox = JSON.parse(
-            localStorage.getItem("havkar_chat_outbox_v1") || "[]"
-        );
-    }catch(_e){
-        outbox = [];
-    }
-    if(!Array.isArray(outbox) || !outbox.length){
+    const session = window.HAVKAR_MESSENGER_SESSION;
+    const outbox = session ? session.readOutbox() : [];
+    if(!outbox.length){
         return;
     }
-    const remaining = [];
     for(const item of outbox){
-        if(
-            !item ||
-            !item.conversationId ||
-            !item.text
-        ){
+        if(!item || !item.conversationId || !item.text || !item.clientMessageId){
             continue;
         }
         try{
-            state.currentConversationId =
-                item.conversationId;
             await sendMessage({
-                forceText: item.text
+                forceText: item.text,
+                conversationId: item.conversationId,
+                clientMessageId: item.clientMessageId,
+                fromOutbox: true
             });
         }catch(_sendErr){
-            remaining.push(item);
+            /* Keep durable row for the next reconnect. */
         }
     }
-    try{
-        localStorage.setItem(
-            "havkar_chat_outbox_v1",
-            JSON.stringify(remaining.slice(-50))
-        );
-    }catch(_storeErr){}
 }
 
 if(typeof window !== "undefined"){
@@ -16857,12 +17584,40 @@ if(
 ========================================================= */
 
 window.addEventListener(
+    "pagehide",
+    () => {
+        hmBroadcastPresenceSignal(true);
+    }
+);
+window.addEventListener(
+    "offline",
+    () => {
+        hmBroadcastPresenceSignal(true);
+    }
+);
+document.addEventListener(
+    "visibilitychange",
+    () => {
+        hmBroadcastPresenceSignal(document.visibilityState === "hidden");
+    }
+);
+
+window.addEventListener(
     "beforeunload",
     () => {
 
-        removeRealtimeSubscription();
-
+        hmBroadcastPresenceSignal(true);
+        try{
+            broadcastTypingState(false);
+        }catch(_typing){}
+        /* Keep the chat socket open through unload so untrack and the
+           presence hint can leave before the page is destroyed. */
         removeReactionSubscription();
+        try{
+            if(window.HAVKAR_MESSENGER_SESSION){
+                window.HAVKAR_MESSENGER_SESSION.stopPresence(true);
+            }
+        }catch(_ps){}
 
     }
 );
@@ -16872,7 +17627,7 @@ window.addEventListener(
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
-<script src="/havkar-i18n.js?v=hm-chat-text-sizes-dec17s"></script>
+<script src="/havkar-i18n.js?v=hm-messenger-speed-receipts-20261225n"></script>
 <!-- havkar-smart-translate.js loaded early in <head> for recipient auto-translate -->
 
 <script>
@@ -17137,8 +17892,8 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
   // Quotes / edited tags only — NO permanent under-bubble action row.
   var _append = window.appendMessage;
   if (typeof _append === "function") {
-    window.appendMessage = function (message, scroll) {
-      _append(message, scroll);
+    window.appendMessage = function (message, scroll, prepend) {
+      _append(message, scroll, prepend);
       try {
         if (!message || !message.id) return;
         if (!state.messagesById) state.messagesById = {};
