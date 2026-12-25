@@ -20,6 +20,8 @@ test("jump-to-latest arrow exists and respects near-bottom hide", () => {
   assert.match(session, /jumpUnread/);
   assert.match(session, /inset-inline-end|renderJump/);
   assert.match(chat, /livePaint && stick/);
+  assert.match(chat, /sessionJump && !prepend/);
+  assert.match(chat, /window\.appendMessage = function \(message, scroll, prepend\)/);
 });
 
 test("text send is optimistic, durable, and idempotent", () => {
@@ -37,6 +39,11 @@ test("text send is optimistic, durable, and idempotent", () => {
 
 test("translation is per conversation and independent of UI language", () => {
   assert.match(chat, /hmViewerTranslateLang/);
+  assert.match(chat, /target\.value = state\.translationTarget \|\| hmUiLang\(\)/);
+  assert.match(chat, /hmTranslateIncomingMessageNow\(message, bubble\)/);
+  const appendFn = chat.slice(chat.indexOf("function appendMessage("), chat.indexOf("function appendMessage(") + 9000);
+  assert.ok(appendFn.indexOf("bubble.appendChild") < appendFn.indexOf("hmTranslateIncomingMessageNow(message, bubble)"));
+  assert.ok(appendFn.indexOf("box.appendChild(row)") < appendFn.indexOf("hmTranslateIncomingMessageNow(message, bubble)"));
   assert.match(chat, /hmPersistConversationTranslationPrefs/);
   assert.match(chat, /id="hmWriteLangSelect"/);
   assert.match(chat, /id="hmAutoDetectSource"/);

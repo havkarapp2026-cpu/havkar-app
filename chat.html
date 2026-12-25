@@ -2382,12 +2382,14 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
         min-width:42px;
         height:42px;
     }
-    /* Real id is translateSettingsButton (typo used to leave it visible). */
-    #translateSettingsButton,
-    #translationSettingsButton,
+    /* Keep conversation translation reachable on phones. Share stays off the narrow composer. */
     #shareContentButton,
     #shareListingButton{
         display:none !important;
+    }
+    #translateSettingsButton,
+    #translationSettingsButton{
+        display:inline-flex !important;
     }
 }
 
@@ -5873,7 +5875,7 @@ function updateTranslationUI(){
     }
 
     if(target){
-        target.value = hmUiLang();
+        target.value = state.translationTarget || hmUiLang();
     }
 
     if(activeBar){
@@ -10313,7 +10315,7 @@ function appendMessage(
         });
     }
 
-    const viewerLang = hmUiLang();
+    const viewerLang = hmViewerTranslateLang();
     const usefulStored =
         hmUsefulStoredTranslation(
             message,
@@ -10353,25 +10355,6 @@ function appendMessage(
             }
         }catch(_paintStored){}
     }
-
-    /*
-     * Recipient-side translation: target = THIS device UI language only.
-     * Preserve useful stored translations; do not clear on mount.
-     * Auto-translate budget is applied in hmEnsureIncomingTranslations (recent N).
-     */
-    try {
-        if (!sent && !shareRendered) {
-            text.setAttribute("data-original-text", rawMessageText);
-            /* Immediate for THIS bubble, then recent-N scan (newest-first). */
-            try{
-                hmTranslateIncomingMessageNow(message, bubble);
-            }catch(_imm){}
-            hmEnsureIncomingTranslations({
-                root: $("chatMessages"),
-                priority: true
-            });
-        }
-    } catch (_smartTranslateError) {}
 
     const meta =
         document.createElement(
@@ -10495,10 +10478,27 @@ function appendMessage(
     if(livePaint && stick){
         scrollMessagesToBottom();
     }
-    if(sessionJump && livePaint){
+    if(sessionJump && !prepend){
         sessionJump.noteIncoming(!!sent);
         sessionJump.renderJump();
     }
+
+    /*
+     * Translate only after the text node is inside the bubble and the row
+     * is in the document. The earlier call ran before .message-text existed.
+     */
+    try {
+        if (!sent && !shareRendered && !prepend) {
+            text.setAttribute("data-original-text", rawMessageText);
+            try{
+                hmTranslateIncomingMessageNow(message, bubble);
+            }catch(_imm){}
+            hmEnsureIncomingTranslations({
+                root: $("chatMessages"),
+                priority: true
+            });
+        }
+    } catch (_smartTranslateError) {}
 
 }
 
@@ -17549,8 +17549,8 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
   // Quotes / edited tags only — NO permanent under-bubble action row.
   var _append = window.appendMessage;
   if (typeof _append === "function") {
-    window.appendMessage = function (message, scroll) {
-      _append(message, scroll);
+    window.appendMessage = function (message, scroll, prepend) {
+      _append(message, scroll, prepend);
       try {
         if (!message || !message.id) return;
         if (!state.messagesById) state.messagesById = {};
