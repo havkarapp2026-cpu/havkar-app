@@ -376,6 +376,52 @@
     });
   }
 
+  function supabaseConfig() {
+    try {
+      if (typeof root.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function") {
+        return root.HAVKAR_RESOLVE_SUPABASE_CONFIG();
+      }
+    } catch (_e) {}
+    return root.HAVKAR_SUPABASE_CONFIG || null;
+  }
+
+  function accessToken() {
+    try {
+      for (var i = 0; i < localStorage.length; i += 1) {
+        var key = localStorage.key(i);
+        if (!key || key.indexOf("-auth-token") === -1) continue;
+        var parsed = JSON.parse(localStorage.getItem(key) || "null");
+        var token =
+          (parsed && parsed.access_token) ||
+          (parsed && parsed.currentSession && parsed.currentSession.access_token) ||
+          "";
+        if (token) return token;
+      }
+    } catch (_e) {}
+    return "";
+  }
+
+  function heartbeatKeepalive(offline) {
+    var cfg = supabaseConfig();
+    var token = accessToken();
+    if (!cfg || !cfg.url || !cfg.publishableKey || !token || !presenceUserId) return;
+    try {
+      root.fetch(String(cfg.url).replace(/\/$/, "") + "/rest/v1/rpc/havkar_presence_heartbeat", {
+        method: "POST",
+        keepalive: true,
+        headers: {
+          apikey: cfg.publishableKey,
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          p_device_id: deviceId(),
+          p_offline: !!offline
+        })
+      }).catch(function () {});
+    } catch (_e) {}
+  }
+
   async function heartbeat(offline) {
     if (!presenceClient || !presenceUserId) return;
     try {
@@ -407,7 +453,10 @@
       clearInterval(presencePollTimer);
       presencePollTimer = null;
     }
-    if (markOffline) heartbeat(true);
+    if (markOffline) {
+      heartbeatKeepalive(true);
+      heartbeat(true);
+    }
   }
 
   async function fetchPeerPresence(peerId) {
@@ -458,16 +507,23 @@
 
   function bindLifecycle() {
     document.addEventListener("visibilitychange", function () {
-      if (document.visibilityState === "hidden") heartbeat(true);
-      else heartbeat(false);
+      if (document.visibilityState === "hidden") {
+        heartbeatKeepalive(true);
+        heartbeat(true);
+      } else heartbeat(false);
     });
     root.addEventListener("pagehide", function () {
+      heartbeatKeepalive(true);
       heartbeat(true);
+    });
+    root.addEventListener("beforeunload", function () {
+      heartbeatKeepalive(true);
     });
     root.addEventListener("online", function () {
       heartbeat(false);
     });
     root.addEventListener("offline", function () {
+      heartbeatKeepalive(true);
       heartbeat(true);
     });
   }

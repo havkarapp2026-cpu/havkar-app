@@ -291,10 +291,12 @@ for (let i = 0; i < 5; i += 1) {
 const gAfter = googleTranslateCalls();
 assert.equal(gAfter - gBefore, 1, "5 reopen-equivalent calls → 1 Google-bound");
 
-// Preview mock path
+// Preview uses already configured credentials when present.
 process.env.VERCEL_ENV = "preview";
 delete process.env.HAVKAR_TRANSLATE_ALLOW_GOOGLE;
+assert.equal(handler.mayCallGoogle("https://havkar-app-git-x-havkarapp2026-4055s-projects.vercel.app"), true);
 const gPrev = googleTranslateCalls();
+const previewPhrase = "Preview only " + Date.now();
 res = await invoke(
   "POST",
   {
@@ -302,11 +304,12 @@ res = await invoke(
     authorization: "Bearer user-token",
     "x-vercel-forwarded-for": "203.0.113.10"
   },
-  { body: { text: "Preview only " + Date.now(), targetLanguage: "fa" } }
+  { body: { text: previewPhrase, targetLanguage: "fa" } }
 );
 assert.equal(res.statusCode, 200);
-assert.match(JSON.parse(res.body).translatedText, /^\[mock:fa\]/);
-assert.equal(googleTranslateCalls(), gPrev, "preview never calls Google");
+assert.equal(JSON.parse(res.body).mocked, false);
+assert.equal(JSON.parse(res.body).translatedText, "tr:" + previewPhrase);
+assert.equal(googleTranslateCalls(), gPrev + 1, "preview calls Google when credentials are present");
 
 console.log("TRANSLATE_COST_CONTROLS_TEST_OK");
 console.log(

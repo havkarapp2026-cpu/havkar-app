@@ -61,6 +61,8 @@ test("presence heartbeat cannot be forged for another user", () => {
   assert.match(migration, /havkar_users_are_blocked/);
   assert.match(chat, /formatLastSeen/);
   assert.match(session, /STALE_MS/);
+  assert.match(session, /keepalive:\s*true/);
+  assert.match(session, /pagehide/);
 });
 
 test("read receipts require a viewed message id", () => {
