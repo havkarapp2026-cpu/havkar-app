@@ -30,7 +30,11 @@
   function enqueueTranslateJob(job) {
     if (!job) return;
     if (job.priority) {
-      translateQueue.unshift(job);
+      var insertAt = 0;
+      while (insertAt < translateQueue.length && translateQueue[insertAt].priority) {
+        insertAt += 1;
+      }
+      translateQueue.splice(insertAt, 0, job);
     } else {
       translateQueue.push(job);
     }
@@ -968,7 +972,7 @@
       messageEl.setAttribute("data-hk-auto-started", String(nowTs));
       function runAuto(attempt) {
         return translateText(original, {
-          sourceLanguage: "auto",
+          sourceLanguage: opts.sourceLanguage || "auto",
           targetLanguage: viewerLang,
           getAccessToken: opts.getAccessToken,
           priority: opts.priority !== false || attempt === 0

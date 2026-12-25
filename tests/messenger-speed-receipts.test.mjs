@@ -12,6 +12,8 @@ const migration = fs.readFileSync(
   "utf8"
 );
 const rich = fs.readFileSync("havkar-messenger-rich.js", "utf8");
+const smart = fs.readFileSync("havkar-smart-translate.js", "utf8");
+const stale = fs.readFileSync("supabase/migrations/20261225_messenger_presence_stale_window.sql", "utf8");
 
 test("jump-to-latest arrow exists and respects near-bottom hide", () => {
   assert.match(chat, /id="hmJumpLatest"/);
@@ -52,6 +54,10 @@ test("translation is per conversation and independent of UI language", () => {
   assert.match(chat, /code:"zh"/);
   assert.match(chat, /code:"ko"/);
   assert.match(migration, /messenger_conversation_prefs/);
+  assert.match(chat, /sourceLanguage: state.autoDetectSource === false/);
+  assert.match(smart, /opts.sourceLanguage \|\| "auto"/);
+  assert.match(smart, /translateQueue.splice\(insertAt, 0, job\)/);
+  assert.match(stale, /interval '10 seconds'/);
 });
 
 test("presence heartbeat cannot be forged for another user", () => {
@@ -63,6 +69,10 @@ test("presence heartbeat cannot be forged for another user", () => {
   assert.match(session, /STALE_MS/);
   assert.match(session, /keepalive:\s*true/);
   assert.match(session, /pagehide/);
+  assert.match(session, /peerLooksOnline/);
+  assert.match(session, /PRESENCE_POLL_MS = 1000/);
+  assert.match(chat, /saved-message/);
+  assert.match(chat, /allowWhileSending/);
 });
 
 test("read receipts require a viewed message id", () => {

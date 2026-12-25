@@ -10,8 +10,9 @@
   var OUTBOX_KEY_V1 = "havkar_chat_outbox_v1";
   var PREFS_KEY = "havkar_chat_conv_translate_v1";
   var DEVICE_KEY = "havkar_messenger_device_id";
-  var HEARTBEAT_MS = 12000;
-  var STALE_MS = 32000;
+  var HEARTBEAT_MS = 4000;
+  var STALE_MS = 10000;
+  var PRESENCE_POLL_MS = 1000;
   var NEAR_BOTTOM_PX = 72;
 
   var jumpUnread = 0;
@@ -473,6 +474,13 @@
     }
   }
 
+  function peerLooksOnline(row) {
+    if (!row || row.online !== true || row.hidden === true) return false;
+    var seen = Date.parse(row.last_seen_at || "");
+    if (seen && Date.now() - seen > STALE_MS) return false;
+    return true;
+  }
+
   function formatLastSeen(iso, lang) {
     if (!iso) return "";
     var then = new Date(iso).getTime();
@@ -502,7 +510,7 @@
       });
     };
     tick();
-    presencePollTimer = setInterval(tick, 4000);
+    presencePollTimer = setInterval(tick, PRESENCE_POLL_MS);
   }
 
   function bindLifecycle() {
@@ -543,6 +551,7 @@
   root.HAVKAR_MESSENGER_SESSION = {
     NEAR_BOTTOM_PX: NEAR_BOTTOM_PX,
     STALE_MS: STALE_MS,
+    peerLooksOnline: peerLooksOnline,
     isNearBottom: isNearBottom,
     noteIncoming: noteIncoming,
     jumpToLatest: jumpToLatest,
