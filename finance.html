@@ -277,7 +277,7 @@
     var to = document.getElementById("toDate").value;
     document.getElementById("classicPeriodNote").textContent =
       t("classic_period_note", "این دفترکل کلاسیک همه تاریخ‌ها را می‌بیند مگر از تاریخ و تا تاریخ پر شوند. اعتبار درآمد پس از بدهکار معکوس خالص است. بدهی فروشنده عبوری است، درآمد هاوکار نیست.") +
-      " · " + "تراکنش‌ها: occurred_at · اسناد و سی‌اس‌وی: issue_date" +
+      " · " + t("date_basis_note", "تراکنش‌ها بر اساس زمان وقوع · اسناد بر اساس تاریخ صدور") +
       " · " + t("from", "از تاریخ") + "=" + (from || t("all", "همه")) +
       " · " + t("to", "تا تاریخ") + "=" + (to || t("all", "همه")) +
       " · " + t("report_fingerprint", "اثرانگشت گزارش") + "=" + (s.snapshot_fingerprint || "—");

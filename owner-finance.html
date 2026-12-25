@@ -578,7 +578,7 @@
       <p id="gatesNote" class="note"></p>
       <span class="badge" id="gatesBadge"></span>
       <p id="pecPathNote" class="note"></p>
-      <p class="note" data-i18n="fattura_note">وضعیت‌های واقعی سامانه تبادل: آماده · منتظر ارسال (pending_send) · ارسال‌شده · پذیرفته‌شده · ردشده · نیازمند اصلاح (needs_correction) · ایکس‌ام‌ال فقط وقتی پارتیتا و دروازه‌ها اجازه دهند · ارسال زنده فقط از صندوق پست گواهی‌شده مالک پس از تأیید فاکتور · پذیرش جعلی ممنوع · درآمد تبلیغات / کمیسیون ۵٪ رویداد / حجم فروش برگزارکننده جدا می‌مانند · خروجی ایکس‌ام‌ال آزمایشی فقط آزمایشی است و قابل ارسال نیست.</p>
+      <p class="note" data-i18n="fattura_note">وضعیت‌های واقعی سامانه تبادل: آماده · منتظر ارسال · ارسال‌شده · پذیرفته‌شده · ردشده · نیازمند اصلاح · ایکس‌ام‌ال فقط وقتی پارتیتا و دروازه‌ها اجازه دهند · ارسال زنده فقط از صندوق پست گواهی‌شده مالک پس از تأیید فاکتور · پذیرش جعلی ممنوع · درآمد تبلیغات / کمیسیون ۵٪ رویداد / حجم فروش برگزارکننده جدا می‌مانند · خروجی ایکس‌ام‌ال آزمایشی فقط آزمایشی است و قابل ارسال نیست.</p>
       <div class="toolbar" style="margin-top:8px">
         <button type="button" id="has78Btn" class="secondary" data-i18n="has78_btn">وضعیت فاکتوراپا و صندوق پست گواهی‌شده</button>
         <button type="button" id="pecAuthNoopBtn" class="secondary" data-i18n="auth_noop_btn">بررسی ورود بدون ارسال صندوق پست گواهی‌شده</button>
@@ -751,7 +751,27 @@
     var msg = String((err && err.message) || err || "");
     if (msg === "Finance API failed") return uiT("finance_api_failed", "درخواست مالی ناموفق بود");
     if (msg === "not_applicable") return uiT("not_applicable", "قابل اعمال نیست");
+    if (/owner_only|forbidden/i.test(msg)) return uiT("owner_only", "دسترسی فقط برای مالک اصلی است.");
+    if (/does not exist|schema cache|Could not find the .* column|42703|PGRST204/i.test(msg)) {
+      return uiT("schema_load_failed", "ساختار پایگاه مالی ناقص است و داده‌ها بارگذاری نشد.");
+    }
+    if (/Finance API failed|failed to fetch|network|load/i.test(msg)) {
+      return uiT("load_failed", "بارگذاری داده‌های مالی ناموفق بود. این صفحه خالی نیست؛ داده بارگذاری نشد.");
+    }
     return msg;
+  }
+
+  function showDashboardLoadError(err) {
+    var text = uiError(err) || uiT("load_failed", "بارگذاری داده‌های مالی ناموفق بود. این صفحه خالی نیست؛ داده بارگذاری نشد.");
+    showMessage("err", function () { return text; });
+    ["dashTxWrap", "ledgerWrap", "revenuesWrap", "expensesWrap", "feesWrap", "refundsWrap", "settlementsWrap", "invoicesWrap", "archiveWrap", "reconWrap", "alertsWrap", "truthWrap", "reportOut", "giovanniOut", "featuresWrap"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.innerHTML = "<div class='empty'>" + esc(text) + "</div>";
+    });
+    var chartAmount = document.getElementById("streamAmountChart");
+    var chartCount = document.getElementById("streamCountChart");
+    if (chartAmount) chartAmount.innerHTML = "<div class='empty'>" + esc(text) + "</div>";
+    if (chartCount) chartCount.innerHTML = "<div class='empty'>" + esc(text) + "</div>";
   }
 
   function setBtnStatus(id, text, tone, render) {
@@ -904,7 +924,7 @@
       ? (pageI18n && pageI18n.formatDateHint ? pageI18n.formatDateHint(toEl.value) : toEl.value)
       : uiT("all", "همه");
     out.textContent = periodLabel + " · " + uiT("from", "از تاریخ") + " " + fromLabel + " · " + uiT("to", "تا تاریخ") + " " + toLabel +
-      " · " + "تراکنش‌ها: occurred_at · اسناد و سی‌اس‌وی: issue_date";
+      " · " + uiT("date_basis_note", "تراکنش‌ها بر اساس زمان وقوع · اسناد بر اساس تاریخ صدور");
     paintDateHints();
   }
 
@@ -1672,7 +1692,7 @@
       " · \u2066" + (period.from || "").slice(0, 10) + " → " + (period.to || "").slice(0, 10) + "\u2069" +
       " · " + uiT("report_fingerprint", "اثرانگشت گزارش") + "=" + (body.snapshot_fingerprint || uiT("unknown", "نامشخص")) +
       " · " + uiT("stat_documents", "اسناد") + ": " + (cmp.current_entry_count || 0) + " / " + (cmp.previous_entry_count || 0) +
-      " · " + "تراکنش‌ها: occurred_at · اسناد: issue_date";
+      " · " + uiT("date_basis_note", "تراکنش‌ها بر اساس زمان وقوع · اسناد بر اساس تاریخ صدور");
 
     var sections = body.sections || {};
     var periodEntries = body.period_entries || body.recent_transactions || [];
@@ -1815,7 +1835,7 @@
       prev.onclick = function () {
         documentPageOffset = Math.max(0, Number(page.offset || 0) - Number(page.limit || DOCUMENT_PAGE_LIMIT));
         loadDashboard().catch(function (err) {
-          showMessage("err", function () { return uiError(err); });
+          showDashboardLoadError(err);
         });
       };
       var next = document.createElement("button");
@@ -1826,7 +1846,7 @@
       next.onclick = function () {
         documentPageOffset = page.next_offset != null ? Number(page.next_offset) : Number(page.offset || 0) + Number(page.limit || DOCUMENT_PAGE_LIMIT);
         loadDashboard().catch(function (err) {
-          showMessage("err", function () { return uiError(err); });
+          showDashboardLoadError(err);
         });
       };
       var status = document.createElement("span");
@@ -1860,7 +1880,7 @@
     prev.onclick = function () {
       transactionPageOffset = Math.max(0, Number(meta.offset || 0) - Number(meta.limit || TRANSACTION_PAGE_LIMIT));
       loadDashboard().catch(function (err) {
-        showMessage("err", function () { return uiError(err); });
+        showDashboardLoadError(err);
       });
     };
     var next = document.createElement("button");
@@ -1871,7 +1891,7 @@
     next.onclick = function () {
       transactionPageOffset = meta.next_offset != null ? Number(meta.next_offset) : Number(meta.offset || 0) + Number(meta.limit || TRANSACTION_PAGE_LIMIT);
       loadDashboard().catch(function (err) {
-        showMessage("err", function () { return uiError(err); });
+        showDashboardLoadError(err);
       });
     };
     var status = document.createElement("span");
@@ -2107,9 +2127,9 @@
       docSnapshotMaxId = null;
       loadDashboard().then(function () {
         persistFinanceUi();
-        showMessage("ok", function () { return uiT("filter_applied", "فیلتر اعمال شد · منبع واحد snapshot."); });
+        showMessage("ok", function () { return uiT("filter_applied", "فیلتر اعمال شد · منبع واحد تصویر وضعیت."); });
       }).catch(function (err) {
-        showMessage("err", function () { return uiError(err); });
+        showDashboardLoadError(err);
       });
     };
     var receiptLangSelect = document.getElementById("receiptLang");
@@ -2311,7 +2331,7 @@
         var gatesSnap = body.gates_snapshot || {};
         paintBoardLang("has78", "has78Out", function () {
           return {
-            title: "HAS-78",
+            title: uiT("has78_btn", "وضعیت فاکتوراپا و صندوق پست گواهی‌شده"),
             note: uiT("sdi_send_blocker", a.real_sdi_send_blocker || ""),
             rows: [
               { label: statusUi ? statusUi.t("invoice_live") : "صدور زنده", value: statusUi ? statusUi.yn(a.invoice_generation_live) : (a.invoice_generation_live ? "بله" : "نه"), tone: a.invoice_generation_live ? "green" : "red" },
@@ -2341,10 +2361,10 @@
           if (schemaNote) {
             schemaNote.textContent = body.schema_deferred
               ? uiT("schema_missing", "اسکیمای صدور روی این پایگاه غایب است — رابط بدون توقف کم‌رنگ می‌شود.")
-              : uiT("schema_present", "اسکیمای HAS-126 در دسترس است (یا probe موفق بود).");
+              : uiT("schema_present", "اسکیمای صدور الکترونیکی در دسترس است.");
           }
           paintBoard("has129Out", {
-            title: "HAS-129",
+            title: uiT("has129_btn", "وضعیت رابط صدور الکترونیکی"),
             rows: [
               { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: body.legal_issuance && body.legal_issuance.legal_issuance_enabled ? "green" : "red" },
               { label: statusUi ? statusUi.t("schema") : "اسکیما", value: body.schema_deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: body.schema_deferred ? "yellow" : "green" },
@@ -2433,7 +2453,7 @@
     document.getElementById("has59Btn").onclick = async function () {
       try {
         var body = await api("has59_secure_backfill", {}, "POST");
-        showMessage("ok", function () { return uiT("has59_done", "پرکردن امن HAS-59 انجام شد") + " · " + uiT("count", "تعداد") + "=" + ((body.results && body.results.length) || 0) + " · " + uiT("no_new_charge", "بدون شارژ جدید"); });
+        showMessage("ok", function () { return uiT("has59_done", "پرکردن امن دفترکل انجام شد") + " · " + uiT("count", "تعداد") + "=" + ((body.results && body.results.length) || 0) + " · " + uiT("no_new_charge", "بدون شارژ جدید"); });
         await loadDashboard();
       } catch (err) {
         showMessage("err", function () { return uiError(err); });
@@ -2583,7 +2603,8 @@
       persistFinanceUi();
       showMessage("ok", function () { return readinessMessage(dashCache); });
     } catch (err) {
-      showMessage("err", function () { return uiError(err) || uiT("owner_only", "دسترسی فقط برای مالک اصلی است."); });
+      showDashboardLoadError(err);
+      if (!uiError(err)) showMessage("err", function () { return uiT("owner_only", "دسترسی فقط برای مالک اصلی است."); });
       if (/owner_only|forbidden|403/i.test(String(err.message || ""))) {
         ownerUnauthorized = true;
         paintOwnerChip();

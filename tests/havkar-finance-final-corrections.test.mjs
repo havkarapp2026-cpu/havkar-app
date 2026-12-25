@@ -338,8 +338,16 @@ assert.equal(alignedMonthSnap.ledger_revenue_credits_cents, 297);
 assert.equal(alignedMonthSnap.commercial_revenue_cents, 0);
 
 assert.match(ownerPage, /downloadUrlFor\("export_csv"\)/);
-assert.match(ownerPage, /تراکنش‌ها: occurred_at · اسناد و سی‌اس‌وی: issue_date/);
-assert.match(classicPage, /تراکنش‌ها: occurred_at · اسناد و سی‌اس‌وی: issue_date/);
+assert.match(ownerPage, /date_basis_note/);
+assert.match(ownerPage, /تراکنش‌ها بر اساس زمان وقوع · اسناد بر اساس تاریخ صدور/);
+assert.match(ownerPage, /showDashboardLoadError/);
+assert.match(ownerPage, /schema_load_failed/);
+assert.match(classicPage, /date_basis_note/);
+assert.match(classicPage, /تراکنش‌ها بر اساس زمان وقوع · اسناد بر اساس تاریخ صدور/);
+assert.doesNotMatch(ownerPage, /تراکنش‌ها: occurred_at · اسناد و سی‌اس‌وی: issue_date/);
+assert.doesNotMatch(classicPage, /تراکنش‌ها: occurred_at · اسناد و سی‌اس‌وی: issue_date/);
+assert.match(apiSource, /receipt_code,lifecycle_status,created_at/);
+assert.doesNotMatch(apiSource, /esito_code,lifecycle,recorded_at/);
 assert.match(apiSource, /inclusiveOccurredAtBound/);
 assert.match(apiSource, /issueDateCalendarBounds/);
 assert.match(apiSource, /filters\.period/);
