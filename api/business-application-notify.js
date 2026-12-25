@@ -1,12 +1,9 @@
-import { createRequire } from "module";
 import { createClient } from "@supabase/supabase-js";
 import {
     createSupportRequestHandler,
     isSupportRequest
 } from "../lib/support-request.cjs";
-
-const require = createRequire(import.meta.url);
-const presenceHandler = require("../lib/messenger-presence.cjs");
+import presenceHandler from "../lib/messenger-presence.cjs";
 
 function isPresenceRequest(req) {
     const action = String(req && req.query && req.query.havkarAction || "");
