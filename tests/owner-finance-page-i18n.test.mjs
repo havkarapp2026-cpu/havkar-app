@@ -48,7 +48,7 @@ const capabilityKeys = [
 for (const code of expectedLangs) {
   pageI18n.setLang(code);
   const pack = pageI18n.strings[code];
-  assert.equal(Object.keys(pack).length, 426, code);
+  assert.equal(Object.keys(pack).length, 439, code);
   assert.equal(String(pack.doc_test || "").length > 2, true, code + " doc_test");
   assert.equal(String(pack.doc_recorded || "").length > 2, true, code + " doc_recorded");
   assert.equal(String(pack.stat_test_receipts || "").length > 2, true, code + " stat_test_receipts");
@@ -62,6 +62,12 @@ for (const code of expectedLangs) {
   assert.equal(String(pack.date_basis_note || "").length > 8, true, code + " date_basis_note");
   assert.equal(String(pack.date_hint || "").length > 3, true, code + " date_hint");
   assert.equal(String(pack.FORMAT_ONLY_NOT_VIES || "").length > 3, true, code + " FORMAT_ONLY_NOT_VIES");
+  assert.equal(String(pack.vies_waiting || "").length > 3, true, code + " vies_waiting");
+  assert.equal(String(pack.vies_format_valid || "").length > 8, true, code + " vies_format_valid");
+  assert.equal(String(pack.vies_not_confirmation || "").length > 8, true, code + " vies_not_confirmation");
+  assert.equal(String(pack.action_waiting || "").length > 3, true, code + " action_waiting");
+  assert.equal(String(pack.draft_note || "").length > 8, true, code + " draft_note");
+  assert.equal(String(pack.status_note_owner || "").length > 8, true, code + " status_note_owner");
   assert.notEqual(pack.FORMAT_ONLY_NOT_VIES, "FORMAT_ONLY_NOT_VIES", code + " raw FORMAT_ONLY_NOT_VIES");
   assert.equal(String(pack.placeholder_method || "").length > 3, true, code + " placeholder_method");
   assert.equal(String(pack.placeholder_search || "").length > 3, true, code + " placeholder_search");
@@ -87,6 +93,10 @@ for (const code of expectedLangs) {
     assert.equal(pack.back, "بازگشت");
     assert.equal(pack.dir_in, "ورود");
     assert.equal(pack.dir_out, "خروج");
+    assert.equal(pack.revenues_title.includes("HAVKAR"), false);
+    assert.equal(pack.havkar_pays.includes("HAVKAR"), false);
+    assert.equal(pack.vies_check, "بررسی قالب سامانه مالیات اروپا");
+    assert.equal(pack.vies_not_confirmation.includes("تأیید مالیاتی"), true);
   }
   assert.notEqual(pack.no, "خبر", code + " no reads as news");
   assert.equal(String(pack.no || "").length > 0, true, code + " no");

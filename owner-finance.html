@@ -117,6 +117,7 @@
   .message{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#fff;border:1px solid var(--hk-line);line-height:1.5}
   .message.ok{border-color:#9fd4ad;background:#f1fbf4;color:var(--hk-green-deep);font-weight:700}
   .message.err{border-color:#f0c2c2;background:#fff5f5;color:var(--hk-danger);font-weight:700}
+  .message.wait{border-color:#e2c48a;background:#fff8ea;color:var(--hk-warn);font-weight:700}
   .panel{display:none;scroll-margin-top:148px}
   .panel.active{display:block}
   .doc-class{display:inline-block;border-radius:999px;padding:2px 8px;font-size:.78rem;font-weight:800}
@@ -510,7 +511,7 @@
 
   <section class="panel" id="panel-revenues">
     <div class="card">
-      <h2 data-i18n="revenues_title">درآمدهای HAVKAR (بدون جعل برای خدمت غیرفعال)</h2>
+      <h2 data-i18n="revenues_title">درآمدهای هاوکار (بدون جعل برای خدمت غیرفعال)</h2>
       <div class="table-wrap" id="revenuesWrap"></div>
       <div class="toolbar" id="revenuesPager"></div>
     </div>
@@ -558,7 +559,9 @@
       </div>
       <div class="table-wrap" id="invoicesWrap"></div>
       <div class="toolbar" id="invoicesPager"></div>
+      <div class="status-board" id="invoiceActionOut" role="status" aria-live="polite" style="margin-top:8px"></div>
       <div id="searchResults" style="margin-top:12px"></div>
+      <div class="status-board" id="searchActionOut" role="status" aria-live="polite" style="margin-top:8px"></div>
     </div>
     <div class="card" id="has129LegalBannerCard">
       <h2 data-i18n="legal_title">صدور قانونی فاکتور الکترونیکی</h2>
@@ -625,6 +628,7 @@
           <input id="viesVat" placeholder="شماره مالیات اتحادیه اروپا" data-i18n-placeholder="vies_vat" style="max-width:200px">
           <button type="button" id="viesBtn" class="secondary" data-i18n="vies_check">بررسی قالب سامانه مالیات اروپا</button>
         </div>
+        <div class="status-board" id="viesOut" role="status" aria-live="polite" style="margin-top:8px"></div>
         <div class="status-board" id="taxOut"></div>
       </div>
     </div>
@@ -662,6 +666,7 @@
       <input class="table-search" id="archiveSearch" placeholder="جستجو آرشیو…" data-i18n-placeholder="search_archive">
       <div class="table-wrap" id="archiveWrap"></div>
       <div class="toolbar" id="archivePager"></div>
+      <div class="status-board" id="archiveActionOut" role="status" aria-live="polite" style="margin-top:8px"></div>
     </div>
   </section>
 
@@ -737,6 +742,7 @@
   var financeLangLockedToAccount = false;
   var btnStatusPaint = {};
   var lastMessageRender = null;
+  var lastViesPaint = null;
   var lastPackJson = null;
   var lastSearchDocs = null;
   var placeholderGuard = null;
@@ -805,6 +811,39 @@
     if (!message) return;
     message.className = kind ? ("message " + kind) : "message";
     message.textContent = lastMessageRender ? lastMessageRender() : "";
+  }
+
+  function revealResult(id) {
+    var el = document.getElementById(id);
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  function showLocalResult(id, kind, text, scroll) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = "<p class='message " + (kind || "") + "' role='status'>" + esc(text || "") + "</p>";
+    if (scroll !== false) revealResult(id);
+  }
+
+  function vatCountryFromInput(raw) {
+    var compact = String(raw || "").trim().toUpperCase().replace(/[\s.\-]/g, "");
+    if (/^[A-Z]{2}/.test(compact)) return compact.slice(0, 2);
+    return "";
+  }
+
+  function viesFormatErrorText(vies) {
+    var code = vies && vies.detail && vies.detail.error;
+    if (code === "vat_id_required") return uiT("vies_err_required", "شماره مالیات وارد نشده است.");
+    if (code === "vat_country_not_eu" || code === "vat_country_mismatch") {
+      return uiT("vies_need_country", "شماره مالیات را با کد کشور وارد کنید، مثل IT یا DE.");
+    }
+    return uiT("vies_err_format", "قالب شماره مالیات با کشور واردشده مطابقت ندارد.");
+  }
+
+  function docActionBoardId(root) {
+    if (root && root.id === "archiveWrap") return "archiveActionOut";
+    if (root && root.id === "searchResults") return "searchActionOut";
+    return "invoiceActionOut";
   }
 
   function applyFinancePlaceholders() {
@@ -1528,17 +1567,22 @@
   }
 
   function bindDocButtons(root) {
+    var boardId = docActionBoardId(root);
     root.querySelectorAll("button[data-doc]").forEach(function (btn) {
       btn.onclick = async function () {
         var id = btn.getAttribute("data-doc");
         var fmt = btn.getAttribute("data-fmt");
         persistFinanceUi();
+        btn.disabled = true;
+        showLocalResult(boardId, "wait", uiT("action_waiting", "در حال بارگذاری نتیجه سند…"));
+        showMessage("wait", function () { return uiT("action_waiting", "در حال بارگذاری نتیجه سند…"); });
         try {
           if (fmt === "draft") {
             var draft = await api("einvoice_draft_view", { id: id });
-            paintBoardLang("draft", "has129DraftOut", function () {
+            var draftSpec = function () {
               return {
                 title: (statusUi ? statusUi.t("draft") : "پیش‌نویس") + " #" + id,
+                note: uiT("draft_note", "این نما فقط پیش‌نویس است و فاکتور مالیاتی زنده نیست. صدور رسمی خاموش است."),
                 rows: [
                   { label: statusUi ? statusUi.t("legal") : "صدور قانونی", value: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? (statusUi ? statusUi.t("yes") : "بله") : (statusUi ? statusUi.t("no") : "نه"), tone: draft.legal_issuance && draft.legal_issuance.legal_issuance_enabled ? "green" : "red" },
                   { label: uiT("col_sdi", "سامانه تبادل"), value: faMap({}, draft.sdi_status || "unknown", draft.sdi_status || "—"), tone: "yellow" },
@@ -1547,19 +1591,21 @@
                   { label: statusUi ? statusUi.t("schema") : "اسکیما", value: draft.db_schema && draft.db_schema.deferred ? (statusUi ? statusUi.t("unknown") : "نامشخص") : (statusUi ? statusUi.t("status_ok") : "موفق"), tone: draft.db_schema && draft.db_schema.deferred ? "yellow" : "green" }
                 ]
               };
-            });
-            showSection("invoices");
-            showMessage("ok", function () { return uiT("draft_view", "نمای پیش‌نویس فاکتور (بدون افشای PII کامل)."); });
+            };
+            paintBoardLang("draft-local", boardId, draftSpec);
+            paintBoardLang("draft", "has129DraftOut", draftSpec);
+            revealResult(boardId);
+            showMessage("ok", function () { return uiT("draft_ready", "پیش‌نویس نمایش داده شد. صدور رسمی خاموش است."); });
             return;
           }
           if (fmt === "status") {
             var st = await api("einvoice_submission_status", { id: id });
-            paintBoardLang("status", "has129StatusOut", function () {
+            var statusSpec = function () {
               return {
                 title: (statusUi ? statusUi.t("history") : "تاریخچه") + " #" + id,
-                note: /No valid SdI connection|Finance Center does not depend on SdI/i.test(String(st.note || ""))
-                  ? uiT("sdi_path_note", st.note)
-                  : (st.note || ""),
+                note: st.schema_deferred
+                  ? uiT("status_note_schema", "جدول تاریخچه ارسال در این محیط نیست. وضعیت سند بدون تاریخچه کامل نمایش داده شد.")
+                  : uiT("status_note_owner", "فقط وضعیت ثبت‌شده نمایش داده شد. پذیرش جعلی نیست و ارسال زنده خاموش است."),
                 rows: [
                   { label: uiT("invoice_status", "وضعیت فاکتور"), value: faMap({}, st.invoice_status || "unknown", st.invoice_status || "—"), tone: "yellow" },
                   { label: uiT("col_sdi", "سامانه تبادل"), value: faMap({}, st.sdi_status || "unknown", st.sdi_status || "—"), tone: "yellow" },
@@ -1567,11 +1613,13 @@
                   { label: uiT("event_count", "تعداد رویداد"), value: String(st.history_count || 0), tone: (st.history_count || 0) ? "green" : "yellow" }
                 ]
               };
-            });
-            showSection("invoices");
+            };
+            paintBoardLang("status-local", boardId, statusSpec);
+            paintBoardLang("status", "has129StatusOut", statusSpec);
+            revealResult(boardId);
             showMessage("ok", function () { return st.schema_deferred
               ? uiT("history_graceful", "تاریخچه سامانه تبادل به‌خاطر نبود اسکیما کم‌رنگ شد.")
-              : uiT("history_loaded", "وضعیت ارسال/تاریخچه بارگذاری شد."); });
+              : uiT("status_ready", "وضعیت سند نمایش داده شد. ارسال زنده خاموش است."); });
             return;
           }
           if (fmt === "xml") {
@@ -1579,6 +1627,7 @@
               "/api/finance?action=einvoice_xml_draft&id=" + id,
               "havkar-doc-" + id + "-DRAFT-NOT-SDI.xml"
             );
+            showLocalResult(boardId, "ok", uiT("xml_draft_done", "ایکس‌ام‌ال پیش‌نویس دانلود شد. این ارسال سامانه تبادل نیست. دروازه مالیاتی رعایت می‌شود."));
             showMessage("ok", function () { return uiT("xml_draft_done", "ایکس‌ام‌ال پیش‌نویس دانلود شد. این ارسال سامانه تبادل نیست. دروازه مالیاتی رعایت می‌شود."); });
             return;
           }
@@ -1586,9 +1635,14 @@
             "/api/finance?action=document&id=" + id + "&format=pdf&lang=" + encodeURIComponent(receiptLangValue()),
             "havkar-doc-" + id + ".pdf"
           );
+          showLocalResult(boardId, "ok", uiT("doc_downloaded", "دانلود سند") + " " + id);
           showMessage("ok", function () { return uiT("doc_downloaded", "دانلود سند") + " " + id; });
         } catch (err) {
-          showMessage("err", function () { return uiError(err); });
+          var failText = uiError(err);
+          showLocalResult(boardId, "err", failText);
+          showMessage("err", function () { return failText; });
+        } finally {
+          btn.disabled = false;
         }
       };
     });
@@ -2590,17 +2644,58 @@
       }
     };
     document.getElementById("viesBtn").onclick = async function () {
+      var btn = document.getElementById("viesBtn");
+      var vat = document.getElementById("viesVat").value;
+      var country = vatCountryFromInput(vat);
+      btn.disabled = true;
+      showLocalResult("viesOut", "wait", uiT("vies_waiting", "در حال بررسی قالب شماره مالیات…"));
+      showMessage("wait", function () { return uiT("vies_waiting", "در حال بررسی قالب شماره مالیات…"); });
       try {
+        if (!String(vat || "").trim()) {
+          var missing = uiT("vies_err_required", "شماره مالیات وارد نشده است.");
+          showLocalResult("viesOut", "err", missing);
+          showMessage("err", function () { return missing; });
+          return;
+        }
+        if (!country) {
+          var needCountry = uiT("vies_need_country", "شماره مالیات را با کد کشور وارد کنید، مثل IT یا DE.");
+          showLocalResult("viesOut", "err", needCountry);
+          showMessage("err", function () { return needCountry; });
+          return;
+        }
         var body = await api("vies_check", {
-          vat_id: document.getElementById("viesVat").value,
-          country: "DE"
+          vat_id: vat,
+          country: country
         });
-        showMessage("ok", function () {
-          return "VIES: " + faMap({}, (body.vies && body.vies.label) || "unknown", (body.vies && body.vies.label) || "—") +
-            " · " + uiT("vies_live_claim", "ادعای زنده") + "=" + ((body.vies && body.vies.vies_live_claimed) ? uiT("yes", "بله") : uiT("no", "نه"));
+        var vies = body.vies || {};
+        if (vies.vies_live_claimed || vies.check_mode === "live_vies" || body.tax_confirmation === true) {
+          throw new Error(uiT("vies_not_confirmation", "هیچ تأیید مالیاتی ثبت نشد. استعلام زنده خاموش است."));
+        }
+        lastViesPaint = { vies: vies, valid: vies.format_valid === true };
+        var paintVies = function () {
+          var current = lastViesPaint && lastViesPaint.vies ? lastViesPaint.vies : {};
+          var validNow = lastViesPaint && lastViesPaint.valid === true;
+          var textNow = (validNow
+            ? uiT("vies_format_valid", "قالب شماره مالیات درست است. این نتیجه تأیید سامانه مالیات اروپا نیست.")
+            : uiT("vies_format_invalid", "قالب شماره مالیات نادرست است. این نتیجه استعلام زنده نیست.")) +
+            " · " + uiT("FORMAT_ONLY_NOT_VIES", "فقط بررسی قالب، نه سامانه مالیات اروپا زنده") +
+            " · " + uiT("vies_not_confirmation", "هیچ تأیید مالیاتی ثبت نشد. استعلام زنده خاموش است.");
+          if (!validNow) textNow += " · " + viesFormatErrorText(current);
+          showLocalResult("viesOut", validNow ? "ok" : "err", textNow, false);
+          return textNow;
+        };
+        rememberLangPaint("vies", paintVies);
+        var painted = paintVies();
+        revealResult("viesOut");
+        showMessage(lastViesPaint.valid ? "ok" : "err", function () {
+          return paintVies();
         });
       } catch (err) {
-        showMessage("err", function () { return uiError(err); });
+        var viesFail = uiError(err);
+        showLocalResult("viesOut", "err", viesFail);
+        showMessage("err", function () { return viesFail; });
+      } finally {
+        btn.disabled = false;
       }
     };
     document.getElementById("taxBtn").onclick = async function () {
