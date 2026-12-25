@@ -309,20 +309,35 @@
     }
   }
 
-  async function saveServerPrefs(client, userId, conversationId, prefs) {
-    if (!client || !userId || !conversationId) return;
-    try {
-      await client.from("messenger_conversation_prefs").upsert({
+  var prefsSaveChain = Promise.resolve();
+  var prefsSaveLatest = {};
+
+  function saveServerPrefs(client, userId, conversationId, prefs) {
+    if (!client || !userId || !conversationId) return Promise.resolve();
+    var key = prefsId(userId, conversationId);
+    var snapshot = {
+      writeLang: prefs && prefs.writeLang,
+      targetLang: prefs && prefs.targetLang,
+      autoDetectSource: !prefs || prefs.autoDetectSource !== false,
+      useContactLangTarget: !!(prefs && prefs.useContactLangTarget),
+      autoTranslate: !prefs || prefs.autoTranslate !== false
+    };
+    prefsSaveLatest[key] = snapshot;
+    prefsSaveChain = prefsSaveChain.catch(function () {}).then(function () {
+      var latest = prefsSaveLatest[key];
+      if (!latest) return null;
+      return client.from("messenger_conversation_prefs").upsert({
         user_id: userId,
         conversation_id: conversationId,
-        write_lang: prefs.writeLang || null,
-        target_lang: prefs.targetLang || null,
-        auto_detect_source: prefs.autoDetectSource !== false,
-        use_contact_lang_target: prefs.useContactLangTarget === true,
-        auto_translate: prefs.autoTranslate !== false,
+        write_lang: latest.writeLang || null,
+        target_lang: latest.targetLang || null,
+        auto_detect_source: latest.autoDetectSource !== false,
+        use_contact_lang_target: latest.useContactLangTarget === true,
+        auto_translate: latest.autoTranslate !== false,
         updated_at: nowIso()
       });
-    } catch (_e) {}
+    }).catch(function () {});
+    return prefsSaveChain;
   }
 
   function compressImageFile(file) {

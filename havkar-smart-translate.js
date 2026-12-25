@@ -986,6 +986,11 @@
             });
           }
           if (!res || !res.ok) {
+            if (res && res.error === "rate_limited") {
+              messageEl.removeAttribute("data-hk-auto-translate");
+              messageEl.removeAttribute("data-hk-auto-started");
+              return res;
+            }
             if (attempt < 3) {
               return new Promise(function (resolve) {
                 setTimeout(function () {

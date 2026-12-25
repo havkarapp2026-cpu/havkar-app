@@ -93,6 +93,11 @@ test("presence heartbeat cannot be forged for another user", () => {
   assert.match(chat, /realtimeChannel\.untrack/);
   assert.match(chat, /Keep the chat socket open through unload/);
   assert.match(chat, /allowWhileSending/);
+  assert.match(chat, /hmStartOpenThreadCatchUp/);
+  assert.match(chat, /limit\(12\)/);
+  assert.match(chat, /_local_preview_url/);
+  assert.match(session, /prefsSaveChain/);
+  assert.match(smart, /rate_limited/);
 });
 
 test("read receipts require a viewed message id", () => {
