@@ -419,7 +419,29 @@
   function heartbeatKeepalive(offline) {
     var cfg = supabaseConfig();
     var token = accessToken();
-    if (!cfg || !cfg.url || !cfg.publishableKey || !token || !presenceUserId) return;
+    if (!token || !presenceUserId) return;
+    var seq = nextHeartbeatSeq();
+    var payload = {
+      p_device_id: deviceId(),
+      p_offline: !!offline,
+      p_seq: seq
+    };
+    try {
+      root.fetch("/api/messenger-presence", {
+        method: "POST",
+        keepalive: true,
+        headers: {
+          Authorization: "Bearer " + token,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          deviceId: payload.p_device_id,
+          offline: payload.p_offline,
+          seq: payload.p_seq
+        })
+      }).catch(function () {});
+    } catch (_sameOrigin) {}
+    if (!cfg || !cfg.url || !cfg.publishableKey) return;
     try {
       root.fetch(String(cfg.url).replace(/\/$/, "") + "/rest/v1/rpc/havkar_presence_heartbeat", {
         method: "POST",
@@ -429,11 +451,7 @@
           Authorization: "Bearer " + token,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify({
-          p_device_id: deviceId(),
-          p_offline: !!offline,
-          p_seq: nextHeartbeatSeq()
-        })
+        body: JSON.stringify(payload)
       }).catch(function () {});
     } catch (_e) {}
   }
