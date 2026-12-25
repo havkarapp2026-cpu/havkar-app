@@ -489,6 +489,7 @@
       <h2 data-i18n="recent_tx">تراکنش‌های اخیر بازه</h2>
       <input class="table-search" id="dashTxSearch" placeholder="جستجو در جدول…" data-i18n-placeholder="search_table">
       <div class="table-wrap" id="dashTxWrap"></div>
+      <div class="toolbar" id="dashTxPager"></div>
     </div>
   </section>
 
@@ -497,6 +498,7 @@
       <h2 data-i18n="ledger_full">دفترکل کامل بازه</h2>
       <input class="table-search" id="ledgerSearch" placeholder="جستجو دفترکل…" data-i18n-placeholder="search_ledger">
       <div class="table-wrap" id="ledgerWrap"></div>
+      <div class="toolbar" id="ledgerPager"></div>
     </div>
   </section>
 
@@ -504,6 +506,7 @@
     <div class="card">
       <h2 data-i18n="revenues_title">درآمدهای HAVKAR (بدون جعل برای خدمت غیرفعال)</h2>
       <div class="table-wrap" id="revenuesWrap"></div>
+      <div class="toolbar" id="revenuesPager"></div>
     </div>
   </section>
 
@@ -512,6 +515,7 @@
       <h2 data-i18n="expenses">هزینه‌ها</h2>
       <div id="expensesSummary" class="grid-stats"></div>
       <div class="table-wrap" id="expensesWrap"></div>
+      <div class="toolbar" id="expensesPager"></div>
     </div>
   </section>
 
@@ -519,6 +523,7 @@
     <div class="card">
       <h2 data-i18n="fees_title">کارمزد پردازنده / کمیسیون</h2>
       <div class="table-wrap" id="feesWrap"></div>
+      <div class="toolbar" id="feesPager"></div>
     </div>
   </section>
 
@@ -526,6 +531,7 @@
     <div class="card">
       <h2 data-i18n="refunds_title">بازپرداخت · لغو · اختلاف</h2>
       <div class="table-wrap" id="refundsWrap"></div>
+      <div class="toolbar" id="refundsPager"></div>
     </div>
   </section>
 
@@ -533,6 +539,7 @@
     <div class="card">
       <h2 data-i18n="settlements_title">تسویه‌ها (استلار / بازار)</h2>
       <div class="table-wrap" id="settlementsWrap"></div>
+      <div class="toolbar" id="settlementsPager"></div>
     </div>
   </section>
 
@@ -662,6 +669,7 @@
       </div>
       <div class="grid-stats" id="reconStats"></div>
       <div class="table-wrap" id="reconWrap"></div>
+      <div class="toolbar" id="reconPager"></div>
       <p class="note" data-i18n="recon_note">موارد تکراری حذف نمی‌شوند — با سند اصلاحیه معکوس می‌شوند. بدون شارژ / بازپرداخت / انتقال استلار جدید.</p>
     </div>
   </section>
@@ -701,6 +709,8 @@
   var dashCache = null;
   var documentPageOffset = 0;
   var DOCUMENT_PAGE_LIMIT = 200;
+  var transactionPageOffset = 0;
+  var TRANSACTION_PAGE_LIMIT = 200;
   var activeSection = "dashboard";
   var txRowsByKey = {};
   var txRowSeq = 0;
@@ -1124,7 +1134,9 @@
       payment_method: document.getElementById("methodFilter").value || null,
       q: document.getElementById("tableSearchGlobal").value || null,
       limit: DOCUMENT_PAGE_LIMIT,
-      offset: documentPageOffset
+      offset: documentPageOffset,
+      tx_limit: TRANSACTION_PAGE_LIMIT,
+      tx_offset: transactionPageOffset
     };
   }
 
@@ -1197,6 +1209,14 @@
     }
     var blob = await res.blob();
     if (!blob || blob.size < 4) throw new Error("empty_or_corrupt_file_refused");
+    var exportComplete = res.headers.get("X-HAVKAR-Export-Complete");
+    var exportBytes = Number(res.headers.get("X-HAVKAR-Export-Bytes") || 0);
+    if (exportComplete && exportComplete !== "true") {
+      throw new Error("incomplete_export_refused");
+    }
+    if (exportBytes && blob.size !== exportBytes) {
+      throw new Error("incomplete_export_refused");
+    }
     var objectUrl = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = objectUrl;
@@ -1514,8 +1534,11 @@
     } else {
       parts.push("<p class='note'>" + esc(uiT("overdue_none", "فاکتور سررسید: هیچ.")) + "</p>");
     }
-    if (dash.recent_refunds && dash.recent_refunds.length) {
-      parts.push("<p>" + esc(uiT("recent_refunds", "بازپرداخت‌های اخیر")) + ": " + dash.recent_refunds.length + "</p>");
+    var refundCount = dash.refund_count != null
+      ? Number(dash.refund_count)
+      : ((dash.sections && dash.sections.snapshot_counts && dash.sections.snapshot_counts.refunds) || ((dash.recent_refunds && dash.recent_refunds.length) || 0));
+    if (refundCount) {
+      parts.push("<p>" + esc(uiT("recent_refunds", "بازپرداخت‌های اخیر")) + ": " + refundCount + "</p>");
     } else {
       parts.push("<p class='note'>" + esc(uiT("recent_refunds_none", "بازپرداخت اخیر در فیلتر فعلی نیست.")) + "</p>");
     }
@@ -1654,6 +1677,7 @@
     bindDocButtons(document.getElementById("invoicesWrap"));
     bindDocButtons(document.getElementById("archiveWrap"));
     renderDocumentPagers(body);
+    renderTransactionPagers(body);
     bindTxTable(document.getElementById("dashTxWrap"));
     bindTxTable(document.getElementById("ledgerWrap"));
     bindTxTable(document.getElementById("revenuesWrap"));
@@ -1792,6 +1816,84 @@
     });
   }
 
+  function transactionPageLabel(page) {
+    var total = Number((page && page.total) || 0);
+    var offset = Number((page && page.offset) || 0);
+    var returned = Number((page && page.returned) || 0);
+    var start = total ? offset + 1 : 0;
+    var end = offset + returned;
+    return start + "–" + end + " / " + total;
+  }
+
+  function renderOneTransactionPager(rootId, page) {
+    var root = document.getElementById(rootId);
+    if (!root) return;
+    var meta = page || {};
+    root.innerHTML = "";
+    var prev = document.createElement("button");
+    prev.type = "button";
+    prev.className = "secondary";
+    prev.textContent = uiT("transactions_page_prev", "تراکنش‌های قبلی");
+    prev.disabled = !(Number(meta.offset || 0) > 0);
+    prev.onclick = function () {
+      transactionPageOffset = Math.max(0, Number(meta.offset || 0) - Number(meta.limit || TRANSACTION_PAGE_LIMIT));
+      loadDashboard().catch(function (err) {
+        showMessage("err", function () { return uiError(err); });
+      });
+    };
+    var next = document.createElement("button");
+    next.type = "button";
+    next.className = "secondary";
+    next.textContent = uiT("transactions_page_next", "تراکنش‌های بعدی");
+    next.disabled = !meta.has_more;
+    next.onclick = function () {
+      transactionPageOffset = meta.next_offset != null ? Number(meta.next_offset) : Number(meta.offset || 0) + Number(meta.limit || TRANSACTION_PAGE_LIMIT);
+      loadDashboard().catch(function (err) {
+        showMessage("err", function () { return uiError(err); });
+      });
+    };
+    var status = document.createElement("span");
+    status.className = "note";
+    status.textContent = transactionPageLabel(meta);
+    root.appendChild(prev);
+    root.appendChild(status);
+    root.appendChild(next);
+  }
+
+  function renderTransactionPagers(body) {
+    var pages = (body && body.section_pages) || {};
+    renderOneTransactionPager("dashTxPager", body && body.transactions_page);
+    renderOneTransactionPager("ledgerPager", pages.ledger || (body && body.transactions_page));
+    renderOneTransactionPager("revenuesPager", pages.revenues);
+    renderOneTransactionPager("expensesPager", pages.expenses);
+    renderOneTransactionPager("feesPager", pages.fees);
+    renderOneTransactionPager("refundsPager", pages.refunds);
+    renderOneTransactionPager("settlementsPager", pages.settlements);
+    renderOneTransactionPager("reconPager", pages.reconciliation);
+  }
+
+  async function collectTransactionMatches(sectionKey, query) {
+    var offset = 0;
+    var rows = [];
+    while (true) {
+      var params = Object.assign({}, filterParams(), {
+        tx_limit: TRANSACTION_PAGE_LIMIT,
+        tx_offset: offset
+      });
+      var page = await api("owner_finance_dashboard", params);
+      var chunk = sectionKey === "ledger"
+        ? (page.period_entries || [])
+        : ((page.sections && page.sections[sectionKey]) || []);
+      rows = rows.concat(chunk);
+      var meta = sectionKey === "ledger"
+        ? (page.transactions_page || {})
+        : ((page.section_pages && page.section_pages[sectionKey]) || page.transactions_page || {});
+      if (!meta.has_more) break;
+      offset = meta.next_offset != null ? Number(meta.next_offset) : offset + TRANSACTION_PAGE_LIMIT;
+    }
+    return filterLocal(rows, query);
+  }
+
   async function collectArchiveMatches(query) {
     var offset = 0;
     var documents = [];
@@ -1903,6 +2005,7 @@
     document.getElementById("reloadBtn").onclick = function () {
       persistFinanceUi();
       documentPageOffset = 0;
+      transactionPageOffset = 0;
       loadDashboard().then(function () {
         persistFinanceUi();
         showMessage("ok", function () { return uiT("filter_applied", "فیلتر اعمال شد · منبع واحد snapshot."); });
@@ -1995,8 +2098,12 @@
         if (statusId) paintBtnStatus(statusId, "ok", function () { return uiT("pack_json_loaded", "جیسون بسته حسابدار بارگذاری شد."); });
         showSection("accountant");
       } catch (err) {
-        showMessage("err", function () { return uiError(err); });
-        if (statusId) paintBtnStatus(statusId, "err", function () { return uiError(err); });
+        var packJsonError = String((err && err.message) || err || "");
+        if (packJsonError === "export_too_large_use_download") {
+          packJsonError = uiT("pack_json_too_large", "جیسون بسته از حد پاسخ سرور بزرگ‌تر است. بسته زیپ کامل را دانلود کنید.");
+        }
+        showMessage("err", function () { return packJsonError; });
+        if (statusId) paintBtnStatus(statusId, "err", function () { return packJsonError; });
       }
     }
     document.getElementById("pdfBtn").onclick =
@@ -2236,8 +2343,16 @@
       var root = document.getElementById("searchResults");
       root.textContent = "…";
       try {
-        var body = await api("search", { q: q });
-        lastSearchDocs = body.documents || [];
+        var offset = 0;
+        var documents = [];
+        while (true) {
+          var body = await api("search", { q: q, limit: 200, offset: offset });
+          documents = documents.concat(body.documents || []);
+          var meta = body.documents_page || {};
+          if (!meta.has_more) break;
+          offset = meta.next_offset != null ? Number(meta.next_offset) : offset + 200;
+        }
+        lastSearchDocs = documents;
         paintSearchResults(lastSearchDocs);
         showSection("invoices");
       } catch (err) {
@@ -2290,9 +2405,22 @@
     wireLocalSearch("dashTxSearch", "dashTxWrap", function () {
       return (dashCache && dashCache.recent_transactions) || [];
     });
-    wireLocalSearch("ledgerSearch", "ledgerWrap", function () {
-      return (dashCache && (dashCache.period_entries || dashCache.recent_transactions)) || [];
-    });
+    document.getElementById("ledgerSearch").oninput = function () {
+      var query = document.getElementById("ledgerSearch").value;
+      var wrap = document.getElementById("ledgerWrap");
+      if (!String(query || "").trim()) {
+        wrap.innerHTML = txTable((dashCache && (dashCache.period_entries || dashCache.recent_transactions)) || []);
+        bindTxTable(wrap);
+        return;
+      }
+      collectTransactionMatches("ledger", query).then(function (rows) {
+        if (document.getElementById("ledgerSearch").value !== query) return;
+        wrap.innerHTML = txTable(rows);
+        bindTxTable(wrap);
+      }).catch(function (err) {
+        showMessage("err", function () { return uiError(err); });
+      });
+    };
     document.getElementById("archiveSearch").oninput = function () {
       var query = document.getElementById("archiveSearch").value;
       var wrap = document.getElementById("archiveWrap");

@@ -447,7 +447,7 @@ for (const size of SIZES) {
   });
 }
 
-assert.match(apiSource, /paginateDashboardListedDocuments\(dash, filters\)/);
+assert.match(apiSource, /paginateDashboardListedRows\(dash, filters\)/);
 const ownerPageSource = fs.readFileSync(path.join(root, "owner-finance.html"), "utf8");
 assert.match(ownerPageSource, /documents_page/);
 assert.match(ownerPageSource, /exportAllJsonDocuments/);
