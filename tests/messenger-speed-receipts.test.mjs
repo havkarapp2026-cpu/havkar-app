@@ -81,6 +81,8 @@ test("presence heartbeat cannot be forged for another user", () => {
   assert.match(session, /req !== presenceReq/);
   assert.match(session, /staleOnlineAfterOffline/);
   assert.match(chat, /saved-message/);
+  assert.match(chat, /presence-signal/);
+  assert.match(chat, /hmBroadcastPresenceSignal\(true\)/);
   assert.match(chat, /allowWhileSending/);
 });
 

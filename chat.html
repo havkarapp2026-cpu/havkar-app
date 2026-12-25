@@ -128,7 +128,7 @@ html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="soft"]{background:lin
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
 <script src="/havkar-messages-simple.js?v=hm-chat-text-sizes-dec17s"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
-<script src="/havkar-smart-translate.js?v=hm-messenger-speed-receipts-20261225g"></script>
+<script src="/havkar-smart-translate.js?v=hm-messenger-speed-receipts-20261225h"></script>
 <script>
 (function () {
   try {
@@ -3326,7 +3326,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
 <script src="/havkar-messenger-rich.js?v=hm-chat-text-sizes-dec17s"></script>
-<script src="/havkar-messenger-session.js?v=hm-messenger-speed-receipts-20261225g"></script>
+<script src="/havkar-messenger-session.js?v=hm-messenger-speed-receipts-20261225h"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -3354,7 +3354,7 @@ const HAVKAR_CHAT_BUILD =
 
 /* Owner-visible Preview identity — must appear in Settings + header badge. */
 const HAVKAR_MESSENGER_BUILD_ID =
-    "hm-messenger-speed-receipts-20261225g";
+    "hm-messenger-speed-receipts-20261225h";
 const HAVKAR_MESSENGER_BUILD_SHA =
     "messages-settings-hindi";
 const HAVKAR_MESSENGER_PR =
@@ -9526,6 +9526,47 @@ function refreshChatPresenceSubtitle(){
             );
 }
 
+function hmBroadcastPresenceSignal(offline){
+    if(
+        !state.realtimeChannel ||
+        !state.currentUser
+    ){
+        return;
+    }
+    try{
+        state.realtimeChannel.send({
+            type: "broadcast",
+            event: "presence-signal",
+            payload: {
+                user_id: String(state.currentUser.id),
+                offline: !!offline
+            }
+        });
+    }catch(_e){}
+}
+
+function hmRefreshPeerPresenceSoon(){
+    const session = window.HAVKAR_MESSENGER_SESSION;
+    const peerId =
+        typeof conversationPeerUserId === "function"
+            ? conversationPeerUserId(state.currentConversation)
+            : null;
+    if(!session || !peerId) return;
+    const applyPeerRow = function(row){
+        if(!row) return;
+        state.peerPresence = row;
+        state.peerOnline = !!(session.peerLooksOnline && session.peerLooksOnline(row));
+        refreshChatPresenceSubtitle();
+    };
+    const refresh = session.refreshPeerPresence || session.fetchPeerPresence;
+    if(typeof refresh !== "function") return;
+    [0, 220, 520].forEach(function(delay){
+        window.setTimeout(function(){
+            refresh.call(session, peerId, applyPeerRow);
+        }, delay);
+    });
+}
+
 function broadcastTypingState(isTyping){
     if(
         !state.realtimeChannel ||
@@ -12736,6 +12777,27 @@ function attachConversationRealtime(
                                 hmMarkVisibleMessagesRead(conversationId);
                             }
                         }catch(_savedFetch){}
+                    }
+                )
+                .on(
+                    "broadcast",
+                    {
+                        event: "presence-signal"
+                    },
+                    function(payload){
+                        const body =
+                            payload && payload.payload
+                                ? payload.payload
+                                : payload;
+                        if(
+                            !body ||
+                            !state.currentUser ||
+                            String(body.user_id || "") === String(state.currentUser.id)
+                        ){
+                            return;
+                        }
+                        /* Broadcast is only a hint. Online display stays on durable heartbeat. */
+                        hmRefreshPeerPresenceSoon();
                     }
                 )
                 .on(
@@ -17375,8 +17437,29 @@ if(
 ========================================================= */
 
 window.addEventListener(
+    "pagehide",
+    () => {
+        hmBroadcastPresenceSignal(true);
+    }
+);
+window.addEventListener(
+    "offline",
+    () => {
+        hmBroadcastPresenceSignal(true);
+    }
+);
+document.addEventListener(
+    "visibilitychange",
+    () => {
+        hmBroadcastPresenceSignal(document.visibilityState === "hidden");
+    }
+);
+
+window.addEventListener(
     "beforeunload",
     () => {
+
+        hmBroadcastPresenceSignal(true);
 
         removeRealtimeSubscription();
 
