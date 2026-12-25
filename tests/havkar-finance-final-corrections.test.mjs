@@ -213,6 +213,7 @@ assert.match(classicPage, /qs.set\("to", to\)/);
 assert.match(apiSource, /normalizeCsvIssueDateBound/);
 assert.match(apiSource, /filterDocumentsByIssueDate/);
 assert.match(apiSource, /fetchFinanceDocuments/);
+assert.match(apiSource, /paginateDashboardListedDocuments/);
 const documentsSource = fs.readFileSync(
   path.join(root, "lib/havkar-finance-documents.cjs"),
   "utf8"

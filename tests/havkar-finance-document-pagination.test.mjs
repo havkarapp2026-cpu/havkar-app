@@ -10,7 +10,10 @@ import {
 } from "../lib/havkar-finance-documents.cjs";
 import {
   buildDashboard,
-  buildAccountantPackFiles
+  buildAccountantPackFiles,
+  buildExcelSpreadsheetMl,
+  paginateDashboardListedDocuments,
+  DASHBOARD_DOCUMENT_PAGE_SIZE
 } from "../lib/havkar-owner-finance-center.cjs";
 import { buildOwnerSummary } from "../lib/havkar-finance-api.cjs";
 import { buildOwnerReportPdf } from "../lib/havkar-finance-pdf.cjs";
@@ -18,6 +21,7 @@ import { extractPdfText } from "./helpers/extract-pdf-text.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SIZES = [201, 1000, 10000];
+const RESPONSE_LIMIT_BYTES = Math.floor(4.5 * 1024 * 1024);
 const FILTER_FROM = "2026-12-01";
 const FILTER_TO = "2026-12-31";
 
@@ -265,6 +269,38 @@ for (const size of SIZES) {
   assert.equal(dashboardAll.documents_summary.total, size);
   assert.equal(dashboardAll.documents_summary.receipts, size);
 
+  const listedNumbers = [];
+  let offset = 0;
+  let dashboardBytes = 0;
+  let pageCount = 0;
+  while (true) {
+    const page = paginateDashboardListedDocuments(dashboardAll, {
+      limit: DASHBOARD_DOCUMENT_PAGE_SIZE,
+      offset: offset
+    });
+    const pageJson = JSON.stringify(page);
+    dashboardBytes = Math.max(dashboardBytes, Buffer.byteLength(pageJson));
+    assert.equal(page.documents_summary.total, size);
+    assert.equal(page.accounting.documents.total, size);
+    assert.equal(page.sections.snapshot_counts.invoices, size);
+    assert.equal(page.documents.length, page.documents_page.returned);
+    assert.equal(page.sections.invoices.length, page.documents.length);
+    assert.equal(page.sections.archive.length, page.documents.length);
+    assert.ok(page.documents.length <= DASHBOARD_DOCUMENT_PAGE_SIZE);
+    assert.ok(Buffer.byteLength(pageJson) < RESPONSE_LIMIT_BYTES);
+    page.documents.forEach(function (doc) {
+      listedNumbers.push(doc.document_number);
+    });
+    pageCount += 1;
+    if (!page.documents_page.has_more) break;
+    offset = page.documents_page.next_offset;
+  }
+  assert.equal(listedNumbers.length, size);
+  assert.equal(new Set(listedNumbers).size, size);
+  assert.equal(listedNumbers.includes("RC-SYN-00001"), true);
+  assert.equal(listedNumbers.includes("RC-SYN-" + String(size).padStart(5, "0")), true);
+  assert.ok(pageCount >= Math.ceil(size / DASHBOARD_DOCUMENT_PAGE_SIZE));
+
   const dashboardFiltered = await buildDashboard(db, {
     period: "custom",
     from: FILTER_FROM,
@@ -274,6 +310,13 @@ for (const size of SIZES) {
   assert.equal(dashboardFiltered.ok, true);
   assert.equal(dashboardFiltered.documents.length, decemberExpected);
   assert.equal(dashboardFiltered.documents_summary.total, decemberExpected);
+  const filteredPage = paginateDashboardListedDocuments(dashboardFiltered, {
+    limit: DASHBOARD_DOCUMENT_PAGE_SIZE,
+    offset: 0
+  });
+  assert.equal(filteredPage.documents_summary.total, decemberExpected);
+  assert.ok(filteredPage.documents.length <= DASHBOARD_DOCUMENT_PAGE_SIZE);
+  assert.ok(Buffer.byteLength(JSON.stringify(filteredPage)) < RESPONSE_LIMIT_BYTES);
 
   const classicAll = await buildOwnerSummary(db, null, null);
   assert.equal(classicAll.error, undefined);
@@ -314,6 +357,66 @@ for (const size of SIZES) {
   assert.match(packPdfText, /RC-SYN-00001/);
   assert.match(packPdfText, new RegExp("RC-SYN-" + String(size).padStart(5, "0")));
 
+  const jsonListed = [];
+  let jsonOffset = 0;
+  let jsonBytes = 0;
+  while (true) {
+    const listed = paginateDashboardListedDocuments(dashboardAll, {
+      limit: DASHBOARD_DOCUMENT_PAGE_SIZE,
+      offset: jsonOffset
+    });
+    const jsonExport = {
+      ok: true,
+      snapshot_fingerprint: dashboardAll.snapshot_fingerprint,
+      period: dashboardAll.period,
+      filters_applied: dashboardAll.filters_applied,
+      accounting: dashboardAll.accounting,
+      nets: dashboardAll.nets,
+      reconciliation: dashboardAll.reconciliation,
+      by_stream: dashboardAll.by_stream,
+      sections: dashboardAll.sections && dashboardAll.sections.snapshot_counts,
+      documents_summary: dashboardAll.documents_summary,
+      documents: listed.documents,
+      documents_page: listed.documents_page,
+      date_basis: dashboardAll.date_basis,
+      copy_summary: dashboardAll.copy_summary
+    };
+    const jsonText = JSON.stringify(jsonExport);
+    jsonBytes = Math.max(jsonBytes, Buffer.byteLength(jsonText));
+    assert.equal(jsonExport.documents_summary.total, size);
+    assert.ok(Buffer.byteLength(jsonText) < RESPONSE_LIMIT_BYTES);
+    listed.documents.forEach(function (doc) {
+      jsonListed.push(doc.document_number);
+    });
+    if (!listed.documents_page.has_more) break;
+    jsonOffset = listed.documents_page.next_offset;
+  }
+  assert.equal(jsonListed.length, size);
+  assert.equal(jsonListed.includes("RC-SYN-00001"), true);
+  assert.equal(jsonListed.includes("RC-SYN-" + String(size).padStart(5, "0")), true);
+
+  const excel = buildExcelSpreadsheetMl(dashboardAll);
+  assert.equal(excel.ok, true);
+  const packJsonBytes = Buffer.byteLength(
+    JSON.stringify({
+      ok: true,
+      files: {
+        "documents.csv": pack.files["documents.csv"],
+        "transactions.csv": pack.files["transactions.csv"],
+        "refunds.csv": pack.files["refunds.csv"],
+        "financial-summary.csv": pack.files["financial-summary.csv"],
+        "financial-summary.json": pack.files["financial-summary.json"],
+        "manifest.json": pack.files["manifest.json"],
+        "adjustments-audit.csv": pack.files["adjustments-audit.csv"]
+      }
+    })
+  );
+  assert.ok(Buffer.byteLength(csvAll) < RESPONSE_LIMIT_BYTES);
+  assert.ok(pdf.length < RESPONSE_LIMIT_BYTES);
+  assert.ok(pack.zip.length < RESPONSE_LIMIT_BYTES);
+  assert.ok(excel.body.length < RESPONSE_LIMIT_BYTES);
+  assert.ok(packJsonBytes < RESPONSE_LIMIT_BYTES);
+
   const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6;
   measurements.push({
     documents: size,
@@ -326,6 +429,13 @@ for (const size of SIZES) {
     csv_all: csvRowCount(csvAll),
     csv_filtered: csvRowCount(csvFiltered),
     pack_csv: csvRowCount(pack.files["documents.csv"]),
+    listed_documents: listedNumbers.length,
+    dashboard_pages: pageCount,
+    dashboard_response_bytes: dashboardBytes,
+    json_export_response_bytes: jsonBytes,
+    csv_bytes: Buffer.byteLength(csvAll),
+    excel_bytes: excel.body.length,
+    pack_json_bytes: packJsonBytes,
     elapsed_ms: Math.round(elapsedMs),
     pdf_ms: Math.round(pdfMs),
     pack_ms: Math.round(packMs),
@@ -336,6 +446,12 @@ for (const size of SIZES) {
     pack_zip_bytes: pack.zip.length
   });
 }
+
+assert.match(apiSource, /paginateDashboardListedDocuments\(dash, filters\)/);
+const ownerPageSource = fs.readFileSync(path.join(root, "owner-finance.html"), "utf8");
+assert.match(ownerPageSource, /documents_page/);
+assert.match(ownerPageSource, /exportAllJsonDocuments/);
+assert.match(ownerPageSource, /collectArchiveMatches/);
 
 const outPath =
   process.env.HK_FINANCE_PAGINATION_METRICS ||

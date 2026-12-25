@@ -544,6 +544,7 @@
         <button type="button" id="searchBtn" data-i18n="search_archive_btn">جستجو آرشیو</button>
       </div>
       <div class="table-wrap" id="invoicesWrap"></div>
+      <div class="toolbar" id="invoicesPager"></div>
       <div id="searchResults" style="margin-top:12px"></div>
     </div>
     <div class="card" id="has129LegalBannerCard">
@@ -647,6 +648,7 @@
       <h2 data-i18n="archive_title">آرشیو اسناد</h2>
       <input class="table-search" id="archiveSearch" placeholder="جستجو آرشیو…" data-i18n-placeholder="search_archive">
       <div class="table-wrap" id="archiveWrap"></div>
+      <div class="toolbar" id="archivePager"></div>
     </div>
   </section>
 
@@ -697,6 +699,8 @@
   });
   var accessToken = "";
   var dashCache = null;
+  var documentPageOffset = 0;
+  var DOCUMENT_PAGE_LIMIT = 200;
   var activeSection = "dashboard";
   var txRowsByKey = {};
   var txRowSeq = 0;
@@ -1118,7 +1122,9 @@
       currency: document.getElementById("currencyFilter").value || null,
       country: document.getElementById("countryFilter").value || null,
       payment_method: document.getElementById("methodFilter").value || null,
-      q: document.getElementById("tableSearchGlobal").value || null
+      q: document.getElementById("tableSearchGlobal").value || null,
+      limit: DOCUMENT_PAGE_LIMIT,
+      offset: documentPageOffset
     };
   }
 
@@ -1502,8 +1508,9 @@
     } else {
       parts.push("<p class='note'>" + esc(uiT("mismatch_none", "هشدار عدم تطبیق فعال نیست.")) + "</p>");
     }
-    if (dash.overdue_invoices && dash.overdue_invoices.length) {
-      parts.push("<p class='message err' style='margin:0 0 8px'>" + esc(uiT("overdue", "فاکتور سررسید")) + ": " + dash.overdue_invoices.length + "</p>");
+    var overdueCount = dash.overdue_count != null ? Number(dash.overdue_count) : ((dash.overdue_invoices && dash.overdue_invoices.length) || 0);
+    if (overdueCount) {
+      parts.push("<p class='message err' style='margin:0 0 8px'>" + esc(uiT("overdue", "فاکتور سررسید")) + ": " + overdueCount + "</p>");
     } else {
       parts.push("<p class='note'>" + esc(uiT("overdue_none", "فاکتور سررسید: هیچ.")) + "</p>");
     }
@@ -1646,6 +1653,7 @@
     document.getElementById("archiveWrap").innerHTML = docsTable(docs);
     bindDocButtons(document.getElementById("invoicesWrap"));
     bindDocButtons(document.getElementById("archiveWrap"));
+    renderDocumentPagers(body);
     bindTxTable(document.getElementById("dashTxWrap"));
     bindTxTable(document.getElementById("ledgerWrap"));
     bindTxTable(document.getElementById("revenuesWrap"));
@@ -1737,6 +1745,92 @@
     return body;
   }
 
+  function documentPageLabel(body) {
+    var page = (body && body.documents_page) || {};
+    var total = page.total != null ? page.total : ((body && body.documents_summary && body.documents_summary.total) || 0);
+    var offset = Number(page.offset || 0);
+    var returned = Number(page.returned != null ? page.returned : ((body && body.documents) || []).length);
+    var start = total ? offset + 1 : 0;
+    var end = offset + returned;
+    return start + "–" + end + " / " + total;
+  }
+
+  function renderDocumentPagers(body) {
+    ["invoicesPager", "archivePager"].forEach(function (id) {
+      var root = document.getElementById(id);
+      if (!root) return;
+      var page = (body && body.documents_page) || {};
+      root.innerHTML = "";
+      var prev = document.createElement("button");
+      prev.type = "button";
+      prev.className = "secondary";
+      prev.textContent = uiT("documents_page_prev", "اسناد قبلی");
+      prev.disabled = !(Number(page.offset || 0) > 0);
+      prev.onclick = function () {
+        documentPageOffset = Math.max(0, Number(page.offset || 0) - Number(page.limit || DOCUMENT_PAGE_LIMIT));
+        loadDashboard().catch(function (err) {
+          showMessage("err", function () { return uiError(err); });
+        });
+      };
+      var next = document.createElement("button");
+      next.type = "button";
+      next.className = "secondary";
+      next.textContent = uiT("documents_page_next", "اسناد بعدی");
+      next.disabled = !page.has_more;
+      next.onclick = function () {
+        documentPageOffset = page.next_offset != null ? Number(page.next_offset) : Number(page.offset || 0) + Number(page.limit || DOCUMENT_PAGE_LIMIT);
+        loadDashboard().catch(function (err) {
+          showMessage("err", function () { return uiError(err); });
+        });
+      };
+      var status = document.createElement("span");
+      status.className = "note";
+      status.textContent = documentPageLabel(body);
+      root.appendChild(prev);
+      root.appendChild(status);
+      root.appendChild(next);
+    });
+  }
+
+  async function collectArchiveMatches(query) {
+    var offset = 0;
+    var documents = [];
+    while (true) {
+      var params = Object.assign({}, filterParams(), { limit: DOCUMENT_PAGE_LIMIT, offset: offset });
+      var page = await api("owner_finance_dashboard", params);
+      documents = documents.concat(page.documents || []);
+      var meta = page.documents_page || {};
+      if (!meta.has_more) break;
+      offset = meta.next_offset != null ? Number(meta.next_offset) : offset + DOCUMENT_PAGE_LIMIT;
+    }
+    return filterLocal(documents, query);
+  }
+
+  async function exportAllJsonDocuments() {
+    var offset = 0;
+    var merged = null;
+    var documents = [];
+    while (true) {
+      var params = Object.assign({}, filterParams(), { limit: DOCUMENT_PAGE_LIMIT, offset: offset });
+      var page = await api("export_json", params);
+      if (!merged) merged = page;
+      documents = documents.concat(page.documents || []);
+      var meta = page.documents_page || {};
+      if (!meta.has_more) break;
+      offset = meta.next_offset != null ? Number(meta.next_offset) : offset + DOCUMENT_PAGE_LIMIT;
+    }
+    merged.documents = documents;
+    merged.documents_page = {
+      total: (merged.documents_summary && merged.documents_summary.total) || documents.length,
+      limit: documents.length,
+      offset: 0,
+      returned: documents.length,
+      has_more: false,
+      next_offset: null
+    };
+    return merged;
+  }
+
   function wireLocalSearch(inputId, wrapId, sourceFn) {
     var input = document.getElementById(inputId);
     if (!input) return;
@@ -1808,6 +1902,7 @@
     restoreFinanceUi();
     document.getElementById("reloadBtn").onclick = function () {
       persistFinanceUi();
+      documentPageOffset = 0;
       loadDashboard().then(function () {
         persistFinanceUi();
         showMessage("ok", function () { return uiT("filter_applied", "فیلتر اعمال شد · منبع واحد snapshot."); });
@@ -1847,7 +1942,7 @@
     };
     document.getElementById("jsonBtn").onclick = async function () {
       try {
-        var body = await api("export_json", filterParams());
+        var body = await exportAllJsonDocuments();
         var blob = new Blob([JSON.stringify(body, null, 2)], { type: "application/json" });
         if (blob.size < 20) throw new Error("empty_or_corrupt_file_refused");
         var objectUrl = URL.createObjectURL(blob);
@@ -2199,12 +2294,22 @@
       return (dashCache && (dashCache.period_entries || dashCache.recent_transactions)) || [];
     });
     document.getElementById("archiveSearch").oninput = function () {
-      var docs = (dashCache && dashCache.documents) || [];
-      var filtered = filterLocal(docs, document.getElementById("archiveSearch").value);
+      var query = document.getElementById("archiveSearch").value;
       var wrap = document.getElementById("archiveWrap");
-      wrap.innerHTML = docsTable(filtered);
-      bindDocButtons(wrap);
-      bindTxTable(wrap);
+      if (!String(query || "").trim()) {
+        wrap.innerHTML = docsTable((dashCache && dashCache.documents) || []);
+        bindDocButtons(wrap);
+        bindTxTable(wrap);
+        return;
+      }
+      collectArchiveMatches(query).then(function (docs) {
+        if (document.getElementById("archiveSearch").value !== query) return;
+        wrap.innerHTML = docsTable(filterLocal(docs, query));
+        bindDocButtons(wrap);
+        bindTxTable(wrap);
+      }).catch(function (err) {
+        showMessage("err", function () { return uiError(err); });
+      });
     };
 
     document.getElementById("txModalClose").onclick = closeTxModal;
