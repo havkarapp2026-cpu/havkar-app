@@ -75,4 +75,5 @@ test("round-3 translate ensure path still present", () => {
   assert.match(chat, /hmEnsureIncomingTranslations/);
   assert.match(chat, /hmSyncTranslationTargetToUiLang/);
   assert.match(chat, /havkar_chat_translation_v3/);
+  assert.match(chat, /hmViewerTranslateLang/);
 });

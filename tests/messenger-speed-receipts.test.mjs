@@ -1,0 +1,71 @@
+/**
+ * Messenger jump / speed / translation / presence / receipt contracts.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const chat = fs.readFileSync("chat.html", "utf8");
+const session = fs.readFileSync("havkar-messenger-session.js", "utf8");
+const migration = fs.readFileSync(
+  "supabase/migrations/20261225_messenger_presence_receipts_translation.sql",
+  "utf8"
+);
+const rich = fs.readFileSync("havkar-messenger-rich.js", "utf8");
+
+test("jump-to-latest arrow exists and respects near-bottom hide", () => {
+  assert.match(chat, /id="hmJumpLatest"/);
+  assert.match(chat, /hmJumpLatestCount/);
+  assert.match(session, /function isNearBottom/);
+  assert.match(session, /jumpUnread/);
+  assert.match(session, /inset-inline-end|renderJump/);
+  assert.match(chat, /livePaint && stick/);
+});
+
+test("text send is optimistic, durable, and idempotent", () => {
+  assert.match(chat, /hmShowLocalPending/);
+  assert.match(chat, /havkar_chat_outbox_v2|upsertOutbox/);
+  assert.match(chat, /p_client_message_id/);
+  assert.match(chat, /_local_sending/);
+  assert.match(session, /havkar_chat_outbox_v2/);
+  assert.match(chat, /flushChatOutbox/);
+  assert.doesNotMatch(
+    chat.slice(chat.indexOf("async function sendMessage"), chat.indexOf("async function sendMessage") + 1800),
+    /input\.disabled\s*=\s*true/
+  );
+});
+
+test("translation is per conversation and independent of UI language", () => {
+  assert.match(chat, /hmViewerTranslateLang/);
+  assert.match(chat, /hmPersistConversationTranslationPrefs/);
+  assert.match(chat, /id="hmWriteLangSelect"/);
+  assert.match(chat, /id="hmAutoDetectSource"/);
+  assert.match(chat, /id="hmUseContactLangTarget"/);
+  assert.match(chat, /code:"hi"/);
+  assert.match(chat, /code:"zh"/);
+  assert.match(chat, /code:"ko"/);
+  assert.match(migration, /messenger_conversation_prefs/);
+});
+
+test("presence heartbeat cannot be forged for another user", () => {
+  assert.match(migration, /havkar_presence_heartbeat/);
+  assert.match(migration, /user_id = auth\.uid\(\)/);
+  assert.match(migration, /havkar_get_peer_presence/);
+  assert.match(migration, /havkar_users_are_blocked/);
+  assert.match(chat, /formatLastSeen/);
+  assert.match(session, /STALE_MS/);
+});
+
+test("read receipts require a viewed message id", () => {
+  assert.match(migration, /havkar_mark_viewed_messages_read/);
+  assert.match(chat, /hmMarkVisibleMessagesRead/);
+  assert.match(chat, /mergeReceipt/);
+  assert.match(session, /function mergeReceipt/);
+});
+
+test("images compress and load lazily without dropping voice notes", () => {
+  assert.match(session, /compressImageFile/);
+  assert.match(chat, /compressImageFile/);
+  assert.match(rich, /img\.loading = "lazy"/);
+  assert.match(rich, /havkar-voice-note/);
+});
