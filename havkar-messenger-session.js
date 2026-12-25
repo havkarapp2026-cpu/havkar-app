@@ -502,10 +502,18 @@
     return "Last seen " + new Date(iso).toLocaleString();
   }
 
+  function staleOnlineAfterOffline(row) {
+    if (!lastPeerPresence || lastPeerPresence.online !== false || !row || row.online !== true) return false;
+    var prev = Date.parse(lastPeerPresence.last_seen_at || "") || 0;
+    var next = Date.parse(row.last_seen_at || "") || 0;
+    return !next || next <= prev;
+  }
+
   function refreshPeerPresence(peerId, onUpdate) {
     var req = ++presenceReq;
     return fetchPeerPresence(peerId).then(function (row) {
       if (!row || req < presenceApplied) return row;
+      if (staleOnlineAfterOffline(row)) return lastPeerPresence;
       presenceApplied = req;
       lastPeerPresence = row;
       if (typeof onUpdate === "function") onUpdate(row);
