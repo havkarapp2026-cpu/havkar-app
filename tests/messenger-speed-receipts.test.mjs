@@ -98,6 +98,9 @@ test("presence heartbeat cannot be forged for another user", () => {
   assert.match(chat, /_local_preview_url/);
   assert.match(session, /prefsSaveChain/);
   assert.match(smart, /rate_limited/);
+  const i18n = fs.readFileSync("havkar-i18n.js", "utf8");
+  assert.match(i18n, /mergedUiGlossary/);
+  assert.match(i18n, /ui21PackCache/);
 });
 
 test("read receipts require a viewed message id", () => {
