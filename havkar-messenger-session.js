@@ -22,6 +22,8 @@
   var presenceClient = null;
   var presenceUserId = null;
   var lastPeerPresence = null;
+  var presenceReq = 0;
+  var presenceApplied = 0;
 
   function $(id) {
     return document.getElementById(id);
@@ -467,8 +469,7 @@
         p_peer_id: peerId
       });
       if (res.error) return null;
-      lastPeerPresence = res.data || null;
-      return lastPeerPresence;
+      return res.data || null;
     } catch (_e) {
       return null;
     }
@@ -501,13 +502,22 @@
     return "Last seen " + new Date(iso).toLocaleString();
   }
 
+  function refreshPeerPresence(peerId, onUpdate) {
+    var req = ++presenceReq;
+    return fetchPeerPresence(peerId).then(function (row) {
+      if (!row || req < presenceApplied) return row;
+      presenceApplied = req;
+      lastPeerPresence = row;
+      if (typeof onUpdate === "function") onUpdate(row);
+      return row;
+    });
+  }
+
   function startPeerPresencePoll(peerId, onUpdate) {
     if (presencePollTimer) clearInterval(presencePollTimer);
     if (!peerId) return;
     var tick = function () {
-      fetchPeerPresence(peerId).then(function (row) {
-        if (typeof onUpdate === "function") onUpdate(row);
-      });
+      refreshPeerPresence(peerId, onUpdate);
     };
     tick();
     presencePollTimer = setInterval(tick, PRESENCE_POLL_MS);
@@ -570,6 +580,7 @@
     startPresence: startPresence,
     stopPresence: stopPresence,
     fetchPeerPresence: fetchPeerPresence,
+    refreshPeerPresence: refreshPeerPresence,
     startPeerPresencePoll: startPeerPresencePoll,
     formatLastSeen: formatLastSeen,
     heartbeat: heartbeat,
