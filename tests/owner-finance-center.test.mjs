@@ -491,7 +491,7 @@ const copyText = buildCopySummaryText({
   },
   reconciliation: { matched_count: 12, unreconciled_count: 0, duplicate_exception_count: 2 }
 });
-assert.match(copyText, /Fingerprint: abc123/);
+assert.match(copyText, /Report fingerprint: abc123/);
 assert.match(copyText, /€11\.06/);
 assert.match(copyText, /Giovanni/);
 
@@ -592,7 +592,7 @@ assert.doesNotMatch(api, /SUPABASE_ANON_KEY/);
 assert.doesNotMatch(api, /owner-report\.pdf_base64/);
 
 const ownerPageHas129 = fs.readFileSync(path.join(root, "owner-finance.html"), "utf8");
-assert.match(ownerPageHas129, /LEGAL ISSUANCE DISABLED/);
+assert.match(ownerPageHas129, /صدور قانونی غیرفعال/);
 assert.match(ownerPageHas129, /has129Btn/);
 assert.match(ownerPageHas129, /einvoice_xml_test_export/);
 

@@ -22,14 +22,17 @@ assert.equal(page.includes("HAVKAR_I18N.setLanguage"), false);
 assert.equal(page.includes("tx-ltr"), true);
 assert.equal(page.includes("max-height:calc(100% - 18px)"), true);
 assert.match(page, /padding:22px 8px 32px/);
-assert.equal(page.includes('+ "\\u2069" +\n      " · " + uiT("fingerprint"'), true);
+assert.equal(page.includes('+ "\\u2069" +\n      " · " + uiT("report_fingerprint"'), true);
 assert.equal(page.includes("data-hk-theme-slot"), true);
 assert.equal(page.includes("owner_signed_in"), true);
 assert.equal(page.includes("Math.abs(Number(item.revenue_cents"), false);
 assert.equal(page.includes('id="ownerChip" data-i18n="session_wait"'), false);
-assert.match(page, /AUTH\/NOOP مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود/);
+assert.match(page, /ورود بدون ارسال مالک در ۲۳ دسامبر ۲۰۲۶ موفق بود/);
 assert.match(page, /اجازه ارسال نامه یا فاکتور نیست/);
-assert.match(page, /بررسی AUTH\/NOOP صندوق PEC/);
+assert.match(page, /بررسی ورود بدون ارسال صندوق پست گواهی‌شده/);
+assert.equal(pageI18n.strings.fa.page_sub.includes("FatturaPA"), false);
+assert.equal(pageI18n.strings.fa.page_sub.includes("Giovanni"), false);
+assert.equal(pageI18n.strings.sv.classic_ready.includes("ä"), true);
 
 const requiredKeys = [
   "page_title", "tab_dashboard", "filters", "apply_filter", "auth_noop_btn",
@@ -45,8 +48,26 @@ const capabilityKeys = [
 for (const code of expectedLangs) {
   pageI18n.setLang(code);
   const pack = pageI18n.strings[code];
-  assert.equal(Object.keys(pack).length, 364, code);
+  assert.equal(Object.keys(pack).length, 439, code);
+  assert.equal(String(pack.doc_test || "").length > 2, true, code + " doc_test");
+  assert.equal(String(pack.doc_recorded || "").length > 2, true, code + " doc_recorded");
+  assert.equal(String(pack.stat_test_receipts || "").length > 2, true, code + " stat_test_receipts");
+  assert.equal(String(pack.ceiling_basis || "").length > 8, true, code + " ceiling_basis");
+  assert.equal(pack.fattura_title.includes("HAS-78"), false, code + " raw HAS-78");
+  assert.equal(/HAS-\d+/.test([pack.has78_btn, pack.has129_btn, pack.has59_btn, pack.has78_loaded, pack.has129_loaded, pack.schema_missing, pack.schema_present, pack.has59_done, pack.history_graceful, pack.pec_path_note, pack.forfettario_title].join(" ")), false, code + " raw HAS code");
+  assert.equal(String(pack.xml_btn || "").length > 2, true, code + " xml_btn");
+  if (code !== "en") assert.notEqual(pack.col_sdi, "SdI", code + " raw SdI");
+  assert.equal(String(pack.load_failed || "").length > 8, true, code + " load_failed");
+  assert.equal(String(pack.schema_load_failed || "").length > 8, true, code + " schema_load_failed");
+  assert.equal(String(pack.date_basis_note || "").length > 8, true, code + " date_basis_note");
+  assert.equal(String(pack.date_hint || "").length > 3, true, code + " date_hint");
   assert.equal(String(pack.FORMAT_ONLY_NOT_VIES || "").length > 3, true, code + " FORMAT_ONLY_NOT_VIES");
+  assert.equal(String(pack.vies_waiting || "").length > 3, true, code + " vies_waiting");
+  assert.equal(String(pack.vies_format_valid || "").length > 8, true, code + " vies_format_valid");
+  assert.equal(String(pack.vies_not_confirmation || "").length > 8, true, code + " vies_not_confirmation");
+  assert.equal(String(pack.action_waiting || "").length > 3, true, code + " action_waiting");
+  assert.equal(String(pack.draft_note || "").length > 8, true, code + " draft_note");
+  assert.equal(String(pack.status_note_owner || "").length > 8, true, code + " status_note_owner");
   assert.notEqual(pack.FORMAT_ONLY_NOT_VIES, "FORMAT_ONLY_NOT_VIES", code + " raw FORMAT_ONLY_NOT_VIES");
   assert.equal(String(pack.placeholder_method || "").length > 3, true, code + " placeholder_method");
   assert.equal(String(pack.placeholder_search || "").length > 3, true, code + " placeholder_search");
@@ -60,10 +81,22 @@ for (const code of expectedLangs) {
     assert.equal(pack.placeholder_search, "Reference / note / stream");
     assert.equal(pack.auto_send, "Automatic send");
     assert.equal(pack.no, "No");
+    assert.equal(pack.from, "From date");
+    assert.equal(pack.to, "To date");
+    assert.equal(pack.back, "Back");
   }
   if (code === "fa") {
     assert.equal(pack.no, "نه");
     assert.equal(pack.off, "خاموش");
+    assert.equal(pack.from, "از تاریخ");
+    assert.equal(pack.to, "تا تاریخ");
+    assert.equal(pack.back, "بازگشت");
+    assert.equal(pack.dir_in, "ورود");
+    assert.equal(pack.dir_out, "خروج");
+    assert.equal(pack.revenues_title.includes("HAVKAR"), false);
+    assert.equal(pack.havkar_pays.includes("HAVKAR"), false);
+    assert.equal(pack.vies_check, "بررسی قالب سامانه مالیات اروپا");
+    assert.equal(pack.vies_not_confirmation.includes("تأیید مالیاتی"), true);
   }
   assert.notEqual(pack.no, "خبر", code + " no reads as news");
   assert.equal(String(pack.no || "").length > 0, true, code + " no");
@@ -121,5 +154,16 @@ pageI18n.setLang("en");
 assert.equal(pageI18n.t("page_title"), "Finance center and invoices");
 pageI18n.setLang("fa");
 assert.equal(pageI18n.t("page_title"), "مرکز مالی و فاکتورها");
+assert.equal(pageI18n.languageLabel("it"), "ایتالیایی");
+assert.equal(pageI18n.languageLabel("ckb"), "کوردی — سۆرانی");
+assert.equal(pageI18n.languageLabel("kmr"), "Kurdî — Kurmancî");
+assert.equal(pageI18n.languageLabel("ku"), "کوردی — سۆرانی");
+assert.notEqual(pageI18n.languageLabel("ckb"), "ku");
+assert.notEqual(pageI18n.languageLabel("kmr"), "ku");
+assert.equal(pageI18n.isRtl("ckb"), true);
+assert.equal(pageI18n.isRtl("kmr"), false);
+assert.equal(pageI18n.t("date_hint"), "سال / ماه / روز");
+assert.match(pageI18n.formatDateHint("2026-12-24"), /۱۴۰۵|دی/);
+assert.equal(pageI18n.formatDateHint(""), "سال / ماه / روز");
 
 console.log("OWNER_FINANCE_PAGE_I18N_TEST_OK");

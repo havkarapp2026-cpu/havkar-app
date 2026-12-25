@@ -36,7 +36,13 @@ assert.equal(pageGate.readPageHtml("owner-finance.html.bak"), null);
 
 const served = pageGate.readPageHtml("owner-finance.html");
 assert.match(served, /id="pecAuthNoopBtn"/);
-assert.match(served, /بررسی AUTH\/NOOP صندوق PEC/);
+assert.match(served, /id="financeBackBar"/);
+assert.match(served, /id="fromDate"/);
+assert.match(served, /از تاریخ/);
+assert.match(served, /بررسی ورود بدون ارسال صندوق پست گواهی‌شده/);
+assert.match(served, /تا تاریخ/);
+assert.match(served, /id="receiptLang"/);
+assert.match(served, /فارسی/);
 assert.match(served, /\/api\/havkar-pec-worker\?action=auth_noop/);
 assert.match(served, /Authorization: "Bearer " \+ accessToken/);
 assert.match(ownerFinance, /data-section="invoices"/);
