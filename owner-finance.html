@@ -453,6 +453,9 @@
           <button type="button" id="jsonBtn" class="ghost" data-i18n="json_btn">جیسون</button>
           <button type="button" id="pdfBtn" class="ghost" data-i18n="pdf_btn">پی‌دی‌اف</button>
           <button type="button" id="zipBtn" class="ghost" data-i18n="zip_accountant">زیپ حسابدار</button>
+          <button type="button" id="synthetic5Btn" class="ghost" hidden>آزمایش ۵ مگابایت</button>
+          <button type="button" id="synthetic25Btn" class="ghost" hidden>آزمایش ۲۵ مگابایت</button>
+          <button type="button" id="synthetic50Btn" class="ghost" hidden>آزمایش ۵۰ مگابایت</button>
         </div>
       </div>
     </div>
@@ -2136,6 +2139,29 @@
         showMessage("err", function () { return uiError(err); });
       }
     };
+    (function bindSyntheticPreviewDownloads() {
+      var host = String(location.hostname || "").toLowerCase();
+      var preview = host.endsWith(".vercel.app") && host !== "havkar-app.vercel.app";
+      [5, 25, 50].forEach(function (mb) {
+        var btn = document.getElementById("synthetic" + mb + "Btn");
+        if (!btn) return;
+        btn.hidden = !preview;
+        if (!preview) return;
+        btn.onclick = async function () {
+          try {
+            var bytes = await downloadBlob(
+              downloadUrlFor("synthetic_export_stream", { mb: mb }),
+              "havkar-finance-synthetic-" + mb + "mb.bin"
+            );
+            showMessage("ok", function () {
+              return "دانلود آزمایشی کامل شد (" + bytes + " بایت). داده مالی واقعی خوانده یا نوشته نشد.";
+            });
+          } catch (err) {
+            showMessage("err", function () { return uiError(err); });
+          }
+        };
+      });
+    })();
     document.getElementById("jsonBtn").onclick = async function () {
       try {
         var body = await exportAllJsonDocuments();

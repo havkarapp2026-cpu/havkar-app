@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script src="/havkar-theme-boot.js"></script>
+<script src="/havkar-finance-preview-oauth.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/havkar-icon-16-20261022-v3.png">
@@ -716,8 +717,22 @@ import {
    CORRECT PROJECT
 ========================================================= */
 
+const HAVKAR_FINANCE_LOGIN_NEXT =
+    window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
+    typeof HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath === "function"
+        ? HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath(
+            new URLSearchParams(window.location.search).get("next")
+          )
+        : "";
+
 const HAVKAR_ACTIVE_SUPABASE =
-    typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+    HAVKAR_FINANCE_LOGIN_NEXT
+        ? {
+            url: window.HAVKAR_SUPABASE_CONFIG.url,
+            publishableKey: window.HAVKAR_SUPABASE_CONFIG.publishableKey,
+            env: "production"
+          }
+        : typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
         ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
         : {
             url: window.HAVKAR_SUPABASE_CONFIG.url,
@@ -1217,16 +1232,17 @@ googleBtn.addEventListener("click", async () => {
             HAVKAR_MESSENGER_AUTH.rememberReturn(messengerNext);
         }
         /*
-         * Owner Finance next: OAuth must return to THIS origin with next preserved.
+         * Owner Finance next: Preview starts Production Auth and returns through
+         * the allowlisted Production login URL, then back to this Preview origin.
          * Messenger Staging Google: previewLoginUrl() (Production-safe messenger path).
          * Do NOT use staging.havkar.online Site-URL bridge here — production still
          * ships a stale bridge PREVIEW (daca79) that delivers OLD Messenger
          * (Buyer/Seller, no build badge). Owner 2026-12-06 12:51 failure.
          */
         let redirectTo;
-        if (financeNext && window.HAVKAR_MESSENGER_AUTH &&
-            typeof HAVKAR_MESSENGER_AUTH.previewLoginUrl === "function") {
-            redirectTo = HAVKAR_MESSENGER_AUTH.previewLoginUrl(financeNext);
+        if (financeNext && window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
+            typeof HAVKAR_FINANCE_PREVIEW_OAUTH.oauthRedirectUrl === "function") {
+            redirectTo = HAVKAR_FINANCE_PREVIEW_OAUTH.oauthRedirectUrl(financeNext);
         } else if (financeNext || healthNext) {
             const u = new URL("/login.html", window.location.origin);
             u.searchParams.set("next", financeNext || healthNext);
@@ -2295,7 +2311,13 @@ function authCallbackMessage(){
   try {
     var cfg = typeof HAVKAR_RESOLVE_SUPABASE_CONFIG === "function" ? HAVKAR_RESOLVE_SUPABASE_CONFIG() : null;
     var el = document.getElementById("stagingLoginBanner");
-    if (el && cfg && cfg.env === "staging") el.style.display = "block";
+    var financeNext = window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
+      typeof HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath === "function"
+        ? HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath(
+            new URLSearchParams(location.search || "").get("next")
+          )
+        : "";
+    if (el && cfg && cfg.env === "staging" && !financeNext) el.style.display = "block";
   } catch (_e) {}
 })();
 </script>

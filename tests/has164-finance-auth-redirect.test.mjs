@@ -176,7 +176,9 @@ test("login.html honours finance next before goMessengerAfterAuth", () => {
   assert.match(login, /getAllowedOwnerFinanceNextFromUrl/);
   assert.match(login, /goAllowedOwnerFinanceNext/);
   assert.match(login, /isAllowedOwnerFinanceNext/);
-  assert.match(login, /previewLoginUrl\(financeNext\)/);
+  assert.match(login, /havkar-finance-preview-oauth\.js/);
+  assert.match(login, /oauthRedirectUrl\(financeNext\)/);
+  assert.match(login, /HAVKAR_FINANCE_LOGIN_NEXT/);
   assert.match(login, /Owner Finance allowlisted next wins over Staging→Messenger hijack/);
   // Messenger Continue button path still present
   assert.match(login, /goMessengerAfterAuth\(\)/);
