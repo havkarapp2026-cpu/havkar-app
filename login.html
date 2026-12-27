@@ -1233,18 +1233,26 @@ googleBtn.addEventListener("click", async () => {
             if (HAVKAR_DB_ENV === "staging") u.searchParams.set("havkar_db", "staging");
             redirectTo = u.href;
         } else if (HAVKAR_DB_ENV === "staging" || messengerNext) {
-            const pinnedLogin =
-                window.HAVKAR_MESSENGER_AUTH &&
-                typeof HAVKAR_MESSENGER_AUTH.previewLoginUrl === "function"
-                    ? HAVKAR_MESSENGER_AUTH.previewLoginUrl()
-                    : new URL(
-                          "/login.html?havkar_db=staging&next=" +
-                              encodeURIComponent(
-                                  messengerNext ||
-                                      "/chat.html?havkar_db=staging"
-                              ),
-                          window.location.origin
-                      ).href;
+            const previewHost =
+                /\.vercel\.app$/i.test(location.hostname) &&
+                location.hostname !== "havkar-app.vercel.app";
+            // Staging Auth keeps the exact Preview /login.html return.
+            // The same login URL with a query string is stored as staging.havkar.online.
+            const pinnedLogin = previewHost
+                ? (location.origin + "/login.html")
+                : (
+                    window.HAVKAR_MESSENGER_AUTH &&
+                    typeof HAVKAR_MESSENGER_AUTH.previewLoginUrl === "function"
+                        ? HAVKAR_MESSENGER_AUTH.previewLoginUrl()
+                        : new URL(
+                              "/login.html?havkar_db=staging&next=" +
+                                  encodeURIComponent(
+                                      messengerNext ||
+                                          "/chat.html?havkar_db=staging"
+                                  ),
+                              window.location.origin
+                          ).href
+                );
             redirectTo = pinnedLogin;
         } else {
             const redirectUrl = new URL(

@@ -183,6 +183,17 @@ test("login.html honours finance next before goMessengerAfterAuth", () => {
   assert.match(login, /accountContinueMessenger/);
 });
 
+test("Preview messenger Google return uses the exact Staging login URL", () => {
+  const login = read("login.html");
+  assert.match(login, /location\.origin \+ "\/login\.html"/);
+  assert.match(login, /previewHost/);
+  assert.match(login, /previewLoginUrl\(financeNext\)/);
+  assert.doesNotMatch(
+    login,
+    /previewHost[\s\S]{0,180}previewLoginUrl\(\)/
+  );
+});
+
 test("messenger chat next regression: login still remembers messenger intent", () => {
   const login = read("login.html");
   assert.match(login, /chat\\.html\|messenger/i);
