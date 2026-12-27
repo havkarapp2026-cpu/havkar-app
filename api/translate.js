@@ -172,10 +172,9 @@ function isProductionPaidHost(origin) {
 /**
  * Paid Google calls only on Production host (havkar.online).
  * Preview / non-production / soft-kill (env or DB) → mock or cache only.
- * Multi-instance note: in-process singleFlight does not span serverless
- * isolates; durable cache + upsert collapses repeats. Residual window:
- * two cold instances can both miss cache once for the same key, then both
- * store — at most one extra Google call per key until cache warms.
+ * Cross-instance duplicate prevention uses a Staging/Production claim row.
+ * If the claim cannot be taken, this instance waits for the durable cache
+ * and does not call Google. A missing claim function fails closed.
  */
 function mayCallGoogle(origin, softKillDb, authProject) {
   if (softKillDb === true) {
@@ -345,8 +344,9 @@ function trustedClientIp(req) {
 function getSupabaseAdmin() {
   const preview = require("../lib/havkar-preview-supabase.cjs");
   if (preview.isPreviewRuntime()) {
-    const authClient = preview.previewAuthClient();
-    return authClient.ok ? authClient.client : null;
+    const admin = preview.previewAdminClient();
+    if (!admin.ok || preview.isProductionSupabaseUrl(admin.url)) return null;
+    return admin.client;
   }
   const url = process.env.SUPABASE_URL || "";
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -1021,6 +1021,63 @@ async function singleFlightRun(key, fn) {
   return promise;
 }
 
+function translationClaimKey(flightKey) {
+  return crypto.createHash("sha256").update(String(flightKey || "")).digest("hex");
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function claimGoogleFlight(claimKey) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return { ok: false, owned: false, token: "" };
+  const token = crypto.randomUUID();
+  try {
+    const { data, error } = await supabase.rpc("translation_google_claim", {
+      p_cache_key: claimKey,
+      p_claim_token: token,
+      p_ttl_seconds: 20
+    });
+    if (error) return { ok: false, owned: false, token: "" };
+    return { ok: true, owned: data === true, token };
+  } catch (_e) {
+    return { ok: false, owned: false, token: "" };
+  }
+}
+
+async function releaseGoogleFlight(claimKey, token) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase || !token) return;
+  try {
+    await supabase.rpc("translation_google_release", {
+      p_cache_key: claimKey,
+      p_claim_token: token
+    });
+  } catch (_e) {
+    console.error("[HAVKAR Translation] claim release failed");
+  }
+}
+
+async function waitForDurableTexts(texts, sourceLanguage, targetLanguage) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const hits = [];
+    for (const text of texts) {
+      const cached = await lookupDurableCache(
+        makeCacheKey(text, sourceLanguage, targetLanguage)
+      );
+      if (!cached) {
+        hits.length = 0;
+        break;
+      }
+      hits.push(cached);
+    }
+    if (hits.length === texts.length) return hits;
+    await sleep(150);
+  }
+  return null;
+}
+
 async function handler(req, res) {
   const cors = applyCors(req, res);
   if (!cors.allowed) {
@@ -1378,25 +1435,79 @@ async function handler(req, res) {
     if (missingTexts.length) {
       const missChars = missingTexts.reduce((s, t) => s + t.length, 0);
       const softKillDb = await readSoftKillFromDb();
+      const translationDbReady = Boolean(getSupabaseAdmin());
       const allowGoogle =
+        translationDbReady &&
         mayCallGoogle(cors.origin, softKillDb, auth.authProject) &&
         credentialsReady();
 
       if (allowGoogle) {
+        const flightKey = missingTexts
+          .map((t) => makeCacheKey(t, sourceLanguage, targetLanguage))
+          .join("|");
+        const claimKey = translationClaimKey(flightKey);
+        const claim = await claimGoogleFlight(claimKey);
+        if (!claim.ok) {
+          return sendJSON(res, 503, {
+            ok: false,
+            error: "Translation is temporarily unavailable."
+          });
+        }
+        if (!claim.owned) {
+          const waited = await waitForDurableTexts(
+            missingTexts,
+            sourceLanguage,
+            targetLanguage
+          );
+          if (!waited) {
+            return sendJSON(res, 503, {
+              ok: false,
+              error: "Translation is temporarily unavailable."
+            });
+          }
+          for (let position = 0; position < waited.length; position += 1) {
+            results[missingIndexes[position]] = {
+              ...waited[position],
+              cached: true
+            };
+          }
+          cacheHits += waited.length;
+        } else {
+        const already = [];
+        for (const text of missingTexts) {
+          const cached = await lookupDurableCache(
+            makeCacheKey(text, sourceLanguage, targetLanguage)
+          );
+          if (!cached) {
+            already.length = 0;
+            break;
+          }
+          already.push(cached);
+        }
+        if (already.length === missingTexts.length) {
+          await releaseGoogleFlight(claimKey, claim.token);
+          for (let position = 0; position < already.length; position += 1) {
+            results[missingIndexes[position]] = {
+              ...already[position],
+              cached: true
+            };
+          }
+          cacheHits += already.length;
+        } else {
         const daily = await consumeUserDaily(auth.user.id, missChars);
         if (!daily.ok) {
+          await releaseGoogleFlight(claimKey, claim.token);
           return sendBudgetResult(res, daily);
         }
         const paid = await consumePaid(clientIp, auth.user.id, missChars);
         if (!paid.ok) {
+          await releaseGoogleFlight(claimKey, claim.token);
           return sendBudgetResult(res, paid);
         }
 
-        const flightKey = missingTexts
-          .map((t) => makeCacheKey(t, sourceLanguage, targetLanguage))
-          .join("|");
-
-        const googleTranslations = await singleFlightRun(flightKey, () =>
+        let googleTranslations;
+        try {
+        googleTranslations = await singleFlightRun(flightKey, () =>
           translateTextsGoogle({
             texts: missingTexts,
             sourceLanguage,
@@ -1404,8 +1515,13 @@ async function handler(req, res) {
             mimeType
           })
         );
+        } catch (googleError) {
+          await releaseGoogleFlight(claimKey, claim.token);
+          throw googleError;
+        }
 
         if (googleTranslations.length !== missingTexts.length) {
+          await releaseGoogleFlight(claimKey, claim.token);
           throw new Error(
             "Google returned an unexpected number of translations."
           );
@@ -1453,20 +1569,21 @@ async function handler(req, res) {
             sameLanguage
           };
           results[originalIndex] = normalized;
-          if (!sameLanguage) {
-            const cacheKey = makeCacheKey(
-              originalText,
-              sourceLanguage,
-              targetLanguage
-            );
-            await storeDurableCache(
-              cacheKey,
-              sourceLanguage,
-              targetLanguage,
-              originalText,
-              finalText
-            );
-          }
+          const cacheKey = makeCacheKey(
+            originalText,
+            sourceLanguage,
+            targetLanguage
+          );
+          await storeDurableCache(
+            cacheKey,
+            sourceLanguage,
+            targetLanguage,
+            originalText,
+            finalText
+          );
+        }
+        await releaseGoogleFlight(claimKey, claim.token);
+        }
         }
       } else {
         const softKill =
