@@ -20,11 +20,11 @@ button:disabled{background:#8aa}
 <body>
 <main>
 <h1>آزمون موقت رسید — فقط Staging</h1>
-<p class="note">این صفحه فاکتور رسمی نمی‌سازد، به SdI نمی‌فرستد، و پرداخت واقعی ندارد. ثبت فقط با لمس مالک و فقط روی پروژه Staging انجام می‌شود. توکن نمایش داده نمی‌شود.</p>
+<p class="note">این صفحه فاکتور رسمی نمی‌سازد، به SdI نمی‌فرستد، و پرداخت واقعی ندارد. فقط سند آزمون Staging شماره ۹ پذیرفته می‌شود. سند ۶ و هر سند دیگر رد می‌شود. ثبت فقط با لمس مالک و فقط روی پروژه Staging انجام می‌شود. توکن نمایش داده نمی‌شود.</p>
 <p id="status">در حال بررسی میزبان…</p>
 <form id="receiptForm" hidden>
-<label for="documentId">شناسه سند Staging</label>
-<input id="documentId" name="documentId" inputmode="numeric" autocomplete="off">
+<label for="documentId">شناسه سند آزمون Staging</label>
+<input id="documentId" name="documentId" inputmode="numeric" autocomplete="off" value="9">
 <label for="receiptCode">کد رسید</label>
 <input id="receiptCode" name="receiptCode" autocomplete="off">
 <label for="evidenceRef">مرجع مدرک</label>
@@ -48,7 +48,15 @@ button:disabled{background:#8aa}
 
   function stagingOnly() {
     var host = String(location.hostname || "").toLowerCase();
-    var previewHost = host.endsWith(".vercel.app") && host !== "havkar-app.vercel.app";
+    var productionHosts = {
+      "havkar.online": true,
+      "www.havkar.online": true,
+      "testnet.havkar.online": true,
+      "havkar-app.vercel.app": true,
+      "havkar-app-havkarapp2026-4055s-projects.vercel.app": true,
+      "havkar-app-git-main-havkarapp2026-4055s-projects.vercel.app": true
+    };
+    var previewHost = host.endsWith(".vercel.app") && !productionHosts[host];
     if (host !== "staging.havkar.online" && !previewHost) return false;
     var cfg = window.HAVKAR_RESOLVE_SUPABASE_CONFIG
       ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
@@ -84,8 +92,12 @@ button:disabled{background:#8aa}
       var documentId = Number(document.getElementById("documentId").value || 0);
       var receiptCode = String(document.getElementById("receiptCode").value || "").trim();
       var evidenceRef = String(document.getElementById("evidenceRef").value || "").trim();
-      if (!documentId || !receiptCode) {
-        statusEl.textContent = "شناسه سند و کد رسید لازم است.";
+      if (documentId !== 9) {
+        statusEl.textContent = "فقط سند آزمون Staging شماره ۹ پذیرفته می‌شود. سند ۶ و سندهای دیگر رد می‌شوند.";
+        return;
+      }
+      if (!receiptCode) {
+        statusEl.textContent = "کد رسید لازم است.";
         return;
       }
       submitBtn.disabled = true;
@@ -96,7 +108,7 @@ button:disabled{background:#8aa}
           statusEl.textContent = "نشست منقضی شد.";
           return;
         }
-        var res = await fetch("/api/finance?action=sdi_register_receipt", {
+        var res = await fetch("/api/finance?action=staging_receipt_test_register", {
           method: "POST",
           headers: {
             "Content-Type": "application/json",

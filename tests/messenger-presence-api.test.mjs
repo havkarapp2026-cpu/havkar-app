@@ -28,6 +28,9 @@ test("presence heartbeat API rejects missing auth and forwards the caller token"
           auth: {
             async getUser(token) {
               calls.push({ url, token, kind: "user" });
+              if (String(url).includes("gispovnciifgikvgpzck") && token === "production-token") {
+                return { data: { user: { id: "user-a" } }, error: null };
+              }
               if (String(url).includes("keglioewbkgdabsizvys") && token === "staging-token") {
                 return { data: { user: { id: "user-b" } }, error: null };
               }
@@ -43,25 +46,42 @@ test("presence heartbeat API rejects missing auth and forwards the caller token"
     }
   };
   delete require.cache[handlerPath];
+  const previousEnv = process.env.VERCEL_ENV;
+  delete process.env.VERCEL_ENV;
   const handler = require("../lib/messenger-presence.cjs");
 
   const denied = mockResponse();
-  await handler({ method: "POST", headers: {}, body: { deviceId: "dev-1", offline: true, seq: 3 } }, denied);
+  await handler({ method: "POST", headers: { host: "havkar.online" }, body: { deviceId: "dev-1", offline: true, seq: 3 } }, denied);
   assert.equal(denied.statusCode, 401);
+
+  const stagingMiss = mockResponse();
+  await handler({
+    method: "POST",
+    headers: { host: "havkar.online", authorization: "Bearer staging-token" },
+    body: { deviceId: "dev-1", offline: true, seq: 4 }
+  }, stagingMiss);
+  assert.equal(stagingMiss.statusCode, 401);
+  assert.equal(
+    calls.some((row) => String(row.url).includes("keglioewbkgdabsizvys")),
+    false,
+    "Production presence must not fall back to Staging after a Production Auth miss"
+  );
 
   const ok = mockResponse();
   await handler({
     method: "POST",
-    headers: { authorization: "Bearer staging-token" },
-    body: { deviceId: "dev-1", offline: true, seq: 4 }
+    headers: { host: "havkar.online", authorization: "Bearer production-token" },
+    body: { deviceId: "dev-1", offline: true, seq: 5 }
   }, ok);
   assert.equal(ok.statusCode, 200);
   const rpc = calls.find((row) => row.name === "havkar_presence_heartbeat");
   assert.equal(rpc.args.p_device_id, "dev-1");
   assert.equal(rpc.args.p_offline, true);
-  assert.equal(rpc.args.p_seq, 4);
-  assert.equal(rpc.auth, "Bearer staging-token");
-  assert.match(rpc.url, /keglioewbkgdabsizvys/);
+  assert.equal(rpc.args.p_seq, 5);
+  assert.equal(rpc.auth, "Bearer production-token");
+  assert.match(rpc.url, /gispovnciifgikvgpzck/);
+  if (previousEnv == null) delete process.env.VERCEL_ENV;
+  else process.env.VERCEL_ENV = previousEnv;
 });
 
 test("Preview presence Auth uses Staging and never Production", async () => {
