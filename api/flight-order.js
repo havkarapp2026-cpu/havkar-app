@@ -54,15 +54,25 @@ async function requireHavkarUser(req) {
   if (!accessToken) {
     return { user: null, status: 401, error: "Authentication required" };
   }
-  if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-    console.error("Missing required server environment variables");
-    return { user: null, status: 500, error: "Server configuration error" };
+  const preview = require("../lib/havkar-preview-supabase.cjs");
+  let supabaseAdmin;
+  if (preview.isPreviewRuntime()) {
+    const authClient = preview.previewAuthClient();
+    if (!authClient.ok) {
+      return { user: null, status: 500, error: "Server configuration error" };
+    }
+    supabaseAdmin = authClient.client;
+  } else {
+    if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      console.error("Missing required server environment variables");
+      return { user: null, status: 500, error: "Server configuration error" };
+    }
+    supabaseAdmin = createClient(
+      process.env.SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      { auth: { persistSession: false, autoRefreshToken: false } }
+    );
   }
-  const supabaseAdmin = createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-    { auth: { persistSession: false, autoRefreshToken: false } }
-  );
   const { data, error } = await supabaseAdmin.auth.getUser(accessToken);
   if (error || !data?.user) {
     return { user: null, status: 401, error: "Invalid or expired session" };

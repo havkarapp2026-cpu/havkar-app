@@ -236,10 +236,10 @@ body[data-hm-theme="light"] .header .icon-btn{
 }
 
 .inbox-tab .count{
-  background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a) !important;
-  color:#06351c !important;
-  border:2px solid #f0c14a !important;
-  box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
+  border:0 !important;
+  box-shadow:none !important;
   min-width:1.35rem;
   padding:0 6px;
   border-radius:999px;
@@ -251,9 +251,10 @@ body[data-hm-theme="light"] .header .icon-btn{
 }
 .inbox-tab.on .count,
 .inbox-tab[aria-selected="true"] .count{
-  background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a) !important;
-  color:#06351c !important;
-  border:2px solid #f0c14a !important;
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
+  border:0 !important;
+  box-shadow:none !important;
 }
 .inbox-tab .count[hidden]{ display:none !important; }
 
@@ -320,19 +321,19 @@ body[data-hm-theme="light"] .header .icon-btn{
   color:var(--hm-text) !important;
 }
 
-.conversation-item span:not(.unread):not(.unread-count):not(.badge-unread),
-.list-item span:not(.unread):not(.unread-count):not(.badge-unread),
-.unread-badge,
+.conversation-item span:not(.unread):not(.unread-count):not(.badge-unread):not(.unread-badge),
+.list-item span:not(.unread):not(.unread-count):not(.badge-unread):not(.unread-badge),
 .time{
   color:var(--hm-muted) !important;
 }
 
 .unread-count,
-.badge-unread{
-  background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a) !important;
-  color:#06351c !important;
-  border:2px solid #f0c14a !important;
-  box-shadow:0 0 0 1px #ffe08a, 0 0 10px rgba(240,193,74,.5) !important;
+.badge-unread,
+.unread-badge{
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
+  border:0 !important;
+  box-shadow:none !important;
 }
 
 .bottom-nav{
@@ -468,17 +469,18 @@ html[dir="ltr"] .conversation-item,
 }
 .chat-item .unread,
 .unread-count,
-.badge-unread{
-  background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a) !important;
-  color:#06351c !important;
+.badge-unread,
+.unread-badge{
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
   font-weight:800 !important;
   min-width:20px;
   height:20px;
   border-radius:999px;
   display:inline-grid;
   place-items:center;
-  border:2px solid #f0c14a !important;
-  box-shadow:0 0 0 1px #ffe08a, 0 0 10px rgba(240,193,74,.5);
+  border:0 !important;
+  box-shadow:none !important;
 }
 .avatar{
   position:relative;
@@ -652,8 +654,13 @@ body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
 .hm-cat-unread,
 .tile-unread,
 .unread-count,
-.badge-unread{
-  color:#06351c !important;
+.badge-unread,
+.unread-badge,
+.hm-jump-latest-count{
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
+  border:0 !important;
+  box-shadow:none !important;
 }
 #hmActionModal[hidden]{ display:none !important; }
 .hm-action-card{
@@ -1379,13 +1386,15 @@ body[data-hm-theme="light"] .hm-call-row-meta{ color:#2e5a3a; }
   max-width:100%;
   unicode-bidi:plaintext;
 }
-/* Narrow phones: drop non-essential composer chrome so send+mic always fit */
+/* Narrow phones: keep conversation translation; drop share chrome so send+mic still fit */
 @media (max-width:480px){
-  #translateSettingsButton,
-  #translationSettingsButton,
   #shareContentButton,
   #shareListingButton{
     display:none !important;
+  }
+  #translateSettingsButton,
+  #translationSettingsButton{
+    display:inline-flex !important;
   }
   .message-input-area .emoji-btn{
     width:36px; min-width:36px; height:36px; font-size:17px;
@@ -2257,9 +2266,9 @@ button.hm-unblock-btn{
     height:40px !important;
     flex:0 0 40px !important;
   }
-  /* Hide translate settings gear on narrow composers if present as tray btn */
+  /* Conversation translation stays reachable on narrow composers. */
   body.messenger-theme #translateSettingsButton{
-    display:none !important;
+    display:inline-flex !important;
   }
 }
 
@@ -2379,11 +2388,11 @@ body.messenger-theme .message-row[data-call-history="1"]{
 .hm-cat-unread{
   display:inline-flex; min-width:1.1rem; margin-inline-start:4px; padding:0 5px;
   border-radius:999px;
-  background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a);
-  color:#06351c; border:2px solid #f0c14a;
+  background:#8A4B08;
+  color:#FFFFFF; border:0;
   font-size:.72rem; font-weight:800;
   align-items:center; justify-content:center;
-  box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
+  box-shadow:none;
 }
 .hm-cat-unread[hidden]{ display:none !important; }
 .hm-screen-header{ padding-inline-end:8px; }

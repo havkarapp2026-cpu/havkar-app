@@ -1,7 +1,7 @@
 /**
  * Preview Staging JWT fallback for /api/translate.
  * Production VERCEL_ENV must NOT accept Staging-only tokens.
- * Preview stays mock-Google (no paid calls).
+ * Preview Staging JWT fallback. This harness has no Google credentials, so Preview stays mock.
  */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -115,7 +115,7 @@ async function invoke(env, token) {
   return res;
 }
 
-test("Preview accepts Staging JWT after primary auth miss (mock Google)", async () => {
+test("Preview accepts Staging JWT without calling primary Auth", async () => {
   const res = await invoke("preview", "staging-jwt");
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.body);
@@ -125,6 +125,25 @@ test("Preview accepts Staging JWT after primary auth miss (mock Google)", async 
   assert.ok(
     calls.getUserByUrl.some((c) => String(c.url).includes("staging")),
     "staging getUser must run on Preview"
+  );
+  assert.equal(
+    calls.getUserByUrl.some((c) => String(c.url).includes("primary")),
+    false,
+    "Preview must not call primary/Production Auth"
+  );
+});
+
+test("Preview rejects unknown tokens without calling primary Auth", async () => {
+  const res = await invoke("preview", "not-a-real-token");
+  assert.equal(res.statusCode, 401);
+  assert.equal(
+    calls.getUserByUrl.some((c) => String(c.url).includes("primary")),
+    false,
+    "Preview must not call primary/Production Auth"
+  );
+  assert.ok(
+    calls.getUserByUrl.some((c) => String(c.url).includes("staging")),
+    "Preview Auth must use Staging"
   );
 });
 

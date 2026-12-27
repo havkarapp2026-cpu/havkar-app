@@ -706,11 +706,11 @@
       ".havkar-loc-card span{display:block;color:#456;font-size:.8rem;margin-top:2px;line-height:1.35}" +
       ".havkar-loc-card .actions{display:flex;flex-wrap:wrap;gap:6px;padding:0 12px 12px}" +
       ".havkar-loc-card .actions a,.havkar-loc-card .actions button{min-height:36px;border-radius:10px;border:1px solid #2e7d32;background:#fff;color:#1b5e20;font-weight:700;padding:0 10px;text-decoration:none;font-size:.78rem;cursor:pointer}" +
-      ".havkar-media-card{border:1px solid #cfe0d3;border-radius:14px;padding:10px;background:#f7fbf7;max-width:min(100%,280px)}" +
-      ".havkar-media-card img,.havkar-media-card video{max-width:100%;border-radius:10px;display:block}" +
-      ".havkar-media-card img{width:100%;max-height:360px;min-height:0;object-fit:contain;background:transparent}" +
+      ".havkar-media-card{border:1px solid #cfe0d3;border-radius:14px;padding:4px;background:#f7fbf7;width:fit-content;max-width:280px}" +
+      ".havkar-media-card img,.havkar-media-card video{max-width:270px;border-radius:10px;display:block}" +
+      ".havkar-media-card img{width:auto;max-width:270px;height:auto;max-height:360px;min-height:0;object-fit:contain;background:transparent}" +
       ".havkar-media-card img:not([src]),.havkar-media-card img[src='']{min-height:80px;background:#eef5ef}" +
-      ".havkar-media-card a{color:#1b5e20;font-weight:700;display:inline-block;margin-top:8px}" +
+      ".havkar-media-card a{display:block;margin-top:6px;padding:7px 8px;border-radius:8px;background:#0f3d24;color:#fff;font-weight:800;text-align:center;text-decoration:none}" +
       ".havkar-deleted-msg{font-style:italic;color:#789;opacity:.85}" +
       ".havkar-attach-tray{display:flex;flex-wrap:wrap;gap:8px;padding:8px 10px;background:#f3faf4;border-top:1px solid #d7e6db}" +
       ".havkar-attach-tray button{min-height:40px;border-radius:10px;border:1px solid #cfe0d3;background:#fff;color:#1b5e20;font-weight:700;padding:0 12px;cursor:pointer}" +
@@ -886,7 +886,7 @@
       } else if (kind === "image" || isGifLoop || /^image\//.test(mime)) {
         var img = document.createElement("img");
         img.alt = media.name || (isGifLoop ? "GIF" : "عکس");
-        img.loading = "eager";
+        img.loading = "lazy";
         img.decoding = "async";
         img.style.cursor = "zoom-in";
         img.setAttribute("data-hm-openable", "1");

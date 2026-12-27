@@ -17,9 +17,10 @@ test("tip marker is hm-wa-20261213s", () => {
   assert.doesNotMatch(chat, /hm-wa-20261211w/);
 });
 
-test("composer hides translate/share by real ids; no vw min-width trap", () => {
+test("composer keeps translation and hides share by real ids; no vw min-width trap", () => {
   assert.match(chat, /#translateSettingsButton/);
   assert.match(chat, /#shareContentButton/);
+  assert.match(chat, /#translateSettingsButton,\s*#translationSettingsButton\{\s*display:inline-flex !important;/);
   assert.doesNotMatch(chat, /min-width:\s*42vw/);
   assert.doesNotMatch(chat, /min-width:\s*48vw/);
   assert.match(chat, /min-width:\s*0\s*!important/);
@@ -75,4 +76,5 @@ test("round-3 translate ensure path still present", () => {
   assert.match(chat, /hmEnsureIncomingTranslations/);
   assert.match(chat, /hmSyncTranslationTargetToUiLang/);
   assert.match(chat, /havkar_chat_translation_v3/);
+  assert.match(chat, /hmViewerTranslateLang/);
 });

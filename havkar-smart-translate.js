@@ -30,6 +30,7 @@
   function enqueueTranslateJob(job) {
     if (!job) return;
     if (job.priority) {
+      /* Newest live message goes to the front so it does not wait behind older priority work. */
       translateQueue.unshift(job);
     } else {
       translateQueue.push(job);
@@ -38,7 +39,11 @@
   }
 
   function pumpTranslateQueue() {
-    while (translateActive < TRANSLATE_CONCURRENCY && translateQueue.length) {
+    while (translateQueue.length) {
+      var next = translateQueue[0];
+      var canRun = translateActive < TRANSLATE_CONCURRENCY;
+      var prioritySlot = next && next.priority && translateActive < TRANSLATE_CONCURRENCY + 1;
+      if (!canRun && !prioritySlot) break;
       var job = translateQueue.shift();
       translateActive += 1;
       Promise.resolve()
@@ -968,10 +973,10 @@
       messageEl.setAttribute("data-hk-auto-started", String(nowTs));
       function runAuto(attempt) {
         return translateText(original, {
-          sourceLanguage: "auto",
+          sourceLanguage: opts.sourceLanguage || "auto",
           targetLanguage: viewerLang,
           getAccessToken: opts.getAccessToken,
-          priority: opts.priority !== false || attempt === 0
+          priority: opts.priority === true
         }).then(function (res) {
           if ((!res || !res.ok) && res && res.error === "auth_required" && attempt < 2) {
             return new Promise(function (resolve) {
@@ -981,6 +986,11 @@
             });
           }
           if (!res || !res.ok) {
+            if (res && res.error === "rate_limited") {
+              messageEl.removeAttribute("data-hk-auto-translate");
+              messageEl.removeAttribute("data-hk-auto-started");
+              return res;
+            }
             if (attempt < 3) {
               return new Promise(function (resolve) {
                 setTimeout(function () {

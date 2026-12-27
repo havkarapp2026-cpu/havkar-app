@@ -1,8 +1,23 @@
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
+import path from "node:path";
 import {
     createSupportRequestHandler,
     isSupportRequest
 } from "../lib/support-request.cjs";
+import presenceHandler from "../lib/messenger-presence.cjs";
+
+const require = createRequire(
+    typeof __filename === "string"
+        ? __filename
+        : path.join(process.cwd(), "api/business-application-notify.js")
+);
+
+function isPresenceRequest(req) {
+    const action = String(req && req.query && req.query.havkarAction || "");
+    const url = String(req && req.url || "");
+    return action === "presence" || url.indexOf("messenger-presence") !== -1;
+}
 
 const FIELD_LIMITS = {
     business_name: 160,
@@ -23,6 +38,11 @@ const FIELD_LIMITS = {
 };
 
 function createDefaultSupabase() {
+    const preview = require("../lib/havkar-preview-supabase.cjs");
+    if (preview.isPreviewRuntime()) {
+        const authClient = preview.previewAuthClient();
+        return authClient.ok ? authClient.client : null;
+    }
     const url = process.env.SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -132,6 +152,10 @@ export function createBusinessNotificationHandler({
     createSupabase = createDefaultSupabase
 } = {}) {
     return async function handler(req, res) {
+        if (isPresenceRequest(req)) {
+            return presenceHandler(req, res);
+        }
+
         if (isSupportRequest(req)) {
             return createSupportRequestHandler({
                 fetchImpl,

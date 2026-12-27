@@ -82,31 +82,30 @@ function getStripe() {
   return stripeClient;
 }
 
+function loadPreviewSupabase() {
+  if (typeof require === "function") {
+    return require("../lib/havkar-preview-supabase.cjs");
+  }
+  if (typeof globalThis.require === "function") {
+    return globalThis.require("../lib/havkar-preview-supabase.cjs");
+  }
+  throw new Error("preview_supabase_loader_unavailable");
+}
+
 function getSupabaseAdmin() {
   if (!supabaseAdminClient) {
-    const { isPreviewRuntime } = require("../lib/stripe-runtime.cjs");
+    const preview = loadPreviewSupabase();
     let supabaseUrl = process.env.SUPABASE_URL;
     let serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     // Preview must authenticate and write against Staging only.
-    if (isPreviewRuntime(process.env)) {
-      supabaseUrl =
-        process.env.HAVKAR_STAGING_SUPABASE_URL ||
-        "https://keglioewbkgdabsizvys.supabase.co";
-      serviceRoleKey = process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY || "";
-      let host = "";
-      try {
-        host = new URL(String(supabaseUrl || "")).host;
-      } catch (_err) {
-        host = "";
-      }
-      if (
-        !serviceRoleKey ||
-        host !== "keglioewbkgdabsizvys.supabase.co" ||
-        host === "gispovnciifgikvgpzck.supabase.co"
-      ) {
+    if (preview.isPreviewRuntime(process.env)) {
+      const admin = preview.previewAdminClient(process.env);
+      if (!admin.ok) {
         throw new Error("preview_must_not_use_production_supabase");
       }
+      supabaseUrl = admin.url;
+      serviceRoleKey = admin.key;
     }
 
     supabaseAdminClient = createClient(
@@ -122,6 +121,24 @@ function getSupabaseAdmin() {
   }
 
   return supabaseAdminClient;
+}
+
+function previewOwnershipUrl(options) {
+  const preview = loadPreviewSupabase();
+  if (preview.isPreviewRuntime(process.env)) {
+    const cfg = preview.previewStagingConfig(process.env);
+    return cfg.ok ? cfg.url : "";
+  }
+  return (options && options.fallback) || process.env.SUPABASE_URL;
+}
+
+function previewOwnershipKey(options) {
+  const preview = loadPreviewSupabase();
+  if (preview.isPreviewRuntime(process.env)) {
+    const cfg = preview.previewStagingConfig(process.env);
+    return cfg.ok ? cfg.service : "";
+  }
+  return (options && options.fallback) || process.env.SUPABASE_SERVICE_ROLE_KEY;
 }
 
 function isOwnershipRequest(req) {
@@ -822,8 +839,8 @@ async function buildPaymentActivationStatus() {
     const ownership = await handleMainnetWalletOwnership(
       { action: "mainnet_ownership_status" },
       {
-        supabaseUrl: process.env.SUPABASE_URL,
-        serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY
+        supabaseUrl: previewOwnershipUrl(),
+        serviceRoleKey: previewOwnershipKey()
       }
     );
 
@@ -1262,10 +1279,21 @@ async function authenticateUser(req) {
     };
   }
 
+  const preview = loadPreviewSupabase();
+  const authClient = preview.isPreviewRuntime(process.env)
+    ? preview.previewAuthClient(process.env)
+    : { ok: true, client: getSupabaseAdmin() };
+  if (!authClient.ok || !authClient.client) {
+    return {
+      user: null,
+      error: "Invalid or expired session",
+    };
+  }
+
   const {
     data,
     error,
-  } = await getSupabaseAdmin().auth.getUser(accessToken);
+  } = await authClient.client.auth.getUser(accessToken);
 
   if (error || !data?.user) {
     return {
@@ -8944,8 +8972,8 @@ export default async function handler(req, res) {
         handleMainnetWalletOwnership
       } = await import("../lib/stellar-mainnet-ownership.cjs");
       const result = await handleMainnetWalletOwnership(req.body, {
-        supabaseUrl: process.env.SUPABASE_URL,
-        serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY
+        supabaseUrl: previewOwnershipUrl(),
+        serviceRoleKey: previewOwnershipKey()
       });
 
       return res.status(result.status || 500).json(result);
@@ -8977,14 +9005,18 @@ export default async function handler(req, res) {
     try {
       const { handleWalletOwnership } = await import("../lib/stellar-ownership.cjs");
       const result = await handleWalletOwnership(req.body, {
-        supabaseUrl:
-          process.env.HAVKAR_OWNERSHIP_SUPABASE_URL ||
-          process.env.HAVKAR_STAGING_SUPABASE_URL ||
-          process.env.SUPABASE_URL,
-        serviceRoleKey:
-          process.env.HAVKAR_OWNERSHIP_SUPABASE_SERVICE_ROLE_KEY ||
-          process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY ||
-          process.env.SUPABASE_SERVICE_ROLE_KEY
+        supabaseUrl: previewOwnershipUrl({
+          fallback:
+            process.env.HAVKAR_OWNERSHIP_SUPABASE_URL ||
+            process.env.HAVKAR_STAGING_SUPABASE_URL ||
+            process.env.SUPABASE_URL
+        }),
+        serviceRoleKey: previewOwnershipKey({
+          fallback:
+            process.env.HAVKAR_OWNERSHIP_SUPABASE_SERVICE_ROLE_KEY ||
+            process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY ||
+            process.env.SUPABASE_SERVICE_ROLE_KEY
+        })
       });
 
       return res.status(result.status).json(result);

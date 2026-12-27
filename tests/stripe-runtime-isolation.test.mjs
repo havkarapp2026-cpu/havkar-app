@@ -42,7 +42,7 @@ test("staging isolation refuses live Stripe secrets on preview", () => {
   assert.equal(failure.secret_key_mode, "live");
 });
 
-test("staging isolation refuses Production Supabase on preview", () => {
+test("staging isolation refuses Production Supabase on preview without Staging service role", () => {
   const failure = stagingIsolationFailure({
     VERCEL_ENV: "preview",
     STRIPE_SECRET_KEY: "sk_test_not_real",
@@ -50,6 +50,26 @@ test("staging isolation refuses Production Supabase on preview", () => {
   });
   assert.ok(failure);
   assert.equal(failure.supabase_target, "production");
+});
+
+test("preview service client uses Staging and never the Production URL", () => {
+  const { createServiceSupabase } = require("../lib/stripe-runtime.cjs");
+  const missing = createServiceSupabase({
+    VERCEL_ENV: "preview",
+    SUPABASE_URL: "https://gispovnciifgikvgpzck.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "production-service-role-must-not-be-used"
+  });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.client, null);
+
+  const staging = createServiceSupabase({
+    VERCEL_ENV: "preview",
+    SUPABASE_URL: "https://gispovnciifgikvgpzck.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "production-service-role-must-not-be-used",
+    HAVKAR_STAGING_SERVICE_ROLE_KEY: "staging-service-role-test"
+  });
+  assert.equal(staging.ok, true);
+  assert.ok(staging.client);
 });
 
 test("createStripeClient fails closed when key missing", () => {
