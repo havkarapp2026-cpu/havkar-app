@@ -67,11 +67,16 @@ test("Preview finance Auth calls Staging and never Production", async () => {
   const previous = {
     VERCEL_ENV: process.env.VERCEL_ENV,
     SUPABASE_URL: process.env.SUPABASE_URL,
-    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY,
+    HAVKAR_STAGING_SERVICE_ROLE_KEY: process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY
   };
   process.env.VERCEL_ENV = "preview";
   process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+  process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
   delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
   const financePath = require.resolve("../lib/havkar-finance-api.cjs");
   delete require.cache[financePath];
@@ -88,6 +93,44 @@ test("Preview finance Auth calls Staging and never Production", async () => {
   assert.equal(res.statusCode, 401);
   assert.ok(calls.some((url) => url.includes("keglioewbkgdabsizvys")));
   assert.equal(calls.some((url) => url.includes("gispovnciifgikvgpzck")), false);
+  for (const [key, value] of Object.entries(previous)) {
+    if (value == null) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
+
+test("Preview finance Auth fails closed when Staging settings are missing", async () => {
+  const calls = [];
+  mockSupabase(calls);
+  const previous = {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY,
+    HAVKAR_STAGING_SERVICE_ROLE_KEY: process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY
+  };
+  process.env.VERCEL_ENV = "preview";
+  process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
+  delete process.env.HAVKAR_STAGING_SUPABASE_URL;
+  delete process.env.HAVKAR_STAGING_PUBLISHABLE_KEY;
+  delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
+  const financePath = require.resolve("../lib/havkar-finance-api.cjs");
+  delete require.cache[financePath];
+  const { handler } = require("../lib/havkar-finance-api.cjs");
+  const res = mockRes();
+  await handler(
+    {
+      method: "GET",
+      query: { action: "summary" },
+      headers: { authorization: "Bearer not-a-real-session" }
+    },
+    res
+  );
+  assert.equal(res.statusCode, 500);
+  assert.equal(calls.some((url) => url.includes("gispovnciifgikvgpzck")), false);
+  assert.equal(calls.length, 0);
   for (const [key, value] of Object.entries(previous)) {
     if (value == null) delete process.env[key];
     else process.env[key] = value;
@@ -134,28 +177,35 @@ test("Preview remaining server clients use Staging and never Production", async 
     SUPABASE_URL: process.env.SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
     HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY,
     HAVKAR_STAGING_SERVICE_ROLE_KEY: process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY
   };
   process.env.VERCEL_ENV = "preview";
   process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
   delete process.env.HAVKAR_STAGING_SUPABASE_URL;
+  delete process.env.HAVKAR_STAGING_PUBLISHABLE_KEY;
   delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
 
   const helperPath = require.resolve("../lib/havkar-preview-supabase.cjs");
   delete require.cache[helperPath];
   const helper = require("../lib/havkar-preview-supabase.cjs");
-  const auth = helper.previewAuthClient();
+  const missing = helper.previewAuthClient();
   const admin = helper.previewAdminClient();
-  assert.equal(auth.ok, true);
-  assert.match(auth.url, /keglioewbkgdabsizvys/);
+  assert.equal(missing.ok, false);
   assert.equal(admin.ok, false);
+  assert.equal(calls.some((url) => url.includes("gispovnciifgikvgpzck")), false);
 
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+  process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
   process.env.SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "staging-service-role-for-preview";
   delete require.cache[helperPath];
   const helperStaging = require("../lib/havkar-preview-supabase.cjs");
+  const auth = helperStaging.previewAuthClient();
   const stagingAdmin = helperStaging.previewAdminClient();
+  assert.equal(auth.ok, true);
+  assert.match(auth.url, /keglioewbkgdabsizvys/);
   assert.equal(stagingAdmin.ok, true);
   assert.match(stagingAdmin.url, /keglioewbkgdabsizvys/);
 
@@ -215,11 +265,19 @@ test("Page gate on staging and preview hosts refuses a Production staging URL", 
     headers: { host: "havkar-app-git-cursor-example-havkarapp2026-4055s-projects.vercel.app" }
   });
   const production = gate.resolveSupabaseEnv({ headers: { host: "havkar.online" } });
-  assert.match(staging.url, /keglioewbkgdabsizvys/);
-  assert.match(preview.url, /keglioewbkgdabsizvys/);
-  assert.equal(staging.url.includes("gispovnciifgikvgpzck"), false);
-  assert.equal(preview.key.includes("production-publishable-must-not-be-used"), false);
+  assert.equal(staging.url, "");
+  assert.equal(preview.url, "");
+  assert.equal(String(staging.url).includes("gispovnciifgikvgpzck"), false);
+  assert.equal(String(preview.key).includes("production-publishable-must-not-be-used"), false);
   assert.match(String(production.url || ""), /gispovnciifgikvgpzck|supabase/);
+
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+  process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
+  delete require.cache[gatePath];
+  delete require.cache[require.resolve("../lib/havkar-preview-supabase.cjs")];
+  const gateReady = require("../lib/havkar-page-gate.cjs");
+  const stagingReady = gateReady.resolveSupabaseEnv({ headers: { host: "staging.havkar.online" } });
+  assert.match(stagingReady.url, /keglioewbkgdabsizvys/);
   for (const [key, value] of Object.entries(previous)) {
     if (value == null) delete process.env[key];
     else process.env[key] = value;
