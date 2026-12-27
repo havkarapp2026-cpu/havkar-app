@@ -340,7 +340,7 @@ async function authenticateUser(req) {
   };
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (!tradePaymentsAllowed()) {
     return sendError(res, 403, "Trade is currently unavailable.");
   }
@@ -435,4 +435,8 @@ export default async function handler(req, res) {
 
     return sendError(res, 500, "Trade failed");
   }
+}
+
+export default function previewIsolatedTradeHandler(req, res) {
+  return require("../lib/havkar-preview-supabase.cjs").runWithRequest(req, () => handler(req, res));
 }

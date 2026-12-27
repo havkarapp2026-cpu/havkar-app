@@ -501,3 +501,92 @@ test("Preview API modules load without import.meta and authenticate on Staging",
     }
   }
 });
+
+test("Test hosts isolate by hostname even when VERCEL_ENV is not preview", async () => {
+  const calls = [];
+  mockSupabase(calls);
+  const previous = {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    HAVKAR_RUNTIME_ISOLATION: process.env.HAVKAR_RUNTIME_ISOLATION,
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY,
+    HAVKAR_STAGING_SERVICE_ROLE_KEY: process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY
+  };
+  delete process.env.VERCEL_ENV;
+  delete process.env.HAVKAR_RUNTIME_ISOLATION;
+  process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+  process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
+  delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
+
+  const helperPath = require.resolve("../lib/havkar-preview-supabase.cjs");
+  delete require.cache[helperPath];
+  const helper = require("../lib/havkar-preview-supabase.cjs");
+  assert.equal(
+    helper.isPreviewRuntime(process.env, { headers: { host: "staging.havkar.online" } }),
+    true
+  );
+  assert.equal(
+    helper.isPreviewRuntime(process.env, {
+      headers: { host: "havkar-app-git-cursor-example-havkarapp2026-4055s-projects.vercel.app" }
+    }),
+    true
+  );
+  assert.equal(
+    helper.isPreviewRuntime(process.env, { headers: { host: "havkar.online" } }),
+    false
+  );
+  assert.equal(
+    helper.isPreviewRuntime(process.env, { headers: { host: "havkar-app.vercel.app" } }),
+    false
+  );
+
+  const financePath = require.resolve("../lib/havkar-finance-api.cjs");
+  delete require.cache[financePath];
+  const { handler } = require("../lib/havkar-finance-api.cjs");
+  const stagingRes = mockRes();
+  await handler(
+    {
+      method: "GET",
+      query: { action: "summary" },
+      headers: {
+        host: "staging.havkar.online",
+        authorization: "Bearer not-a-real-session"
+      }
+    },
+    stagingRes
+  );
+  assert.equal(stagingRes.statusCode, 401);
+  assert.ok(calls.some((url) => url.includes("keglioewbkgdabsizvys")));
+  assert.equal(calls.some((url) => url.includes("gispovnciifgikvgpzck")), false);
+
+  calls.length = 0;
+  delete process.env.HAVKAR_STAGING_SUPABASE_URL;
+  delete process.env.HAVKAR_STAGING_PUBLISHABLE_KEY;
+  delete require.cache[financePath];
+  delete require.cache[helperPath];
+  const closed = require("../lib/havkar-finance-api.cjs");
+  const closedRes = mockRes();
+  await closed.handler(
+    {
+      method: "GET",
+      query: { action: "summary" },
+      headers: {
+        host: "havkar-app-git-cursor-example-havkarapp2026-4055s-projects.vercel.app",
+        authorization: "Bearer not-a-real-session"
+      }
+    },
+    closedRes
+  );
+  assert.equal(closedRes.statusCode, 500);
+  assert.equal(calls.length, 0);
+  assert.equal(calls.some((url) => url.includes("gispovnciifgikvgpzck")), false);
+
+  for (const [key, value] of Object.entries(previous)) {
+    if (value == null) delete process.env[key];
+    else process.env[key] = value;
+  }
+});

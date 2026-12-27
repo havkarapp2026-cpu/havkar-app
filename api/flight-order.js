@@ -298,7 +298,7 @@ function ticketSalesRoute(req) {
   return "order";
 }
 
-module.exports = async function handler(req, res) {
+async function handler(req, res) {
   const route = ticketSalesRoute(req);
   if (route === "checkout") {
     return require("../lib/tickets-flight-checkout-api.cjs")(req, res);
@@ -658,4 +658,8 @@ module.exports = async function handler(req, res) {
       error: error?.message || "Unexpected HAVKAR flight order error."
     });
   }
+}
+
+module.exports = function previewIsolatedFlightOrder(req, res) {
+  return require("../lib/havkar-preview-supabase.cjs").runWithRequest(req, () => handler(req, res));
 };

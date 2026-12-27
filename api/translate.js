@@ -1686,7 +1686,9 @@ async function handler(req, res) {
   }
 }
 
-module.exports = handler;
+module.exports = function previewIsolatedTranslateHandler(req, res) {
+  return require("../lib/havkar-preview-supabase.cjs").runWithRequest(req, () => handler(req, res));
+};
 module.exports.googleLanguageCode = googleLanguageCode;
 module.exports.havkarLanguageCode = havkarLanguageCode;
 module.exports.shouldSkipTranslation = shouldSkipTranslation;

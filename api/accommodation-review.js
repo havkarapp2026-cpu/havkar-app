@@ -66,7 +66,7 @@ function serviceClient() {
     );
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
     if (req.method !== "POST") {
         res.setHeader("Allow", "POST");
         return res.status(405).json({ error: "Method not allowed" });
@@ -137,4 +137,8 @@ export default async function handler(req, res) {
         activation_note:
             "Property decision recorded only. Public publish, Identity Verified, and guest booking/charges stay OFF until Owner+counsel authorize identity bridge (badges alone ≠ legal KYC) and commercial terms."
     });
+}
+
+export default function previewIsolatedAccommodationReview(req, res) {
+    return require("../lib/havkar-preview-supabase.cjs").runWithRequest(req, () => handler(req, res));
 }

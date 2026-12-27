@@ -89,7 +89,7 @@ async function requireHavkarUser(req) {
     };
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
     const { buildDuffelDeviceHeaders } = await import("../lib/duffel-device-headers.cjs");
     // =========================================================
     // HAVKAR GLOBAL FLIGHT SEARCH API
@@ -960,4 +960,8 @@ export default async function handler(req, res) {
                 "Unable to complete the flight search."
         });
     }
-                  }
+}
+
+export default function previewIsolatedFlightsHandler(req, res) {
+    return require("../lib/havkar-preview-supabase.cjs").runWithRequest(req, () => handler(req, res));
+}

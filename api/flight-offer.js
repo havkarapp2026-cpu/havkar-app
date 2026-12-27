@@ -449,7 +449,7 @@ async function fetchDuffelOffer(accessToken, offerId, req) {
   };
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== "GET" && req.method !== "POST") {
     res.setHeader("Allow", "GET, POST");
 
@@ -595,4 +595,8 @@ export default async function handler(req, res) {
         "Unable to retrieve the selected flight offer."
     });
   }
-    }
+}
+
+export default function previewIsolatedFlightOfferHandler(req, res) {
+  return require("../lib/havkar-preview-supabase.cjs").runWithRequest(req, () => handler(req, res));
+}

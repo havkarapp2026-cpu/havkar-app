@@ -1,3 +1,5 @@
+import { createRequire } from "node:module";
+import path from "node:path";
 import {
   cardPaymentsAllowed,
   REAL_PAYMENTS_PAUSED_CODE,
@@ -37,6 +39,12 @@ import {
   applyVerifiedAdsPackageCheckout,
   applyVerifiedAdsPackageBillingEvent
 } from "../lib/havkar-ads-billing.cjs";
+
+const require = createRequire(
+  typeof __filename === "string"
+    ? __filename
+    : path.join(process.cwd(), "api/stripe-webhook.js")
+);
 
 export const config = {
   api: {
@@ -692,7 +700,7 @@ function isDuffelWebhookRequest(req) {
   );
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ error: "Method not allowed" });
@@ -1146,4 +1154,8 @@ export default async function handler(req, res) {
     console.error("HAVKAR Stripe webhook processing error:", error);
     return res.status(500).json({ error: "Webhook processing failed" });
   }
+}
+
+export default function previewIsolatedStripeWebhook(req, res) {
+  return require("../lib/havkar-preview-supabase.cjs").runWithRequest(req, () => handler(req, res));
 }

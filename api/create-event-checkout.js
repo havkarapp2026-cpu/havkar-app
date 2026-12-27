@@ -43,6 +43,7 @@ import {
 } from "../lib/stellar-checkout.cjs";
 let stripeClient = null;
 let supabaseAdminClient = null;
+let supabaseAdminClientPreview = null;
 
 async function loadJobsServicesPayments() {
   return import("../lib/jobs-services-payments.cjs");
@@ -101,33 +102,36 @@ function loadPreviewSupabase() {
 }
 
 function getSupabaseAdmin() {
-  if (!supabaseAdminClient) {
-    const preview = loadPreviewSupabase();
-    let supabaseUrl = process.env.SUPABASE_URL;
-    let serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    // Preview must authenticate and write against Staging only.
-    if (preview.isPreviewRuntime(process.env)) {
-      const admin = preview.previewAdminClient(process.env);
-      if (!admin.ok) {
-        throw new Error("preview_must_not_use_production_supabase");
-      }
-      supabaseUrl = admin.url;
-      serviceRoleKey = admin.key;
-    }
-
-    supabaseAdminClient = createClient(
-      supabaseUrl,
-      serviceRoleKey,
-      {
-        auth: {
-          persistSession: false,
-          autoRefreshToken: false,
-        },
-      }
-    );
+  const preview = loadPreviewSupabase();
+  const previewRuntime = preview.isPreviewRuntime(process.env);
+  if (supabaseAdminClient && supabaseAdminClientPreview === previewRuntime) {
+    return supabaseAdminClient;
   }
 
+  let supabaseUrl = process.env.SUPABASE_URL;
+  let serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  // Preview and test hosts must authenticate and write against Staging only.
+  if (previewRuntime) {
+    const admin = preview.previewAdminClient(process.env);
+    if (!admin.ok) {
+      throw new Error("preview_must_not_use_production_supabase");
+    }
+    supabaseUrl = admin.url;
+    serviceRoleKey = admin.key;
+  }
+
+  supabaseAdminClient = createClient(
+    supabaseUrl,
+    serviceRoleKey,
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    }
+  );
+  supabaseAdminClientPreview = previewRuntime;
   return supabaseAdminClient;
 }
 
@@ -2204,7 +2208,7 @@ export const config = {
   maxDuration: 300
 };
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   const gateAction = String((req && req.query && req.query.havkarAction) || "");
   if (gateAction === "notFound") {
     const fs = require("fs");
@@ -9776,4 +9780,8 @@ export default async function handler(req, res) {
       "Unable to create checkout"
     );
   }
+}
+
+export default function previewIsolatedCheckoutHandler(req, res) {
+  return loadPreviewSupabase().runWithRequest(req, () => handler(req, res));
 }

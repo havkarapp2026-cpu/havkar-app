@@ -152,6 +152,8 @@ export function createBusinessNotificationHandler({
     createSupabase = createDefaultSupabase
 } = {}) {
     return async function handler(req, res) {
+        const preview = require("../lib/havkar-preview-supabase.cjs");
+        return preview.runWithRequest(req, async () => {
         if (isPresenceRequest(req)) {
             return presenceHandler(req, res);
         }
@@ -594,6 +596,7 @@ export function createBusinessNotificationHandler({
                 error: "Internal email notification error."
             });
         }
+        });
     };
 }
 
