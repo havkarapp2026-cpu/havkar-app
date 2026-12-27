@@ -657,8 +657,8 @@ button:disabled {
 
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
-<script src="/havkar-canonical-origin.js"></script>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-chat-text-sizes-dec17s"></script>
+<script src="/havkar-canonical-origin.js?v=staging-receipt-return-1"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=staging-receipt-return-1"></script>
 <script src="/havkar-auth-ui.js"></script>
 <script>
 (function(){
@@ -835,6 +835,41 @@ function getAllowedOwnerFinanceNextFromUrl() {
   return "";
 }
 
+function getAllowedStagingReceiptTestNextFromUrl() {
+  try {
+    if (
+      !window.HAVKAR_CANONICAL ||
+      typeof HAVKAR_CANONICAL.safeNextPath !== "function" ||
+      typeof HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext !== "function"
+    ) {
+      return "";
+    }
+    const raw = new URLSearchParams(location.search || "").get("next");
+    const cleaned = HAVKAR_CANONICAL.safeNextPath(raw);
+    if (cleaned && HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext(cleaned)) {
+      return "/owner-staging-receipt-test.html";
+    }
+  } catch (_e) {}
+  return "";
+}
+
+function goAllowedStagingReceiptTestNext() {
+  const receiptNext = getAllowedStagingReceiptTestNextFromUrl();
+  if (!receiptNext) return false;
+  try {
+    if (window.HAVKAR_MESSENGER_AUTH && typeof HAVKAR_MESSENGER_AUTH.clearReturn === "function") {
+      HAVKAR_MESSENGER_AUTH.clearReturn();
+    }
+  } catch (_clear) {}
+  const target =
+    window.HAVKAR_CANONICAL &&
+    typeof window.HAVKAR_CANONICAL.sameOriginPathUrl === "function"
+      ? window.HAVKAR_CANONICAL.sameOriginPathUrl(receiptNext)
+      : new URL(receiptNext, window.location.origin).href;
+  window.location.replace(target);
+  return true;
+}
+
 function goAllowedOwnerFinanceNext() {
   const financeNext = getAllowedOwnerFinanceNextFromUrl();
   if (!financeNext) return false;
@@ -855,6 +890,7 @@ function goAllowedOwnerFinanceNext() {
 function isMessengerLoginFlow() {
   try {
     if (getAllowedOwnerFinanceNextFromUrl()) return false;
+    if (getAllowedStagingReceiptTestNextFromUrl()) return false;
     if (healthNextPath(new URLSearchParams(location.search || "").get("next"))) return false;
     const params = new URLSearchParams(location.search || "");
     return (
@@ -916,6 +952,7 @@ function goAllowedHealthNext() {
 function signedInPublicDestination() {
   try {
     if (goAllowedOwnerFinanceNext()) return true;
+    if (goAllowedStagingReceiptTestNext()) return true;
     if (goAllowedHealthNext()) return true;
     const params = new URLSearchParams(location.search || "");
     const nextRaw = String(params.get("next") || "");
@@ -1249,7 +1286,16 @@ googleBtn.addEventListener("click", async () => {
                 ? nextPath
                 : "";
         const healthNext = !financeNext && typeof healthNextPath === "function" ? healthNextPath(nextPath) : "";
-        const messengerNext = financeNext || healthNext
+        const receiptNext =
+            !financeNext &&
+            !healthNext &&
+            nextPath &&
+            window.HAVKAR_CANONICAL &&
+            typeof HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext === "function" &&
+            HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext(nextPath)
+                ? "/owner-staging-receipt-test.html"
+                : "";
+        const messengerNext = financeNext || healthNext || receiptNext
             ? ""
             : nextPath ||
               (HAVKAR_DB_ENV === "staging"
@@ -1277,9 +1323,9 @@ googleBtn.addEventListener("click", async () => {
             if (!redirectTo) {
                 throw new Error("Preview finance login must start on the branch Preview domain.");
             }
-        } else if (financeNext || healthNext) {
+        } else if (financeNext || healthNext || receiptNext) {
             const u = new URL("/login.html", window.location.origin);
-            u.searchParams.set("next", financeNext || healthNext);
+            u.searchParams.set("next", financeNext || healthNext || receiptNext);
             if (HAVKAR_DB_ENV === "staging") u.searchParams.set("havkar_db", "staging");
             redirectTo = u.href;
         } else if (HAVKAR_DB_ENV === "staging" || messengerNext) {
@@ -1514,6 +1560,11 @@ async function login() {
             function(){
                 // Owner Finance allowlisted next wins over Staging→Messenger hijack.
                 if (goAllowedOwnerFinanceNext()) {
+                    return;
+                }
+
+                // Staging receipt test must return to the same receipt form.
+                if (goAllowedStagingReceiptTestNext()) {
                     return;
                 }
 
@@ -2282,6 +2333,10 @@ function authCallbackMessage(){
             // Allowlisted Owner Finance next (email or Google return) — before Messenger.
             if (getAllowedOwnerFinanceNextFromUrl()) {
                 if (goAllowedOwnerFinanceNext()) return;
+            }
+
+            if (getAllowedStagingReceiptTestNextFromUrl()) {
+                if (goAllowedStagingReceiptTestNext()) return;
             }
 
             const messengerFlow =
