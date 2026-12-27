@@ -11,6 +11,14 @@
 // A verified HAVKAR user is required before Duffel is called.
 
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const require = createRequire(
+    typeof __filename === "string"
+        ? __filename
+        : path.join(process.cwd(), "api/flight-offer.js")
+);
 
 const DUFFEL_API_BASE = "https://api.duffel.com";
 
@@ -37,29 +45,43 @@ async function requireHavkarUser(req) {
     };
   }
 
-  if (
-    !process.env.SUPABASE_URL ||
-    !process.env.SUPABASE_SERVICE_ROLE_KEY
-  ) {
-    console.error("Missing required server environment variables");
-
-    return {
-      user: null,
-      status: 500,
-      error: "Server configuration error"
-    };
-  }
-
-  const supabaseAdmin = createClient(
-    process.env.SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-    {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false
-      }
+  const preview = require("../lib/havkar-preview-supabase.cjs");
+  let supabaseAdmin;
+  if (preview.isPreviewRuntime()) {
+    const authClient = preview.previewAuthClient();
+    if (!authClient.ok) {
+      return {
+        user: null,
+        status: 500,
+        error: "Server configuration error"
+      };
     }
-  );
+    supabaseAdmin = authClient.client;
+  } else {
+    if (
+      !process.env.SUPABASE_URL ||
+      !process.env.SUPABASE_SERVICE_ROLE_KEY
+    ) {
+      console.error("Missing required server environment variables");
+
+      return {
+        user: null,
+        status: 500,
+        error: "Server configuration error"
+      };
+    }
+
+    supabaseAdmin = createClient(
+      process.env.SUPABASE_URL,
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
+      {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false
+        }
+      }
+    );
+  }
 
   const { data, error } = await supabaseAdmin.auth.getUser(accessToken);
 

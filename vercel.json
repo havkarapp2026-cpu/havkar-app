@@ -1,6 +1,7 @@
 {
   "installCommand": "bash scripts/vercel-npm.sh install",
   "buildCommand": "bash scripts/vercel-npm.sh run vercel-build",
+  "ignoreCommand": "bash scripts/vercel-ignore-production-until-migrations.sh",
   "functions": {
     "api/create-event-checkout.js": {
       "includeFiles": "*.html"
