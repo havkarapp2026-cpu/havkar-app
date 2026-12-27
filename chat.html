@@ -6397,6 +6397,34 @@ function closeHeaderMenu(){
    AUTH
 ========================================================= */
 
+let hmChatDocumentLeaving = false;
+window.addEventListener("pagehide", function(){
+    hmChatDocumentLeaving = true;
+});
+
+function hmGetUserFailureIsTransient(error){
+    if(!error){
+        return false;
+    }
+    const status = Number(error.status || 0);
+    const name = String(error.name || "");
+    const message = String(error.message || "");
+    if(status === 401 || status === 403 || name === "AuthSessionMissingError"){
+        return false;
+    }
+    if(
+        status >= 400 &&
+        status < 500 &&
+        /invalid|jwt|session missing|not authenticated|user not found/i.test(message)
+    ){
+        return false;
+    }
+    if(name === "AuthRetryableFetchError" || status === 0 || status >= 500){
+        return true;
+    }
+    return /abort|cancel|network|fetch|timeout|Failed to fetch/i.test(message);
+}
+
 async function loadCurrentUser(){
 
     if(!supabaseClient){
@@ -6445,6 +6473,16 @@ async function loadCurrentUser(){
                 !probed.data ||
                 !probed.data.user
             ){
+                /*
+                 * A cancelled getUser during navigation is not a dead session.
+                 * Signing out here removed the Staging token before Home loaded.
+                 */
+                if(
+                    hmChatDocumentLeaving ||
+                    hmGetUserFailureIsTransient(probed.error)
+                ){
+                    return session.user;
+                }
                 try{
                     await supabaseClient.auth.signOut({ scope: "local" });
                 }catch(_signOutErr){}

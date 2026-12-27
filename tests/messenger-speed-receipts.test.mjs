@@ -110,6 +110,13 @@ test("read receipts require a viewed message id", () => {
   assert.match(session, /function mergeReceipt/);
 });
 
+test("chat keeps the local session when getUser is cancelled during navigation", () => {
+  assert.match(chat, /hmChatDocumentLeaving/);
+  assert.match(chat, /hmGetUserFailureIsTransient/);
+  assert.match(chat, /pagehide/);
+  assert.match(chat, /signOut\(\{ scope: "local" \}\)/);
+});
+
 test("images compress and load lazily without dropping voice notes", () => {
   assert.match(session, /compressImageFile/);
   assert.match(chat, /compressImageFile/);
