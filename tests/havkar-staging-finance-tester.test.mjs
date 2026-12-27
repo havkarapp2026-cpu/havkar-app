@@ -8,7 +8,7 @@ const {
 } = require("../lib/havkar-staging-finance-tester.cjs");
 const { isOwnerUser } = require("../lib/havkar-finance-api.cjs");
 
-const tester = { email: STAGING_FINANCE_TESTER_EMAIL };
+const tester = { email: "finance.preview.check.20261225@havkar.test" };
 const previewReq = { headers: { host: "havkar-app-git-cursor-finan-fa2067-havkarapp2026-4055s-projects.vercel.app" } };
 const productionReq = { headers: { host: "havkar.online" } };
 const stagingEnv = {
@@ -20,13 +20,14 @@ const productionEnv = {
   SUPABASE_URL: "https://gispovnciifgikvgpzck.supabase.co"
 };
 
-assert.equal(isStagingFinanceTester(tester, previewReq, { env: stagingEnv }), true);
+assert.equal(STAGING_FINANCE_TESTER_EMAIL, "");
+assert.equal(isStagingFinanceTester(tester, previewReq, { env: stagingEnv }), false);
 assert.equal(
   isStagingFinanceTester(tester, previewReq, {
     env: stagingEnv,
     supabaseUrl: "https://keglioewbkgdabsizvys.supabase.co"
   }),
-  true
+  false
 );
 assert.equal(isStagingFinanceTester(tester, productionReq, { env: productionEnv }), false);
 assert.equal(
