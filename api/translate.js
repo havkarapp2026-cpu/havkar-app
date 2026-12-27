@@ -345,8 +345,10 @@ function getSupabaseAdmin() {
   const preview = require("../lib/havkar-preview-supabase.cjs");
   if (preview.isPreviewRuntime()) {
     const admin = preview.previewAdminClient();
-    if (!admin.ok || preview.isProductionSupabaseUrl(admin.url)) return null;
-    return admin.client;
+    if (admin.ok && !preview.isProductionSupabaseUrl(admin.url)) return admin.client;
+    const authClient = preview.previewAuthClient();
+    if (!authClient.ok || preview.isProductionSupabaseUrl(authClient.url)) return null;
+    return authClient.client;
   }
   const url = process.env.SUPABASE_URL || "";
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
@@ -475,21 +477,6 @@ async function requireHavkarUser(req) {
   return { user: null, status: 401, error: "Invalid or expired session." };
 }
 
-async function translateUserRpcTarget() {
-  const preview = require("./../lib/havkar-preview-supabase.cjs");
-  if (preview.isPreviewRuntime()) {
-    const cfg = preview.previewStagingConfig();
-    if (!cfg.ok) return { url: "", anon: "" };
-    return { url: cfg.url, anon: cfg.publishable };
-  }
-  return {
-    url: process.env.SUPABASE_URL || "",
-    anon:
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-      process.env.SUPABASE_ANON_KEY ||
-      ""
-  };
-}
 
 async function userIsOwner(accessToken) {
   const target = translateUserRpcTarget();

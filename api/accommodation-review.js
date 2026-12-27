@@ -47,8 +47,8 @@ function bearerToken(req) {
 function serviceClient() {
     const preview = require("../lib/havkar-preview-supabase.cjs");
     if (preview.isPreviewRuntime()) {
-        const authClient = preview.previewAuthClient();
-        return authClient.ok ? authClient.client : null;
+        const admin = preview.previewAdminClient();
+        return admin.ok ? admin.client : null;
     }
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
         return null;

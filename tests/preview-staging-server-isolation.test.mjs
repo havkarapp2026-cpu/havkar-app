@@ -1,5 +1,6 @@
 /**
- * Combined Preview server paths must authenticate against Staging only.
+ * Preview server paths must authenticate against Staging only.
+ * Production hosts keep Production Supabase.
  */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -30,7 +31,7 @@ function mockSupabase(calls) {
             };
           },
           rpc() {
-            return Promise.resolve({ data: null, error: null });
+            return Promise.resolve({ data: { ok: false, error: "not_found" }, error: null });
           }
         };
       }
@@ -66,11 +67,16 @@ test("Preview finance Auth calls Staging and never Production", async () => {
   const previous = {
     VERCEL_ENV: process.env.VERCEL_ENV,
     SUPABASE_URL: process.env.SUPABASE_URL,
-    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY,
+    HAVKAR_STAGING_SERVICE_ROLE_KEY: process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY
   };
   process.env.VERCEL_ENV = "preview";
   process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+  process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
   delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
   const financePath = require.resolve("../lib/havkar-finance-api.cjs");
   delete require.cache[financePath];
@@ -93,43 +99,70 @@ test("Preview finance Auth calls Staging and never Production", async () => {
   }
 });
 
-test("Preview finance page gate uses Staging and refuses a Production staging URL", async () => {
+test("Preview finance Auth fails closed when Staging settings are missing", async () => {
   const calls = [];
   mockSupabase(calls);
   const previous = {
     VERCEL_ENV: process.env.VERCEL_ENV,
-    HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY,
+    HAVKAR_STAGING_SERVICE_ROLE_KEY: process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY
   };
   process.env.VERCEL_ENV = "preview";
+  process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
   delete process.env.HAVKAR_STAGING_SUPABASE_URL;
-  const gatePath = require.resolve("../lib/havkar-page-gate.cjs");
-  delete require.cache[gatePath];
-  const gate = require("../lib/havkar-page-gate.cjs");
-  const auth = await gate.authorizePage(
+  delete process.env.HAVKAR_STAGING_PUBLISHABLE_KEY;
+  delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
+  const financePath = require.resolve("../lib/havkar-finance-api.cjs");
+  delete require.cache[financePath];
+  const { handler } = require("../lib/havkar-finance-api.cjs");
+  const res = mockRes();
+  await handler(
     {
-      headers: {
-        host: "havkar-app-git-cursor-finan-fa2067-havkarapp2026-4055s-projects.vercel.app",
-        authorization: "Bearer not-a-real-session"
-      }
+      method: "GET",
+      query: { action: "summary" },
+      headers: { authorization: "Bearer not-a-real-session" }
     },
-    "owner-finance.html"
+    res
   );
-  assert.equal(auth.ok, false);
-  assert.equal(auth.status, 401);
-  assert.ok(calls.some((url) => url.includes("keglioewbkgdabsizvys")));
+  assert.equal(res.statusCode, 500);
   assert.equal(calls.some((url) => url.includes("gispovnciifgikvgpzck")), false);
+  assert.equal(calls.length, 0);
+  for (const [key, value] of Object.entries(previous)) {
+    if (value == null) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
 
-  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
-  const cfg = gate.resolveSupabaseEnv(
+test("Production finance Auth still uses Production", async () => {
+  const calls = [];
+  mockSupabase(calls);
+  const previous = {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY
+  };
+  process.env.VERCEL_ENV = "production";
+  process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-test";
+  const financePath = require.resolve("../lib/havkar-finance-api.cjs");
+  delete require.cache[financePath];
+  const { handler } = require("../lib/havkar-finance-api.cjs");
+  const res = mockRes();
+  await handler(
     {
-      headers: {
-        host: "havkar-app-git-cursor-finan-fa2067-havkarapp2026-4055s-projects.vercel.app"
-      }
+      method: "GET",
+      query: { action: "summary" },
+      headers: { authorization: "Bearer not-a-real-session" }
     },
-    "owner-finance.html"
+    res
   );
-  assert.equal(cfg.url, "");
-  assert.equal(cfg.key, "");
+  assert.equal(res.statusCode, 401);
+  assert.ok(calls.some((url) => url.includes("gispovnciifgikvgpzck")));
+  assert.equal(calls.some((url) => url.includes("keglioewbkgdabsizvys")), false);
   for (const [key, value] of Object.entries(previous)) {
     if (value == null) delete process.env[key];
     else process.env[key] = value;
@@ -144,28 +177,35 @@ test("Preview remaining server clients use Staging and never Production", async 
     SUPABASE_URL: process.env.SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
     HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY,
     HAVKAR_STAGING_SERVICE_ROLE_KEY: process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY
   };
   process.env.VERCEL_ENV = "preview";
   process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
   delete process.env.HAVKAR_STAGING_SUPABASE_URL;
+  delete process.env.HAVKAR_STAGING_PUBLISHABLE_KEY;
   delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
 
   const helperPath = require.resolve("../lib/havkar-preview-supabase.cjs");
   delete require.cache[helperPath];
   const helper = require("../lib/havkar-preview-supabase.cjs");
-  const auth = helper.previewAuthClient();
+  const missing = helper.previewAuthClient();
   const admin = helper.previewAdminClient();
-  assert.equal(auth.ok, true);
-  assert.match(auth.url, /keglioewbkgdabsizvys/);
+  assert.equal(missing.ok, false);
   assert.equal(admin.ok, false);
+  assert.equal(calls.some((url) => url.includes("gispovnciifgikvgpzck")), false);
 
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+  process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
   process.env.SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "staging-service-role-for-preview";
   delete require.cache[helperPath];
   const helperStaging = require("../lib/havkar-preview-supabase.cjs");
+  const auth = helperStaging.previewAuthClient();
   const stagingAdmin = helperStaging.previewAdminClient();
+  assert.equal(auth.ok, true);
+  assert.match(auth.url, /keglioewbkgdabsizvys/);
   assert.equal(stagingAdmin.ok, true);
   assert.match(stagingAdmin.url, /keglioewbkgdabsizvys/);
 
@@ -210,6 +250,118 @@ test("Preview helper refuses a Production staging URL override", () => {
   assert.equal(cfg.error, "preview_must_not_use_production_supabase");
 });
 
+test("Page gate on staging and preview hosts refuses a Production staging URL", () => {
+  const previous = {
+    HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY
+  };
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "production-publishable-must-not-be-used";
+  const gatePath = require.resolve("../lib/havkar-page-gate.cjs");
+  delete require.cache[gatePath];
+  const gate = require("../lib/havkar-page-gate.cjs");
+  const staging = gate.resolveSupabaseEnv({ headers: { host: "staging.havkar.online" } });
+  const preview = gate.resolveSupabaseEnv({
+    headers: { host: "havkar-app-git-cursor-example-havkarapp2026-4055s-projects.vercel.app" }
+  });
+  const production = gate.resolveSupabaseEnv({ headers: { host: "havkar.online" } });
+  assert.equal(staging.url, "");
+  assert.equal(preview.url, "");
+  assert.equal(String(staging.url).includes("gispovnciifgikvgpzck"), false);
+  assert.equal(String(preview.key).includes("production-publishable-must-not-be-used"), false);
+  assert.match(String(production.url || ""), /gispovnciifgikvgpzck|supabase/);
+
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+  process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
+  delete require.cache[gatePath];
+  delete require.cache[require.resolve("../lib/havkar-preview-supabase.cjs")];
+  const gateReady = require("../lib/havkar-page-gate.cjs");
+  const stagingReady = gateReady.resolveSupabaseEnv({ headers: { host: "staging.havkar.online" } });
+  assert.match(stagingReady.url, /keglioewbkgdabsizvys/);
+  for (const [key, value] of Object.entries(previous)) {
+    if (value == null) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
+
+test("Vercel CommonJS API files do not use import.meta", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const apiDir = new URL("../api/", import.meta.url);
+  const files = readdirSync(apiDir).filter((name) => name.endsWith(".js"));
+  assert.ok(files.includes("create-event-checkout.js"));
+  for (const name of files) {
+    const src = readFileSync(join(apiDir.pathname, name), "utf8");
+    assert.equal(
+      src.includes("import.meta"),
+      false,
+      name + " is loaded by Vercel as CommonJS and must not use import.meta"
+    );
+  }
+  const checkout = readFileSync(new URL("../api/create-event-checkout.js", import.meta.url), "utf8");
+  assert.match(checkout, /createRequire\(/);
+  assert.match(checkout, /api\/create-event-checkout\.js/);
+});
+
+test("Browser Preview and staging hosts still resolve Staging", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync(new URL("../havkar-supabase-config.js", import.meta.url), "utf8");
+  assert.match(src, /staging\.havkar\.online/);
+  assert.match(src, /endsWith\("\.vercel\.app"\)/);
+  assert.match(src, /keglioewbkgdabsizvys/);
+});
+
+test("Preview finance page gate uses Staging and refuses a Production staging URL", async () => {
+  const calls = [];
+  mockSupabase(calls);
+  const previous = {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY,
+    HAVKAR_STAGING_SERVICE_ROLE_KEY: process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY
+  };
+  process.env.VERCEL_ENV = "preview";
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+  process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
+  delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
+  const gatePath = require.resolve("../lib/havkar-page-gate.cjs");
+  delete require.cache[gatePath];
+  delete require.cache[require.resolve("../lib/havkar-preview-supabase.cjs")];
+  const gate = require("../lib/havkar-page-gate.cjs");
+  const auth = await gate.authorizePage(
+    {
+      headers: {
+        host: "havkar-app-git-cursor-finan-fa2067-havkarapp2026-4055s-projects.vercel.app",
+        authorization: "Bearer not-a-real-session"
+      }
+    },
+    "owner-finance.html"
+  );
+  assert.equal(auth.ok, false);
+  assert.equal(auth.status, 401);
+  assert.ok(calls.some((url) => url.includes("keglioewbkgdabsizvys")));
+  assert.equal(calls.some((url) => url.includes("gispovnciifgikvgpzck")), false);
+
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  delete require.cache[gatePath];
+  delete require.cache[require.resolve("../lib/havkar-preview-supabase.cjs")];
+  const refusedGate = require("../lib/havkar-page-gate.cjs");
+  const cfg = refusedGate.resolveSupabaseEnv(
+    {
+      headers: {
+        host: "havkar-app-git-cursor-finan-fa2067-havkarapp2026-4055s-projects.vercel.app"
+      }
+    },
+    "owner-finance.html"
+  );
+  assert.equal(cfg.url, "");
+  assert.equal(cfg.key, "");
+  for (const [key, value] of Object.entries(previous)) {
+    if (value == null) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
+
 test("Preview API modules load without import.meta and authenticate on Staging", async () => {
   const fs = require("node:fs");
   const files = [
@@ -229,6 +381,9 @@ test("Preview API modules load without import.meta and authenticate on Staging",
     VERCEL_ENV: process.env.VERCEL_ENV,
     SUPABASE_URL: process.env.SUPABASE_URL,
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY,
+    HAVKAR_STAGING_SERVICE_ROLE_KEY: process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY,
     HAVKAR_REAL_PAYMENTS_ENABLED: process.env.HAVKAR_REAL_PAYMENTS_ENABLED,
     HAVKAR_TRADE_ENABLED: process.env.HAVKAR_TRADE_ENABLED
   };
@@ -238,6 +393,9 @@ test("Preview API modules load without import.meta and authenticate on Staging",
   process.env.VERCEL_ENV = "preview";
   process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
   process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+  process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
+  process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY = "staging-service-role-for-preview";
   process.env.HAVKAR_REAL_PAYMENTS_ENABLED = "true";
   process.env.HAVKAR_TRADE_ENABLED = "true";
   globalThis.fetch = async (url) => {
@@ -248,7 +406,7 @@ test("Preview API modules load without import.meta and authenticate on Staging",
     });
   };
 
-  function mockRes() {
+  function localRes() {
     return {
       statusCode: 0,
       body: null,
@@ -269,7 +427,7 @@ test("Preview API modules load without import.meta and authenticate on Staging",
 
   try {
     const { default: presenceRoute } = await import("../api/business-application-notify.js");
-    const presenceRes = mockRes();
+    const presenceRes = localRes();
     await presenceRoute(
       {
         method: "POST",
@@ -283,7 +441,7 @@ test("Preview API modules load without import.meta and authenticate on Staging",
     assert.equal(presenceRes.statusCode, 401);
 
     const { default: flights } = await import("../api/flights.js");
-    const flightsRes = mockRes();
+    const flightsRes = localRes();
     await flights(
       {
         method: "POST",
@@ -295,7 +453,7 @@ test("Preview API modules load without import.meta and authenticate on Staging",
     assert.equal(flightsRes.statusCode, 401);
 
     const { default: flightOffer } = await import("../api/flight-offer.js");
-    const offerRes = mockRes();
+    const offerRes = localRes();
     await flightOffer(
       {
         method: "GET",
@@ -307,7 +465,7 @@ test("Preview API modules load without import.meta and authenticate on Staging",
     assert.equal(offerRes.statusCode, 401);
 
     const { default: trade } = await import("../api/trade-crypto.js");
-    const tradeRes = mockRes();
+    const tradeRes = localRes();
     await trade(
       {
         method: "POST",
@@ -319,7 +477,7 @@ test("Preview API modules load without import.meta and authenticate on Staging",
     assert.equal(tradeRes.statusCode, 401);
 
     const { default: review } = await import("../api/accommodation-review.js");
-    const reviewRes = mockRes();
+    const reviewRes = localRes();
     await review(
       {
         method: "POST",

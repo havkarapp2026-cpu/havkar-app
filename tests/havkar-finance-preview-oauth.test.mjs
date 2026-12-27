@@ -101,12 +101,14 @@ assert.doesNotMatch(
 );
 
 const gate = fs.readFileSync("lib/havkar-page-gate.cjs", "utf8");
-assert.match(gate, /financePage && previewHost/);
-assert.match(gate, /keglioewbkgdabsizvys/);
+assert.match(gate, /financePage/);
+assert.match(gate, /previewHost/);
+assert.match(gate, /previewStagingConfig/);
 assert.match(gate, /gispovnciifgikvgpzck/);
 assert.match(gate, /HAVKAR_SUPABASE_STAGING_CONFIG/);
 assert.match(gate, /previewFinanceOwnerEmail/);
 assert.match(gate, /PRIMARY_OWNER_EMAIL/);
+assert.doesNotMatch(gate, /cfg\.url \|\| "https:\/\/keglioewbkgdabsizvys\.supabase\.co"/);
 
 const ownerFinance = fs.readFileSync("owner-finance.html", "utf8");
 const classicFinance = fs.readFileSync("finance.html", "utf8");

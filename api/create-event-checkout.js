@@ -1,5 +1,13 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const require = createRequire(
+  typeof __filename === "string"
+    ? __filename
+    : path.join(process.cwd(), "api/create-event-checkout.js")
+);
 import {
   cardPaymentsAllowed,
   stripeSecretMode,
@@ -9059,9 +9067,14 @@ export default async function handler(req, res) {
       "xlm";
 
   /* XLM is a separate Stellar rail — do not require Stripe secrets for quotes/verify. */
+  const previewRuntime = loadPreviewSupabase().isPreviewRuntime(process.env);
+  const previewCfg = previewRuntime
+    ? loadPreviewSupabase().previewStagingConfig(process.env)
+    : null;
   if (
-    !process.env.SUPABASE_URL ||
-    !process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    (previewRuntime && (!previewCfg || !previewCfg.ok)) ||
+    (!previewRuntime &&
+      (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)) ||
     (!isXlmPaymentRequest && !process.env.STRIPE_SECRET_KEY)
   ) {
     console.error(
@@ -9070,6 +9083,7 @@ export default async function handler(req, res) {
         has_supabase_url: Boolean(process.env.SUPABASE_URL),
         has_service_role: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
         has_stripe_secret: Boolean(process.env.STRIPE_SECRET_KEY),
+        preview_runtime: previewRuntime,
         xlm_request: isXlmPaymentRequest
       }
     );

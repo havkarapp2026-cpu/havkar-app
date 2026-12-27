@@ -62,10 +62,20 @@ test("preview service client uses Staging and never the Production URL", () => {
   assert.equal(missing.ok, false);
   assert.equal(missing.client, null);
 
+  const missingUrl = createServiceSupabase({
+    VERCEL_ENV: "preview",
+    SUPABASE_URL: "https://gispovnciifgikvgpzck.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "production-service-role-must-not-be-used",
+    HAVKAR_STAGING_SERVICE_ROLE_KEY: "staging-service-role-test"
+  });
+  assert.equal(missingUrl.ok, false);
+  assert.equal(missingUrl.client, null);
+
   const staging = createServiceSupabase({
     VERCEL_ENV: "preview",
     SUPABASE_URL: "https://gispovnciifgikvgpzck.supabase.co",
     SUPABASE_SERVICE_ROLE_KEY: "production-service-role-must-not-be-used",
+    HAVKAR_STAGING_SUPABASE_URL: "https://keglioewbkgdabsizvys.supabase.co",
     HAVKAR_STAGING_SERVICE_ROLE_KEY: "staging-service-role-test"
   });
   assert.equal(staging.ok, true);

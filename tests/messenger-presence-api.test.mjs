@@ -68,8 +68,12 @@ test("Preview presence Auth uses Staging and never Production", async () => {
   const calls = [];
   const previousEnv = process.env.VERCEL_ENV;
   const previousUrl = process.env.SUPABASE_URL;
+  const previousStagingUrl = process.env.HAVKAR_STAGING_SUPABASE_URL;
+  const previousStagingKey = process.env.HAVKAR_STAGING_PUBLISHABLE_KEY;
   process.env.VERCEL_ENV = "preview";
   process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+  process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
   require.cache[supabasePath] = {
     id: supabasePath,
     filename: supabasePath,
@@ -121,4 +125,55 @@ test("Preview presence Auth uses Staging and never Production", async () => {
   else process.env.VERCEL_ENV = previousEnv;
   if (previousUrl == null) delete process.env.SUPABASE_URL;
   else process.env.SUPABASE_URL = previousUrl;
+  if (previousStagingUrl == null) delete process.env.HAVKAR_STAGING_SUPABASE_URL;
+  else process.env.HAVKAR_STAGING_SUPABASE_URL = previousStagingUrl;
+  if (previousStagingKey == null) delete process.env.HAVKAR_STAGING_PUBLISHABLE_KEY;
+  else process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = previousStagingKey;
+});
+
+test("Preview presence fails closed when Staging settings are missing", async () => {
+  const calls = [];
+  const previous = {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY
+  };
+  process.env.VERCEL_ENV = "preview";
+  process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  delete process.env.HAVKAR_STAGING_SUPABASE_URL;
+  delete process.env.HAVKAR_STAGING_PUBLISHABLE_KEY;
+  require.cache[supabasePath] = {
+    id: supabasePath,
+    filename: supabasePath,
+    loaded: true,
+    exports: {
+      createClient(url) {
+        calls.push(String(url));
+        return {
+          auth: {
+            async getUser() {
+              return { data: { user: null }, error: { message: "no" } };
+            }
+          }
+        };
+      }
+    }
+  };
+  delete require.cache[handlerPath];
+  delete require.cache[require.resolve("../lib/havkar-preview-supabase.cjs")];
+  const handler = require("../lib/messenger-presence.cjs");
+  const denied = mockResponse();
+  await handler({
+    method: "POST",
+    headers: { authorization: "Bearer not-a-real-session" },
+    body: { deviceId: "dev-preview-missing", offline: false, seq: 1 }
+  }, denied);
+  assert.equal(denied.statusCode, 401);
+  assert.equal(calls.length, 0);
+  assert.equal(calls.some((url) => url.includes("gispovnciifgikvgpzck")), false);
+  for (const [key, value] of Object.entries(previous)) {
+    if (value == null) delete process.env[key];
+    else process.env[key] = value;
+  }
 });

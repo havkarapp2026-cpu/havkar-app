@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>HAVKAR Staging receipt test</title>
+<style>
+body{margin:0;font-family:Tahoma,sans-serif;background:#f4faf5;color:#123;padding:16px}
+main{max-width:560px;margin:0 auto;background:#fff;border:1px solid #d7e6db;border-radius:16px;padding:18px}
+label{display:block;margin:12px 0 4px;font-weight:700}
+input,button{width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:10px}
+input{border:1px solid #b7cfc0}
+button{margin-top:14px;border:0;background:#1b5e20;color:#fff;font-weight:700}
+button:disabled{background:#8aa}
+.note{background:#f7f1e4;border-radius:10px;padding:10px;line-height:1.5}
+#status{min-height:1.4em}
+</style>
+</head>
+<body>
+<main>
+<h1>آزمون موقت رسید — فقط Staging</h1>
+<p class="note">این صفحه فاکتور رسمی نمی‌سازد، به SdI نمی‌فرستد، و پرداخت واقعی ندارد. ثبت فقط با لمس مالک و فقط روی پروژه Staging انجام می‌شود. توکن نمایش داده نمی‌شود.</p>
+<p id="status">در حال بررسی میزبان…</p>
+<form id="receiptForm" hidden>
+<label for="documentId">شناسه سند Staging</label>
+<input id="documentId" name="documentId" inputmode="numeric" autocomplete="off">
+<label for="receiptCode">کد رسید</label>
+<input id="receiptCode" name="receiptCode" autocomplete="off">
+<label for="evidenceRef">مرجع مدرک</label>
+<input id="evidenceRef" name="evidenceRef" autocomplete="off">
+<button id="submitBtn" type="submit">ثبت رسید روی Staging</button>
+</form>
+</main>
+<script src="/havkar-supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(function () {
+  var STAGING_HOST = "keglioewbkgdabsizvys.supabase.co";
+  var statusEl = document.getElementById("status");
+  var form = document.getElementById("receiptForm");
+  var submitBtn = document.getElementById("submitBtn");
+
+  function hostOf(url) {
+    try { return new URL(String(url || "")).host.toLowerCase(); }
+    catch (_e) { return ""; }
+  }
+
+  function stagingOnly() {
+    var host = String(location.hostname || "").toLowerCase();
+    var previewHost = host.endsWith(".vercel.app") && host !== "havkar-app.vercel.app";
+    if (host !== "staging.havkar.online" && !previewHost) return false;
+    var cfg = window.HAVKAR_RESOLVE_SUPABASE_CONFIG
+      ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+      : null;
+    return Boolean(cfg && hostOf(cfg.url) === STAGING_HOST);
+  }
+
+  if (!stagingOnly()) {
+    statusEl.textContent = "این ابزار فقط روی میزبان Staging یا Preview کار می‌کند.";
+    return;
+  }
+
+  var cfg = window.HAVKAR_RESOLVE_SUPABASE_CONFIG();
+  var db = window.supabase.createClient(cfg.url, cfg.publishableKey || cfg.anonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+
+  db.auth.getSession().then(function (result) {
+    var session = result && result.data && result.data.session;
+    if (!session || !session.access_token) {
+      statusEl.textContent = "ورود مالک لازم است.";
+      window.location.href = "/login.html?next=" + encodeURIComponent("/owner-staging-receipt-test.html");
+      return;
+    }
+    statusEl.textContent = "نشست مالک آماده است. ثبت فقط با دکمه انجام می‌شود.";
+    form.hidden = false;
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      if (!stagingOnly()) {
+        statusEl.textContent = "میزبان دیگر Staging نیست. ثبت انجام نشد.";
+        return;
+      }
+      var documentId = Number(document.getElementById("documentId").value || 0);
+      var receiptCode = String(document.getElementById("receiptCode").value || "").trim();
+      var evidenceRef = String(document.getElementById("evidenceRef").value || "").trim();
+      if (!documentId || !receiptCode) {
+        statusEl.textContent = "شناسه سند و کد رسید لازم است.";
+        return;
+      }
+      submitBtn.disabled = true;
+      try {
+        var latest = (await db.auth.getSession()).data.session;
+        var token = latest && latest.access_token;
+        if (!token) {
+          statusEl.textContent = "نشست منقضی شد.";
+          return;
+        }
+        var res = await fetch("/api/finance?action=sdi_register_receipt", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + token
+          },
+          body: JSON.stringify({
+            id: documentId,
+            receipt_code: receiptCode,
+            evidence_ref: evidenceRef
+          })
+        });
+        var body = await res.json().catch(function () { return {}; });
+        if (res.status === 403) {
+          statusEl.textContent = "فقط مالک می‌تواند ثبت کند.";
+          return;
+        }
+        statusEl.textContent = res.ok
+          ? "پاسخ Staging دریافت شد. فاکتور رسمی یا ارسال SdI انجام نشد."
+          : ("ثبت انجام نشد: " + String(body.error || res.status));
+      } catch (_err) {
+        statusEl.textContent = "درخواست Staging ناموفق بود.";
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

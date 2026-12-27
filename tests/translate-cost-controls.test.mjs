@@ -314,6 +314,8 @@ assert.equal(gAfter - gBefore, 1, "5 reopen-equivalent calls → 1 Google-bound"
 
 // Preview uses already configured credentials when present.
 process.env.VERCEL_ENV = "preview";
+process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable";
 delete process.env.HAVKAR_TRANSLATE_ALLOW_GOOGLE;
 assert.equal(handler.mayCallGoogle("https://havkar-app-git-x-havkarapp2026-4055s-projects.vercel.app"), true);
 const gPrev = googleTranslateCalls();
