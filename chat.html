@@ -75,7 +75,7 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-chat-text-sizes-dec17s">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-unread-badge-brown-20261227">
 <style id="hmChatAppearanceCritical">
 /* Inline so Android WebView / installed app cannot keep a stale external stylesheet. */
 html[data-hm-text-size="sm"] #chatMessages .message,
@@ -555,10 +555,10 @@ select:focus-visible{
     height:22px;
     padding:0 7px;
     border-radius:999px;
-    background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a);
-    color:#06351c;
-    border:2px solid #f0c14a;
-    box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
+    background:#6b3f24;
+    color:#fff;
+    border:0;
+    box-shadow:none;
     font-size:12px;
     line-height:20px;
     font-weight:800;
@@ -829,10 +829,10 @@ html[dir="ltr"] .chat-item,
     display:flex;
     align-items:center;
     justify-content:center;
-    background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a);
-    color:#06351c;
-    border:2px solid #f0c14a;
-    box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
+    background:#6b3f24;
+    color:#fff;
+    border:0;
+    box-shadow:none;
     font-size:11px;
     font-weight:800;
 }
@@ -2550,8 +2550,9 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 .hm-jump-latest-count{
     position:absolute;top:-6px;inset-inline-end:-4px;
     min-width:18px;height:18px;padding:0 5px;border-radius:999px;
-    background:#d32f2f;color:#fff;font-size:11px;font-weight:800;
+    background:#6b3f24;color:#fff;font-size:11px;font-weight:800;
     display:grid;place-items:center;line-height:1;
+    border:0;box-shadow:none;
 }
 .hm-jump-latest-count[hidden]{display:none!important}
 .hm-translate-extra{display:grid;gap:8px;margin-top:10px}
