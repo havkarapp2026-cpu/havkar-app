@@ -545,18 +545,38 @@
     if (!then) return "";
     var delta = Math.max(0, Date.now() - then);
     var mins = Math.round(delta / 60000);
-    if (lang === "fa") {
-      if (mins < 1) return "آخرین بازدید همین الان";
-      if (mins < 60) return "آخرین بازدید " + mins + " دقیقه پیش";
-      var hours = Math.round(mins / 60);
-      if (hours < 24) return "آخرین بازدید " + hours + " ساعت پیش";
-      return "آخرین بازدید " + new Date(iso).toLocaleString("fa-IR");
+    function ui(key, fallback) {
+      try {
+        if (typeof root.hmUiText === "function") return root.hmUiText(key, fallback);
+      } catch (_ui) {}
+      var pack = root.HAVKAR_MESSENGER_UI_I18N && root.HAVKAR_MESSENGER_UI_I18N[lang];
+      return (pack && pack[key]) || fallback;
     }
-    if (mins < 1) return "Last seen just now";
-    if (mins < 60) return "Last seen " + mins + " min ago";
-    var hrs = Math.round(mins / 60);
-    if (hrs < 24) return "Last seen " + hrs + " h ago";
-    return "Last seen " + new Date(iso).toLocaleString();
+    function fill(template, token, value) {
+      return String(template || "").replace(token, String(value));
+    }
+    if (mins < 1) return ui("lastSeenJustNow", lang === "fa" ? "آخرین بازدید همین الان" : "Last seen just now");
+    if (mins < 60) {
+      return fill(
+        ui("lastSeenMinutes", lang === "fa" ? "آخرین بازدید {n} دقیقه پیش" : "Last seen {n} min ago"),
+        "{n}",
+        mins
+      );
+    }
+    var hours = Math.round(mins / 60);
+    if (hours < 24) {
+      return fill(
+        ui("lastSeenHours", lang === "fa" ? "آخرین بازدید {n} ساعت پیش" : "Last seen {n} h ago"),
+        "{n}",
+        hours
+      );
+    }
+    var locale = lang === "fa" ? "fa-IR" : undefined;
+    return fill(
+      ui("lastSeenDate", lang === "fa" ? "آخرین بازدید {when}" : "Last seen {when}"),
+      "{when}",
+      new Date(iso).toLocaleString(locale)
+    );
   }
 
   function staleOnlineAfterOffline(row) {

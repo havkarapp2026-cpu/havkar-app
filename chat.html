@@ -3325,8 +3325,9 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
-<script src="/havkar-messenger-rich.js?v=hm-chat-text-sizes-dec17s"></script>
-<script src="/havkar-messenger-session.js?v=hm-messenger-speed-receipts-20261225n"></script>
+<script src="/havkar-messenger-rich.js?v=hm-messenger-speed-receipts-20261227a"></script>
+<script src="/havkar-messenger-session.js?v=hm-messenger-speed-receipts-20261227a"></script>
+<script src="/havkar-messenger-ui-i18n.js?v=hm-messenger-speed-receipts-20261227a"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
 <script src="/havkar-messenger-social-i18n.js?v=hm-social-20261213h"></script>
 <script>
@@ -4445,11 +4446,18 @@ function hmApplyTextDir(el, langCode, sample){
 }
 
 function hmUiText(key, fallback){
-    const pack =
-        HM_CHAT_UI_I18N[hmUiLang()] ||
-        HM_CHAT_UI_I18N.en;
-    return (pack && pack[key]) ||
-        (HM_CHAT_UI_I18N.en && HM_CHAT_UI_I18N.en[key]) ||
+    const lang = hmUiLang();
+    const pack = HM_CHAT_UI_I18N[lang];
+    if(pack && pack[key]){
+        return pack[key];
+    }
+    const extra =
+        window.HAVKAR_MESSENGER_UI_I18N &&
+        window.HAVKAR_MESSENGER_UI_I18N[lang];
+    if(extra && extra[key]){
+        return extra[key];
+    }
+    return (HM_CHAT_UI_I18N.en && HM_CHAT_UI_I18N.en[key]) ||
         fallback ||
         key;
 }
@@ -6688,14 +6696,20 @@ function syncInboxChrome(){
         personalCount.setAttribute("data-unread-messages", String(personalUnread));
         personalCount.setAttribute("data-chat-count", String(personalN));
         personalCount.hidden = personalUnread <= 0;
-        personalCount.setAttribute("title", personalUnread + " unread messages");
+        personalCount.setAttribute(
+            "title",
+            hmUiText("unreadMessagesTitle", "{n} unread messages").replace("{n}", String(personalUnread))
+        );
     }
     if(marketCount){
         marketCount.textContent = String(marketUnread);
         marketCount.setAttribute("data-unread-messages", String(marketUnread));
         marketCount.setAttribute("data-chat-count", String(marketN));
         marketCount.hidden = marketUnread <= 0;
-        marketCount.setAttribute("title", marketUnread + " unread messages");
+        marketCount.setAttribute(
+            "title",
+            hmUiText("unreadMessagesTitle", "{n} unread messages").replace("{n}", String(marketUnread))
+        );
     }
     try{
         localStorage.setItem(
@@ -7058,6 +7072,20 @@ async function loadConversations(){
         }
 
         state.dualInboxServer = usedServerInbox;
+        /* Inbox rows do not carry unread counts. Keep the last real counts
+           until enrichment finishes, otherwise the Personal badge drops to 0. */
+        const previousUnread = {};
+        (state.allConversations || state.conversations || []).forEach(function(row){
+            if(!row || !row.id) return;
+            const n = Number(row.unreadCount);
+            if(Number.isFinite(n)) previousUnread[String(row.id)] = n;
+        });
+        loaded.forEach(function(row){
+            if(!row || !row.id) return;
+            if(Object.prototype.hasOwnProperty.call(previousUnread, String(row.id))){
+                row.unreadCount = previousUnread[String(row.id)];
+            }
+        });
         state.allConversations = loaded;
         state.conversations = loaded;
 
@@ -7205,16 +7233,16 @@ async function loadConversations(){
                 conversation.lastMessage =
                     conversation.lastMessage || null;
 
-                conversation.unreadCount =
-                    Number(
-                        conversation.unreadCount || 0
-                    );
+                if(!Number.isFinite(Number(conversation.unreadCount))){
+                    conversation.unreadCount = 0;
+                }else{
+                    conversation.unreadCount = Number(conversation.unreadCount);
+                }
 
             }
         );
 
         state.allConversations = state.conversations;
-        syncInboxChrome();
         refreshContactsConsentCard();
 
         /* Await peer names + last-message previews before painting the list
@@ -9398,7 +9426,9 @@ async function openConversationFromUrl(){
 
         row.ad = row.ad || null;
         row.lastMessage = row.lastMessage || null;
-        row.unreadCount = Number(row.unreadCount || 0);
+        if(!Number.isFinite(Number(row.unreadCount))){
+            row.unreadCount = 0;
+        }
 
         const alreadyListed =
             state.conversations.some(
@@ -11865,10 +11895,6 @@ async function hmMarkVisibleMessagesRead(conversationId){
     if(String(state.currentConversationId || "") !== String(conversationId)) return;
     const ids = hmVisibleReceivedMessageIds();
     if(!ids.length){
-        const conversation = state.conversations.find(function(item){
-            return String(item.id) === String(conversationId);
-        });
-        if(conversation) conversation.unreadCount = 0;
         return;
     }
     try{
@@ -11890,10 +11916,39 @@ async function hmMarkVisibleMessagesRead(conversationId){
             await markMessagesRead(conversationId);
         }
     }
+    await hmRefreshConversationUnread(conversationId);
+}
+
+async function hmRefreshConversationUnread(conversationId){
+    if(!conversationId || !supabaseClient) return;
+    let unreadN = null;
+    try{
+        const rpcUnread = await withTimeout(
+            supabaseClient.rpc("havkar_conversation_unread_count", {
+                p_conversation_id: conversationId
+            })
+        );
+        if(!rpcUnread.error && Number.isFinite(Number(rpcUnread.data))){
+            unreadN = Number(rpcUnread.data);
+        }
+    }catch(_unreadRefresh){}
+    if(unreadN == null) return;
     const conversation = state.conversations.find(function(item){
         return String(item.id) === String(conversationId);
     });
-    if(conversation) conversation.unreadCount = 0;
+    if(conversation) conversation.unreadCount = unreadN;
+    if(Array.isArray(state.allConversations)){
+        const allRow = state.allConversations.find(function(item){
+            return item && String(item.id) === String(conversationId);
+        });
+        if(allRow) allRow.unreadCount = unreadN;
+    }
+    if(
+        state.currentConversation &&
+        String(state.currentConversation.id) === String(conversationId)
+    ){
+        state.currentConversation.unreadCount = unreadN;
+    }
     if(typeof syncInboxChrome === "function") syncInboxChrome();
 }
 
@@ -12677,22 +12732,7 @@ async function markMessagesRead(
 
     }
 
-    const conversation =
-        state.conversations.find(
-            item =>
-                String(item.id) ===
-                String(conversationId)
-        );
-
-    if(conversation){
-
-        conversation.unreadCount =
-            0;
-
-    }
-    if(typeof syncInboxChrome === "function"){
-        syncInboxChrome();
-    }
+    await hmRefreshConversationUnread(conversationId);
 
 }
 
@@ -18034,7 +18074,7 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
 <script src="/havkar-messenger-calls.js?v=hm-chat-text-sizes-dec17s"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-messaging.js?v=hm-chat-text-sizes-dec17s"></script>
-<script src="/havkar-messenger-data-media.js?v=hm-chat-text-sizes-dec17s"></script>
+<script src="/havkar-messenger-data-media.js?v=hm-messenger-speed-receipts-20261227a"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-sec-r3a"></script>
