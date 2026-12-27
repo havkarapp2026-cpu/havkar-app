@@ -1503,6 +1503,15 @@ html[dir="ltr"] .chat-item,
     -webkit-touch-callout:default;
 }
 
+.message:has(.havkar-media-card){
+    width:max-content;
+    max-width:min(100%,300px);
+}
+.message:has(.havkar-media-card) .message-text,
+.message:has(.havkar-media-card) .message-meta{
+    width:max-content;
+    max-width:100%;
+}
 .message.sent{
     background:linear-gradient(160deg,#1faa3a 0%,#147a2c 100%);
     color:#f4fff6;
@@ -3325,7 +3334,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 <script src="/havkar-messenger-share.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-media-guard.js?v=hm-sec-r3a"></script>
 <script src="/havkar-messenger-group-calls-gate.js?v=hm-wa-20261213w"></script>
-<script src="/havkar-messenger-rich.js?v=hm-messenger-speed-receipts-20261227a"></script>
+<script src="/havkar-messenger-rich.js?v=hm-messenger-speed-receipts-20261227b"></script>
 <script src="/havkar-messenger-session.js?v=hm-messenger-speed-receipts-20261227a"></script>
 <script src="/havkar-messenger-ui-i18n.js?v=hm-messenger-speed-receipts-20261227a"></script>
 <script src="/havkar-qr.js?v=hm-social-20261213h"></script>
@@ -18074,7 +18083,7 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
 <script src="/havkar-messenger-calls.js?v=hm-chat-text-sizes-dec17s"></script>
 <script src="/havkar-messenger-nine-gaps.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-messaging.js?v=hm-chat-text-sizes-dec17s"></script>
-<script src="/havkar-messenger-data-media.js?v=hm-messenger-speed-receipts-20261227a"></script>
+<script src="/havkar-messenger-data-media.js?v=hm-messenger-speed-receipts-20261227b"></script>
 <script src="/havkar-messenger-group-admin.js?v=hm-wa-20261213v"></script>
 <script src="/havkar-messenger-community-admin.js?v=hm-wa-20261214b"></script>
 <script src="/havkar-messenger-e2ee.js?v=hm-sec-r3a"></script>

@@ -399,7 +399,7 @@
       ".hm-data-usage-card{margin:12px 0}" +
       ".hm-data-usage-grid{display:grid;grid-template-columns:1.2fr repeat(2,1fr);gap:6px;align-items:center;font-size:.85rem}" +
       ".hm-data-usage-grid .hd{font-weight:700;color:var(--hm-muted,#6b7280)}" +
-      ".hm-data-placeholder{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px dashed rgba(26,127,75,.45);border-radius:12px;background:#f4fff8;color:#0b2a1a;width:fit-content;max-width:min(100%,280px);min-width:0}" +
+      ".hm-data-placeholder{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px dashed rgba(26,127,75,.45);border-radius:12px;background:#f4fff8;color:#0b2a1a;width:fit-content;max-width:280px;min-width:0}" +
       ".hm-data-placeholder span{color:#0b2a1a;font-weight:800;line-height:1.35}" +
       ".hm-data-placeholder button{align-self:stretch;border:0;border-radius:10px;padding:8px 12px;background:#0f3d24;color:#fff;font:inherit;font-weight:800;cursor:pointer}" +
       ".hm-media-mgr-backdrop{position:fixed;inset:0;z-index:13000;background:rgba(4,30,18,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}" +

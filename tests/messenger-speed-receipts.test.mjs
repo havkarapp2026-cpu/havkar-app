@@ -177,7 +177,9 @@ test("messenger UI strings including Offline exist for every selectable language
 
 test("image frames hug the photo and download text stays readable", () => {
   assert.match(rich, /\.havkar-media-card\{[^"]*width:fit-content/);
-  assert.match(rich, /\.havkar-media-card img\{width:auto/);
+  assert.match(rich, /\.havkar-media-card\{[^"]*max-width:280px/);
+  assert.match(rich, /\.havkar-media-card img\{width:auto;max-width:270px/);
+  assert.match(chat, /\.message:has\(\.havkar-media-card\)\{\s*width:max-content;/);
   assert.match(rich, /\.havkar-media-card a\{[^"]*background:#0f3d24;color:#fff/);
   assert.match(dataMedia, /\.hm-data-placeholder\{[^"]*color:#0b2a1a/);
   assert.match(dataMedia, /\.hm-data-placeholder button\{[^"]*background:#0f3d24;color:#fff/);
