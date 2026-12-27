@@ -1,12 +1,17 @@
 import { createClient } from "@supabase/supabase-js";
 import { createRequire } from "node:module";
-
-const require = createRequire(import.meta.url);
+import path from "node:path";
 import {
     createSupportRequestHandler,
     isSupportRequest
 } from "../lib/support-request.cjs";
 import presenceHandler from "../lib/messenger-presence.cjs";
+
+const require = createRequire(
+    typeof __filename === "string"
+        ? __filename
+        : path.join(process.cwd(), "api/business-application-notify.js")
+);
 
 function isPresenceRequest(req) {
     const action = String(req && req.query && req.query.havkarAction || "");

@@ -12,8 +12,13 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { createRequire } from "node:module";
+import path from "node:path";
 
-const require = createRequire(import.meta.url);
+const require = createRequire(
+    typeof __filename === "string"
+        ? __filename
+        : path.join(process.cwd(), "api/flight-offer.js")
+);
 
 const DUFFEL_API_BASE = "https://api.duffel.com";
 
