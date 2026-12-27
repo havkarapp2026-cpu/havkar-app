@@ -18,6 +18,8 @@ assert.match(page, /vies_waiting/);
 assert.match(page, /action_waiting/);
 assert.match(page, /showLocalResult\("viesOut", "wait"/);
 assert.match(page, /showLocalResult\(boardId, "wait"/);
+assert.match(page, /msg === "not_found"/);
+assert.match(page, /doc_not_found/);
 assert.match(page, /vatCountryFromInput/);
 assert.doesNotMatch(page, /country: "DE"/);
 assert.doesNotMatch(page, /"VIES: "/);

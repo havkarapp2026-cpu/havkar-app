@@ -760,6 +760,7 @@
     var msg = String((err && err.message) || err || "");
     if (msg === "Finance API failed") return uiT("finance_api_failed", "درخواست مالی ناموفق بود");
     if (msg === "not_applicable") return uiT("not_applicable", "قابل اعمال نیست");
+    if (msg === "not_found") return uiT("doc_not_found", "این سند پیدا نشد.");
     if (/owner_only|forbidden/i.test(msg)) return uiT("owner_only", "دسترسی فقط برای مالک اصلی است.");
     if (/does not exist|schema cache|Could not find the .* column|42703|PGRST204/i.test(msg)) {
       return uiT("schema_load_failed", "ساختار پایگاه مالی ناقص است و داده‌ها بارگذاری نشد.");

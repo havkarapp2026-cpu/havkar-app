@@ -48,7 +48,9 @@ const capabilityKeys = [
 for (const code of expectedLangs) {
   pageI18n.setLang(code);
   const pack = pageI18n.strings[code];
-  assert.equal(Object.keys(pack).length, 439, code);
+  assert.equal(Object.keys(pack).length, 440, code);
+  assert.equal(String(pack.doc_not_found || "").length > 3, true, code + " doc_not_found");
+  assert.notEqual(pack.doc_not_found, "not_found", code + " raw not_found");
   assert.equal(String(pack.doc_test || "").length > 2, true, code + " doc_test");
   assert.equal(String(pack.doc_recorded || "").length > 2, true, code + " doc_recorded");
   assert.equal(String(pack.stat_test_receipts || "").length > 2, true, code + " stat_test_receipts");
