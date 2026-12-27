@@ -1,0 +1,108 @@
+/**
+ * Combined Preview server paths must authenticate against Staging only.
+ */
+import assert from "node:assert/strict";
+import { createRequire } from "node:module";
+import test from "node:test";
+
+const require = createRequire(import.meta.url);
+const supabasePath = require.resolve("@supabase/supabase-js");
+
+function mockSupabase(calls) {
+  require.cache[supabasePath] = {
+    id: supabasePath,
+    filename: supabasePath,
+    loaded: true,
+    exports: {
+      createClient(url) {
+        calls.push(String(url));
+        return {
+          auth: {
+            async getUser() {
+              return { data: { user: null }, error: { message: "bad jwt" } };
+            }
+          },
+          from() {
+            return {
+              select() { return this; },
+              eq() { return this; },
+              maybeSingle() { return Promise.resolve({ data: null, error: null }); }
+            };
+          },
+          rpc() {
+            return Promise.resolve({ data: null, error: null });
+          }
+        };
+      }
+    }
+  };
+}
+
+function mockRes() {
+  return {
+    statusCode: 0,
+    headers: {},
+    body: "",
+    setHeader(name, value) {
+      this.headers[String(name).toLowerCase()] = String(value);
+    },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(payload) {
+      this.body = JSON.stringify(payload);
+      return this;
+    },
+    end(payload) {
+      this.body = payload || "";
+    }
+  };
+}
+
+test("Preview finance Auth calls Staging and never Production", async () => {
+  const calls = [];
+  mockSupabase(calls);
+  const previous = {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY
+  };
+  process.env.VERCEL_ENV = "preview";
+  process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
+  delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
+  const financePath = require.resolve("../lib/havkar-finance-api.cjs");
+  delete require.cache[financePath];
+  const { handler } = require("../lib/havkar-finance-api.cjs");
+  const res = mockRes();
+  await handler(
+    {
+      method: "GET",
+      query: { action: "summary" },
+      headers: { authorization: "Bearer not-a-real-session" }
+    },
+    res
+  );
+  assert.equal(res.statusCode, 401);
+  assert.ok(calls.some((url) => url.includes("keglioewbkgdabsizvys")));
+  assert.equal(calls.some((url) => url.includes("gispovnciifgikvgpzck")), false);
+  for (const [key, value] of Object.entries(previous)) {
+    if (value == null) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
+
+test("Preview helper refuses a Production staging URL override", () => {
+  const helperPath = require.resolve("../lib/havkar-preview-supabase.cjs");
+  delete require.cache[helperPath];
+  const helper = require("../lib/havkar-preview-supabase.cjs");
+  const cfg = helper.previewStagingConfig({
+    VERCEL_ENV: "preview",
+    HAVKAR_STAGING_SUPABASE_URL: "https://gispovnciifgikvgpzck.supabase.co",
+    SUPABASE_URL: "https://gispovnciifgikvgpzck.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "production-service-role-must-not-be-used"
+  });
+  assert.equal(cfg.ok, false);
+  assert.equal(cfg.error, "preview_must_not_use_production_supabase");
+});

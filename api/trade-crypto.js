@@ -1,5 +1,8 @@
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
 import { tradePaymentsAllowed } from "../lib/real-payments.cjs";
+
+const require = createRequire(import.meta.url);
 
 const SYMBOL_IDS = {
   BTC: "bitcoin",
@@ -41,6 +44,14 @@ function sendError(res, status, message) {
 }
 
 function getSupabaseAdmin() {
+  const preview = require("../lib/havkar-preview-supabase.cjs");
+  if (preview.isPreviewRuntime()) {
+    const authClient = preview.previewAuthClient();
+    if (!authClient.ok) {
+      throw new Error("preview_must_not_use_production_supabase");
+    }
+    return authClient.client;
+  }
   return createClient(
     process.env.SUPABASE_URL,
     process.env.SUPABASE_SERVICE_ROLE_KEY,
@@ -344,7 +355,13 @@ export default async function handler(req, res) {
     return sendError(res, 401, "Authentication required");
   }
 
-  if (
+  const previewTrade = require("../lib/havkar-preview-supabase.cjs");
+  if (previewTrade.isPreviewRuntime()) {
+    const staging = previewTrade.previewAuthClient();
+    if (!staging.ok) {
+      return sendError(res, 500, "Server configuration error");
+    }
+  } else if (
     !process.env.SUPABASE_URL ||
     !process.env.SUPABASE_SERVICE_ROLE_KEY
   ) {

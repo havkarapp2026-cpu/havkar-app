@@ -38,9 +38,9 @@ window.HAVKAR_RESOLVE_SUPABASE_CONFIG = function HAVKAR_RESOLVE_SUPABASE_CONFIG(
       host !== "havkar-app.vercel.app";
     var wantStaging =
       host === "staging.havkar.online" ||
+      isVercelPreview ||
       fromQuery === "staging" ||
-      fromStore === "staging" ||
-      (isVercelPreview && fromQuery !== "production" && fromStore !== "production");
+      fromStore === "staging";
     if (wantStaging && staging && staging.url && staging.publishableKey) {
       return {
         url: staging.url,

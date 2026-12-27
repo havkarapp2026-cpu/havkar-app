@@ -1,4 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
 import {
     createSupportRequestHandler,
     isSupportRequest
@@ -30,6 +33,11 @@ const FIELD_LIMITS = {
 };
 
 function createDefaultSupabase() {
+    const preview = require("../lib/havkar-preview-supabase.cjs");
+    if (preview.isPreviewRuntime()) {
+        const authClient = preview.previewAuthClient();
+        return authClient.ok ? authClient.client : null;
+    }
     const url = process.env.SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 

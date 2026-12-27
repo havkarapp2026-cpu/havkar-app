@@ -1,4 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
 
 const REVIEW_DECISIONS = new Set([
     "needs_more_info",
@@ -37,6 +40,11 @@ function bearerToken(req) {
 }
 
 function serviceClient() {
+    const preview = require("../lib/havkar-preview-supabase.cjs");
+    if (preview.isPreviewRuntime()) {
+        const authClient = preview.previewAuthClient();
+        return authClient.ok ? authClient.client : null;
+    }
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
         return null;
     }

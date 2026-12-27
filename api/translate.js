@@ -343,6 +343,11 @@ function trustedClientIp(req) {
 }
 
 function getSupabaseAdmin() {
+  const preview = require("../lib/havkar-preview-supabase.cjs");
+  if (preview.isPreviewRuntime()) {
+    const authClient = preview.previewAuthClient();
+    return authClient.ok ? authClient.client : null;
+  }
   const url = process.env.SUPABASE_URL || "";
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   if (!url || !serviceRoleKey) return null;
@@ -360,6 +365,16 @@ function getSupabaseAdmin() {
  * env does not carry Staging secrets.
  */
 function getStagingSupabaseAdmin() {
+  const preview = require("../lib/havkar-preview-supabase.cjs");
+  if (preview.isPreviewRuntime()) {
+    const cfg = preview.previewStagingConfig();
+    if (!cfg.ok) return null;
+    const key = cfg.service || cfg.publishable;
+    if (!cfg.url || !key || preview.isProductionSupabaseUrl(cfg.url)) return null;
+    return createClient(cfg.url, key, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+  }
   const url =
     process.env.HAVKAR_STAGING_SUPABASE_URL ||
     process.env.STAGING_SUPABASE_URL ||
@@ -377,6 +392,22 @@ function getStagingSupabaseAdmin() {
   });
 }
 
+function translateUserRpcTarget() {
+  const preview = require("../lib/havkar-preview-supabase.cjs");
+  if (preview.isPreviewRuntime()) {
+    const cfg = preview.previewStagingConfig();
+    if (!cfg.ok) return { url: "", anon: "" };
+    return { url: cfg.url, anon: cfg.publishable };
+  }
+  return {
+    url: process.env.SUPABASE_URL || "",
+    anon:
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      process.env.SUPABASE_ANON_KEY ||
+      ""
+  };
+}
+
 function bearerToken(req) {
   const authorization = headerValue(req, "authorization");
   if (!authorization.startsWith("Bearer ")) return "";
@@ -387,6 +418,24 @@ async function requireHavkarUser(req) {
   const accessToken = bearerToken(req);
   if (!accessToken) {
     return { user: null, status: 401, error: "Authentication required." };
+  }
+  const preview = require("../lib/havkar-preview-supabase.cjs");
+  if (preview.isPreviewRuntime()) {
+    const staging = getStagingSupabaseAdmin();
+    if (!staging) {
+      return { user: null, status: 503, error: "Translation is temporarily unavailable." };
+    }
+    const staged = await staging.auth.getUser(accessToken);
+    if (!staged.error && staged.data?.user) {
+      return {
+        user: staged.data.user,
+        status: null,
+        error: null,
+        accessToken,
+        authProject: "staging"
+      };
+    }
+    return { user: null, status: 401, error: "Invalid or expired session." };
   }
   const supabase = getSupabaseAdmin();
   if (!supabase) {
@@ -427,11 +476,9 @@ async function requireHavkarUser(req) {
 }
 
 async function userIsOwner(accessToken) {
-  const url = process.env.SUPABASE_URL || "";
-  const anon =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    "";
+  const target = translateUserRpcTarget();
+  const url = target.url;
+  const anon = target.anon;
   if (!url || !anon || !accessToken) return false;
   try {
     const client = createClient(url, anon, {
@@ -1013,11 +1060,9 @@ async function handler(req, res) {
           90,
           Math.max(1, Number(req.query?.days) || 14)
         );
-        const url = process.env.SUPABASE_URL || "";
-        const anon =
-          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-          process.env.SUPABASE_ANON_KEY ||
-          "";
+        const target = translateUserRpcTarget();
+        const url = target.url;
+        const anon = target.anon;
         const client = createClient(url, anon, {
           global: {
             headers: { Authorization: `Bearer ${auth.accessToken}` }
@@ -1164,11 +1209,9 @@ async function handler(req, res) {
         });
       }
       const enabled = body.softKill === true || body.soft_kill === true;
-      const url = process.env.SUPABASE_URL || "";
-      const anon =
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-        process.env.SUPABASE_ANON_KEY ||
-        "";
+      const target = translateUserRpcTarget();
+      const url = target.url;
+      const anon = target.anon;
       const client = createClient(url, anon, {
         global: {
           headers: { Authorization: `Bearer ${auth.accessToken}` }
