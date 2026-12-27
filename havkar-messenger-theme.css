@@ -236,8 +236,8 @@ body[data-hm-theme="light"] .header .icon-btn{
 }
 
 .inbox-tab .count{
-  background:#6b3f24 !important;
-  color:#fff !important;
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
   border:0 !important;
   box-shadow:none !important;
   min-width:1.35rem;
@@ -251,8 +251,8 @@ body[data-hm-theme="light"] .header .icon-btn{
 }
 .inbox-tab.on .count,
 .inbox-tab[aria-selected="true"] .count{
-  background:#6b3f24 !important;
-  color:#fff !important;
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
   border:0 !important;
   box-shadow:none !important;
 }
@@ -330,8 +330,8 @@ body[data-hm-theme="light"] .header .icon-btn{
 .unread-count,
 .badge-unread,
 .unread-badge{
-  background:#6b3f24 !important;
-  color:#fff !important;
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
   border:0 !important;
   box-shadow:none !important;
 }
@@ -471,8 +471,8 @@ html[dir="ltr"] .conversation-item,
 .unread-count,
 .badge-unread,
 .unread-badge{
-  background:#6b3f24 !important;
-  color:#fff !important;
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
   font-weight:800 !important;
   min-width:20px;
   height:20px;
@@ -657,8 +657,8 @@ body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
 .badge-unread,
 .unread-badge,
 .hm-jump-latest-count{
-  background:#6b3f24 !important;
-  color:#fff !important;
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
   border:0 !important;
   box-shadow:none !important;
 }
@@ -2388,8 +2388,8 @@ body.messenger-theme .message-row[data-call-history="1"]{
 .hm-cat-unread{
   display:inline-flex; min-width:1.1rem; margin-inline-start:4px; padding:0 5px;
   border-radius:999px;
-  background:#6b3f24;
-  color:#fff; border:0;
+  background:#8A4B08;
+  color:#FFFFFF; border:0;
   font-size:.72rem; font-weight:800;
   align-items:center; justify-content:center;
   box-shadow:none;
