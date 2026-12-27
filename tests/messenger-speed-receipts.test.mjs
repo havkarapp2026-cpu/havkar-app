@@ -110,6 +110,17 @@ test("read receipts require a viewed message id", () => {
   assert.match(session, /function mergeReceipt/);
 });
 
+test("opening a conversation flushes a send cancelled by refresh", () => {
+  const openAt = chat.indexOf("hmRestorePendingForConversation(conversation.id);");
+  const flushAt = chat.indexOf("await flushChatOutbox(conversation.id);", openAt);
+  const catchUpAt = chat.indexOf("hmStartOpenThreadCatchUp(conversation.id);", openAt);
+  assert.ok(openAt >= 0);
+  assert.ok(flushAt > openAt);
+  assert.ok(catchUpAt > flushAt);
+  assert.match(chat, /const openId = onlyConversationId \|\| state\.currentConversationId;/);
+  assert.match(chat, /if\(!openId\)\{\s*return;/);
+});
+
 test("chat keeps the local session when getUser is cancelled during navigation", () => {
   assert.match(chat, /hmChatDocumentLeaving/);
   assert.match(chat, /hmGetUserFailureIsTransient/);

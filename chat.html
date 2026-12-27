@@ -9258,6 +9258,9 @@ async function openConversation(
     await hmLoadConversationTranslationPrefs();
     try{ hmEnsureIncomingTranslations(); }catch(_prefTranslate){}
     hmRestorePendingForConversation(conversation.id);
+    try{
+        await flushChatOutbox(conversation.id);
+    }catch(_flushOpen){}
     hmStartOpenThreadCatchUp(conversation.id);
     await hmMarkVisibleMessagesRead(conversation.id);
 
@@ -17540,12 +17543,24 @@ window.addEventListener("pageshow", function (event) {
    OFFLINE OUTBOX FLUSH
 ========================================================= */
 
-async function flushChatOutbox(){
+let hmOutboxFlushing = false;
+
+async function flushChatOutbox(onlyConversationId){
     if(
+        hmOutboxFlushing ||
         !state.currentUser ||
         !supabaseClient ||
         (typeof navigator !== "undefined" && navigator.onLine === false)
     ){
+        return;
+    }
+    /*
+     * sendMessage refuses to run until a conversation is open.
+     * A reload cancels the in-flight send and returns to the inbox,
+     * so the durable outbox must wait until that conversation opens.
+     */
+    const openId = onlyConversationId || state.currentConversationId;
+    if(!openId){
         return;
     }
     const session = window.HAVKAR_MESSENGER_SESSION;
@@ -17553,20 +17568,28 @@ async function flushChatOutbox(){
     if(!outbox.length){
         return;
     }
-    for(const item of outbox){
-        if(!item || !item.conversationId || !item.text || !item.clientMessageId){
-            continue;
+    hmOutboxFlushing = true;
+    try{
+        for(const item of outbox){
+            if(!item || !item.conversationId || !item.text || !item.clientMessageId){
+                continue;
+            }
+            if(String(item.conversationId) !== String(openId)){
+                continue;
+            }
+            try{
+                await sendMessage({
+                    forceText: item.text,
+                    conversationId: item.conversationId,
+                    clientMessageId: item.clientMessageId,
+                    fromOutbox: true
+                });
+            }catch(_sendErr){
+                /* Keep durable row for the next reconnect. */
+            }
         }
-        try{
-            await sendMessage({
-                forceText: item.text,
-                conversationId: item.conversationId,
-                clientMessageId: item.clientMessageId,
-                fromOutbox: true
-            });
-        }catch(_sendErr){
-            /* Keep durable row for the next reconnect. */
-        }
+    }finally{
+        hmOutboxFlushing = false;
     }
 }
 
