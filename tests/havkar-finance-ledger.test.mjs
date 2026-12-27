@@ -57,6 +57,12 @@ const refund = buildRefundEntry({
   amount_cents: 100
 });
 assert.equal(refund.ok, true);
+assert.equal(refund.lines.find((l) => l.account_code === "5100").debit_cents, 100);
+assert.equal(refund.lines.find((l) => l.account_code === "1000").credit_cents, 100);
+assert.equal(
+  refund.lines.some((l) => String(l.account_code).charAt(0) === "4"),
+  false
+);
 
 const event = {
   id: "evt_test",

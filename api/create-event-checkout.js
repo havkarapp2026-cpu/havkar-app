@@ -82,9 +82,19 @@ function getStripe() {
   return stripeClient;
 }
 
+function loadPreviewSupabase() {
+  if (typeof require === "function") {
+    return require("../lib/havkar-preview-supabase.cjs");
+  }
+  if (typeof globalThis.require === "function") {
+    return globalThis.require("../lib/havkar-preview-supabase.cjs");
+  }
+  throw new Error("preview_supabase_loader_unavailable");
+}
+
 function getSupabaseAdmin() {
   if (!supabaseAdminClient) {
-    const preview = require("../lib/havkar-preview-supabase.cjs");
+    const preview = loadPreviewSupabase();
     let supabaseUrl = process.env.SUPABASE_URL;
     let serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -114,7 +124,7 @@ function getSupabaseAdmin() {
 }
 
 function previewOwnershipUrl(options) {
-  const preview = require("../lib/havkar-preview-supabase.cjs");
+  const preview = loadPreviewSupabase();
   if (preview.isPreviewRuntime(process.env)) {
     const cfg = preview.previewStagingConfig(process.env);
     return cfg.ok ? cfg.url : "";
@@ -123,7 +133,7 @@ function previewOwnershipUrl(options) {
 }
 
 function previewOwnershipKey(options) {
-  const preview = require("../lib/havkar-preview-supabase.cjs");
+  const preview = loadPreviewSupabase();
   if (preview.isPreviewRuntime(process.env)) {
     const cfg = preview.previewStagingConfig(process.env);
     return cfg.ok ? cfg.service : "";
@@ -1269,7 +1279,7 @@ async function authenticateUser(req) {
     };
   }
 
-  const preview = require("../lib/havkar-preview-supabase.cjs");
+  const preview = loadPreviewSupabase();
   const authClient = preview.isPreviewRuntime(process.env)
     ? preview.previewAuthClient(process.env)
     : { ok: true, client: getSupabaseAdmin() };

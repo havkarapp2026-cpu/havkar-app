@@ -4,9 +4,9 @@ import path from "node:path";
 import { tradePaymentsAllowed } from "../lib/real-payments.cjs";
 
 const require = createRequire(
-    typeof __filename === "string"
-        ? __filename
-        : path.join(process.cwd(), "api/trade-crypto.js")
+  typeof __filename === "string"
+    ? __filename
+    : path.join(process.cwd(), "api/trade-crypto.js")
 );
 
 const SYMBOL_IDS = {

@@ -475,6 +475,22 @@ async function requireHavkarUser(req) {
   return { user: null, status: 401, error: "Invalid or expired session." };
 }
 
+async function translateUserRpcTarget() {
+  const preview = require("./../lib/havkar-preview-supabase.cjs");
+  if (preview.isPreviewRuntime()) {
+    const cfg = preview.previewStagingConfig();
+    if (!cfg.ok) return { url: "", anon: "" };
+    return { url: cfg.url, anon: cfg.publishable };
+  }
+  return {
+    url: process.env.SUPABASE_URL || "",
+    anon:
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      process.env.SUPABASE_ANON_KEY ||
+      ""
+  };
+}
+
 async function userIsOwner(accessToken) {
   const target = translateUserRpcTarget();
   const url = target.url;
