@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # HAVKAR database + private Storage backup and restore test.
-# Never prints key bytes, passwords, service-role values, or private file contents.
+# Never prints key bytes, passwords, service-role values, database URLs, or private file contents.
+# Database password is read from a mode-600 file or an already-set environment variable.
+# It is never accepted on the command line.
 # Does not replace a missing older key. Does not delete prior archives.
-# Key files must live on a filesystem that keeps mode 600. fuse.agent-store does not.
+# Key and password files must live on a filesystem that keeps mode 600. fuse.agent-store does not.
 
 set -euo pipefail
 
@@ -28,17 +30,36 @@ file_fstype() {
   df -T "$1" | awk 'NR==2 {print $2}'
 }
 
+assert_protected_file() {
+  local path="$1" label="$2"
+  [[ -f "$path" ]] || die "$label missing"
+  local mode fstype
+  mode="$(file_mode "$path")"
+  fstype="$(file_fstype "$path")"
+  [[ "$fstype" != "fuse.agent-store" ]] || die "$label is on fuse.agent-store, which does not keep mode 600"
+  [[ "$mode" == "600" ]] || die "$label mode must be 600"
+}
+
 assert_protected_key() {
   local key_file="$1"
-  [[ -f "$key_file" ]] || die "key file missing"
-  local mode fstype
-  mode="$(file_mode "$key_file")"
-  fstype="$(file_fstype "$key_file")"
-  [[ "$fstype" != "fuse.agent-store" ]] || die "key file is on fuse.agent-store, which does not keep mode 600"
-  [[ "$mode" == "600" ]] || die "key file mode must be 600"
+  assert_protected_file "$key_file" "key file"
   local bytes
   bytes="$(wc -c < "$key_file" | tr -d ' ')"
   [[ "$bytes" -ge 32 ]] || die "key file is shorter than 32 bytes"
+}
+
+reject_secret_argument() {
+  local arg="$1"
+  case "$arg" in
+    --db-url|--db-url=*|--password|--password=*|--service-role|--service-role=*)
+      die "secret arguments are refused; use environment or a mode-600 file"
+      ;;
+  esac
+  case "$arg" in
+    postgres://*|postgresql://*)
+      die "database URL arguments are refused"
+      ;;
+  esac
 }
 
 sha256_file() {
@@ -63,18 +84,89 @@ usage() {
   cat <<'EOF'
 Usage:
   havkar-backup-db-and-private-storage.sh protect-key --source PATH --dest PATH
-  havkar-backup-db-and-private-storage.sh backup --key-file PATH --out-dir DIR --db-url URL [--storage-url URL --service-role-env NAME]
-  havkar-backup-db-and-private-storage.sh restore-test --key-file PATH --archive PATH --restore-db NAME [--inventory PATH] [--port PORT] [--expect-public-tables N] [--expect-auth-users N]
+  havkar-backup-db-and-private-storage.sh backup --key-file PATH --out-dir DIR [--storage-url URL --service-role-env NAME]
+  havkar-backup-db-and-private-storage.sh restore-test --key-file PATH --archive PATH --restore-db NAME [--inventory PATH] [--port PORT] [--expect-public-tables N] [--expect-auth-users N] [--expect-storage-objects N] [--expect-policies N] [--expect-vault-secrets N]
+
+Database connection for backup comes only from the environment:
+  HAVKAR_BACKUP_PGHOST HAVKAR_BACKUP_PGPORT HAVKAR_BACKUP_PGUSER HAVKAR_BACKUP_PGDATABASE
+  HAVKAR_BACKUP_PGSSLMODE (optional, default require for remote hosts)
+  HAVKAR_BACKUP_PGPASSWORD_FILE  mode-600 file, or an already-exported PGPASSWORD
+Do not pass a database URL, password, or service-role value as an argument.
 
 protect-key copies a key onto a mode-600 path without printing it.
 backup dumps the database, optionally downloads private objects, writes hashes, encrypts, and keeps plaintext only in a mode-700 work dir that is shredded after encryption.
-restore-test decrypts, restores the database into an isolated local database, checks object hashes, then shreds plaintext.
+restore-test decrypts, restores the database into an isolated local database, requires pg_restore exit 0, requires Vault and the other dumped extensions, checks data counts, checks object hashes, then shreds plaintext.
+A pg_restore exit code of 1 is a failure.
 EOF
+}
+
+load_backup_db_env() {
+  local host port user db sslmode password_file
+  host="${HAVKAR_BACKUP_PGHOST-}"
+  port="${HAVKAR_BACKUP_PGPORT:-5432}"
+  user="${HAVKAR_BACKUP_PGUSER-}"
+  db="${HAVKAR_BACKUP_PGDATABASE:-postgres}"
+  sslmode="${HAVKAR_BACKUP_PGSSLMODE-}"
+  password_file="${HAVKAR_BACKUP_PGPASSWORD_FILE-}"
+
+  [[ -n "$host" && -n "$user" && -n "$db" ]] || die "backup needs HAVKAR_BACKUP_PGHOST, HAVKAR_BACKUP_PGUSER, and HAVKAR_BACKUP_PGDATABASE"
+  [[ "$host" != *"://"* ]] || die "database host must not be a URL"
+  [[ "$user" != *"://"* ]] || die "database user must not be a URL"
+
+  if [[ -n "$password_file" ]]; then
+    assert_protected_file "$password_file" "password file"
+    PGPASSWORD="$(tr -d '\r\n' < "$password_file")"
+    [[ -n "$PGPASSWORD" ]] || die "password file is empty"
+  elif [[ -n "${PGPASSWORD-}" ]]; then
+    :
+  else
+    die "backup needs HAVKAR_BACKUP_PGPASSWORD_FILE or an already-exported PGPASSWORD"
+  fi
+
+  if [[ -z "$sslmode" ]]; then
+    if [[ "$host" == "127.0.0.1" || "$host" == "localhost" ]]; then
+      sslmode="disable"
+    else
+      sslmode="require"
+    fi
+  fi
+
+  export PGHOST="$host"
+  export PGPORT="$port"
+  export PGUSER="$user"
+  export PGDATABASE="$db"
+  export PGSSLMODE="$sslmode"
+  export PGPASSWORD
+}
+
+clear_backup_db_env() {
+  unset PGPASSWORD || true
+}
+
+CLEAN_WORK=""
+CLEAN_DB_ENV=0
+
+cleanup_work() {
+  if [[ "${CLEAN_DB_ENV}" == "1" ]]; then
+    clear_backup_db_env
+    CLEAN_DB_ENV=0
+  fi
+  if [[ -n "${CLEAN_WORK}" && -d "${CLEAN_WORK}" ]]; then
+    find "${CLEAN_WORK}" -type f -exec shred -u {} + 2>/dev/null || true
+    rm -rf "${CLEAN_WORK}"
+    CLEAN_WORK=""
+  fi
+}
+
+arm_cleanup() {
+  CLEAN_WORK="$1"
+  trap cleanup_work EXIT
 }
 
 cmd_protect_key() {
   local source="" dest=""
   while [[ $# -gt 0 ]]; do
+    reject_secret_argument "$1"
     case "$1" in
       --source) source="$2"; shift 2 ;;
       --dest) dest="$2"; shift 2 ;;
@@ -194,34 +286,59 @@ print("private_objects", len(inventory))
 PY
 }
 
+write_source_manifest() {
+  local dest="$1"
+  "$PSQL_BIN" -v ON_ERROR_STOP=1 -At <<'SQL' > "$dest"
+select 'public_tables=' || count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE';
+select 'auth_users=' || count(*) from auth.users;
+select 'storage_objects=' || count(*) from storage.objects;
+select 'policies=' || count(*) from pg_policies;
+select 'vault_secrets=' || count(*) from vault.secrets;
+select 'vault_view=' || count(*) from information_schema.views where table_schema='vault' and table_name='decrypted_secrets';
+select 'constraints=' || count(*) from pg_constraint;
+select 'extensions=' || string_agg(extname, ',' order by extname) from pg_extension;
+SQL
+  chmod 600 "$dest"
+}
+
+manifest_value() {
+  local file="$1" key="$2"
+  awk -F= -v key="$key" '$1==key {print substr($0, index($0, "=")+1); exit}' "$file"
+}
+
 cmd_backup() {
-  local key_file="" out_dir="" db_url="" storage_url="" service_role_env=""
+  local key_file="" out_dir="" storage_url="" service_role_env=""
   while [[ $# -gt 0 ]]; do
+    reject_secret_argument "$1"
     case "$1" in
       --key-file) key_file="$2"; shift 2 ;;
       --out-dir) out_dir="$2"; shift 2 ;;
-      --db-url) db_url="$2"; shift 2 ;;
       --storage-url) storage_url="$2"; shift 2 ;;
       --service-role-env) service_role_env="$2"; shift 2 ;;
       *) die "unknown backup argument" ;;
     esac
   done
-  [[ -n "$key_file" && -n "$out_dir" && -n "$db_url" ]] || die "backup needs --key-file --out-dir --db-url"
+  [[ -n "$key_file" && -n "$out_dir" ]] || die "backup needs --key-file and --out-dir"
   assert_protected_key "$key_file"
   [[ -x "$PG_DUMP_BIN" ]] || die "pg_dump 17 is required"
+  [[ -x "$PSQL_BIN" ]] || die "psql 17 is required"
+  load_backup_db_env
   mkdir -p "$out_dir"
   chmod 700 "$out_dir"
   local work
   work="$(mktemp -d /tmp/havkar-backup-work.XXXXXX)"
   chmod 700 "$work"
-  trap "find '$work' -type f -exec shred -u {} + 2>/dev/null || true; rm -rf '$work'" RETURN
+  CLEAN_DB_ENV=1
+  arm_cleanup "$work"
 
-  "$PG_DUMP_BIN" "$db_url" --format=custom --no-owner --file="$work/database.dump"
+  write_source_manifest "$work/source-counts.txt"
+  "$PG_DUMP_BIN" --format=custom --no-owner --file="$work/database.dump"
   chmod 600 "$work/database.dump"
 
   local objects_downloaded=0
   if [[ -n "$storage_url" || -n "$service_role_env" ]]; then
     [[ -n "$storage_url" && -n "$service_role_env" ]] || die "storage download needs both --storage-url and --service-role-env"
+    [[ "$service_role_env" =~ ^[A-Z_][A-Z0-9_]*$ ]] || die "service role env name is invalid"
     local service_role="${!service_role_env-}"
     [[ -n "$service_role" ]] || die "service role env is empty"
     export HAVKAR_BACKUP_SERVICE_ROLE="$service_role"
@@ -235,14 +352,14 @@ cmd_backup() {
 
   (
     cd "$work"
-    sha256sum database.dump > SHA256SUMS
+    sha256sum database.dump source-counts.txt > SHA256SUMS
     if [[ -f inventory.json ]]; then
       sha256sum inventory.json >> SHA256SUMS
     fi
     if [[ -d objects ]]; then
       find objects -type f -print0 | sort -z | xargs -0 -r sha256sum >> SHA256SUMS
     fi
-    tar -cf payload.tar database.dump inventory.json SHA256SUMS $( [[ -d objects ]] && echo objects )
+    tar -cf payload.tar database.dump source-counts.txt inventory.json SHA256SUMS $( [[ -d objects ]] && echo objects )
   )
   chmod 600 "$work/payload.tar"
   encrypt_file "$work/payload.tar" "$out_dir/havkar-backup.tar.enc" "$key_file"
@@ -276,9 +393,18 @@ if missing or mismatch:
 PY
 }
 
+require_equal() {
+  local label="$1" actual="$2" expected="$3"
+  [[ -n "$expected" ]] || return 0
+  [[ "$actual" == "$expected" ]] || die "$label mismatch"
+  echo "$label match $actual"
+}
+
 cmd_restore_test() {
-  local key_file="" archive="" inventory="" restore_db="" port="5433" expect_public_tables="" expect_auth_users=""
+  local key_file="" archive="" inventory="" restore_db="" port="5433"
+  local expect_public_tables="" expect_auth_users="" expect_storage_objects="" expect_policies="" expect_vault_secrets="" expect_constraints=""
   while [[ $# -gt 0 ]]; do
+    reject_secret_argument "$1"
     case "$1" in
       --key-file) key_file="$2"; shift 2 ;;
       --archive) archive="$2"; shift 2 ;;
@@ -287,6 +413,10 @@ cmd_restore_test() {
       --port) port="$2"; shift 2 ;;
       --expect-public-tables) expect_public_tables="$2"; shift 2 ;;
       --expect-auth-users) expect_auth_users="$2"; shift 2 ;;
+      --expect-storage-objects) expect_storage_objects="$2"; shift 2 ;;
+      --expect-policies) expect_policies="$2"; shift 2 ;;
+      --expect-vault-secrets) expect_vault_secrets="$2"; shift 2 ;;
+      --expect-constraints) expect_constraints="$2"; shift 2 ;;
       *) die "unknown restore-test argument" ;;
     esac
   done
@@ -306,7 +436,7 @@ cmd_restore_test() {
   local work
   work="$(mktemp -d /tmp/havkar-restore-work.XXXXXX)"
   chmod 700 "$work"
-  trap "find '$work' -type f -exec shred -u {} + 2>/dev/null || true; rm -rf '$work'" RETURN
+  arm_cleanup "$work"
 
   decrypt_file "$archive" "$work/payload.tar" "$key_file"
   mkdir -p "$work/payload"
@@ -319,6 +449,18 @@ cmd_restore_test() {
 
   if [[ -f "$work/payload/database.dump" ]]; then
     [[ -n "$restore_db" ]] || die "database dump present; --restore-db is required"
+    [[ "$restore_db" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] || die "restore database name is invalid"
+    if [[ -f "$work/payload/source-counts.txt" ]]; then
+      [[ -n "$expect_public_tables" ]] || expect_public_tables="$(manifest_value "$work/payload/source-counts.txt" public_tables)"
+      [[ -n "$expect_auth_users" ]] || expect_auth_users="$(manifest_value "$work/payload/source-counts.txt" auth_users)"
+      [[ -n "$expect_storage_objects" ]] || expect_storage_objects="$(manifest_value "$work/payload/source-counts.txt" storage_objects)"
+      [[ -n "$expect_policies" ]] || expect_policies="$(manifest_value "$work/payload/source-counts.txt" policies)"
+      [[ -n "$expect_vault_secrets" ]] || expect_vault_secrets="$(manifest_value "$work/payload/source-counts.txt" vault_secrets)"
+      [[ -n "$expect_constraints" ]] || expect_constraints="$(manifest_value "$work/payload/source-counts.txt" constraints)"
+    fi
+    [[ -n "$expect_public_tables" && -n "$expect_auth_users" && -n "$expect_storage_objects" && -n "$expect_policies" && -n "$expect_vault_secrets" && -n "$expect_constraints" ]] \
+      || die "database restore needs source counts or explicit expected counts"
+
     sudo -u postgres "$PSQL_BIN" -p "$port" -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS ${restore_db};"
     sudo -u postgres "$PSQL_BIN" -p "$port" -d postgres -v ON_ERROR_STOP=1 <<'SQL'
 DO $$
@@ -339,25 +481,47 @@ SQL
     local restore_dump="/var/tmp/${restore_db}.dump"
     sudo install -m 600 -o postgres -g postgres "$work/payload/database.dump" "$restore_dump"
     set +e
-    sudo -u postgres "$PG_RESTORE_BIN" -p "$port" -d "$restore_db" --no-owner "$restore_dump"
+    # Superuser restore with triggers disabled so Auth foreign keys load in dump order.
+    # Exit 1 is still a failure even if some tables appear populated.
+    sudo -u postgres "$PG_RESTORE_BIN" -p "$port" -d "$restore_db" --no-owner --disable-triggers "$restore_dump"
     local restore_status=$?
     set -e
     sudo rm -f "$restore_dump"
     echo "pg_restore_exit ${restore_status}"
-    local public_tables
+
+    local public_tables auth_users storage_objects policies vault_secrets vault_ext vault_view constraints restored_extensions source_extensions
     public_tables="$(sudo -u postgres "$PSQL_BIN" -p "$port" -d "$restore_db" -Atc "select count(*) from information_schema.tables where table_schema='public' and table_type='BASE TABLE';")"
-    echo "public_tables ${public_tables}"
-    [[ "$public_tables" -gt 0 ]] || die "restore produced no public tables"
-    # pg_restore can exit 1 for missing vault extensions; require tables instead of a zero exit alone.
-    [[ "$restore_status" -eq 0 || "$restore_status" -eq 1 ]] || die "pg_restore failed"
-    local auth_users
     auth_users="$(sudo -u postgres "$PSQL_BIN" -p "$port" -d "$restore_db" -Atc "select count(*) from auth.users;")"
+    storage_objects="$(sudo -u postgres "$PSQL_BIN" -p "$port" -d "$restore_db" -Atc "select count(*) from storage.objects;")"
+    policies="$(sudo -u postgres "$PSQL_BIN" -p "$port" -d "$restore_db" -Atc "select count(*) from pg_policies;")"
+    vault_ext="$(sudo -u postgres "$PSQL_BIN" -p "$port" -d "$restore_db" -Atc "select count(*) from pg_extension where extname='supabase_vault';")"
+    vault_secrets="$(sudo -u postgres "$PSQL_BIN" -p "$port" -d "$restore_db" -Atc "select count(*) from vault.secrets;")"
+    vault_view="$(sudo -u postgres "$PSQL_BIN" -p "$port" -d "$restore_db" -Atc "select count(*) from information_schema.views where table_schema='vault' and table_name='decrypted_secrets';")"
+    constraints="$(sudo -u postgres "$PSQL_BIN" -p "$port" -d "$restore_db" -Atc "select count(*) from pg_constraint;")"
+    restored_extensions="$(sudo -u postgres "$PSQL_BIN" -p "$port" -d "$restore_db" -Atc "select string_agg(extname, ',' order by extname) from pg_extension;")"
+    echo "public_tables ${public_tables}"
     echo "auth_users ${auth_users}"
-    if [[ -n "$expect_public_tables" ]]; then
-      [[ "$public_tables" == "$expect_public_tables" ]] || die "restored public table count mismatch"
-    fi
-    if [[ -n "$expect_auth_users" ]]; then
-      [[ "$auth_users" == "$expect_auth_users" ]] || die "restored auth user count mismatch"
+    echo "storage_objects ${storage_objects}"
+    echo "policies ${policies}"
+    echo "vault_extension ${vault_ext}"
+    echo "vault_secrets ${vault_secrets}"
+    echo "vault_view ${vault_view}"
+    echo "constraints ${constraints}"
+    echo "extensions ${restored_extensions}"
+    [[ "$restore_status" -eq 0 ]] || die "pg_restore did not exit 0"
+    [[ "$public_tables" -gt 0 ]] || die "restore produced no public tables"
+    [[ "$vault_ext" == "1" ]] || die "supabase_vault extension missing after restore"
+    [[ "$vault_view" == "1" ]] || die "vault.decrypted_secrets view missing after restore"
+    require_equal "public_tables" "$public_tables" "$expect_public_tables"
+    require_equal "auth_users" "$auth_users" "$expect_auth_users"
+    require_equal "storage_objects" "$storage_objects" "$expect_storage_objects"
+    require_equal "policies" "$policies" "$expect_policies"
+    require_equal "vault_secrets" "$vault_secrets" "$expect_vault_secrets"
+    require_equal "constraints" "$constraints" "$expect_constraints"
+    if [[ -f "$work/payload/source-counts.txt" ]]; then
+      source_extensions="$(manifest_value "$work/payload/source-counts.txt" extensions)"
+      [[ "$restored_extensions" == "$source_extensions" ]] || die "restored extension list mismatch"
+      echo "extensions match"
     fi
   fi
 
