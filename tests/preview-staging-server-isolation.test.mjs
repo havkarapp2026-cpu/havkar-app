@@ -226,6 +226,25 @@ test("Page gate on staging and preview hosts refuses a Production staging URL", 
   }
 });
 
+test("Vercel CommonJS API files do not use import.meta", async () => {
+  const { readdirSync, readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const apiDir = new URL("../api/", import.meta.url);
+  const files = readdirSync(apiDir).filter((name) => name.endsWith(".js"));
+  assert.ok(files.includes("create-event-checkout.js"));
+  for (const name of files) {
+    const src = readFileSync(join(apiDir.pathname, name), "utf8");
+    assert.equal(
+      src.includes("import.meta"),
+      false,
+      name + " is loaded by Vercel as CommonJS and must not use import.meta"
+    );
+  }
+  const checkout = readFileSync(new URL("../api/create-event-checkout.js", import.meta.url), "utf8");
+  assert.match(checkout, /createRequire\(/);
+  assert.match(checkout, /api\/create-event-checkout\.js/);
+});
+
 test("Browser Preview and staging hosts still resolve Staging", async () => {
   const { readFileSync } = await import("node:fs");
   const src = readFileSync(new URL("../havkar-supabase-config.js", import.meta.url), "utf8");
