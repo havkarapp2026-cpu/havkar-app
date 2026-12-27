@@ -1,4 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const require = createRequire(
+    typeof __filename === "string"
+        ? __filename
+        : path.join(process.cwd(), "api/accommodation-review.js")
+);
 
 const REVIEW_DECISIONS = new Set([
     "needs_more_info",
@@ -37,6 +45,11 @@ function bearerToken(req) {
 }
 
 function serviceClient() {
+    const preview = require("../lib/havkar-preview-supabase.cjs");
+    if (preview.isPreviewRuntime()) {
+        const admin = preview.previewAdminClient();
+        return admin.ok ? admin.client : null;
+    }
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
         return null;
     }
