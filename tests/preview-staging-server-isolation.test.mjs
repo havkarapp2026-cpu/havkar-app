@@ -30,7 +30,7 @@ function mockSupabase(calls) {
             };
           },
           rpc() {
-            return Promise.resolve({ data: null, error: null });
+            return Promise.resolve({ data: { ok: false, error: "not_found" }, error: null });
           }
         };
       }
@@ -130,6 +130,66 @@ test("Preview finance page gate uses Staging and refuses a Production staging UR
   );
   assert.equal(cfg.url, "");
   assert.equal(cfg.key, "");
+  for (const [key, value] of Object.entries(previous)) {
+    if (value == null) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
+
+test("Preview remaining server clients use Staging and never Production", async () => {
+  const calls = [];
+  mockSupabase(calls);
+  const previous = {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
+    HAVKAR_STAGING_SERVICE_ROLE_KEY: process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY
+  };
+  process.env.VERCEL_ENV = "preview";
+  process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
+  delete process.env.HAVKAR_STAGING_SUPABASE_URL;
+  delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
+
+  const helperPath = require.resolve("../lib/havkar-preview-supabase.cjs");
+  delete require.cache[helperPath];
+  const helper = require("../lib/havkar-preview-supabase.cjs");
+  const auth = helper.previewAuthClient();
+  const admin = helper.previewAdminClient();
+  assert.equal(auth.ok, true);
+  assert.match(auth.url, /keglioewbkgdabsizvys/);
+  assert.equal(admin.ok, false);
+
+  process.env.SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "staging-service-role-for-preview";
+  delete require.cache[helperPath];
+  const helperStaging = require("../lib/havkar-preview-supabase.cjs");
+  const stagingAdmin = helperStaging.previewAdminClient();
+  assert.equal(stagingAdmin.ok, true);
+  assert.match(stagingAdmin.url, /keglioewbkgdabsizvys/);
+
+  const travelPath = require.resolve("../lib/travel-life-api.cjs");
+  delete require.cache[travelPath];
+  const travel = require("../lib/travel-life-api.cjs");
+  await travel.resolveShare("preview-isolation-token");
+
+  const ticketsPath = require.resolve("../lib/tickets-flight-auth.cjs");
+  delete require.cache[ticketsPath];
+  const tickets = require("../lib/tickets-flight-auth.cjs");
+  await tickets.requireHavkarUser({
+    headers: { authorization: "Bearer not-a-real-session" }
+  });
+
+  const stripePath = require.resolve("../lib/stripe-runtime.cjs");
+  delete require.cache[stripePath];
+  const stripeRuntime = require("../lib/stripe-runtime.cjs");
+  const service = stripeRuntime.createServiceSupabase(process.env);
+  assert.equal(service.ok, true);
+
+  assert.ok(calls.some((url) => url.includes("keglioewbkgdabsizvys")));
+  assert.equal(calls.some((url) => url.includes("gispovnciifgikvgpzck")), false);
+
   for (const [key, value] of Object.entries(previous)) {
     if (value == null) delete process.env[key];
     else process.env[key] = value;
