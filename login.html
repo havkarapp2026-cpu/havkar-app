@@ -739,6 +739,12 @@ const HAVKAR_DB_ENV =
    SUPABASE CLIENT
 ========================================================= */
 
+// Must run before createClient(): the client removes the recovery hash from the address.
+const openedFromRecoveryLink =
+    /[?&#]type=recovery(?:[&#]|$)/.test(
+        window.location.search + window.location.hash
+    );
+
 const supabase =
     createClient(
         SUPABASE_URL,
@@ -2185,6 +2191,7 @@ function authCallbackMessage(){
 
 
         const isRecoveryUrl =
+            openedFromRecoveryLink ||
             hash.includes(
                 "type=recovery"
             ) ||
