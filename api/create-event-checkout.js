@@ -2189,6 +2189,7 @@ export default async function handler(req, res) {
       readPageHtml,
       loaderHtml,
       isGatedPage,
+      isGatedScript,
       cookieHeader,
       bearerFromReq
     } = require("../lib/havkar-page-gate.cjs");
@@ -2219,6 +2220,10 @@ export default async function handler(req, res) {
     const auth = await authorizePage(req, page);
     if (!auth.ok) {
       res.statusCode = auth.status === 403 ? 403 : 401;
+      if (isGatedScript(page)) {
+        res.setHeader("Content-Type", "text/javascript; charset=utf-8");
+        return res.end("");
+      }
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       return res.end(loaderHtml(page));
     }
@@ -2229,7 +2234,12 @@ export default async function handler(req, res) {
       return res.end("Not found");
     }
     res.statusCode = 200;
-    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.setHeader(
+      "Content-Type",
+      isGatedScript(page)
+        ? "text/javascript; charset=utf-8"
+        : "text/html; charset=utf-8"
+    );
     return res.end(html);
   }
 
@@ -2679,7 +2689,19 @@ export default async function handler(req, res) {
         const {
           eventsTaxInvoiceHonesty
         } = require("../lib/events-tax-invoice-honesty.cjs");
-        return res.status(200).json(eventsTaxInvoiceHonesty(process.env));
+        const {
+          isOwnerSession,
+          publicEventsInvoiceHonesty
+        } = require("../lib/havkar-owner-only-status.cjs");
+        const report = eventsTaxInvoiceHonesty(process.env);
+        const owner = await isOwnerSession({
+          req,
+          authenticateUser,
+          isPrimaryHavkarOwner
+        });
+        return res
+          .status(200)
+          .json(owner ? report : publicEventsInvoiceHonesty(report));
       }
       if (action === "events_has77_finalization") {
         const {
@@ -2711,11 +2733,21 @@ export default async function handler(req, res) {
         } catch (_e) {
           eligible = [];
         }
-        return res.status(200).json(
-          eventsHas77Finalization(process.env, {
-            eligible_organizers: eligible
-          })
-        );
+        const {
+          isOwnerSession,
+          publicEventsFinalization
+        } = require("../lib/havkar-owner-only-status.cjs");
+        const report = eventsHas77Finalization(process.env, {
+          eligible_organizers: eligible
+        });
+        const owner = await isOwnerSession({
+          req,
+          authenticateUser,
+          isPrimaryHavkarOwner
+        });
+        return res
+          .status(200)
+          .json(owner ? report : publicEventsFinalization(report));
       }
       if (action === "events_ticket_qr_verify") {
         const {
@@ -3420,7 +3452,19 @@ export default async function handler(req, res) {
         const {
           eventsTaxInvoiceHonesty
         } = require("../lib/events-tax-invoice-honesty.cjs");
-        return res.status(200).json(eventsTaxInvoiceHonesty(process.env));
+        const {
+          isOwnerSession,
+          publicEventsInvoiceHonesty
+        } = require("../lib/havkar-owner-only-status.cjs");
+        const report = eventsTaxInvoiceHonesty(process.env);
+        const owner = await isOwnerSession({
+          req,
+          authenticateUser,
+          isPrimaryHavkarOwner
+        });
+        return res
+          .status(200)
+          .json(owner ? report : publicEventsInvoiceHonesty(report));
       }
       if (action === "events_has77_finalization") {
         const {
@@ -3452,11 +3496,21 @@ export default async function handler(req, res) {
         } catch (_e) {
           eligible = [];
         }
-        return res.status(200).json(
-          eventsHas77Finalization(process.env, {
-            eligible_organizers: eligible
-          })
-        );
+        const {
+          isOwnerSession,
+          publicEventsFinalization
+        } = require("../lib/havkar-owner-only-status.cjs");
+        const report = eventsHas77Finalization(process.env, {
+          eligible_organizers: eligible
+        });
+        const owner = await isOwnerSession({
+          req,
+          authenticateUser,
+          isPrimaryHavkarOwner
+        });
+        return res
+          .status(200)
+          .json(owner ? report : publicEventsFinalization(report));
       }
       if (action === "events_ticket_qr_verify") {
         const {

@@ -19,7 +19,11 @@ const includeFiles = String(
 
 for (const page of pageGate.gatedPages()) {
   assert.equal(fs.existsSync(path.join(root, page)), true, page + " must exist");
-  assert.equal(includeFiles, "*.html", "gated HTML must be included in the function bundle");
+  assert.equal(
+    includeFiles,
+    "{*.html,havkar-owner-finance-*.js}",
+    "gated pages and scripts must be included in the function bundle"
+  );
   assert.equal(
     gateSource.includes('path.join(process.cwd(), "' + page + '")'),
     true,
