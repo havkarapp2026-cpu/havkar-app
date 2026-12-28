@@ -4,7 +4,7 @@
   "ignoreCommand": "bash scripts/vercel-ignore-production-until-migrations.sh",
   "functions": {
     "api/create-event-checkout.js": {
-      "includeFiles": "*.html"
+      "includeFiles": "{*.html,havkar-owner-finance-*.js}"
     }
   },
   "headers": [
