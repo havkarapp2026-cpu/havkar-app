@@ -197,7 +197,7 @@ test("receipts are re-read on every (re)subscribe and shortly after a send", () 
     attach,
     /status === "SUBSCRIBED"\)\{\s*refreshRecentReceipts\(\s*conversationId\s*\);\s*scheduleReceiptRefresh\(/
   );
-  assert.match(chat, /dispatchChatPush\(saved\);\s*scheduleReceiptRefresh\(saved\.conversation_id\);/);
+  assert.match(chat, /scheduleReceiptRefresh\(saved\.conversation_id\);\s*dispatchChatPush\(saved\);/);
 
   const { sandbox, timers } = receiptSandbox();
   sandbox.scheduleReceiptRefresh("c1");

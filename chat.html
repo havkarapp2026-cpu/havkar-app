@@ -11697,9 +11697,9 @@ async function sendMessage(
                 );
             }catch(_reloadErr){}
         }
+        scheduleReceiptRefresh(saved.conversation_id);
 
         dispatchChatPush(saved);
-        scheduleReceiptRefresh(saved.conversation_id);
 
     }catch(error){
 
@@ -13628,6 +13628,8 @@ function updateRenderedMessage(
         }
     }
 
+    message = keepKnownReceipt(message);
+
     /* Receipt ticks live in .hm-receipt-slot under .message-wrap — sibling of bubble. */
     const wrap =
         bubble.closest(".message-wrap") ||
@@ -13655,7 +13657,7 @@ function updateRenderedMessage(
 
         applyMessageChecks(
             element,
-            keepKnownReceipt(message)
+            message
         );
 
     }
