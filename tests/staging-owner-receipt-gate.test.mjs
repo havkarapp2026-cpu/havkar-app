@@ -12,6 +12,7 @@ const gatePath = require.resolve("../lib/havkar-page-gate.cjs");
 const previewPath = require.resolve("../lib/havkar-preview-supabase.cjs");
 const OWNER_EMAIL = "havkarapp2026@gmail.com";
 const STAGING_URL = "https://keglioewbkgdabsizvys.supabase.co";
+const stagingOwner = require("../lib/havkar-staging-owner.cjs");
 
 function mockSupabase(user) {
   require.cache[supabasePath] = {
@@ -72,7 +73,7 @@ function withStagingEnv(fn) {
 test("Staging receipt page allows the confirmed Staging owner when the owner RPC is false", async () => {
   await withStagingEnv(async () => {
     mockSupabase({
-      id: "11111111-1111-4111-8111-111111111111",
+      id: stagingOwner.STAGING_OWNER_USER_ID,
       email: OWNER_EMAIL,
       email_confirmed_at: "2026-01-01T00:00:00Z"
     });
@@ -89,6 +90,50 @@ test("Staging receipt page allows the confirmed Staging owner when the owner RPC
     assert.equal(auth.ok, true);
     assert.equal(auth.role, "owner");
     assert.deepEqual(gate.PAGE_ROLES["owner-staging-receipt-test.html"], ["owner"]);
+  });
+});
+
+test("Staging receipt page refuses the owner email when the Auth id does not match", async () => {
+  await withStagingEnv(async () => {
+    mockSupabase({
+      id: "11111111-1111-4111-8111-111111111111",
+      email: OWNER_EMAIL,
+      email_confirmed_at: "2026-01-01T00:00:00Z"
+    });
+    const gate = loadGate();
+    const auth = await gate.authorizePage(
+      {
+        headers: {
+          host: "staging.havkar.online",
+          authorization: "Bearer email-only-session"
+        }
+      },
+      "owner-staging-receipt-test.html"
+    );
+    assert.equal(auth.ok, false);
+    assert.equal(auth.status, 403);
+  });
+});
+
+test("Staging receipt page refuses the Staging owner id when the email does not match", async () => {
+  await withStagingEnv(async () => {
+    mockSupabase({
+      id: stagingOwner.STAGING_OWNER_USER_ID,
+      email: "receipt-non-owner@example.invalid",
+      email_confirmed_at: "2026-01-01T00:00:00Z"
+    });
+    const gate = loadGate();
+    const auth = await gate.authorizePage(
+      {
+        headers: {
+          host: "staging.havkar.online",
+          authorization: "Bearer id-only-session"
+        }
+      },
+      "owner-staging-receipt-test.html"
+    );
+    assert.equal(auth.ok, false);
+    assert.equal(auth.status, 403);
   });
 });
 
