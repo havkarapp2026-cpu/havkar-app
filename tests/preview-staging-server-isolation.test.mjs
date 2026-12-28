@@ -77,7 +77,7 @@ test("Preview finance Auth calls Staging and never Production", async () => {
   process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
   process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
   process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
-  delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
+  process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY = "staging-service-role-for-preview";
   const financePath = require.resolve("../lib/havkar-finance-api.cjs");
   delete require.cache[financePath];
   const { handler } = require("../lib/havkar-finance-api.cjs");
@@ -520,7 +520,7 @@ test("Test hosts isolate by hostname even when VERCEL_ENV is not preview", async
   process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-must-not-be-used";
   process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
   process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
-  delete process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY;
+  process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY = "staging-service-role-for-preview";
 
   const helperPath = require.resolve("../lib/havkar-preview-supabase.cjs");
   delete require.cache[helperPath];

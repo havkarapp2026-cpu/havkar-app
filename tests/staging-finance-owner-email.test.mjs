@@ -85,11 +85,13 @@ async function withStagingFinanceEnv(fn) {
   const previous = {
     VERCEL_ENV: process.env.VERCEL_ENV,
     HAVKAR_STAGING_SUPABASE_URL: process.env.HAVKAR_STAGING_SUPABASE_URL,
-    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY
+    HAVKAR_STAGING_PUBLISHABLE_KEY: process.env.HAVKAR_STAGING_PUBLISHABLE_KEY,
+    HAVKAR_STAGING_SERVICE_ROLE_KEY: process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY
   };
   process.env.VERCEL_ENV = "preview";
   process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
   process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable-for-preview";
+  process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY = "staging-service-role-for-preview";
   try {
     await fn();
   } finally {
