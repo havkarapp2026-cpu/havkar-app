@@ -203,7 +203,37 @@ test("Production host does not open the receipt page from the Staging owner emai
     "owner-staging-receipt-test.html"
   );
   assert.equal(auth.ok, false);
-  assert.equal(auth.status, 403);
+  assert.equal(auth.status, 404);
+  assert.equal(auth.error, "not_found");
+});
+
+test("Production hosts return 404 for the receipt page even with an owner session", async () => {
+  const hosts = [
+    "havkar.online",
+    "www.havkar.online",
+    "havkar-app.vercel.app",
+    "testnet.havkar.online"
+  ];
+  for (const host of hosts) {
+    mockSupabase({
+      id: "9b34b0bb-271a-49ee-aeb7-a9d28be06a06",
+      email: OWNER_EMAIL,
+      email_confirmed_at: "2026-01-01T00:00:00Z"
+    });
+    const gate = loadGate();
+    const auth = await gate.authorizePage(
+      {
+        headers: {
+          host,
+          authorization: "Bearer production-owner-session"
+        }
+      },
+      "owner-staging-receipt-test.html"
+    );
+    assert.equal(auth.ok, false, host);
+    assert.equal(auth.status, 404, host);
+    assert.equal(auth.error, "not_found", host);
+  }
 });
 
 test("Staging receipt page stays closed without a session", async () => {

@@ -129,6 +129,99 @@ test("staging receipt test register rejects document 6 before any write", async 
   }
 });
 
+test("Production hosts return 404 for the receipt test API even with an owner session", async () => {
+  const writes = [];
+  require.cache[supabasePath] = {
+    id: supabasePath,
+    filename: supabasePath,
+    loaded: true,
+    exports: {
+      createClient() {
+        return {
+          auth: {
+            async getUser() {
+              return {
+                data: {
+                  user: {
+                    id: OWNER_ID,
+                    email: "havkarapp2026@gmail.com",
+                    email_confirmed_at: "2026-01-01T00:00:00Z"
+                  }
+                },
+                error: null
+              };
+            }
+          },
+          from(table) {
+            const chain = {
+              select() { return chain; },
+              eq() { return chain; },
+              update(payload) {
+                writes.push({ table, op: "update", payload });
+                return chain;
+              },
+              insert(payload) {
+                writes.push({ table, op: "insert", payload });
+                return chain;
+              },
+              maybeSingle() {
+                return Promise.resolve({ data: null, error: null });
+              }
+            };
+            return chain;
+          },
+          rpc() {
+            writes.push({ table: "rpc", op: "rpc" });
+            return Promise.resolve({ data: null, error: null });
+          }
+        };
+      }
+    }
+  };
+  delete require.cache[financePath];
+  delete require.cache[require.resolve("../lib/havkar-preview-supabase.cjs")];
+
+  const previous = {
+    VERCEL_ENV: process.env.VERCEL_ENV,
+    SUPABASE_URL: process.env.SUPABASE_URL,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY
+  };
+  process.env.VERCEL_ENV = "production";
+  process.env.SUPABASE_URL = "https://gispovnciifgikvgpzck.supabase.co";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "production-service-role-for-test";
+
+  const { handler } = require("../lib/havkar-finance-api.cjs");
+  const hosts = [
+    "havkar.online",
+    "www.havkar.online",
+    "havkar-app.vercel.app",
+    "testnet.havkar.online"
+  ];
+  for (const host of hosts) {
+    const res = mockRes();
+    await handler(
+      {
+        method: "POST",
+        query: { action: "staging_receipt_test_register" },
+        headers: {
+          host,
+          authorization: "Bearer owner-session"
+        },
+        body: { id: 9, receipt_code: "RC", evidence_ref: "iso" }
+      },
+      res
+    );
+    assert.equal(res.statusCode, 404, host);
+    assert.match(String(res.body), /not_found/);
+  }
+  assert.equal(writes.length, 0);
+
+  for (const [key, value] of Object.entries(previous)) {
+    if (value == null) delete process.env[key];
+    else process.env[key] = value;
+  }
+});
+
 test("staging receipt register refuses the owner email when the Auth id does not match", async () => {
   const writes = [];
   require.cache[supabasePath] = {

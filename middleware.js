@@ -57,6 +57,31 @@ function financeLoginNext(url) {
   return "";
 }
 
+const PRODUCTION_HOSTS = new Set([
+  "havkar.online",
+  "www.havkar.online",
+  "testnet.havkar.online",
+  "havkar-app.vercel.app",
+  "havkar-app-havkarapp2026-4055s-projects.vercel.app",
+  "havkar-app-git-main-havkarapp2026-4055s-projects.vercel.app"
+]);
+
+function requestHost(request, url) {
+  return String(
+    request.headers.get("x-forwarded-host") || url.hostname || ""
+  )
+    .split(",")[0]
+    .trim()
+    .split(":")[0]
+    .toLowerCase();
+}
+
+function stagingReceiptTestAllowed(host) {
+  if (!host || PRODUCTION_HOSTS.has(host)) return false;
+  if (host === "staging.havkar.online") return true;
+  return host.endsWith(".vercel.app");
+}
+
 function previewBranchLoginRedirect(request, url) {
   if (url.pathname !== "/login.html") return null;
   if (!financeLoginNext(url)) return null;
@@ -83,6 +108,18 @@ export default function middleware(request) {
   const branchRedirect = previewBranchLoginRedirect(request, url);
   if (branchRedirect) return branchRedirect;
   const page = url.pathname.replace(/^\//, "");
+  if (
+    page === "owner-staging-receipt-test.html" &&
+    !stagingReceiptTestAllowed(requestHost(request, url))
+  ) {
+    return new Response("Not found", {
+      status: 404,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store"
+      }
+    });
+  }
   if (!GATED.has(page)) return;
   const dest = new URL("/api/create-event-checkout", request.url);
   dest.searchParams.set("havkarAction", "gatedPage");

@@ -2258,6 +2258,11 @@ async function handler(req, res) {
     }
     const auth = await authorizePage(req, page);
     if (!auth.ok) {
+      if (auth.status === 404) {
+        res.statusCode = 404;
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        return res.end("Not found");
+      }
       res.statusCode = auth.status === 403 ? 403 : 401;
       res.setHeader("Content-Type", "text/html; charset=utf-8");
       return res.end(loaderHtml(page));
