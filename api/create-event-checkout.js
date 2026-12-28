@@ -31,8 +31,17 @@ import {
   verifyStellarSettlement,
   saveUnpaidIntent,
   xlmFromEur,
-  quoteFeesForFlow
+  quoteFeesForFlow,
+  normalizeNetwork,
+  refuseTestnetInProduction
 } from "../lib/stellar-checkout.cjs";
+import {
+  isProtectedFlow,
+  canonicalSubjectId,
+  findEarlierPayment,
+  reuseOpenQuote,
+  insertNewQuote
+} from "../lib/stellar-earlier-quote.cjs";
 let stripeClient = null;
 let supabaseAdminClient = null;
 
@@ -1056,6 +1065,7 @@ async function buildPaymentActivationStatus() {
     },
     stellar: {
       testnet_destination_configured: testnetDestinationConfigured,
+      testnet_customer_allowed: refuseTestnetInProduction("testnet") === null,
       mainnet_payments_enabled_in_source: true,
       mainnet_flag: stellarMainnetFlag,
       mainnet_live_collection: stellarMainnetLive,
@@ -1918,6 +1928,26 @@ async function validateXlmQuoteSubject(admin, userId, decision, options) {
   };
 }
 
+async function respondEarlierPayment(res, userId, earlier) {
+  if (earlier.state !== "paid") {
+    return res.status(earlier.response.status).json(earlier.response);
+  }
+
+  const fulfilled = await fulfillSettledXlmIntent(
+    getSupabaseAdmin(),
+    userId,
+    earlier.intent.id
+  );
+
+  return res.status(200).json({
+    ...earlier.response,
+    ticket_id: null,
+    ticket_code: null,
+    fulfillment: fulfilled.fulfillment || null,
+    fulfillment_error: fulfilled.error || null
+  });
+}
+
 /**
  * After Horizon verifies an XLM settlement, create the domain object
  * for supported one-time flows. Never invents a ticket for unpaid quotes.
@@ -1934,6 +1964,12 @@ async function fulfillSettledXlmIntent(admin, userId, intentId) {
 
   if (!intent || intent.status !== "settled") {
     return { ticket_id: null, fulfillment: null, error: null };
+  }
+
+  const testnetRefusal = refuseTestnetInProduction(intent.network);
+
+  if (testnetRefusal) {
+    return { ticket_id: null, fulfillment: null, error: testnetRefusal.error };
   }
 
   const flow = String(intent.flow || "");
@@ -9106,6 +9142,38 @@ export default async function handler(req, res) {
         });
       }
 
+      const checkoutNetwork = normalizeNetwork(req.body?.network);
+      const testnetRefusal = refuseTestnetInProduction(checkoutNetwork);
+
+      if (testnetRefusal) {
+        return res.status(testnetRefusal.status).json(testnetRefusal);
+      }
+
+      if (req.body?.action === "recover") {
+        const recovered = await findEarlierPayment(
+          getSupabaseAdmin(),
+          user.id,
+          {
+            flow: req.body?.flow,
+            subjectId: req.body?.subject_id,
+            network: checkoutNetwork
+          }
+        );
+
+        if (recovered.state === "paid" || recovered.state === "blocked") {
+          return respondEarlierPayment(res, user.id, recovered);
+        }
+
+        return res.status(200).json({
+          ok: true,
+          payable: false,
+          paid: false,
+          order_paid: false,
+          earlier_payment_found: false,
+          error: null
+        });
+      }
+
       let ownerMicroJobs = false;
       const ownerMicroRequested =
         String((req.body && req.body.owner_micro_test) || "") === "true" ||
@@ -9168,6 +9236,22 @@ export default async function handler(req, res) {
         ).toISOString();
       }
 
+      const protectedCheckout = isProtectedFlow(decision.flow);
+      let earlier = null;
+
+      if (protectedCheckout) {
+        decision.subject_id = canonicalSubjectId(decision.subject_id);
+        earlier = await findEarlierPayment(getSupabaseAdmin(), user.id, {
+          flow: decision.flow,
+          subjectId: decision.subject_id,
+          network: decision.network
+        });
+
+        if (earlier.state === "paid" || earlier.state === "blocked") {
+          return respondEarlierPayment(res, user.id, earlier);
+        }
+      }
+
       const subjectCheck = await validateXlmQuoteSubject(
         getSupabaseAdmin(),
         user.id,
@@ -9181,12 +9265,32 @@ export default async function handler(req, res) {
         return res.status(subjectCheck.status).json(subjectCheck);
       }
 
+      const merchantDestination = subjectCheck.merchant_stellar_receive || null;
+
+      if (earlier && earlier.state === "open") {
+        const reused = reuseOpenQuote(earlier.intent, decision, {
+          merchantDestination: merchantDestination
+        });
+        return res.status(reused.status).json(reused);
+      }
+
       const quoted = await buildXlmQuote(decision, {
-        merchantDestination: subjectCheck.merchant_stellar_receive || null
+        merchantDestination: merchantDestination
       });
 
       if (!quoted.ok) {
         return res.status(quoted.status).json(quoted);
+      }
+
+      if (protectedCheckout) {
+        const stored = await insertNewQuote(
+          getSupabaseAdmin(),
+          user.id,
+          quoted,
+          earlier.lastQuoteId,
+          { merchantDestination: merchantDestination }
+        );
+        return res.status(stored.status).json(stored);
       }
 
       const saved = await saveUnpaidIntent(

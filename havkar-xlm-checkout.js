@@ -4,13 +4,39 @@
  * Mainnet quotes only succeed when server env gates + destination are set.
  */
 (function (root) {
+  /* The server keeps one open quote per buyer and item for these flows. */
+  const PROTECTED_FLOWS = ["marketplace", "services", "jobs_listing"];
+  const EARLIER_CHECK_DELAYS_MS = [0, 1500, 4000];
+  const SENT_CHECK_DELAYS_MS = [0, 2000, 4000];
+  const VERIFY_DELAYS_MS = [0, 1500, 3000, 6000];
+
+  function wait(ms) {
+    return ms > 0
+      ? new Promise(function (resolve) {
+          setTimeout(resolve, ms);
+        })
+      : Promise.resolve();
+  }
+
+  function isProtected(flow) {
+    return PROTECTED_FLOWS.indexOf(String(flow || "")) !== -1;
+  }
+
   function describe(result) {
     if (!result) {
       return "XLM checkout returned no result. Nothing was marked paid.";
     }
 
+    if (result.order_paid === true && result.earlier_payment_found === true) {
+      return "Your earlier XLM payment was found and confirmed. You do not need to pay again.";
+    }
+
+    if (result.code === "PAYMENT_SENT_UNCONFIRMED") {
+      return result.error;
+    }
+
     if (result.code === "STELLAR_MAINNET_DISABLED") {
-      return "Stellar Mainnet payments are disabled until owner authorization gates are live. Testnet remains available.";
+      return "Stellar Mainnet payments are disabled until owner authorization gates are live. No payment was requested.";
     }
 
     if (
@@ -24,7 +50,7 @@
     }
 
     if (result.code === "STELLAR_MAINNET_LIVE_COLLECTION_OFF") {
-      return "Stellar Mainnet customer collection is armed but not live until Owner final approval. Use Testnet or wait for live collection.";
+      return "Stellar Mainnet customer collection is armed but not live until Owner final approval. No payment was requested.";
     }
 
     if (result.code === "MERCHANT_RECEIVE_KEY_REQUIRED") {
@@ -119,6 +145,9 @@
       ) {
         return "mainnet";
       }
+      if (body && body.stellar && body.stellar.testnet_customer_allowed === false) {
+        return "mainnet";
+      }
     } catch (error) {
       // Fall through to Testnet when status is unavailable.
     }
@@ -147,6 +176,15 @@
           buttonLabel: "Pay with XLM (Stellar Mainnet)",
           note:
             "Mainnet customer collection is live. Confirm amount, destination, memo, and fees before signing in your wallet. HAVKAR never asks for a recovery phrase."
+        };
+      }
+
+      if (body.stellar.testnet_customer_allowed === false) {
+        return {
+          preferred: "mainnet",
+          buttonLabel: "Pay with XLM (Stellar Mainnet)",
+          note:
+            "XLM payments are not open yet, and Testnet payments are not accepted here."
         };
       }
 
@@ -205,18 +243,32 @@
     const network =
       input.network || (await resolvePreferredNetwork());
 
-    return post(
-      {
-        payment_method: "xlm",
-        action: "quote",
-        flow: input.flow,
-        price: input.price,
-        network: network,
-        idempotency_key: key,
-        subject_id: input.subjectId || null
-      },
-      input.accessToken
-    );
+    try {
+      return await post(
+        {
+          payment_method: "xlm",
+          action: "quote",
+          flow: input.flow,
+          price: input.price,
+          network: network,
+          idempotency_key: key,
+          subject_id: input.subjectId || null
+        },
+        input.accessToken
+      );
+    } catch (error) {
+      return {
+        ok: false,
+        result: {
+          ok: false,
+          paid: false,
+          order_paid: false,
+          code: "QUOTE_UNREACHABLE",
+          error:
+            "HAVKAR could not be reached for an XLM quote. Nothing was sent. Check your connection and try again."
+        }
+      };
+    }
   }
 
   async function verify(options) {
@@ -233,6 +285,162 @@
       },
       input.accessToken
     );
+  }
+
+  /**
+   * Asks the server whether an earlier payment for this item already arrived.
+   * Returns null only when the server checked and found none. Otherwise the
+   * result is either the settled order or the reason not to pay again yet.
+   */
+  async function findEarlierPayment(options) {
+    const input = options || {};
+
+    if (!isProtected(input.flow) || !input.subjectId || !input.accessToken) {
+      return null;
+    }
+
+    const network = input.network || (await resolvePreferredNetwork());
+    let last = null;
+
+    for (const delay of EARLIER_CHECK_DELAYS_MS) {
+      await wait(delay);
+
+      try {
+        last = await post(
+          {
+            payment_method: "xlm",
+            action: "recover",
+            flow: input.flow,
+            subject_id: input.subjectId,
+            network: network
+          },
+          input.accessToken
+        );
+      } catch (error) {
+        last = null;
+        continue;
+      }
+
+      if (last.result && last.result.order_paid === true) {
+        return last;
+      }
+
+      if (last.ok) {
+        return null;
+      }
+
+      if (last.result && last.response.status < 500) {
+        return last;
+      }
+    }
+
+    if (last && last.result && last.result.code) {
+      return last;
+    }
+
+    return {
+      ok: false,
+      result: {
+        ok: false,
+        paid: false,
+        order_paid: false,
+        code: "EARLIER_PAYMENT_CHECK_UNAVAILABLE",
+        error:
+          "HAVKAR could not be reached to check for an earlier XLM payment, so no new payment was requested. If you already paid, do not pay again. Check your connection and try again."
+      }
+    };
+  }
+
+  function sentUnconfirmed(quoteResult, txHash) {
+    return {
+      ok: false,
+      result: {
+        ok: false,
+        paid: false,
+        order_paid: false,
+        code: "PAYMENT_SENT_UNCONFIRMED",
+        settlement: "pending",
+        intent_id: quoteResult.intent_id,
+        network: quoteResult.network,
+        tx_hash: txHash,
+        error:
+          "Your XLM payment was signed and may already be sent, but it is not confirmed yet. Do not pay again from another wallet. Press the same button again in a minute and HAVKAR will look for this payment first. Transaction: " +
+          txHash
+      }
+    };
+  }
+
+  /** The wallet keeps a signed payment until the ledger has answered for it. */
+  function signedPaymentHash(quoteResult) {
+    const pending =
+      typeof root.havkarReadPendingPayment === "function"
+        ? root.havkarReadPendingPayment()
+        : null;
+
+    return pending && pending.memo === quoteResult.memo && pending.hash
+      ? String(pending.hash).toLowerCase()
+      : null;
+  }
+
+  async function recoverAfterWalletError(input, network, quoteResult, message) {
+    const signedHash = signedPaymentHash(quoteResult);
+    const delays = signedHash ? SENT_CHECK_DELAYS_MS : [0];
+
+    for (const delay of delays) {
+      await wait(delay);
+      const found = await findEarlierPayment({ ...input, network: network });
+
+      if (found && found.result.order_paid === true) {
+        return found;
+      }
+
+      if (found && !signedHash) {
+        return found;
+      }
+    }
+
+    if (signedHash) {
+      return sentUnconfirmed(quoteResult, signedHash);
+    }
+
+    return {
+      ok: false,
+      result: {
+        ok: false,
+        paid: false,
+        order_paid: false,
+        intent_id: quoteResult.intent_id,
+        network: quoteResult.network,
+        error: message
+      }
+    };
+  }
+
+  async function verifyUntilAnswered(quoteResult, txHash, accessToken) {
+    for (const delay of VERIFY_DELAYS_MS) {
+      await wait(delay);
+
+      try {
+        const checked = await verify({
+          intentId: quoteResult.intent_id,
+          txHash: txHash,
+          network: quoteResult.network,
+          accessToken: accessToken
+        });
+
+        if (
+          checked.result &&
+          checked.response.status < 500 &&
+          checked.result.settlement !== "pending"
+        ) {
+          return checked;
+        }
+      } catch (error) {
+        /* The payment is already sent, so a lost answer is only asked again. */
+      }
+    }
+
+    return sentUnconfirmed(quoteResult, txHash);
   }
 
   /**
@@ -255,6 +463,17 @@
       };
     }
 
+    const guarded = isProtected(input.flow);
+    const preferred = input.network || (await resolvePreferredNetwork());
+
+    if (guarded) {
+      const earlier = await findEarlierPayment({ ...input, network: preferred });
+
+      if (earlier) {
+        return earlier;
+      }
+    }
+
     if (typeof root.havkarSignAndSubmitStellarPayment !== "function") {
       return {
         ok: false,
@@ -266,8 +485,6 @@
         }
       };
     }
-
-    const preferred = input.network || (await resolvePreferredNetwork());
 
     if (!walletNetworkMatches(preferred)) {
       return {
@@ -299,7 +516,8 @@
     const signRequest = {
       destination: quoted.result.destination,
       amount: quoted.result.amount_xlm,
-      memo: quoted.result.memo
+      memo: quoted.result.memo,
+      validUntil: quoted.result.expires_at
     };
 
     if (
@@ -315,7 +533,22 @@
       });
     }
 
-    const payment = await root.havkarSignAndSubmitStellarPayment(signRequest);
+    let payment;
+
+    try {
+      payment = await root.havkarSignAndSubmitStellarPayment(signRequest);
+    } catch (error) {
+      if (!guarded) {
+        throw error;
+      }
+
+      return recoverAfterWalletError(
+        input,
+        preferred,
+        quoted.result,
+        (error && error.message) || "The wallet did not send the payment."
+      );
+    }
 
     const txHash = String(
       (payment && (payment.hash || payment.txHash || payment.id)) || ""
@@ -324,6 +557,16 @@
       .toLowerCase();
 
     if (!/^[a-f0-9]{64}$/.test(txHash)) {
+      if (guarded) {
+        return recoverAfterWalletError(
+          input,
+          preferred,
+          quoted.result,
+          (payment && payment.error) ||
+            "Wallet did not return a transaction hash. Nothing was marked paid."
+        );
+      }
+
       return {
         ok: false,
         result: {
@@ -337,6 +580,10 @@
             "Wallet did not return a transaction hash. Nothing was marked paid."
         }
       };
+    }
+
+    if (guarded) {
+      return verifyUntilAnswered(quoted.result, txHash, accessToken);
     }
 
     return verify({
@@ -377,6 +624,7 @@
   root.HAVKAR_XLM = {
     quote: quote,
     verify: verify,
+    findEarlierPayment: findEarlierPayment,
     payAndVerify: payAndVerify,
     describe: describe,
     stageWalletPayment: stageWalletPayment,

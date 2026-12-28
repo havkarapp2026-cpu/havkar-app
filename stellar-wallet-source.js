@@ -2017,6 +2017,51 @@ function readUnsignedPaymentRequest(
 }
 
 
+const SIGNATURE_VALID_SECONDS =
+    180;
+
+const MIN_SIGNATURE_SECONDS =
+    30;
+
+
+/* A payment that lands after its quote expired cannot be matched to the order,
+   so the signed transaction must stop being valid before the quote does. */
+function signatureTimeoutSeconds(
+    validUntil
+){
+
+    const limit =
+        Date.parse(
+            validUntil || ""
+        );
+
+    if(!Number.isFinite(limit)){
+
+        return SIGNATURE_VALID_SECONDS;
+
+    }
+
+    const remaining =
+        Math.floor(
+            (limit - Date.now()) / 1000
+        );
+
+    if(remaining < MIN_SIGNATURE_SECONDS){
+
+        throw new Error(
+            "This XLM quote is about to expire. Nothing was sent. Press Pay again in about a minute for a fresh quote."
+        );
+
+    }
+
+    return Math.min(
+        SIGNATURE_VALID_SECONDS,
+        remaining
+    );
+
+}
+
+
 async function havkarPrepareStellarPayment(
     options
 ){
@@ -2270,7 +2315,11 @@ async function havkarPrepareStellarPayment(
 
     const transaction =
         builder
-            .setTimeout(180)
+            .setTimeout(
+                signatureTimeoutSeconds(
+                    options?.validUntil
+                )
+            )
             .build();
 
 
@@ -4232,6 +4281,36 @@ async function horizonOperationMatches(
 }
 
 
+/* Only the ledger's own answer settles what happened to a signed payment.
+   A failed read does not, so its record must be kept. */
+function ledgerRejection(
+    message
+){
+
+    const error =
+        new Error(message);
+
+    error.ledgerAnswered =
+        true;
+
+    return error;
+
+}
+
+
+function clearPendingIfAnswered(
+    error
+){
+
+    if(error?.ledgerAnswered === true){
+
+        clearPendingPayment();
+
+    }
+
+}
+
+
 async function confirmedPayment(
     server,
     hash,
@@ -4259,7 +4338,7 @@ async function confirmedPayment(
         record.source_account !== prepared.source
     ){
 
-        throw new Error(
+        throw ledgerRejection(
             "The Stellar network rejected the transaction."
         );
 
@@ -4276,7 +4355,7 @@ async function confirmedPayment(
 
     if(!matched){
 
-        throw new Error(
+        throw ledgerRejection(
             "The transaction hash could not be confirmed on Horizon."
         );
 
@@ -4498,7 +4577,7 @@ async function havkarSignAndSubmitStellarPayment(
                 }
                 catch(error){
 
-                    clearPendingPayment();
+                    clearPendingIfAnswered(error);
 
                     throw error;
 
@@ -4554,6 +4633,8 @@ async function havkarSignAndSubmitStellarPayment(
                         sequence:pending.sequence,
 
                         timeBounds:pending.timeBounds,
+
+                        payments:pending.payments || null,
 
                         hash:pending.hash
 
@@ -4685,7 +4766,7 @@ async function havkarSignAndSubmitStellarPayment(
         }
         catch(error){
 
-            clearPendingPayment();
+            clearPendingIfAnswered(error);
 
             throw error;
 
@@ -4767,7 +4848,7 @@ async function havkarSignAndSubmitStellarPayment(
             }
             catch(confirmError){
 
-                clearPendingPayment();
+                clearPendingIfAnswered(confirmError);
 
                 throw confirmError;
 
@@ -4793,7 +4874,7 @@ async function havkarSignAndSubmitStellarPayment(
         }
         catch(error){
 
-            clearPendingPayment();
+            clearPendingIfAnswered(error);
 
             throw error;
 
