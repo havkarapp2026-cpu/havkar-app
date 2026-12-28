@@ -72,7 +72,10 @@ function createStore() {
     writes: [],
     nextSubmissionId: 1,
     failEventInsert: false,
-    failDocumentUpdate: false
+    failDocumentUpdate: false,
+    failSubmissionInsert: false,
+    failAuditInsert: false,
+    failPayloadHash: false
   };
 }
 
@@ -89,6 +92,95 @@ function mockFinanceClient(store, keys) {
             async getUser() {
               return { data: { user: ownerUser() }, error: null };
             }
+          },
+          async rpc(name, args) {
+            if (name !== "havkar_finance_register_sdi_receipt_atomic") {
+              return { data: null, error: { message: "unknown_rpc" } };
+            }
+            const docId = Number(args && args.p_document_id);
+            const current = store.documents[docId];
+            if (!current) {
+              return { data: { ok: false, error: "not_found", accepted: false }, error: null };
+            }
+            const code = String((args && args.p_receipt_code) || "").toUpperCase();
+            const duplicate = store.receiptEvents.some(
+              (row) => Number(row.document_id) === docId && String(row.receipt_code) === code
+            ) || (
+              current.metadata &&
+              current.metadata.sdi_receipt &&
+              String(current.metadata.sdi_receipt.receipt_code || "").toUpperCase() === code
+            );
+            if (duplicate) {
+              return {
+                data: { ok: false, error: "duplicate_receipt_registration", accepted: false },
+                error: null
+              };
+            }
+            if (
+              store.failSubmissionInsert ||
+              store.failPayloadHash ||
+              store.failDocumentUpdate ||
+              store.failEventInsert ||
+              store.failAuditInsert
+            ) {
+              return {
+                data: { ok: false, error: "receipt_atomic_write_failed", accepted: false },
+                error: null
+              };
+            }
+            const registered = (args && args.p_registered) || {};
+            const submission = {
+              id: store.nextSubmissionId++,
+              document_id: docId,
+              payload_hash: require("../lib/havkar-finance-api.cjs").sdiReceiptSubmissionPayloadHash(
+                docId,
+                registered
+              ),
+              status: registered.accepted === true ? "accepted" : "queued",
+              receipt_code: code,
+              evidence_ref: args.p_evidence_ref || null,
+              metadata: registered
+            };
+            store.submissions.push(submission);
+            store.documents[docId] = Object.assign({}, current, {
+              sdi_status: registered.accepted === true ? "accepted" : current.sdi_status,
+              sdi_submitted: true,
+              sdi_ready: registered.accepted === true,
+              metadata: Object.assign({}, current.metadata || {}, {
+                sdi_receipt: registered,
+                sdi_accepted: registered.accepted === true,
+                italian_sdi_claimed: registered.accepted === true,
+                assigned_sdi_pec: registered.assigned_sdi_pec || null,
+                sdi_lifecycle: registered.lifecycle_status
+              })
+            });
+            store.receiptEvents.push({
+              document_id: docId,
+              submission_id: submission.id,
+              receipt_code: code,
+              lifecycle_status: args.p_lifecycle_status,
+              evidence_ref: args.p_evidence_ref || null,
+              assigned_sdi_pec: args.p_assigned_sdi_pec || null,
+              registered_by: args.p_registered_by || null
+            });
+            store.audits.push({
+              action: "sdi_register_receipt",
+              detail: {
+                document_id: docId,
+                receipt_code: code,
+                accepted: registered.accepted === true
+              }
+            });
+            store.writes.push({ table: "rpc", op: "atomic", payload: { document_id: docId } });
+            return {
+              data: {
+                ok: true,
+                accepted: registered.accepted === true,
+                receipt_code: code,
+                payload_hash: submission.payload_hash
+              },
+              error: null
+            };
           },
           from(table) {
             const state = { filters: {}, payload: null, op: "select", inserted: null };
@@ -362,10 +454,10 @@ test("isolated Staging receipt registration rejects a duplicate and keeps docume
   });
 });
 
-test("isolated Staging receipt registration does not report success when the receipt event write fails", async () => {
+async function assertAtomicFailureLeavesNoRows(flag) {
   const keys = [];
   const store = createStore();
-  store.failEventInsert = true;
+  store[flag] = true;
   await withEnv(previewEnv(), async () => {
     mockFinanceClient(store, keys);
     const res = await registerReceipt({
@@ -374,35 +466,33 @@ test("isolated Staging receipt registration does not report success when the rec
       evidence_ref: "isolated-test-evidence"
     });
     assert.equal(res.statusCode, 400);
-    assert.match(String(res.body), /receipt_event_write_failed/);
-    assert.equal(store.receiptEvents.length, 0);
+    assert.match(String(res.body), /receipt_atomic_write_failed/);
     assert.equal(store.documents[9].status, "draft");
+    assert.equal(store.documents[9].sdi_submitted, false);
+    assert.equal(store.documents[9].metadata.sdi_receipt, undefined);
+    assert.equal(store.receiptEvents.length, 0);
+    assert.equal(store.submissions.length, 0);
+    assert.equal(store.audits.length, 0);
     assert.equal(store.documents[6].status, "issued");
-    // Separate PostgREST writes are not one transaction. A failed event insert
-    // can still leave the earlier submission and document update in place.
-    assert.equal(store.submissions.length, 1);
-    assert.equal(store.documents[9].sdi_submitted, true);
   });
+}
+
+test("isolated Staging receipt registration does not report success when the receipt event write fails", async () => {
+  await assertAtomicFailureLeavesNoRows("failEventInsert");
 });
 
 test("isolated Staging receipt registration does not report success when the document update fails", async () => {
-  const keys = [];
-  const store = createStore();
-  store.failDocumentUpdate = true;
-  await withEnv(previewEnv(), async () => {
-    mockFinanceClient(store, keys);
-    const res = await registerReceipt({
-      id: 9,
-      receipt_code: "RC",
-      evidence_ref: "isolated-test-evidence"
-    });
-    assert.equal(res.statusCode, 400);
-    assert.match(String(res.body), /receipt_document_write_failed/);
-    assert.equal(store.documents[9].status, "draft");
-    assert.equal(store.documents[9].sdi_submitted, false);
-    assert.equal(store.receiptEvents.length, 0);
-    assert.equal(store.documents[6].status, "issued");
-    // The submission insert already committed before the document update.
-    assert.equal(store.submissions.length, 1);
-  });
+  await assertAtomicFailureLeavesNoRows("failDocumentUpdate");
+});
+
+test("isolated Staging receipt registration leaves no partial rows when the submission write fails", async () => {
+  await assertAtomicFailureLeavesNoRows("failSubmissionInsert");
+});
+
+test("isolated Staging receipt registration leaves no partial rows when the payload hash write fails", async () => {
+  await assertAtomicFailureLeavesNoRows("failPayloadHash");
+});
+
+test("isolated Staging receipt registration leaves no partial rows when the audit write fails", async () => {
+  await assertAtomicFailureLeavesNoRows("failAuditInsert");
 });

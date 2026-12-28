@@ -15,20 +15,25 @@ const {
 
 assert.match(
   apiSource,
-  /payload_hash:\s*sdiReceiptSubmissionPayloadHash/,
-  "receipt submission insert must write payload_hash"
+  /havkar_finance_register_sdi_receipt_atomic/,
+  "sdi_register_receipt must write through the atomic database function"
 );
 assert.match(
   apiSource,
-  /buildSdiReceiptSubmissionInsert\(docId, registered\)/,
-  "sdi_register_receipt must insert the hashed submission row"
+  /payload_hash:\s*sdiReceiptSubmissionPayloadHash/,
+  "receipt submission helper must still compute payload_hash"
 );
 assert.doesNotMatch(
   apiSource,
   /from\("havkar_finance_sdi_submissions"\)\.insert\(\{\s*document_id: docId,\s*status:/,
   "legacy insert without payload_hash must not remain"
 );
-assert.match(apiSource, /receipt_submission_write_failed/);
+assert.match(apiSource, /receipt_atomic_write_failed/);
+assert.doesNotMatch(
+  apiSource,
+  /from\("havkar_finance_sdi_submissions"\)\s*\.insert\(buildSdiReceiptSubmissionInsert/,
+  "receipt registration must not insert the submission outside the atomic function"
+);
 
 const registered = {
   ok: true,
