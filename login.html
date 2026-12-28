@@ -1163,6 +1163,19 @@ function showForgotMode() {
 }
 
 
+// Keeps the form open across a reload, without leaving the session tokens in the address.
+function setRecoveryInAddress(active) {
+    const address = new URL(window.location.href);
+    address.hash = "";
+    if (active) {
+        address.searchParams.set("type", "recovery");
+    } else {
+        address.searchParams.delete("type");
+    }
+    window.history.replaceState({}, document.title, address.pathname + address.search);
+}
+
+
 function showResetMode() {
     recoveryModeActive = true;
     accountMode.classList.add("hidden");
@@ -1817,6 +1830,7 @@ async function updatePassword() {
                 }
 
                 recoveryModeActive = false;
+                setRecoveryInAddress(false);
                 showLoginMode();
 
                 showMessage(
@@ -2201,6 +2215,10 @@ function authCallbackMessage(){
 
 
         if(isRecoveryUrl){
+
+            if(data && data.session){
+                setRecoveryInAddress(true);
+            }
 
             showResetMode();
 

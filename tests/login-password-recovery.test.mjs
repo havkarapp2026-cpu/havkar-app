@@ -1,5 +1,5 @@
 /**
- * Password recovery: the emailed link must leave the new-password form open.
+ * Password recovery: the emailed link must open the new-password form and leave it open.
  *
  * Runs the real module script from login.html (and its real helper scripts)
  * against a small DOM stub. The fake Supabase client clears the URL hash as soon
@@ -17,6 +17,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 const PRODUCTION = "https://havkar.online";
 const PREVIEW = "https://havkar-app-git-test-havkarapp2026.vercel.app";
+const STAGING = "https://staging.havkar.online";
 const RECOVERY_HASH =
   "#access_token=test&expires_in=3600&refresh_token=test&token_type=bearer&type=recovery";
 
@@ -142,7 +143,11 @@ async function openLogin(address, { signedIn = false } = {}) {
     URLSearchParams,
     localStorage: makeStorage(),
     sessionStorage: makeStorage(),
-    history: { replaceState() {} },
+    history: {
+      replaceState: (_state, _title, target) => {
+        url.href = new URL(target, url.href).href;
+      }
+    },
     console: { log() {}, warn() {}, error() {} },
     setTimeout: (fn) => setImmediate(fn),
     clearTimeout() {}
@@ -165,6 +170,7 @@ async function openLogin(address, { signedIn = false } = {}) {
   return {
     redirects,
     calls,
+    address: () => url.href,
     element: (id) => document.getElementById(id),
     visible: (id) => !document.getElementById(id).classList.contains("hidden")
   };
@@ -173,6 +179,7 @@ async function openLogin(address, { signedIn = false } = {}) {
 for (const [name, address] of [
   ["production host", `${PRODUCTION}/login.html${RECOVERY_HASH}`],
   ["preview host", `${PREVIEW}/login.html${RECOVERY_HASH}`],
+  ["staging host", `${STAGING}/login.html${RECOVERY_HASH}`],
   ["next in the address", `${PRODUCTION}/login.html?next=/health.html${RECOVERY_HASH}`],
   ["type not last in the hash", `${PRODUCTION}/login.html#type=recovery&access_token=test`]
 ]) {
@@ -181,6 +188,116 @@ for (const [name, address] of [
     assert.deepEqual(page.redirects, []);
     assert.equal(page.visible("resetMode"), true);
     assert.equal(page.visible("loginMode"), false);
+  });
+}
+
+for (const origin of [PRODUCTION, PREVIEW, STAGING]) {
+  test(`reloading keeps the form open until the password is changed: ${origin}`, async () => {
+    const page = await openLogin(`${origin}/login.html?next=/health.html${RECOVERY_HASH}`);
+    assert.ok(!/access_token|refresh_token/.test(page.address()));
+
+    const reloaded = await openLogin(page.address(), { signedIn: true });
+    assert.deepEqual(reloaded.redirects, []);
+    assert.equal(reloaded.visible("resetMode"), true);
+    assert.equal(bridge(page.address()).leaves(), false);
+
+    reloaded.element("newPassword").value = "new-test-value";
+    reloaded.element("confirmPassword").value = "new-test-value";
+    reloaded.element("updatePasswordBtn").fire("click");
+    await settle();
+    assert.equal(reloaded.visible("loginMode"), true);
+    assert.equal(new URL(reloaded.address()).searchParams.get("type"), null);
+    assert.equal(new URL(reloaded.address()).searchParams.get("next"), "/health.html");
+  });
+}
+
+function bridge(address) {
+  const url = new URL(address);
+  const redirects = [];
+  const context = {
+    URL,
+    URLSearchParams,
+    localStorage: makeStorage(),
+    sessionStorage: makeStorage(),
+    location: {
+      href: url.href,
+      origin: url.origin,
+      hostname: url.hostname,
+      pathname: url.pathname,
+      search: url.search,
+      hash: url.hash,
+      replace: (target) => redirects.push(String(target))
+    }
+  };
+  context.window = context;
+  vm.createContext(context);
+  vm.runInContext(read("havkar-canonical-origin.js"), context);
+  vm.runInContext(read("havkar-messenger-auth-bridge.js"), context);
+  return {
+    redirects,
+    leaves: () =>
+      context.HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded() ||
+      context.HAVKAR_MESSENGER_AUTH.rescueHashToPreviewIfNeeded()
+  };
+}
+
+test("a recovery link stays on the staging login page", () => {
+  const page = bridge(`${STAGING}/login.html${RECOVERY_HASH}`);
+  assert.equal(page.leaves(), false);
+  assert.deepEqual(page.redirects, []);
+});
+
+for (const [name, address] of [
+  ["plain login page", `${STAGING}/login.html`],
+  ["Google return", `${STAGING}/login.html#access_token=test&token_type=bearer`],
+  ["sign-up confirmation", `${STAGING}/login.html#access_token=test&type=signup`],
+  ["chat", `${STAGING}/chat.html`],
+  ["chat with a recovery hash", `${STAGING}/chat.html${RECOVERY_HASH}`]
+]) {
+  test(`staging messenger forwarding is unchanged: ${name}`, () => {
+    const page = bridge(address);
+    assert.equal(page.leaves(), true);
+    assert.equal(page.redirects.length, 1);
+    assert.ok(page.redirects[0].startsWith(`${PRODUCTION}/login.html?havkar_db=staging`));
+  });
+}
+
+function openHome(address) {
+  const url = new URL(address);
+  const redirects = [];
+  const attributes = new Set(["data-havkar-entry"]);
+  const script = [...read("index.html").matchAll(/<script>([\s\S]*?)<\/script>/g)]
+    .map((match) => match[1])
+    .find((body) => body.includes("type=recovery"));
+  assert.ok(script, "index.html must handle a recovery link");
+  vm.runInNewContext(script, {
+    location: {
+      hostname: url.hostname,
+      hash: url.hash,
+      replace: (target) => redirects.push(String(target))
+    },
+    document: {
+      documentElement: { removeAttribute: (name) => attributes.delete(name) }
+    }
+  });
+  return { redirects, entry: attributes.has("data-havkar-entry") };
+}
+
+test("the staging home page passes a recovery link to the login page", () => {
+  const home = openHome(`${STAGING}/${RECOVERY_HASH}`);
+  assert.deepEqual(home.redirects, [`/login.html${RECOVERY_HASH}`]);
+  assert.equal(home.entry, false, "the first-visit language redirect must not win");
+});
+
+for (const [name, address] of [
+  ["production recovery", `${PRODUCTION}/${RECOVERY_HASH}`],
+  ["ordinary staging visit", `${STAGING}/`],
+  ["staging Google return", `${STAGING}/#access_token=test&token_type=bearer`]
+]) {
+  test(`the home page is otherwise unchanged: ${name}`, () => {
+    const home = openHome(address);
+    assert.deepEqual(home.redirects, []);
+    assert.equal(home.entry, true);
   });
 }
 

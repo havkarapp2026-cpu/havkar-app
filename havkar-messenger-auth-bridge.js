@@ -154,6 +154,17 @@
     );
   }
 
+  /** Staging reset links must open the new-password form here, not on Production. */
+  function isStagingRecoveryPage() {
+    return (
+      String(location.hostname || "").toLowerCase() === "staging.havkar.online" &&
+      /\/login\.html$/i.test(location.pathname || "") &&
+      /[?&#]type=recovery(?:[&#]|$)/.test(
+        String(location.search || "") + String(location.hash || "")
+      )
+    );
+  }
+
   function safeMessengerNext(raw) {
     if (root.HAVKAR_CANONICAL && typeof root.HAVKAR_CANONICAL.safeNextPath === "function") {
       var cleaned = root.HAVKAR_CANONICAL.safeNextPath(raw);
@@ -234,6 +245,7 @@
    */
   function rescueHashToPreviewIfNeeded() {
     if (!hasAuthHash(location.hash)) return false;
+    if (isStagingRecoveryPage()) return false;
     var host = String(location.hostname || "").toLowerCase();
     if (isProductionHost(host)) return false;
     if (isPinnedPreviewHost(host)) return false;
@@ -273,6 +285,7 @@
     if (isProductionHost(host)) return false;
     if (isPinnedPreviewHost(host)) return false;
     if (host !== "staging.havkar.online") return false;
+    if (isStagingRecoveryPage()) return false;
 
     var path = location.pathname || "/";
     var nextParam = "";
