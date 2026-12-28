@@ -124,12 +124,12 @@ textarea{min-height:90px;resize:vertical}
               <p class="meta" data-ads-i18n="pec_hint">PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.</p>
             </div>
           </div>
-          <p class="meta" style="margin-top:8px" data-ads-i18n="sdi_routing_note">EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.</p>
+          <p class="meta" style="margin-top:8px" data-ads-i18n="sdi_routing_note">Who can pay for ads: private buyers and businesses in Italy, the other EU countries and the United States. Every business enters its company name. An Italian business also needs a Codice Destinatario or a PEC. A business in another EU country also needs a valid VAT number. Buyers in the United Kingdom, Switzerland and all other countries are not accepted. The Stripe receipt or invoice PDF is not an Italian electronic invoice (SdI), and HAVKAR does not issue one at this time.</p>
           <div class="actions" style="margin-top:10px">
             <button class="btn" type="button" id="btnSelectPackage" data-ads-i18n="select_package">Select package</button>
             <button class="btn primary" type="button" id="btnPayPackage" data-ads-i18n="pay_package">Pay package</button>
           </div>
-          <p class="meta" id="packagePayNote" data-ads-i18n="checkout_off">Checkout is OFF until Owner arms Ads sales flags after Price bind.</p>
+          <p class="meta" id="packagePayNote" data-ads-i18n="checkout_note">You pay on Stripe's secure page. Ads payment is for buyers in Italy, the other EU countries and the United States.</p>
         </div>
         <div class="actions" style="margin-top:12px">
           <button class="btn" type="button" id="btnPause">Pause</button>
@@ -871,7 +871,7 @@ textarea{min-height:90px;resize:vertical}
       const err =
         (body && (body.error || body.note)) ||
         ((window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("checkout_off")) ||
-          "Checkout OFF");
+          "Ads payment is not available right now.");
       if (note) note.textContent = err;
       setStatus(err, true);
       return;

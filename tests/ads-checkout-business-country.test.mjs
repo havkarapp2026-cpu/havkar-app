@@ -261,3 +261,119 @@ test("Ad page applies the same rule as the server", () => {
   assert.equal(validate("b2b", "", "", "US").ok, true);
   assert.equal(validate("b2c", "0000000", "", "US").codice, "0000000");
 });
+
+const VAT_BY_EU_COUNTRY = {
+  AT: "ATU12345678", BE: "BE0123456789", BG: "BG123456789", HR: "HR12345678901", CY: "CY12345678Z",
+  CZ: "CZ12345678", DK: "DK12345678", EE: "EE123456789", FI: "FI12345678", FR: "FRAB123456789",
+  DE: "DE123456789", GR: "EL123456789", HU: "HU12345678", IE: "IE1234567AB", LV: "LV12345678901",
+  LT: "LT123456789", LU: "LU12345678", MT: "MT12345678", NL: "NL123456789B12", PL: "PL1234567890",
+  PT: "PT123456789", RO: "RO1234567890", SK: "SK1234567890", SI: "SI12345678", ES: "ESA1234567Z",
+  SE: "SE123456789012"
+};
+
+/* How each language names Italy, the EU, the United States, the United Kingdom and Switzerland. */
+const COUNTRY_NAMES = {
+  en: ["Italy", "EU", "United States", "United Kingdom", "Switzerland"],
+  it: ["Italia", "UE", "Stati Uniti", "Regno Unito", "Svizzera"],
+  de: ["Italien", "EU", "Vereinigten Staaten", "Vereinigten Königreich", "Schweiz"],
+  fr: ["Italie", "UE", "États-Unis", "Royaume-Uni", "Suisse"],
+  es: ["Italia", "UE", "Estados Unidos", "Reino Unido", "Suiza"],
+  pt: ["Itália", "UE", "Estados Unidos", "Reino Unido", "Suíça"],
+  nl: ["Italië", "EU", "Verenigde Staten", "Verenigd Koninkrijk", "Zwitserland"],
+  sv: ["Italien", "EU", "USA", "Storbritannien", "Schweiz"],
+  pl: ["Włoszech", "UE", "Stanach Zjednoczonych", "Wielkiej Brytanii", "Szwajcarii"],
+  id: ["Italia", "UE", "Amerika Serikat", "Britania Raya", "Swiss"],
+  zh: ["意大利", "欧盟", "美国", "英国", "瑞士"],
+  ja: ["イタリア", "EU", "アメリカ合衆国", "イギリス", "スイス"],
+  ko: ["이탈리아", "EU", "미국", "영국", "스위스"],
+  hi: ["इटली", "EU", "संयुक्त राज्य अमेरिका", "यूनाइटेड किंगडम", "स्विट्ज़रलैंड"],
+  ru: ["Италии", "ЕС", "США", "Великобритании", "Швейцарии"],
+  ckb: ["ئیتاڵیا", "یەکێتیی ئەوروپا", "ویلایەتە یەکگرتووەکان", "شانشینی یەکگرتوو", "سویسرا"],
+  kmr: ["Îtalya", "YE", "Dewletên Yekbûyî", "Keyaniya Yekbûyî", "Swîsre"],
+  tr: ["İtalya", "AB", "Amerika Birleşik Devletleri", "Birleşik Krallık", "İsviçre"],
+  ar: ["إيطاليا", "الاتحاد الأوروبي", "الولايات المتحدة", "المملكة المتحدة", "سويسرا"],
+  fa: ["ایتالیا", "اتحادیهٔ اروپا", "ایالات متحده", "بریتانیا", "سوئیس"],
+  ur: ["اٹلی", "یورپی یونین", "ریاستہائے متحدہ", "برطانیہ", "سوئٹزرلینڈ"]
+};
+
+/* Distinctive part of the old "closed until the owner turns on sales" sentence in each language. */
+const OLD_CLOSED_WORDING = {
+  en: "Checkout is OFF", it: "resta chiuso", de: "bleibt geschlossen", fr: "reste fermé", es: "sigue cerrado",
+  pt: "fica fechado", nl: "blijft dicht", sv: "förblir stängd", pl: "pozostaje zamknięta", id: "tetap tertutup",
+  zh: "结账保持关闭", ja: "決済はオフ", ko: "결제는 꺼져", hi: "भुगतान बंद", ru: "остаётся закрытой",
+  ckb: "داخراو دەمێنێتەوە", kmr: "girtî dimîne", tr: "kapalı kalır", ar: "الدفع مغلق", fa: "خاموش", ur: "بند رہتی"
+};
+const OLD_CLOSED_ANY_LANGUAGE =
+  /stays? OFF|restano OFF|Checkout (is )?OFF|Non-EU Ads|Non-UE|until Owner arms|only when Owner arms|No proven payable Ads route/;
+
+test("Every EU country and the US accept a business; every other country is refused", async () => {
+  const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+  const accepted = [];
+  for (const country of letters.flatMap((a) => letters.map((b) => a + b))) {
+    if (country === "EL" || country === "UK") continue; /* aliases of GR and GB */
+    const r = await checkout({
+      ...US_BUSINESS,
+      customer_country: country,
+      vat_id: VAT_BY_EU_COUNTRY[country],
+      codice_destinatario: country === "IT" ? "SUBMPE3" : undefined
+    });
+    if (r.body.ok) accepted.push(country);
+    else assert.equal(r.body.error, "ADS_PATH_NOT_SELLABLE", country);
+  }
+  assert.deepEqual(accepted, ["IT", "US", ...Object.keys(VAT_BY_EU_COUNTRY)].sort());
+});
+
+test("Austrian VAT numbers need the U and eight digits", async () => {
+  const austria = { ...DE_BUSINESS, customer_country: "AT" };
+  for (const vat_id of ["ATU12345678", "U12345678", "atu 1234 5678"]) {
+    const r = await checkout({ ...austria, vat_id });
+    assert.equal(r.status, 200);
+    assert.equal(r.sessions[0].metadata.vat_id, "ATU12345678");
+  }
+  for (const vat_id of ["AT12345678", "AT123456789", "ATU1234567"]) {
+    const r = await checkout({ ...austria, vat_id });
+    assert.equal(r.body.error, "vat_id_format_invalid");
+  }
+});
+
+test("Checkout text names the accepted and refused countries in all 21 languages", () => {
+  const { LANGS, STRINGS } = require("../havkar-ads-i18n.js");
+  assert.equal(LANGS.length, 21);
+  assert.deepEqual(Object.keys(COUNTRY_NAMES).sort(), [...LANGS].sort());
+  for (const lang of LANGS) {
+    const pack = STRINGS[lang];
+    const [italy, eu, us, uk, switzerland] = COUNTRY_NAMES[lang];
+    for (const name of [italy, eu, us]) {
+      assert.ok(pack.sdi_routing_note.includes(name), lang + " form text: " + name);
+      assert.ok(pack.checkout_note.includes(name), lang + " payment note: " + name);
+    }
+    for (const name of [uk, switzerland]) {
+      assert.ok(
+        pack.sdi_routing_note.indexOf(name) > pack.sdi_routing_note.indexOf(us),
+        lang + " refused: " + name
+      );
+      assert.ok(!pack.checkout_note.includes(name), lang + " payment note: " + name);
+    }
+    for (const term of ["Codice Destinatario", "PEC", "SdI"]) {
+      assert.ok(pack.sdi_routing_note.includes(term), lang + " " + term);
+    }
+    for (const key of ["sdi_routing_note", "checkout_note", "checkout_off"]) {
+      assert.ok(!pack[key].includes(OLD_CLOSED_WORDING[lang]), lang + " " + key);
+      assert.doesNotMatch(pack[key], OLD_CLOSED_ANY_LANGUAGE, lang + " " + key);
+      if (lang !== "en") assert.notEqual(pack[key], STRINGS.en[key], lang + " " + key);
+    }
+  }
+});
+
+test("Ads pages do not say checkout is off to a country that can pay", () => {
+  const { STRINGS } = require("../havkar-ads-i18n.js");
+  const adView = fs.readFileSync(path.join(root, "ad-view.html"), "utf8");
+  const ads = fs.readFileSync(path.join(root, "ads.html"), "utf8");
+  for (const [name, html] of [["ad-view.html", adView], ["ads.html", ads]]) {
+    assert.doesNotMatch(html, OLD_CLOSED_ANY_LANGUAGE, name);
+    assert.doesNotMatch(html, /data-ads-i18n=\\?["']checkout_off/, name);
+    assert.ok(html.includes(STRINGS.en.checkout_note), name);
+  }
+  assert.ok(adView.includes('data-ads-i18n="sdi_routing_note">' + STRINGS.en.sdi_routing_note + "<"));
+  assert.match(adView, /id="packagePayNote" data-ads-i18n="checkout_note"/);
+});
