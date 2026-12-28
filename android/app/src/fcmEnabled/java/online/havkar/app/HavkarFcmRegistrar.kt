@@ -17,8 +17,13 @@ object HavkarFcmRegistrar {
     @Volatile
     private var cachedToken: String? = null
 
+    /** Called on any thread as soon as a token is cached; the open page may already be loaded. */
+    @Volatile
+    var onTokenReady: (() -> Unit)? = null
+
     fun cacheToken(token: String?) {
         cachedToken = token?.takeIf { it.isNotBlank() }
+        if (cachedToken != null) onTokenReady?.invoke()
     }
 
     fun registerIfEnabled(context: Context) {

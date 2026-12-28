@@ -14,6 +14,9 @@ object HavkarFcmRegistrar {
     val isClientEnabled: Boolean
         get() = BuildConfig.HAVKAR_FCM_CLIENT_ENABLED
 
+    /** Never called while the FCM client is flagged OFF. */
+    var onTokenReady: (() -> Unit)? = null
+
     fun registerIfEnabled(context: Context) {
         if (!isClientEnabled) {
             Log.i(

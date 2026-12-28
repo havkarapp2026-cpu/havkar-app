@@ -7,6 +7,8 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { createRequire } from "module";
+import vm from "node:vm";
+import { chatFunction } from "./helpers/chat-function.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const require = createRequire(import.meta.url);
@@ -76,4 +78,72 @@ test("local module has no FCM credentials in process env during unit test", () =
   const api = require("../lib/havkar-chat-notify-api.cjs");
   assert.equal(api._test.fcmHttpV1Configured(), false);
   assert.equal(api._test.apnsConfigured(), false);
+});
+
+async function runPushRegistration({ token, status = {}, serviceWorker = true, accessToken = "jwt" }) {
+  const chat = read("chat.html").replace(/\r\n/g, "\n");
+  const registered = [];
+  const navigator = serviceWorker ? { serviceWorker: { register: async () => ({}) } } : {};
+  const sandbox = {
+    console: { warn() {} },
+    navigator,
+    state: {},
+    window: token ? { __HAVKAR_FCM_TOKEN__: token, __HAVKAR_FCM_PLATFORM__: "android" } : {},
+    supabaseClient: {
+      auth: { getSession: async () => ({ data: { session: { access_token: accessToken } } }) }
+    },
+    refreshPushPermissionLine() {},
+    setPushStatusLine() {},
+    fetch: async (url, init) => {
+      if (url.includes("action=register")) registered.push(JSON.parse(init.body));
+      return { ok: true, json: async () => status };
+    }
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(
+    ["registerNativeFcmTokenIfPresent", "nativePushSessionToken", "ensurePushRegistration"]
+      .map((name) => chatFunction(chat, name))
+      .join("\n"),
+    sandbox
+  );
+  const result = await sandbox.ensurePushRegistration({});
+  return { registered: JSON.parse(JSON.stringify(registered)), reason: result.reason };
+}
+
+const nativeRow = [{ platform: "android", fcm_token: "tok" }];
+
+test("mobile token registers when the WebView has no Web Push", async () => {
+  assert.deepEqual(
+    await runPushRegistration({ token: "tok", status: { web_push_configured: true } }),
+    { registered: nativeRow, reason: "no_push_api" }
+  );
+  assert.deepEqual(
+    await runPushRegistration({ token: "tok", status: { web_push_configured: false } }),
+    { registered: nativeRow, reason: "vapid_not_configured" }
+  );
+  assert.deepEqual(
+    await runPushRegistration({ token: "tok", serviceWorker: false }),
+    { registered: nativeRow, reason: "no_service_worker" }
+  );
+});
+
+test("no mobile token or no session registers nothing", async () => {
+  const web = { web_push_configured: true };
+  assert.deepEqual((await runPushRegistration({ status: web })).registered, []);
+  assert.deepEqual(
+    (await runPushRegistration({ token: "tok", accessToken: "", status: web })).registered,
+    []
+  );
+});
+
+test("Android delivers the token when it is ready, not only on page finish", () => {
+  const main = read("android/app/src/main/java/online/havkar/app/MainActivity.kt");
+  const enabled = read("android/app/src/fcmEnabled/java/online/havkar/app/HavkarFcmRegistrar.kt");
+  const disabled = read("android/app/src/fcmDisabled/java/online/havkar/app/HavkarFcmRegistrar.kt");
+  assert.match(main, /onTokenReady = deliverFcmToken\s+HavkarFcmRegistrar\.registerIfEnabled\(this\)/);
+  assert.match(main, /runOnUiThread \{[^}]*injectFcmTokenBridge\(webView\)/);
+  assert.match(main, /onDestroy\(\)[\s\S]*onTokenReady = null/);
+  assert.match(main, /onPageFinished[\s\S]*injectFcmTokenBridge\(view\)/);
+  assert.match(enabled, /if \(cachedToken != null\) onTokenReady\?\.invoke\(\)/);
+  assert.match(disabled, /var onTokenReady/);
 });

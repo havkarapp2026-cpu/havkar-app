@@ -24,6 +24,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingWebPermissionRequest: PermissionRequest? = null
+    private val deliverFcmToken: () -> Unit = {
+        runOnUiThread { if (!isDestroyed) injectFcmTokenBridge(webView) }
+    }
 
     private val fileChooser = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -98,6 +101,7 @@ class MainActivity : AppCompatActivity() {
         configureWebView()
         maybeRequestNotifications()
         // No-op until android/app/google-services.json exists (BuildConfig.HAVKAR_FCM_CLIENT_ENABLED).
+        HavkarFcmRegistrar.onTokenReady = deliverFcmToken
         HavkarFcmRegistrar.registerIfEnabled(this)
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -106,6 +110,13 @@ class MainActivity : AppCompatActivity() {
         })
         // Launcher / MAIN always opens the 15-tile Home. Owner EUR micro-test is never start.
         webView.loadUrl(resolveInitialUrl(intent))
+    }
+
+    override fun onDestroy() {
+        if (HavkarFcmRegistrar.onTokenReady === deliverFcmToken) {
+            HavkarFcmRegistrar.onTokenReady = null
+        }
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

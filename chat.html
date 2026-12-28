@@ -10016,7 +10016,7 @@ function appendMessage(
             if(message.id){
                 state.knownMessageIds[String(message.id)] = true;
                 if(state.messagesById){
-                    state.messagesById[String(message.id)] = message;
+                    state.messagesById[String(message.id)] = keepKnownReceipt(message);
                 }
             }
         }catch(_keep){}
@@ -10308,7 +10308,7 @@ function appendMessage(
             messageId;
         applyMessageChecks(
             checks,
-            message
+            keepKnownReceipt(message)
         );
         receiptSlot.appendChild(
             checks
@@ -11699,6 +11699,7 @@ async function sendMessage(
         }
 
         dispatchChatPush(saved);
+        scheduleReceiptRefresh(saved.conversation_id);
 
     }catch(error){
 
@@ -11891,6 +11892,28 @@ function messageReceiptState(message){
     return "sent";
 }
 
+/* Receipts only move forward: a late copy without the fields keeps the known ones. */
+function keepKnownReceipt(message){
+    const known =
+        message &&
+        message.id &&
+        state.messagesById &&
+        state.messagesById[String(message.id)];
+    if(
+        !known ||
+        (
+            (message.read_at || !known.read_at) &&
+            (message.delivered_at || !known.delivered_at)
+        )
+    ){
+        return message;
+    }
+    return Object.assign({}, message, {
+        delivered_at: message.delivered_at || known.delivered_at || null,
+        read_at: message.read_at || known.read_at || null
+    });
+}
+
 function applyMessageChecks(element, message){
     if(!element){
         return;
@@ -11948,6 +11971,62 @@ function applyMessageChecks(element, message){
         element.setAttribute("aria-label", "Sent — server accepted");
         element.title = "ارسال‌شده (ack سرور — هنوز تحویل دستگاه نیست)";
     }
+}
+
+/* Realtime UPDATE events missed while disconnected are never replayed. */
+async function refreshRecentReceipts(conversationId){
+    if(
+        !supabaseClient ||
+        !state.currentUser ||
+        !conversationId ||
+        String(state.currentConversationId || "") !==
+            String(conversationId)
+    ){
+        return;
+    }
+    try{
+        const result =
+            await withTimeout(
+                supabaseClient
+                    .from("messages")
+                    .select("id,conversation_id,sender_id,delivered_at,read_at")
+                    .eq("conversation_id", conversationId)
+                    .eq("sender_id", state.currentUser.id)
+                    .order("created_at", { ascending:false })
+                    .limit(MESSAGE_PAGE_SIZE)
+            );
+        if(result.error){
+            throw result.error;
+        }
+        (result.data || []).forEach(function(row){
+            if(
+                state.messagesById &&
+                state.messagesById[String(row.id)]
+            ){
+                updateRenderedMessage(row);
+            }
+        });
+    }catch(error){
+        console.warn(
+            "[HAVKAR] Receipt refresh failed:",
+            error
+        );
+    }
+}
+
+let receiptRefreshTimers = [];
+
+/* Row events can start a little after SUBSCRIBED, and a single event can be lost. */
+function scheduleReceiptRefresh(conversationId){
+    receiptRefreshTimers.forEach(function(timer){
+        window.clearTimeout(timer);
+    });
+    receiptRefreshTimers =
+        [2500, 8000].map(function(delay){
+            return window.setTimeout(function(){
+                refreshRecentReceipts(conversationId);
+            }, delay);
+        });
 }
 
 async function markMessagesDelivered(
@@ -12444,6 +12523,16 @@ function attachConversationRealtime(
                             "[HAVKAR] Chat realtime:",
                             status
                         );
+
+                        /* Fires on first join and on every automatic rejoin. */
+                        if(status === "SUBSCRIBED"){
+                            refreshRecentReceipts(
+                                conversationId
+                            );
+                            scheduleReceiptRefresh(
+                                conversationId
+                            );
+                        }
 
                         if(
                             status ===
@@ -13026,6 +13115,13 @@ async function ensurePushRegistration(opts){
     const requestPermission = options.requestPermission === true;
     refreshPushPermissionLine();
 
+    /* The Android/iOS shell token needs neither Service Worker nor Web Push. */
+    try{
+        await registerNativeFcmTokenIfPresent(
+            await nativePushSessionToken()
+        );
+    }catch(_fcmReg){}
+
     try{
         if(!("serviceWorker" in navigator)){
             setPushStatusLine(
@@ -13159,11 +13255,6 @@ async function ensurePushRegistration(opts){
             );
             return { ok:false, reason:"register_failed", body:regBody };
         }
-
-        /* Android WebView shell may inject window.__HAVKAR_FCM_TOKEN__ after google-services.json builds. */
-        try{
-            await registerNativeFcmTokenIfPresent(accessToken);
-        }catch(_fcmReg){}
 
         const fcmOn =
             Boolean(statusBody.fcm_http_v1_configured) ||
@@ -13400,7 +13491,7 @@ function updateRenderedMessage(
             state.messagesById[messageId] || {};
         /* Persist receipt fields so reopen + remount keep ✓✓ / green ring. */
         state.messagesById[messageId] =
-            Object.assign({}, prevStored, message);
+            Object.assign({}, prevStored, keepKnownReceipt(message));
         if(!state.messagesById[messageId].sender_id && prevStored.sender_id){
             state.messagesById[messageId].sender_id = prevStored.sender_id;
         }
@@ -13564,7 +13655,7 @@ function updateRenderedMessage(
 
         applyMessageChecks(
             element,
-            message
+            keepKnownReceipt(message)
         );
 
     }
@@ -17142,7 +17233,7 @@ document.documentElement.setAttribute("data-havkar-android-back", "off");
       try {
         if (!message || !message.id) return;
         if (!state.messagesById) state.messagesById = {};
-        state.messagesById[String(message.id)] = message;
+        state.messagesById[String(message.id)] = keepKnownReceipt(message);
         if (message.deleted_at) {
           var delRow = document.querySelector('[data-message-id="' + String(message.id) + '"] .message-text');
           if (delRow) delRow.textContent = hmUiText("deletedMessage", "This message was deleted");
