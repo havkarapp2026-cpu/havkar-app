@@ -6,7 +6,9 @@ window.HAVKAR_SUPABASE_CONFIG = {
 /* Staging project — Dual-Inbox experimental only. Never the default on Production hosts. */
 window.HAVKAR_SUPABASE_STAGING_CONFIG = {
   url: "https://keglioewbkgdabsizvys.supabase.co",
-  publishableKey: "sb_publishable_a7paZ5jrvFIGYABCY05w3g_c16W9hz8"
+  publishableKey: "sb_publishable_a7paZ5jrvFIGYABCY05w3g_c16W9hz8",
+  /* Public OAuth client id that Staging Auth already sends to Google. Not a secret. */
+  googleClientId: "377587503361-kaeb52040ninutbme484qt7pn1knkljm.apps.googleusercontent.com"
 };
 
 /**
