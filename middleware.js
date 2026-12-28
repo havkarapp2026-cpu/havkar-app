@@ -63,13 +63,16 @@ export const config = {
     "/scripts/:path*",
     "/fixtures/:path*",
     /* Static files are matched after percent-decoding, matchers before it. */
-    "/(.*%.*)"
+    "/(.*%.*)",
+    /* Literal backslashes do not contain %; without this, middleware never runs. */
+    "/((?!api/).*)"
   ]
 };
 
 /* Resolve a request path the way the static file lookup does, so an encoded
-   letter or a trailing slash cannot step around the gate. */
-function servedPath(pathname) {
+   letter, a backslash used as a separator, or a trailing slash cannot step
+   around the gate. */
+export function servedPath(pathname) {
   let value = pathname;
   try {
     for (let i = 0; i < 3 && value.includes("%"); i += 1) {
@@ -77,6 +80,10 @@ function servedPath(pathname) {
     }
   } catch (_err) {
     /* Keep what was decoded so far. */
+  }
+  value = value.replace(/\\/g, "/");
+  while (value.includes("//")) {
+    value = value.replace("//", "/");
   }
   const parts = [];
   for (const part of value.split("/")) {
