@@ -1,7 +1,8 @@
 /**
  * HAVKAR Messenger — auth return bridge (Production-safe).
  * On Production hosts: same-origin, Production DB (no forced staging).
- * On Preview / staging.havkar.online: pin / bounce for Messenger delivery.
+ * On Preview: same-origin. On staging.havkar.online: same-origin Staging DB,
+ * except Owner Finance, which still returns to Production login.
  * Never prints tokens.
  */
 (function (root) {
@@ -21,6 +22,10 @@
     if (!host) return false;
     if (host === "havkar-app.vercel.app") return false;
     return host.endsWith(".vercel.app");
+  }
+
+  function isStagingHost(host) {
+    return String(host || "").toLowerCase() === "staging.havkar.online";
   }
 
   function isProductionHost(host) {
@@ -48,14 +53,13 @@
       if (localStorage.getItem("havkar_db") === "staging") return true;
     } catch (_e) {}
     var host = String(location.hostname || "").toLowerCase();
-    return host === "staging.havkar.online" || isPreviewHost(host);
+    return isStagingHost(host) || isPreviewHost(host);
   }
 
   function messengerOrigin() {
     var host = String(location.hostname || "").toLowerCase();
     if (isProductionHost(host)) return PRODUCTION_ORIGIN;
-    if (isPreviewHost(host)) return location.origin;
-    if (host === "staging.havkar.online") return PRODUCTION_ORIGIN;
+    if (isPreviewHost(host) || isStagingHost(host)) return location.origin;
     return PRODUCTION_ORIGIN;
   }
 
@@ -237,7 +241,7 @@
     var host = String(location.hostname || "").toLowerCase();
     if (isProductionHost(host)) return false;
     if (isPinnedPreviewHost(host)) return false;
-    if (isPreviewHost(host)) return false;
+    if (isPreviewHost(host) || isStagingHost(host)) return false;
 
     var intent = "";
     try {
@@ -251,8 +255,7 @@
       /messenger|chat\.html|havkar_db=staging|hm_deliv|hm_return|hm_dest/.test(
         String(location.search || "")
       ) ||
-      STALE_PREVIEW_RE.test(String(location.hostname || "")) ||
-      host === "staging.havkar.online";
+      STALE_PREVIEW_RE.test(String(location.hostname || ""));
     if (!force) return false;
 
     var destOrigin = PRODUCTION_ORIGIN;
@@ -267,25 +270,24 @@
     return true;
   }
 
+  /**
+   * Staging sign-in and Messenger stay on Staging.
+   * Owner Finance still returns to Production login, because those pages
+   * use the Production database on this host.
+   */
   function leaveStalePreviewIfNeeded() {
-    var host = String(location.hostname || "").toLowerCase();
-    if (!host) return false;
-    if (isProductionHost(host)) return false;
-    if (isPinnedPreviewHost(host)) return false;
-    if (host !== "staging.havkar.online") return false;
-
-    var path = location.pathname || "/";
+    if (!isStagingHost(location.hostname)) return false;
     var nextParam = "";
     try {
       nextParam = String(new URLSearchParams(location.search || "").get("next") || "");
     } catch (_next) {}
-    if (/^\/?health(?:-[a-z0-9-]+)?\.html(?:[?#].*)?$/i.test(nextParam)) {
+    if (
+      !root.HAVKAR_CANONICAL ||
+      typeof root.HAVKAR_CANONICAL.isAllowedOwnerFinanceNext !== "function" ||
+      !root.HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(nextParam)
+    ) {
       return false;
     }
-    var messengerLike =
-      /chat\.html|login\.html|messenger/i.test(path) ||
-      /havkar_db=staging|hm_deliv|next=.*chat/i.test(String(location.search || ""));
-    if (!messengerLike) return false;
 
     var destPath =
       "/login.html?havkar_db=staging&next=" +
@@ -306,7 +308,7 @@
       localStorage.setItem(INTENT_KEY, "messenger");
     } catch (_e) {}
     var host = String(location.hostname || "").toLowerCase();
-    if (isProductionHost(host) || isPreviewHost(host)) {
+    if (isProductionHost(host) || isPreviewHost(host) || isStagingHost(host)) {
       location.replace(location.origin + targetPath);
       return;
     }
@@ -347,7 +349,7 @@
       return financeLogin;
     }
 
-    if (isPreviewHost(location.hostname)) {
+    if (isPreviewHost(location.hostname) || isStagingHost(location.hostname)) {
       return (
         location.origin +
         "/login.html?next=" +
