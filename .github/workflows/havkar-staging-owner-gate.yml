@@ -1,0 +1,32 @@
+name: HAVKAR Staging owner gate tests
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+jobs:
+  staging-owner-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out HAVKAR
+        uses: actions/checkout@v4
+
+      - name: Use the locked Node toolchain
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install the committed lockfile
+        run: npm ci
+
+      - name: Run Staging owner detection and receipt-gate tests
+        run: |
+          node --test \
+            tests/staging-owner-receipt-gate.test.mjs \
+            tests/staging-finance-owner-email.test.mjs \
+            tests/staging-receipt-login-return.test.mjs \
+            tests/staging-owner-session-handoff.test.mjs

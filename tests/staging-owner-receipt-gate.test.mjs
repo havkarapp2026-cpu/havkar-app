@@ -112,6 +112,7 @@ test("Staging receipt page refuses the owner email when the Auth id does not mat
     );
     assert.equal(auth.ok, false);
     assert.equal(auth.status, 403);
+    assert.equal(auth.error, "owner_required");
   });
 });
 
@@ -134,6 +135,7 @@ test("Staging receipt page refuses the Staging owner id when the email does not 
     );
     assert.equal(auth.ok, false);
     assert.equal(auth.status, 403);
+    assert.equal(auth.error, "owner_required");
   });
 });
 
@@ -156,13 +158,14 @@ test("Staging receipt page still refuses a confirmed non-owner", async () => {
     );
     assert.equal(auth.ok, false);
     assert.equal(auth.status, 403);
+    assert.equal(auth.error, "owner_required");
   });
 });
 
 test("Staging receipt page refuses an unconfirmed owner email", async () => {
   await withStagingEnv(async () => {
     mockSupabase({
-      id: "33333333-3333-4333-8333-333333333333",
+      id: stagingOwner.STAGING_OWNER_USER_ID,
       email: OWNER_EMAIL,
       email_confirmed_at: null,
       confirmed_at: null
@@ -179,6 +182,7 @@ test("Staging receipt page refuses an unconfirmed owner email", async () => {
     );
     assert.equal(auth.ok, false);
     assert.equal(auth.status, 403);
+    assert.equal(auth.error, "session_unconfirmed");
   });
 });
 
@@ -212,5 +216,42 @@ test("Staging receipt page stays closed without a session", async () => {
     );
     assert.equal(auth.ok, false);
     assert.equal(auth.status, 401);
+    assert.equal(auth.error, "sign_in_required");
+  });
+});
+
+test("Staging receipt loader shows a specific refusal reason instead of only Sign in required", () => {
+  const gate = loadGate();
+  const html = gate.loaderHtml("owner-staging-receipt-test.html");
+  assert.match(html, /No session was found\. Sign in to continue\./);
+  assert.match(html, /Access refused/);
+  assert.match(html, /This session is not confirmed\./);
+  assert.match(html, /This signed-in account is not authorized for this page\./);
+  assert.match(html, /\/api\/page-access/);
+});
+
+test("confirmed Staging owner session is accepted from the page-gate cookie", async () => {
+  await withStagingEnv(async () => {
+    mockSupabase({
+      id: stagingOwner.STAGING_OWNER_USER_ID,
+      email: OWNER_EMAIL,
+      email_confirmed_at: "2026-01-01T00:00:00Z"
+    });
+    const gate = loadGate();
+    const cookie = gate.cookieHeader("staging-owner-session");
+    assert.match(cookie, /^havkar_page_gate=/);
+    assert.match(cookie, /HttpOnly/);
+    assert.match(cookie, /Secure/);
+    const auth = await gate.authorizePage(
+      {
+        headers: {
+          host: "staging.havkar.online",
+          cookie: "havkar_page_gate=staging-owner-session"
+        }
+      },
+      "owner-staging-receipt-test.html"
+    );
+    assert.equal(auth.ok, true);
+    assert.equal(auth.role, "owner");
   });
 });
