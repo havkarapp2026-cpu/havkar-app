@@ -5634,6 +5634,43 @@ async function startBuyCardCheckout(){
     }
 }
 
+/* Shows how an XLM payment for this listing ended, new or earlier. */
+function showListingXlmOutcome(result){
+
+    let message =
+        window.HAVKAR_XLM.describe(
+            result
+        ) || "XLM payment was not settled.";
+
+    if(
+        result &&
+        result.order_paid === true &&
+        result.fulfillment === "marketplace_listing_ended"
+    ){
+        message +=
+            " " + window.HAVKAR_XLM.text("Listing marked ended after settlement.");
+        if(state.ad){
+            state.ad.status = "ended";
+        }
+    }
+
+    if(!(result && result.order_paid === true)){
+        message +=
+            " " + window.HAVKAR_XLM.text("Wallet authorization alone does not confirm a HAVKAR order.");
+        setBuyStatus(message, "error");
+    }else{
+        const hash =
+            result.tx_hash || result.txHash || "";
+        if(hash){
+            message += " Tx: " + String(hash).slice(0, 12) + "…";
+        }
+        setBuyStatus(message, "ok");
+    }
+
+    showToast(message);
+
+}
+
 async function quoteListingXlm(){
 
     const ad =
@@ -5713,6 +5750,21 @@ async function quoteListingXlm(){
         !netInfo ||
         netInfo.preferred !== "mainnet";
 
+    /* An interrupted payment is looked for before any new quote. */
+    const xlmNetwork =
+        liveMainnetOff ? "testnet" : "mainnet";
+    setBuyStatus(window.HAVKAR_XLM.text("Checking for an earlier XLM payment…"), "ok");
+    const earlier = await window.HAVKAR_XLM.findEarlierPayment({
+        flow: "marketplace",
+        subjectId: String(ad.id),
+        accessToken: accessToken,
+        network: xlmNetwork
+    });
+    if(earlier){
+        showListingXlmOutcome(earlier.result);
+        return;
+    }
+
     /* Dry-run / Owner-gated path: quote only — never sign or transfer real XLM. */
     if(liveMainnetOff){
         const dryRun = await window.HAVKAR_XLM.quote({
@@ -5723,6 +5775,10 @@ async function quoteListingXlm(){
             network: "testnet"
         });
         const result = dryRun && dryRun.result;
+        if(result && result.order_paid === true){
+            showListingXlmOutcome(result);
+            return;
+        }
         const quoteText =
             (window.HAVKAR_XLM.describe(result) || "XLM dry-run quote ready.") +
             " Live XLM transfer stays OFF without Owner authorization. No Mainnet payment was sent.";
@@ -5741,6 +5797,10 @@ async function quoteListingXlm(){
         network: "mainnet"
     });
     const preResult = preQuote && preQuote.result;
+    if(preResult && preResult.order_paid === true){
+        showListingXlmOutcome(preResult);
+        return;
+    }
     if(!preQuote || !preQuote.ok || !preResult || preResult.payable !== true){
         const blocked =
             (window.HAVKAR_XLM.describe(preResult) ||
@@ -5779,44 +5839,11 @@ async function quoteListingXlm(){
             network: "mainnet"
         });
 
-    const result =
-        settled && settled.result;
-
-    let message =
-        window.HAVKAR_XLM.describe(
-            result
-        ) || "XLM payment was not settled.";
-
-    if(
-        result &&
-        result.order_paid === true &&
-        result.fulfillment === "marketplace_listing_ended"
-    ){
-        message +=
-            " Listing marked ended after settlement.";
-        if(state.ad){
-            state.ad.status = "ended";
-        }
-    }
-
-    if(!(result && result.order_paid === true)){
-        message +=
-            " Wallet authorization alone does not confirm a HAVKAR order.";
-        setBuyStatus(message, "error");
-    }else{
-        const hash =
-            result.tx_hash || result.txHash || "";
-        if(hash){
-            message += " Tx: " + String(hash).slice(0, 12) + "…";
-        }
-        setBuyStatus(message, "ok");
-    }
-
-    showToast(message);
+    showListingXlmOutcome(
+        settled && settled.result
+    );
 
 }
-
-
 
 async function submitListingReport(){
     if(!state.ad || !state.ad.id){
@@ -6245,6 +6272,7 @@ document.addEventListener(
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
+<script src="/havkar-xlm-checkout-i18n.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
 <script>

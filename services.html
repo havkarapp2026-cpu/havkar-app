@@ -1153,6 +1153,7 @@ textarea.form-control {
 ========================================================= */
 
 .toast {
+    overflow-wrap: anywhere;
     position: fixed;
 
     left: 50%;
@@ -3562,9 +3563,38 @@ function bindForms() {
 }
 
 
+async function bookingSlotTaken(providerId, date, time) {
+
+    const { data: existingSlot } = await db
+        .from("service_bookings")
+        .select("id")
+        .eq("provider_id", providerId)
+        .eq("booking_date", date)
+        .eq("booking_time", time)
+        .in("status", [
+            "pending",
+            "price_proposed",
+            "accepted",
+            "completion_requested",
+            "completed",
+            "in_review",
+            "disputed"
+        ])
+        .limit(1)
+        .maybeSingle();
+
+    return Boolean(existingSlot && existingSlot.id);
+
+}
+
+
 async function submitBooking(event) {
 
     event.preventDefault();
+
+    /* currentTarget is cleared once the first await gives control back. */
+    const form =
+        event.currentTarget;
 
     const user = await requireUser();
 
@@ -3603,7 +3633,7 @@ async function submitBooking(event) {
     }
 
     const submitButton =
-        event.currentTarget.querySelector(
+        form.querySelector(
             '.submit-btn'
         );
 
@@ -3618,7 +3648,7 @@ async function submitBooking(event) {
         provider_id: selectedBookingService.provider_id,
         booking_date: date,
         booking_time: time
-    });
+    }).catch(function() { return null; });
     if (slotCheck && slotCheck.ok === true && slotCheck.bookable === false) {
         setButtonBusy(submitButton, false, "Confirm Booking");
         showToast(
@@ -3685,6 +3715,25 @@ async function submitBooking(event) {
         return;
     }
 
+    /* Payment notices carry a transaction hash and need time to be read. */
+    const XLM_NOTICE_MS = 12000;
+    const xlmNoticeMs = function() {
+        return xlmResult ? XLM_NOTICE_MS : undefined;
+    };
+    const slotTakenText = function() {
+        const slotText = "This time slot is already booked. Choose another time.";
+        return xlmResult
+            ? window.HAVKAR_XLM.text(slotText) + " " + xlmPaidNote()
+            : slotText;
+    };
+    const xlmPaidNote = function() {
+        return window.HAVKAR_XLM.text(
+            "Your XLM payment is confirmed. Press “{button}” again and it will be used. You do not need to pay again.",
+            { button: window.HAVKAR_XLM.text("Confirm Booking") }
+        );
+    };
+    let xlmResult = null;
+
     if (payment === "xlm") {
         const servicePrice = Number(selectedBookingService.price);
         const priceType = String(selectedBookingService.price_type || "").toLowerCase();
@@ -3706,7 +3755,23 @@ async function submitBooking(event) {
             return;
         }
 
-        if (typeof window.havkarConnectStellarWallet === "function") {
+        /* Checked before paying, so a taken slot never costs a payment. */
+        if (await bookingSlotTaken(selectedBookingService.provider_id, date, time)) {
+            setButtonBusy(submitButton, false, "Confirm Booking");
+            showToast("This time slot is already booked. Choose another time.");
+            return;
+        }
+
+        const purchase = {
+            flow: "services",
+            price: servicePrice,
+            subjectId: String(selectedBookingService.id),
+            accessToken: accessToken
+        };
+        let settled =
+            await window.HAVKAR_XLM.findEarlierPayment(purchase);
+
+        if (!settled && typeof window.havkarConnectStellarWallet === "function") {
             try {
                 await window.havkarConnectStellarWallet();
             } catch (connectError) {
@@ -3719,19 +3784,17 @@ async function submitBooking(event) {
             }
         }
 
-        const settled = await window.HAVKAR_XLM.payAndVerify({
-            flow: "services",
-            price: servicePrice,
-            subjectId: String(selectedBookingService.id),
-            accessToken: accessToken
-        });
+        if (!settled) {
+            settled = await window.HAVKAR_XLM.payAndVerify(purchase);
+        }
 
         if (!settled.result || settled.result.order_paid !== true) {
             setButtonBusy(submitButton, false, "Confirm Booking");
-            showToast(window.HAVKAR_XLM.describe(settled.result));
+            showToast(window.HAVKAR_XLM.describe(settled.result), XLM_NOTICE_MS);
             return;
         }
 
+        xlmResult = settled.result;
         payload.payment_method = "online";
         payload.status = "pending";
         const settledNetwork =
@@ -3749,26 +3812,9 @@ async function submitBooking(event) {
     }
 
     /* Prevent double-booking the same provider slot before insert. */
-    const { data: existingSlot } = await db
-        .from("service_bookings")
-        .select("id")
-        .eq("provider_id", selectedBookingService.provider_id)
-        .eq("booking_date", date)
-        .eq("booking_time", time)
-        .in("status", [
-            "pending",
-            "price_proposed",
-            "accepted",
-            "completion_requested",
-            "completed",
-            "in_review",
-            "disputed"
-        ])
-        .limit(1)
-        .maybeSingle();
-    if (existingSlot && existingSlot.id) {
+    if (await bookingSlotTaken(selectedBookingService.provider_id, date, time)) {
         setButtonBusy(submitButton, false, "Confirm Booking");
-        showToast("This time slot is already booked. Choose another time.");
+        showToast(slotTakenText(), xlmNoticeMs());
         return;
     }
 
@@ -3792,26 +3838,33 @@ async function submitBooking(event) {
             error.code === "23505" ||
             /duplicate|unique|already booked/i.test(String(error.message || ""))
         ) {
-            showToast("This time slot is already booked. Choose another time.");
+            showToast(slotTakenText(), xlmNoticeMs());
             return;
         }
         showToast(
             payment === "cash"
                 ? "The cash request was not recorded. Nothing was collected."
-                : "Could not create booking."
+                : xlmResult
+                    ? window.HAVKAR_XLM.text("Could not create booking.") + " " + xlmPaidNote()
+                    : "Could not create booking.",
+            xlmNoticeMs()
         );
         return;
     }
 
     closeModal("bookingModal");
-    event.currentTarget.reset();
+    form.reset();
     selectedBookingService = null;
 
     const ledger = await readCommissionEntry(inserted.data && inserted.data.id);
     showToast(
-        ledger
+        xlmResult
+            ? window.HAVKAR_XLM.describe(xlmResult) + " " +
+                window.HAVKAR_XLM.text("Booking request sent.")
+            : ledger
             ? window.HAVKAR_SERVICES.liabilityText(ledger.liability_state)
-            : "Booking request sent. Nothing was collected."
+            : "Booking request sent. Nothing was collected.",
+        xlmNoticeMs()
     );
 
 }
@@ -4328,7 +4381,7 @@ document.addEventListener(
    TOAST
 ========================================================= */
 
-function showToast(message) {
+function showToast(message, visibleMs) {
 
     const toast =
         document.getElementById("toast");
@@ -4342,7 +4395,7 @@ function showToast(message) {
         function() {
             toast.classList.remove("show");
         },
-        2500
+        visibleMs || 2500
     );
 
 }
@@ -5390,6 +5443,7 @@ function escapeHtml(text) {
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
+<script src="/havkar-xlm-checkout-i18n.js"></script>
 <script src="/havkar-public-leftover-i18n.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>

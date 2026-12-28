@@ -149099,6 +149099,28 @@ ${value}`, dataLines++;
       payments: null
     };
   }
+  var SIGNATURE_VALID_SECONDS = 180;
+  var MIN_SIGNATURE_SECONDS = 30;
+  function signatureTimeoutSeconds(validUntil) {
+    const limit = Date.parse(
+      validUntil || ""
+    );
+    if (!Number.isFinite(limit)) {
+      return SIGNATURE_VALID_SECONDS;
+    }
+    const remaining = Math.floor(
+      (limit - Date.now()) / 1e3
+    );
+    if (remaining < MIN_SIGNATURE_SECONDS) {
+      throw new Error(
+        "Your XLM quote for this item is about to expire. If you already sent the payment, do not pay again. Otherwise try again in about a minute."
+      );
+    }
+    return Math.min(
+      SIGNATURE_VALID_SECONDS,
+      remaining
+    );
+  }
   async function havkarPrepareStellarPayment(options) {
     const request2 = readUnsignedPaymentRequest(
       options
@@ -149204,7 +149226,11 @@ ${value}`, dataLines++;
         Memo.text(memo)
       );
     }
-    const transaction = builder.setTimeout(180).build();
+    const transaction = builder.setTimeout(
+      signatureTimeoutSeconds(
+        options?.validUntil
+      )
+    ).build();
     return {
       xdr: transaction.toXDR(),
       network: network.id,
@@ -150044,6 +150070,16 @@ ${value}`, dataLines++;
     }
     return operation.type === "create_account" && operation.account === prepared.destination && parseXlm(operation.starting_balance).text === prepared.amount;
   }
+  function ledgerRejection(message) {
+    const error = new Error(message);
+    error.ledgerAnswered = true;
+    return error;
+  }
+  function clearPendingIfAnswered(error) {
+    if (error?.ledgerAnswered === true) {
+      clearPendingPayment();
+    }
+  }
   async function confirmedPayment(server, hash5, prepared, network) {
     const record = await readHorizonTransaction(
       server,
@@ -150053,7 +150089,7 @@ ${value}`, dataLines++;
       return null;
     }
     if (record.successful !== true || record.hash !== hash5 || record.source_account !== prepared.source) {
-      throw new Error(
+      throw ledgerRejection(
         "The Stellar network rejected the transaction."
       );
     }
@@ -150063,7 +150099,7 @@ ${value}`, dataLines++;
       prepared
     );
     if (!matched) {
-      throw new Error(
+      throw ledgerRejection(
         "The transaction hash could not be confirmed on Horizon."
       );
     }
@@ -150138,6 +150174,7 @@ ${value}`, dataLines++;
       const pending = readPendingPayment();
       let prepared = null;
       let signedXdr = "";
+      let replayed = false;
       if (pending && pending.network === network.id && pending.source === request2.source && pendingStillOpen(pending)) {
         const replay = {
           network: network.id,
@@ -150168,7 +150205,7 @@ ${value}`, dataLines++;
               network
             );
           } catch (error) {
-            clearPendingPayment();
+            clearPendingIfAnswered(error);
             throw error;
           }
           if (existing) {
@@ -150195,9 +150232,11 @@ ${value}`, dataLines++;
             fee: pending.fee,
             sequence: pending.sequence,
             timeBounds: pending.timeBounds,
+            payments: pending.payments || null,
             hash: pending.hash
           };
           signedXdr = pending.signedXdr;
+          replayed = true;
         } else {
           const earlier = await readHorizonTransaction(
             server,
@@ -150258,7 +150297,7 @@ ${value}`, dataLines++;
           network
         );
       } catch (error) {
-        clearPendingPayment();
+        clearPendingIfAnswered(error);
         throw error;
       }
       if (alreadyConfirmed) {
@@ -150268,6 +150307,19 @@ ${value}`, dataLines++;
           prepared
         );
         return alreadyConfirmed;
+      }
+      if (typeof options?.beforeSubmit === "function") {
+        try {
+          await options.beforeSubmit({
+            hash: prepared.hash,
+            maxTime: prepared.timeBounds.maxTime
+          });
+        } catch (error) {
+          if (error?.neverSent === true && !replayed) {
+            clearPendingPayment();
+          }
+          throw error;
+        }
       }
       let submitError = null;
       try {
@@ -150300,7 +150352,7 @@ ${value}`, dataLines++;
             return raced;
           }
         } catch (confirmError) {
-          clearPendingPayment();
+          clearPendingIfAnswered(confirmError);
           throw confirmError;
         }
       }
@@ -150313,7 +150365,7 @@ ${value}`, dataLines++;
           network
         );
       } catch (error) {
-        clearPendingPayment();
+        clearPendingIfAnswered(error);
         throw error;
       }
       if (confirmed) {

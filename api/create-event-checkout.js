@@ -29,10 +29,18 @@ import {
   evaluateStellarCheckout,
   buildXlmQuote,
   verifyStellarSettlement,
-  saveUnpaidIntent,
   xlmFromEur,
-  quoteFeesForFlow
+  quoteFeesForFlow,
+  normalizeNetwork,
+  refuseTestnetInProduction
 } from "../lib/stellar-checkout.cjs";
+import {
+  canonicalSubjectId,
+  findEarlierPayment,
+  reuseOpenQuote,
+  insertNewQuote,
+  startPayment
+} from "../lib/stellar-earlier-quote.cjs";
 let stripeClient = null;
 let supabaseAdminClient = null;
 
@@ -745,7 +753,11 @@ async function readXlmInvoice(req) {
     memo: intent.memo,
     subject_id: intent.subject_id,
     created_at: intent.created_at,
-    tx_hash: intent.tx_hash || null,
+    /* Before settlement the hash only marks a payment that was started. */
+    tx_hash:
+      intent.status === "settled" || intent.status === "refunded"
+        ? intent.tx_hash || null
+        : null,
     settled_at: intent.settled_at || null,
     payer_account: intent.status === "settled" ? intent.payer_account || null : null,
     horizon:
@@ -1056,6 +1068,7 @@ async function buildPaymentActivationStatus() {
     },
     stellar: {
       testnet_destination_configured: testnetDestinationConfigured,
+      testnet_customer_allowed: refuseTestnetInProduction("testnet") === null,
       mainnet_payments_enabled_in_source: true,
       mainnet_flag: stellarMainnetFlag,
       mainnet_live_collection: stellarMainnetLive,
@@ -1918,6 +1931,26 @@ async function validateXlmQuoteSubject(admin, userId, decision, options) {
   };
 }
 
+async function respondEarlierPayment(res, userId, earlier) {
+  if (earlier.state !== "paid") {
+    return res.status(earlier.response.status).json(earlier.response);
+  }
+
+  const fulfilled = await fulfillSettledXlmIntent(
+    getSupabaseAdmin(),
+    userId,
+    earlier.intent.id
+  );
+
+  return res.status(200).json({
+    ...earlier.response,
+    ticket_id: fulfilled.ticket_id || null,
+    ticket_code: fulfilled.ticket_code || null,
+    fulfillment: fulfilled.fulfillment || null,
+    fulfillment_error: fulfilled.error || null
+  });
+}
+
 /**
  * After Horizon verifies an XLM settlement, create the domain object
  * for supported one-time flows. Never invents a ticket for unpaid quotes.
@@ -1934,6 +1967,12 @@ async function fulfillSettledXlmIntent(admin, userId, intentId) {
 
   if (!intent || intent.status !== "settled") {
     return { ticket_id: null, fulfillment: null, error: null };
+  }
+
+  const testnetRefusal = refuseTestnetInProduction(intent.network);
+
+  if (testnetRefusal) {
+    return { ticket_id: null, fulfillment: null, error: testnetRefusal.error };
   }
 
   const flow = String(intent.flow || "");
@@ -2060,14 +2099,25 @@ async function fulfillSettledXlmIntent(admin, userId, intentId) {
     };
   }
 
-  const existing = await admin
-    .from("event_tickets")
-    .select("id,ticket_code")
-    .eq("user_id", userId)
-    .eq("event_id", eventId)
-    .eq("payment_provider", paymentProvider)
-    .eq("payment_reference", intent.tx_hash)
-    .maybeSingle();
+  const findTicket = () =>
+    admin
+      .from("event_tickets")
+      .select("id,ticket_code")
+      .eq("user_id", userId)
+      .eq("event_id", eventId)
+      .eq("payment_provider", paymentProvider)
+      .eq("payment_reference", intent.tx_hash)
+      .limit(1)
+      .maybeSingle();
+  const existing = await findTicket();
+
+  if (existing.error) {
+    return {
+      ticket_id: null,
+      fulfillment: null,
+      error: "Settlement was verified but the event ticket could not be read."
+    };
+  }
 
   if (existing && existing.data && existing.data.id) {
     return {
@@ -2113,7 +2163,14 @@ async function fulfillSettledXlmIntent(admin, userId, intentId) {
   }
 
   const unitPrice = Number(event.price || intent.amount || 0);
-  const ticketCode = generateTicketCode();
+  /* The same payment always gets the same code and ticket codes are unique, so
+     two checks that run at once cannot issue two tickets for one payment. */
+  const ticketCode = require("crypto")
+    .createHash("sha256")
+    .update("havkar-xlm-ticket|" + intent.id)
+    .digest("hex")
+    .slice(0, 12)
+    .toUpperCase();
   const inserted = await admin
     .from("event_tickets")
     .insert({
@@ -2134,6 +2191,19 @@ async function fulfillSettledXlmIntent(admin, userId, intentId) {
     })
     .select("id,ticket_code")
     .single();
+
+  if (inserted.error && String(inserted.error.code) === "23505") {
+    const issued = await findTicket();
+
+    if (issued.data && issued.data.id) {
+      return {
+        ticket_id: issued.data.id,
+        ticket_code: issued.data.ticket_code || null,
+        fulfillment: "event_ticket",
+        error: null
+      };
+    }
+  }
 
   if (inserted.error || !inserted.data) {
     return {
@@ -9106,6 +9176,62 @@ export default async function handler(req, res) {
         });
       }
 
+      const checkoutNetwork = normalizeNetwork(req.body?.network);
+      const testnetRefusal = refuseTestnetInProduction(checkoutNetwork);
+
+      if (testnetRefusal) {
+        return res.status(testnetRefusal.status).json(testnetRefusal);
+      }
+
+      if (req.body?.action === "start") {
+        const started = await startPayment(getSupabaseAdmin(), user.id, {
+          intentId: req.body?.intent_id,
+          txHash: req.body?.signed_tx_hash,
+          maxTime: req.body?.max_time,
+          acknowledgedTx: req.body?.acknowledged_tx
+        });
+
+        if (started.state !== "started") {
+          return respondEarlierPayment(res, user.id, started);
+        }
+
+        return res.status(200).json({
+          ok: true,
+          started: true,
+          payable: false,
+          paid: false,
+          order_paid: false,
+          error: null
+        });
+      }
+
+      if (req.body?.action === "recover") {
+        const recovered = await findEarlierPayment(
+          getSupabaseAdmin(),
+          user.id,
+          {
+            flow: req.body?.flow,
+            subjectId: req.body?.subject_id,
+            network: checkoutNetwork,
+            signedTxHash: req.body?.signed_tx_hash,
+            acknowledgedTx: req.body?.acknowledged_tx
+          }
+        );
+
+        if (recovered.state === "paid" || recovered.state === "blocked") {
+          return respondEarlierPayment(res, user.id, recovered);
+        }
+
+        return res.status(200).json({
+          ok: true,
+          payable: false,
+          paid: false,
+          order_paid: false,
+          earlier_payment_found: false,
+          error: null
+        });
+      }
+
       let ownerMicroJobs = false;
       const ownerMicroRequested =
         String((req.body && req.body.owner_micro_test) || "") === "true" ||
@@ -9168,6 +9294,19 @@ export default async function handler(req, res) {
         ).toISOString();
       }
 
+      decision.subject_id = canonicalSubjectId(decision.subject_id);
+      const earlier = await findEarlierPayment(getSupabaseAdmin(), user.id, {
+        flow: decision.flow,
+        subjectId: decision.subject_id,
+        network: decision.network,
+        signedTxHash: req.body?.signed_tx_hash,
+        acknowledgedTx: req.body?.acknowledged_tx
+      });
+
+      if (earlier.state === "paid" || earlier.state === "blocked") {
+        return respondEarlierPayment(res, user.id, earlier);
+      }
+
       const subjectCheck = await validateXlmQuoteSubject(
         getSupabaseAdmin(),
         user.id,
@@ -9181,35 +9320,31 @@ export default async function handler(req, res) {
         return res.status(subjectCheck.status).json(subjectCheck);
       }
 
+      const merchantDestination = subjectCheck.merchant_stellar_receive || null;
+
+      if (earlier.state === "open") {
+        const reused = reuseOpenQuote(earlier.intent, decision, {
+          merchantDestination: merchantDestination
+        });
+        return res.status(reused.status).json(reused);
+      }
+
       const quoted = await buildXlmQuote(decision, {
-        merchantDestination: subjectCheck.merchant_stellar_receive || null
+        merchantDestination: merchantDestination
       });
 
       if (!quoted.ok) {
         return res.status(quoted.status).json(quoted);
       }
 
-      const saved = await saveUnpaidIntent(
+      const stored = await insertNewQuote(
         getSupabaseAdmin(),
         user.id,
-        quoted
+        quoted,
+        earlier.lastQuoteId,
+        { merchantDestination: merchantDestination }
       );
-
-      if (!saved.ok) {
-        return res.status(503).json({
-          ok: false,
-          paid: false,
-          order_paid: false,
-          error: saved.error
-        });
-      }
-
-      return res.status(200).json({
-        ...quoted,
-        intent_id: saved.id,
-        paid: false,
-        order_paid: false
-      });
+      return res.status(stored.status).json(stored);
     }
 
     const eventId =

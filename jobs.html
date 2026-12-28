@@ -4386,12 +4386,17 @@ async function payJobWithXlm(jobId, fee){
   if(
     typeof window.HAVKAR_XLM.payAndVerify === "function"
   ){
-    const paid = await window.HAVKAR_XLM.payAndVerify({
-      flow: "jobs_listing",
-      price: fee,
-      subjectId: String(jobId),
-      accessToken: accessToken
-    });
+    let paid = null;
+    try{
+      paid = await window.HAVKAR_XLM.payAndVerify({
+        flow: "jobs_listing",
+        price: fee,
+        subjectId: String(jobId),
+        accessToken: accessToken
+      });
+    }catch(xlmErr){
+      paid = { ok: false, error: xlmErr && xlmErr.message };
+    }
     if(paid && paid.ok){
       alert(
         (window.HAVKAR_XLM.describe && window.HAVKAR_XLM.describe(paid.result)) ||
@@ -4403,10 +4408,10 @@ async function payJobWithXlm(jobId, fee){
       return;
     }
     alert(
-      ((paid && window.HAVKAR_XLM.describe && window.HAVKAR_XLM.describe(paid.result)) ||
+      ((paid && paid.result && window.HAVKAR_XLM.describe && window.HAVKAR_XLM.describe(paid.result)) ||
         (paid && paid.error) ||
         "XLM payment could not complete.") +
-      " The job was not activated."
+      " " + window.HAVKAR_XLM.text("The job was not activated.")
     );
     return;
   }
@@ -5727,6 +5732,7 @@ if(document.readyState === "loading"){
         if(settleBody && Number(settleBody.activated || 0) > 0){
           await loadSupabaseJobs();
           renderJobs();
+          alert(window.HAVKAR_XLM.text("Your XLM payment was found and confirmed. Your job listing is now active. You do not need to pay again."));
           return true;
         }
         return false;
@@ -5784,6 +5790,7 @@ if(document.readyState === "loading"){
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
+<script src="/havkar-xlm-checkout-i18n.js"></script>
 <script src="/havkar-public-leftover-i18n.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
