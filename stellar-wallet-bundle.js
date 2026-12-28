@@ -149113,7 +149113,7 @@ ${value}`, dataLines++;
     );
     if (remaining < MIN_SIGNATURE_SECONDS) {
       throw new Error(
-        "This XLM quote is about to expire. Nothing was sent. Press Pay again in about a minute for a fresh quote."
+        "Your XLM quote for this item is about to expire. If you already sent the payment, do not pay again. Otherwise try again in about a minute."
       );
     }
     return Math.min(
@@ -150174,6 +150174,7 @@ ${value}`, dataLines++;
       const pending = readPendingPayment();
       let prepared = null;
       let signedXdr = "";
+      let replayed = false;
       if (pending && pending.network === network.id && pending.source === request2.source && pendingStillOpen(pending)) {
         const replay = {
           network: network.id,
@@ -150235,6 +150236,7 @@ ${value}`, dataLines++;
             hash: pending.hash
           };
           signedXdr = pending.signedXdr;
+          replayed = true;
         } else {
           const earlier = await readHorizonTransaction(
             server,
@@ -150305,6 +150307,19 @@ ${value}`, dataLines++;
           prepared
         );
         return alreadyConfirmed;
+      }
+      if (typeof options?.beforeSubmit === "function") {
+        try {
+          await options.beforeSubmit({
+            hash: prepared.hash,
+            maxTime: prepared.timeBounds.maxTime
+          });
+        } catch (error) {
+          if (error?.neverSent === true && !replayed) {
+            clearPendingPayment();
+          }
+          throw error;
+        }
       }
       let submitError = null;
       try {

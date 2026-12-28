@@ -2049,7 +2049,7 @@ function signatureTimeoutSeconds(
     if(remaining < MIN_SIGNATURE_SECONDS){
 
         throw new Error(
-            "This XLM quote is about to expire. Nothing was sent. Press Pay again in about a minute for a fresh quote."
+            "Your XLM quote for this item is about to expire. If you already sent the payment, do not pay again. Otherwise try again in about a minute."
         );
 
     }
@@ -4519,6 +4519,9 @@ async function havkarSignAndSubmitStellarPayment(
         let signedXdr =
             "";
 
+        let replayed =
+            false;
+
 
         if(
             pending &&
@@ -4642,6 +4645,9 @@ async function havkarSignAndSubmitStellarPayment(
 
                 signedXdr =
                     pending.signedXdr;
+
+                replayed =
+                    true;
 
             }
             else{
@@ -4783,6 +4789,36 @@ async function havkarSignAndSubmitStellarPayment(
             );
 
             return alreadyConfirmed;
+
+        }
+
+
+        /* The checkout asks its server before anything is sent, so another
+           device with the same quote cannot send a second payment. */
+        if(typeof options?.beforeSubmit === "function"){
+
+            try{
+
+                await options.beforeSubmit({
+
+                    hash:prepared.hash,
+
+                    maxTime:prepared.timeBounds.maxTime
+
+                });
+
+            }
+            catch(error){
+
+                if(error?.neverSent === true && !replayed){
+
+                    clearPendingPayment();
+
+                }
+
+                throw error;
+
+            }
 
         }
 

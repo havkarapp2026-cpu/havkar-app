@@ -1153,6 +1153,7 @@ textarea.form-control {
 ========================================================= */
 
 .toast {
+    overflow-wrap: anywhere;
     position: fixed;
 
     left: 50%;
@@ -3719,8 +3720,18 @@ async function submitBooking(event) {
     const xlmNoticeMs = function() {
         return xlmResult ? XLM_NOTICE_MS : undefined;
     };
-    const xlmPaidNote =
-        " Your XLM payment is confirmed. Press Confirm Booking again and it will be used; you do not need to pay again.";
+    const slotTakenText = function() {
+        const slotText = "This time slot is already booked. Choose another time.";
+        return xlmResult
+            ? window.HAVKAR_XLM.text(slotText) + " " + xlmPaidNote()
+            : slotText;
+    };
+    const xlmPaidNote = function() {
+        return window.HAVKAR_XLM.text(
+            "Your XLM payment is confirmed. Press “{button}” again and it will be used. You do not need to pay again.",
+            { button: window.HAVKAR_XLM.text("Confirm Booking") }
+        );
+    };
     let xlmResult = null;
 
     if (payment === "xlm") {
@@ -3803,11 +3814,7 @@ async function submitBooking(event) {
     /* Prevent double-booking the same provider slot before insert. */
     if (await bookingSlotTaken(selectedBookingService.provider_id, date, time)) {
         setButtonBusy(submitButton, false, "Confirm Booking");
-        showToast(
-            "This time slot is already booked. Choose another time." +
-            (xlmResult ? xlmPaidNote : ""),
-            xlmNoticeMs()
-        );
+        showToast(slotTakenText(), xlmNoticeMs());
         return;
     }
 
@@ -3831,17 +3838,15 @@ async function submitBooking(event) {
             error.code === "23505" ||
             /duplicate|unique|already booked/i.test(String(error.message || ""))
         ) {
-            showToast(
-                "This time slot is already booked. Choose another time." +
-                (xlmResult ? xlmPaidNote : ""),
-                xlmNoticeMs()
-            );
+            showToast(slotTakenText(), xlmNoticeMs());
             return;
         }
         showToast(
             payment === "cash"
                 ? "The cash request was not recorded. Nothing was collected."
-                : "Could not create booking." + (xlmResult ? xlmPaidNote : ""),
+                : xlmResult
+                    ? window.HAVKAR_XLM.text("Could not create booking.") + " " + xlmPaidNote()
+                    : "Could not create booking.",
             xlmNoticeMs()
         );
         return;
@@ -3854,7 +3859,8 @@ async function submitBooking(event) {
     const ledger = await readCommissionEntry(inserted.data && inserted.data.id);
     showToast(
         xlmResult
-            ? window.HAVKAR_XLM.describe(xlmResult) + " Booking request sent."
+            ? window.HAVKAR_XLM.describe(xlmResult) + " " +
+                window.HAVKAR_XLM.text("Booking request sent.")
             : ledger
             ? window.HAVKAR_SERVICES.liabilityText(ledger.liability_state)
             : "Booking request sent. Nothing was collected.",
@@ -5437,6 +5443,7 @@ function escapeHtml(text) {
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
+<script src="/havkar-xlm-checkout-i18n.js"></script>
 <script src="/havkar-public-leftover-i18n.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>

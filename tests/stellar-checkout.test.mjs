@@ -119,7 +119,7 @@ assert.equal(tradeFlow.code, "TRADE_UNCHANGED");
 assert.match(checkout, /verifyStellarSettlement/);
 assert.match(checkout, /buildXlmQuote/);
 assert.match(checkout, /payment_method === "xlm"/);
-assert.match(checkout, /saveUnpaidIntent/);
+assert.match(checkout, /insertNewQuote/);
 assert.match(checkout, /order_paid: false/);
 assert.match(checkout, /stellar_mainnet/);
 assert.match(wallet, /const STELLAR_MAINNET_PAYMENTS_ENABLED\s*=\s*true/);

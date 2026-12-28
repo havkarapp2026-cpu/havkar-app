@@ -1062,6 +1062,7 @@
 
 
         .toast {
+            overflow-wrap: anywhere;
             position: fixed;
             z-index: 1000;
             left: 16px;
@@ -2621,6 +2622,7 @@
     <script src="/havkar-i18n-key-map.js"></script>
 <script src="havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
+<script src="/havkar-xlm-checkout-i18n.js"></script>
 <script src="havkar-i18n.js"></script>
 <script src="/havkar-countries.js"></script>
 <script src="/havkar-global-filters.js"></script>
@@ -5304,6 +5306,33 @@
         };
 
 
+        /* Payment notices carry a transaction hash and need time to be read. */
+        const XLM_NOTICE_MS = 12000;
+
+        function showXlmTicketOutcome(result) {
+            if (result && result.order_paid === true && result.fulfillment_error) {
+                showToast(
+                    window.HAVKAR_XLM.text(
+                        "Your XLM payment is confirmed, but the ticket could not be issued. Do not pay again. Contact HAVKAR support with this transaction hash: {tx}",
+                        { tx: result.tx_hash }
+                    ),
+                    "error",
+                    XLM_NOTICE_MS
+                );
+                return;
+            }
+
+            showToast(
+                window.HAVKAR_XLM.describe(result) +
+                    (result && result.ticket_id
+                        ? " " + window.HAVKAR_XLM.text("Ticket {id} is ready.", { id: result.ticket_id })
+                        : ""),
+                result && result.order_paid ? "success" : "error",
+                XLM_NOTICE_MS
+            );
+        }
+
+
         async function payEventWithXlm(id, price) {
             const amount = Number(price);
 
@@ -5320,7 +5349,30 @@
                 return;
             }
 
-            if (typeof window.havkarConnectStellarWallet === "function") {
+            const purchase = {
+                flow: "events",
+                price: amount,
+                subjectId: String(id),
+                accessToken: accessToken
+            };
+
+            /* An interrupted payment is looked for before the wallet opens. */
+            let settled = await window.HAVKAR_XLM.findEarlierPayment(purchase);
+            const owned = settled && settled.result;
+
+            if (owned && owned.already_settled === true && owned.ticket_id) {
+                if (!window.confirm(window.HAVKAR_XLM.text(
+                    "You already have a paid ticket for this event and do not need to pay for it again. Do you want to pay for one more ticket?"
+                ))) {
+                    showXlmTicketOutcome(owned);
+                    return;
+                }
+
+                purchase.acknowledgedTx = owned.tx_hash;
+                settled = null;
+            }
+
+            if (!settled && typeof window.havkarConnectStellarWallet === "function") {
                 try {
                     await window.havkarConnectStellarWallet();
                 } catch (connectError) {
@@ -5333,21 +5385,12 @@
                 }
             }
 
-            const settled = await window.HAVKAR_XLM.payAndVerify({
-                flow: "events",
-                price: amount,
-                subjectId: String(id),
-                accessToken: accessToken
-            });
+            if (!settled) {
+                settled = await window.HAVKAR_XLM.payAndVerify(purchase);
+            }
 
             const result = settled && settled.result;
-            showToast(
-                window.HAVKAR_XLM.describe(result) +
-                    (result && result.ticket_id
-                        ? " Ticket " + result.ticket_id + " is ready."
-                        : ""),
-                result && result.order_paid ? "success" : "error"
-            );
+            showXlmTicketOutcome(result);
 
             if (result && result.order_paid && typeof loadMyEventTickets === "function") {
                 try {
@@ -6536,7 +6579,8 @@
 
         function showToast(
             message,
-            type = "success"
+            type = "success",
+            visibleMs = 3000
         ) {
             const toast =
                 document.getElementById("toast");
@@ -6571,7 +6615,7 @@
                     () => {
                         toast.classList.remove("show");
                     },
-                    3000
+                    visibleMs
                 );
         }
 

@@ -5648,7 +5648,7 @@ function showListingXlmOutcome(result){
         result.fulfillment === "marketplace_listing_ended"
     ){
         message +=
-            " Listing marked ended after settlement.";
+            " " + window.HAVKAR_XLM.text("Listing marked ended after settlement.");
         if(state.ad){
             state.ad.status = "ended";
         }
@@ -5656,7 +5656,7 @@ function showListingXlmOutcome(result){
 
     if(!(result && result.order_paid === true)){
         message +=
-            " Wallet authorization alone does not confirm a HAVKAR order.";
+            " " + window.HAVKAR_XLM.text("Wallet authorization alone does not confirm a HAVKAR order.");
         setBuyStatus(message, "error");
     }else{
         const hash =
@@ -5753,7 +5753,7 @@ async function quoteListingXlm(){
     /* An interrupted payment is looked for before any new quote. */
     const xlmNetwork =
         liveMainnetOff ? "testnet" : "mainnet";
-    setBuyStatus("Checking for an earlier XLM payment…", "ok");
+    setBuyStatus(window.HAVKAR_XLM.text("Checking for an earlier XLM payment…"), "ok");
     const earlier = await window.HAVKAR_XLM.findEarlierPayment({
         flow: "marketplace",
         subjectId: String(ad.id),
@@ -6272,6 +6272,7 @@ document.addEventListener(
 <script src="/havkar-i18n-key-map.js"></script>
 <script src="/havkar-ui-i18n21.js"></script>
 <script src="/havkar-ui-i18n21-loader.js"></script>
+<script src="/havkar-xlm-checkout-i18n.js"></script>
 <script src="/havkar-i18n.js"></script>
 <script src="/havkar-smart-translate.js"></script>
 <script>

@@ -82,6 +82,7 @@ function matches(row, column, expression) {
   if (value === null || value === undefined) {
     return operator === "is" && operand === "null";
   }
+  if (operator === "is" && operand === "null") return false;
   const text = String(value);
   if (operator === "eq") return text === operand;
   if (operator === "neq") return text !== operand;
@@ -98,6 +99,20 @@ function matches(row, column, expression) {
   throw new Error("Unsupported filter " + column + "=" + expression);
 }
 
+/* The unique indexes of the real tables that the checkout relies on. */
+function duplicate(name, rows, incoming, self) {
+  const same = (column) =>
+    incoming[column] != null &&
+    rows.some((row) => row !== self && row[column] === incoming[column]);
+  return (
+    (name === "marketplace_payment_intents" && same("tx_hash")) ||
+    (name === "event_tickets" && same("ticket_code"))
+  );
+}
+
+const duplicateResponse = () =>
+  jsonResponse(409, { code: "23505", message: "duplicate key value" });
+
 export class Database {
   constructor() {
     this.tables = {
@@ -106,7 +121,10 @@ export class Database {
       ads: [],
       services: [],
       service_bookings: [],
-      jobs: []
+      jobs: [],
+      events: [],
+      event_tickets: [],
+      event_ticket_events: []
     };
     this.users = new Map();
     this.failing = false;
@@ -163,6 +181,9 @@ export class Database {
 
     if (method === "PATCH") {
       const list = selected();
+      if (list.some((row) => duplicate(name, rows, body, row))) {
+        return duplicateResponse();
+      }
       list.forEach((row) => Object.assign(row, body));
       return reply(list, 200);
     }
@@ -177,8 +198,8 @@ export class Database {
             row.user_id === incoming.user_id &&
             row.idempotency_key === incoming.idempotency_key
         );
-      if (clash && !merge) {
-        return jsonResponse(409, { code: "23505", message: "duplicate key value" });
+      if ((clash && !merge) || duplicate(name, rows, incoming, clash)) {
+        return duplicateResponse();
       }
       if (clash) {
         Object.assign(clash, incoming);
