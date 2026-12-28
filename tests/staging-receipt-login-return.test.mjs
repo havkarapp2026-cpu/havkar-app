@@ -92,6 +92,60 @@ test("login returns an allowlisted receipt next before the staging messenger red
   assert.ok(receiptReturn > 0);
   assert.ok(messengerReturn > receiptReturn);
   assert.match(login, /receiptNext/);
+  assert.match(login, /havkar_staging_receipt_return_v1/);
+  assert.match(login, /rememberedStagingReceiptTestNext/);
+  assert.match(read("havkar-messenger-auth-bridge.js"), /havkar_staging_receipt_return_v1/);
   assert.match(read("owner-staging-receipt-test.html"), /documentId !== 9/);
   assert.match(read("lib/havkar-page-gate.cjs"), /owner-staging-receipt-test\.html": \["owner"\]/);
+});
+
+test("staging login does not bounce to Production when the receipt return was remembered and next is missing", () => {
+  const canonicalSrc = read("havkar-canonical-origin.js");
+  const bridgeSrc = read("havkar-messenger-auth-bridge.js");
+  const href = "https://staging.havkar.online/login.html";
+  const url = new URL(href);
+  const redirects = [];
+  const location = {
+    href,
+    origin: url.origin,
+    hostname: url.hostname,
+    pathname: url.pathname,
+    search: "",
+    hash: "",
+    replace(next) {
+      redirects.push(String(next));
+    }
+  };
+  const store = { session: { havkar_staging_receipt_return_v1: "/owner-staging-receipt-test.html" }, local: {} };
+  const sandbox = {
+    window: {},
+    URL,
+    URLSearchParams,
+    location,
+    sessionStorage: {
+      getItem: (key) => (key in store.session ? store.session[key] : null),
+      setItem: (key, value) => {
+        store.session[key] = String(value);
+      },
+      removeItem: (key) => {
+        delete store.session[key];
+      }
+    },
+    localStorage: {
+      getItem: (key) => (key in store.local ? store.local[key] : null),
+      setItem: (key, value) => {
+        store.local[key] = String(value);
+      },
+      removeItem: (key) => {
+        delete store.local[key];
+      }
+    }
+  };
+  sandbox.window = sandbox;
+  sandbox.globalThis = sandbox;
+  sandbox.window.location = location;
+  vm.runInNewContext(canonicalSrc, sandbox);
+  vm.runInNewContext(bridgeSrc, sandbox);
+  assert.equal(sandbox.HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded(), false);
+  assert.deepEqual(redirects, []);
 });
