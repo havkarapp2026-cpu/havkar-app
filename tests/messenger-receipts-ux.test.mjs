@@ -103,7 +103,7 @@ function receiptSandbox({ rows = [], error = null } = {}) {
   const chat = read("chat.html").replace(/\r\n/g, "\n");
   const painted = [];
   const queries = [];
-  const checks = {};
+  const checks = { dataset: {} };
   const wrap = { querySelector: () => checks };
   const bubble = { closest: (sel) => (sel === ".message-wrap" ? wrap : null), querySelector: () => null };
   const query = {
