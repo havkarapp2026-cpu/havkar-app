@@ -4924,6 +4924,8 @@ const state = {
 
     messageLoadingOlder:false,
 
+    chatOpenScrollLatch:"",
+
     realtimeChannel:null,
 
     reactionChannel:null,
@@ -9066,6 +9068,10 @@ async function openConversation(
 
     closeAllReactionPickers();
 
+    hmBeginChatOpenScrollLatch(
+        conversation.id
+    );
+
     await loadMessages(
         conversation.id
     );
@@ -10002,7 +10008,9 @@ function renderMessages(
         hmEnsureIncomingTranslations();
     }catch(_ens){}
 
-    scrollMessagesToBottom();
+    scrollMessagesToBottom({
+        force: true
+    });
 
 }
 
@@ -13744,7 +13752,114 @@ function handleMessageKeydown(
    SCROLL
 ========================================================= */
 
-function scrollMessagesToBottom(){
+var HM_CHAT_NEAR_BOTTOM_PX = 96;
+var hmChatScrollLatchTimer = null;
+var hmChatScrollResizeObserver = null;
+
+function hmChatNearBottom(box){
+
+    box = box || $("chatMessages");
+
+    if(!box){
+        return true;
+    }
+
+    return (
+        box.scrollHeight -
+            box.scrollTop -
+            box.clientHeight
+    ) <= HM_CHAT_NEAR_BOTTOM_PX;
+
+}
+
+function hmEnsureChatScrollObserver(){
+
+    const box =
+        $("chatMessages");
+
+    if(
+        !box ||
+        typeof ResizeObserver === "undefined" ||
+        hmChatScrollResizeObserver
+    ){
+        return;
+    }
+
+    hmChatScrollResizeObserver =
+        new ResizeObserver(
+            function(){
+
+                if(
+                    state.chatOpenScrollLatch ||
+                    hmChatNearBottom(box)
+                ){
+                    scrollMessagesToBottom({
+                        force: !!state.chatOpenScrollLatch
+                    });
+                }
+
+            }
+        );
+
+    hmChatScrollResizeObserver.observe(box);
+
+    if(!box.dataset.hmScrollLatchWired){
+
+        box.dataset.hmScrollLatchWired = "1";
+
+        box.addEventListener(
+            "scroll",
+            function(){
+
+                if(
+                    state.chatOpenScrollLatch &&
+                    !hmChatNearBottom(box)
+                ){
+                    hmEndChatOpenScrollLatch();
+                }
+
+            },
+            { passive: true }
+        );
+
+    }
+
+}
+
+function hmBeginChatOpenScrollLatch(conversationId){
+
+    state.chatOpenScrollLatch =
+        String(conversationId || "");
+
+    if(hmChatScrollLatchTimer){
+        clearTimeout(hmChatScrollLatchTimer);
+    }
+
+    hmChatScrollLatchTimer =
+        window.setTimeout(
+            hmEndChatOpenScrollLatch,
+            5000
+        );
+
+    hmEnsureChatScrollObserver();
+
+}
+
+function hmEndChatOpenScrollLatch(){
+
+    state.chatOpenScrollLatch = "";
+
+    if(hmChatScrollLatchTimer){
+        clearTimeout(hmChatScrollLatchTimer);
+        hmChatScrollLatchTimer = null;
+    }
+
+}
+
+function scrollMessagesToBottom(options){
+
+    const opts =
+        options || {};
 
     const box =
         $("chatMessages");
@@ -13753,12 +13868,27 @@ function scrollMessagesToBottom(){
         return;
     }
 
-    requestAnimationFrame(
-        () => {
+    const force =
+        !!opts.force ||
+        !!state.chatOpenScrollLatch;
 
+    if(
+        !force &&
+        !hmChatNearBottom(box)
+    ){
+        return;
+    }
+
+    const apply =
+        function(){
             box.scrollTop =
                 box.scrollHeight;
+        };
 
+    requestAnimationFrame(
+        function(){
+            apply();
+            requestAnimationFrame(apply);
         }
     );
 

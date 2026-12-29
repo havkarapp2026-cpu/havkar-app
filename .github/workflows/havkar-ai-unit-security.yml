@@ -28,6 +28,7 @@ jobs:
         run: |
           node --test \
             tests/personal-data-public-tree.test.mjs \
+            tests/messenger-chat-scroll-latch.test.mjs \
             tests/ai-assistant.test.mjs \
             tests/havkar-ai-owner-identity-image.test.mjs \
             tests/havkar-ai-paid-final-enablement.test.mjs \
