@@ -43,11 +43,12 @@ assert.match(messaging, /Kurdish/);
 assert.match(messaging, /Hindi/);
 assert.match(screens, /searchMessages: "बातचीत खोजें…"/);
 
-assert.match(index, /#4dff8a/);
-assert.match(index, /#f0c14a/);
+assert.match(index, /#8A4B08/i);
+assert.doesNotMatch(index, /\.tile-unread\{[\s\S]*#f0c14a/);
 assert.doesNotMatch(index, /\.tile-unread\{[\s\S]*background:#c62828/);
-assert.match(theme, /#4dff8a/);
+assert.match(theme, /#8A4B08/i);
 assert.doesNotMatch(theme, /\.hm-cat-unread\{[\s\S]*background:#c62828/);
+assert.doesNotMatch(theme, /\.hm-cat-unread\{[\s\S]*#f0c14a/);
 
 assert.match(screens, /service booking/i);
 assert.match(screens, /सेवा बुकिंग/);
@@ -63,7 +64,7 @@ assert.match(screens, /contactsRecent/);
 assert.match(read("havkar-i18n.js"), /data-hm-i18n-placeholder/);
 assert.match(lang, /language-item\[hidden\]/);
 assert.match(theme, /hm-lang-dd-option\[hidden\]/);
-assert.match(theme, /\.inbox-tab \.count\{[\s\S]*#4dff8a/);
+assert.match(theme, /\.inbox-tab \.count\{[\s\S]*#8A4B08/i);
 assert.match(chat, /notesToSelf/);
 assert.match(screens, /sessionsMore/);
 assert.match(simple, /hmCallsScreen/);

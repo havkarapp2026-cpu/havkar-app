@@ -555,10 +555,11 @@ select:focus-visible{
     height:22px;
     padding:0 7px;
     border-radius:999px;
-    background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a);
-    color:#06351c;
-    border:2px solid #f0c14a;
-    box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
+    background:#8A4B08;
+    color:#FFFFFF;
+    border:0;
+    box-shadow:none;
+    animation:none;
     font-size:12px;
     line-height:20px;
     font-weight:800;
@@ -829,10 +830,11 @@ html[dir="ltr"] .chat-item,
     display:flex;
     align-items:center;
     justify-content:center;
-    background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a);
-    color:#06351c;
-    border:2px solid #f0c14a;
-    box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
+    background:#8A4B08;
+    color:#FFFFFF;
+    border:0;
+    box-shadow:none;
+    animation:none;
     font-size:11px;
     font-weight:800;
 }
@@ -1644,7 +1646,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     min-height:16px;
     font-size:15px;
     letter-spacing:0;
-    color:#1b5e20;
+    color:#8A4B08;
     line-height:1;
     font-weight:800;
 }
@@ -1653,11 +1655,15 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     height:16px;
     display:block;
     flex:0 0 auto;
-    color:#146c2e;
+    color:#8A4B08;
 }
 .message-checks.sent,
 .message-checks.delivered{
-    color:#146c2e;
+    color:#8A4B08;
+}
+.hm-list-receipt-tick{
+    color:#8A4B08;
+    font-weight:800;
 }
 .message-checks .hm-tick-pair{
     display:inline-flex;
@@ -1682,7 +1688,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
    Decorative call glow ring is NOT a read marker. */
 .message-checks.delivered{
     letter-spacing:0;
-    color:#1b5e20;
+    color:#8A4B08;
     width:auto;
     height:auto;
     border:0;
@@ -1694,7 +1700,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 .message-checks.read{
     position:relative;
     letter-spacing:0;
-    color:#2ee54d;
+    color:#8A4B08;
     width:11px;
     height:11px;
     min-width:11px;
@@ -8291,15 +8297,21 @@ function createConversationElement(
                 senderId: conversation.lastMessage.sender_id
             }
         );
-        preview.textContent =
-            tick +
-            prefix +
-            previewBody;
+        preview.textContent = "";
+        if(tick){
+            const tickEl = document.createElement("span");
+            tickEl.className = "hm-list-receipt-tick";
+            tickEl.textContent = tick;
+            preview.appendChild(tickEl);
+        }
+        preview.appendChild(
+            document.createTextNode(prefix + previewBody)
+        );
         hmApplyTextDir(
             preview,
             conversation.lastMessage.translation_source_lang ||
                 conversation.lastMessage.detected_lang,
-            previewBody
+            prefix + previewBody
         );
 
     }else{
@@ -11915,7 +11927,7 @@ function applyMessageChecks(element, message){
         /* Green ring under bubble — replaces ticks. Not the decorative call glow ring. */
         element.innerHTML =
             '<svg class="hm-read-ring" viewBox="0 0 16 16" aria-hidden="true">' +
-            '<circle cx="8" cy="8" r="5.4" fill="none" stroke="#12b832" stroke-width="2.4"/>' +
+            '<circle cx="8" cy="8" r="5.4" fill="none" stroke="#8A4B08" stroke-width="2.4"/>' +
             "</svg>";
         element.setAttribute("aria-label", "Read");
         element.title = hmUiText(
