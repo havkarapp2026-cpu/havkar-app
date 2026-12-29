@@ -42,7 +42,14 @@ assert.match(
   operator,
   /chamberRegistrationStatus:\s*"visura_camerale_official_2026-11-17_has91_identity_aa9_owner_declared"/
 );
-assert.doesNotMatch(operator, /codiceFiscale|JLLMRA87C09Z224T/);
+assert.doesNotMatch(operator, /codiceFiscale/i);
+if (process.env.HAVKAR_TEST_FORBIDDEN_OWNER_CF) {
+  const escaped = process.env.HAVKAR_TEST_FORBIDDEN_OWNER_CF.replace(
+    /[.*+?^${}()|[\]\\]/g,
+    "\\$&"
+  );
+  assert.doesNotMatch(operator, new RegExp(escaped, "i"));
+}
 assert.match(operator, /hidePersonalEmails:\s*\[\s*\]/);
 assert.match(operator, /primaryOwnerEmail:\s*""/);
 assert.doesNotMatch(operator, /havkarapp2026@gmail\.com/);

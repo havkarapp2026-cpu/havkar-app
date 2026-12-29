@@ -1,0 +1,60 @@
+{
+  "case_id": "A07",
+  "title": "TD04 credit note / refund referencing SAMPLE-A02",
+  "ok": true,
+  "document_number": "SAMPLE-A07",
+  "tipo_documento": "TD04",
+  "bollo": {
+    "applies": true,
+    "bollo_virtuale": true,
+    "importo_bollo": "2.00",
+    "importo_bollo_cents": 200,
+    "threshold_cents": 7747,
+    "subject_amount_cents": 12000,
+    "payer_mode": "havkar_pays",
+    "charge_customer_line": false,
+    "havkar_cost": true,
+    "official_ready": true
+  },
+  "legal_phrase": "Operazione effettuata ai sensi dell'art. 1, commi da 54 a 89, della Legge n. 190/2014 – Regime forfettario. Imposta di bollo assolta in modo virtuale ai sensi del D.M. 17 giugno 2014",
+  "validation": {
+    "ok": true,
+    "issues": [],
+    "sdi_accepted": false,
+    "schema": "FPR12_structural_required_nodes",
+    "xsd_validated": false,
+    "note": "Structural FPR12 required-node validation only — not AdE XSD certification and not SdI acceptance"
+  },
+  "xsd_validation": {
+    "ok": true,
+    "xsd_validated": true,
+    "sdi_accepted": false,
+    "schema_version": "1.2.3",
+    "schema_source": "https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Schema_VFPR12_v1.2.3.xsd",
+    "schema_path": "/agent/repos/havkar-app/schemas/fatturapa/FatturaPA_VFPR12_v1.2.3.xsd",
+    "issues": [],
+    "engine": "xmllint",
+    "exit_status": 0,
+    "note": "Official AdE VFPR12 XSD 1.2.3 only — not SdI transmission and not RC acceptance"
+  },
+  "lines": [
+    {
+      "number": 1,
+      "description": "Nota di credito — storno SAMPLE-A02 (campione)",
+      "amount_cents": 12000,
+      "amount": "120.00",
+      "natura_code": "N2.2",
+      "line_kind": "havkar_service",
+      "tbollo_assolto": true,
+      "natura_resolution": {
+        "ok": true,
+        "natura_code": "N2.2",
+        "reason": "HAVKAR services/commissions to Italian customers → N2.2 (Giovanni).",
+        "intrastat_eligible": false
+      }
+    }
+  ],
+  "total_amount_cents": 12000,
+  "sample_only": true,
+  "never_for_sdi": true
+}

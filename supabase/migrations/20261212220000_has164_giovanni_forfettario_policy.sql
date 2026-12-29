@@ -1,4 +1,4 @@
--- HAS-164: Giovanni Fazio 2026-12-12 Forfettario policy settings (ADDITIVE ONLY).
+-- HAS-164: accountant 2026-12-12 Forfettario policy settings (ADDITIVE ONLY).
 -- Does NOT arm tax_invoicing_enabled, sdi_enabled, or accountant_approved_at.
 -- Does NOT rewrite existing commission / wallet / delivery data.
 -- Staging first; Production only with Owner/coordinator approval.
@@ -36,7 +36,7 @@ UPDATE public.havkar_finance_issuance_gates
 SET
   giovanni_policy_reply_id = coalesce(
     giovanni_policy_reply_id,
-    'giovanni_fazio_written_reply_2026_12_12'
+    'accountant_written_reply_2026_12_12'
   ),
   giovanni_policy_reply_date = coalesce(
     giovanni_policy_reply_date,

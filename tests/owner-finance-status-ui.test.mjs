@@ -38,7 +38,7 @@ assert.equal(waiting.some((item) => item.id === "footer" && item.waiting), true)
 status.setLang("en");
 assert.equal(status.t("pec_send_blocked").includes("not permission"), true);
 status.setLang("it");
-assert.equal(status.t("giovanni_title").includes("Giovanni Fazio"), true);
+assert.equal(status.t("giovanni_title").toLowerCase().includes("accountant"), true);
 
 const expectedLangs = [
   "en", "it", "sv", "de", "fr", "es", "pt", "nl", "pl", "id",
@@ -48,7 +48,7 @@ assert.deepEqual(status.languages.map((item) => item.code), expectedLangs);
 for (const code of expectedLangs) {
   status.setLang(code);
   assert.equal(status.t("pec_send_blocked").length > 8, true, code);
-  assert.equal(status.t("giovanni_title").includes("Giovanni Fazio"), true, code);
+  assert.equal(status.t("giovanni_title").toLowerCase().includes("accountant"), true, code);
   assert.equal(status.strings[code].pec_auth_ok.length > 8, true, code);
 }
 assert.equal(status.isRtl("fa"), true);

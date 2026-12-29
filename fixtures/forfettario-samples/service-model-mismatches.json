@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-12-14",
+  "note": "Observed UI/code models vs Art.15 conditions — no invented legal text.",
+  "mismatches": [
+    {
+      "stream": "ads",
+      "observed_model": "HAVKAR sells digital Ads packages in its own name (full package price = HAVKAR revenue).",
+      "art15_fit": "not_applicable_own_name",
+      "mismatch": "Art.15 intermediation split must NOT be applied to Ads; whole amount is HAVKAR revenue."
+    },
+    {
+      "stream": "events",
+      "observed_model": "Organizer platform fee 5% / buyer fee 0%; Stripe Connect application_fee candidate; ticket GMV to organizer.",
+      "art15_fit": "commission_candidate_not_art15_ticket_reimbursement",
+      "mismatch": "Events 5% is platform commission, not documented Art.15 ticket reimbursement."
+    },
+    {
+      "stream": "services",
+      "observed_model": "Customer pays listed price; provider owes 10% platform commission; Stripe Connect Express.",
+      "art15_fit": "unclear_without_contract_clause",
+      "mismatch": "Public Services copy describes commission debt/Connect — not Art.15 reimbursement. Contracts must match own-name vs true intermediation."
+    },
+    {
+      "stream": "tickets_travel",
+      "observed_model": "Partner checkout shows partner final price; HAVKAR does not advertise platform commission inside travel purchase.",
+      "art15_fit": "not_proven_art15",
+      "mismatch": "No in-app Art.15 / supplier-invoices-customer documentation for travel."
+    },
+    {
+      "stream": "marketplace_buysell",
+      "observed_model": "Marketplace fee referenced as 5% on Buy & Sell.",
+      "art15_fit": "platform_fee_not_art15",
+      "mismatch": "Marketplace 5% is not Art.15 intermediation with supplier invoicing customer."
+    },
+    {
+      "stream": "delivery",
+      "observed_model": "Delivery request / driver jobs lifecycle (protected feature; not rewritten).",
+      "art15_fit": "not_inspected_as_art15",
+      "mismatch": "No Art.15 claim applied in tax engine for Delivery."
+    }
+  ]
+}
