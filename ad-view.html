@@ -113,23 +113,23 @@ textarea{min-height:90px;resize:vertical}
               <label for="payVatId">VAT / Partita IVA (EU B2B)</label>
               <input id="payVatId" maxlength="32" placeholder="e.g. DE123456789" autocomplete="off">
             </div>
-            <div>
+            <div id="payCodiceWrap">
               <label for="payCodiceDestinatario" data-ads-i18n="codice_destinatario">Codice Destinatario (SdI)</label>
               <input id="payCodiceDestinatario" maxlength="7" placeholder="0000000" autocomplete="off" inputmode="text" spellcheck="false">
               <p class="meta" id="payCodiceHint" data-ads-i18n="codice_hint_b2c">B2C: default 0000000 only (candidate policy).</p>
             </div>
-            <div>
+            <div id="payPecWrap">
               <label for="payCustomerPec" data-ads-i18n="customer_pec">Customer PEC (optional B2C / required if no Codice for B2B)</label>
               <input id="payCustomerPec" maxlength="256" type="email" placeholder="name@pec.example.it" autocomplete="off" spellcheck="false">
               <p class="meta" data-ads-i18n="pec_hint">PEC email format. Never use sdiXX@pec.fatturapa.it as customer PEC.</p>
             </div>
           </div>
-          <p class="meta" style="margin-top:8px" data-ads-i18n="sdi_routing_note">EU B2C and Non-EU Ads stay OFF. Italy + EU B2B only when Owner arms Checkout. Stripe receipt/invoice PDF ≠ Italian SdI claim. Legal FatturaPA issuance remains DISABLED until tax gates + accountant approval.</p>
+          <p class="meta" style="margin-top:8px" data-ads-i18n="sdi_routing_note">Who can pay for ads: private buyers and businesses in Italy, the other EU countries and the United States. Every business enters its company name. An Italian business also needs a Codice Destinatario or a PEC. A business in another EU country also needs a valid VAT number. Buyers in the United Kingdom, Switzerland and all other countries are not accepted. The Stripe receipt or invoice PDF is not an Italian electronic invoice (SdI), and HAVKAR does not issue one at this time.</p>
           <div class="actions" style="margin-top:10px">
             <button class="btn" type="button" id="btnSelectPackage" data-ads-i18n="select_package">Select package</button>
             <button class="btn primary" type="button" id="btnPayPackage" data-ads-i18n="pay_package">Pay package</button>
           </div>
-          <p class="meta" id="packagePayNote" data-ads-i18n="checkout_off">Checkout is OFF until Owner arms Ads sales flags after Price bind.</p>
+          <p class="meta" id="packagePayNote" data-ads-i18n="checkout_note">You pay on Stripe's secure page. Ads payment is for buyers in Italy, the other EU countries and the United States.</p>
         </div>
         <div class="actions" style="margin-top:12px">
           <button class="btn" type="button" id="btnPause">Pause</button>
@@ -660,13 +660,32 @@ textarea{min-height:90px;resize:vertical}
     );
   });
 
+  /* Only Italian businesses are routed by Codice/PEC; the server applies the same rule. */
+  function isBusinessOutsideItaly(customerType, customerCountry) {
+    const country = String(customerCountry || "").trim().toUpperCase();
+    return (
+      String(customerType || "").toLowerCase() === "b2b" &&
+      /^[A-Z]{2}$/.test(country) &&
+      country !== "IT"
+    );
+  }
+
   function syncPayCustomerFields() {
     const typeEl = document.getElementById("payCustomerType");
     const companyWrap = document.getElementById("payCompanyWrap");
     const vatWrap = document.getElementById("payVatWrap");
     const codiceEl = document.getElementById("payCodiceDestinatario");
     const codiceHint = document.getElementById("payCodiceHint");
+    const countryEl = document.getElementById("payCustomerCountry");
+    const codiceWrap = document.getElementById("payCodiceWrap");
+    const pecWrap = document.getElementById("payPecWrap");
     const isB2b = typeEl && String(typeEl.value || "") === "b2b";
+    const outsideItaly = isBusinessOutsideItaly(
+      typeEl && typeEl.value,
+      countryEl && countryEl.value
+    );
+    if (codiceWrap) codiceWrap.hidden = outsideItaly;
+    if (pecWrap) pecWrap.hidden = outsideItaly;
     if (companyWrap) companyWrap.hidden = !isB2b;
     if (vatWrap) vatWrap.hidden = !isB2b;
     if (codiceEl) {
@@ -694,9 +713,17 @@ textarea{min-height:90px;resize:vertical}
     payTypeEl.addEventListener("change", syncPayCustomerFields);
     syncPayCustomerFields();
   }
+  const payCountryEl = document.getElementById("payCustomerCountry");
+  if (payCountryEl) {
+    payCountryEl.addEventListener("input", syncPayCustomerFields);
+    payCountryEl.addEventListener("change", syncPayCustomerFields);
+  }
 
-  function validateAdsSdiRoutingClient(customerType, codice, pec) {
+  function validateAdsSdiRoutingClient(customerType, codice, pec, customerCountry) {
     const type = String(customerType || "").toLowerCase();
+    if (isBusinessOutsideItaly(type, customerCountry)) {
+      return { ok: true, codice: "", pec: "" };
+    }
     const code = String(codice || "")
       .trim()
       .toUpperCase()
@@ -805,7 +832,8 @@ textarea{min-height:90px;resize:vertical}
     const routing = validateAdsSdiRoutingClient(
       customerType,
       codiceDestinatario,
-      customerPec
+      customerPec,
+      customerCountry
     );
     if (!routing.ok) {
       setStatus(routing.error, true);
@@ -831,7 +859,7 @@ textarea{min-height:90px;resize:vertical}
         customer_type: customerType,
         company_name: companyName || null,
         vat_id: vatId || null,
-        codice_destinatario: routing.codice,
+        codice_destinatario: routing.codice || null,
         customer_pec: routing.pec || null
       })
     });
@@ -843,7 +871,7 @@ textarea{min-height:90px;resize:vertical}
       const err =
         (body && (body.error || body.note)) ||
         ((window.HAVKAR_ADS_I18N && HAVKAR_ADS_I18N.t("checkout_off")) ||
-          "Checkout OFF");
+          "Ads payment is not available right now.");
       if (note) note.textContent = err;
       setStatus(err, true);
       return;

@@ -5157,10 +5157,10 @@
                         "Exact duration. No automatic renewal without explicit consent. Enterprise is contractual only."
                     ) +
                     "</p>" +
-                    "<p data-ads-i18n=\"checkout_off\">" +
+                    '<p id="adsCheckoutNote" data-ads-i18n="checkout_note">' +
                     adsI18n(
-                        "checkout_off",
-                        "Checkout is OFF until Owner arms Ads sales flags after Price bind."
+                        "checkout_note",
+                        "You pay on Stripe's secure page. Ads payment is for buyers in Italy, the other EU countries and the United States."
                     ) +
                     "</p>" +
                     "<p data-ads-i18n=\"unpaid_not_public\">" +
@@ -5281,7 +5281,7 @@
                                 ? adsI18n("pkg_enterprise", "Enterprise — contractual only")
                                 : pkg.checkout_available
                                   ? adsI18n("pay_package", "Pay package")
-                                  : adsI18n("checkout_off", "Checkout OFF");
+                                  : adsI18n("checkout_off", "Ads payment is not available right now.");
                             const features = (pkg.features_en || [])
                                 .slice(0, 3)
                                 .map(function (f) {
@@ -5313,6 +5313,14 @@
                         })
                         .join("");
                 }
+                const checkoutNote = document.getElementById("adsCheckoutNote");
+                if (
+                    checkoutNote &&
+                    body &&
+                    !(body.tariff_checkout && body.tariff_checkout.checkout_allowed_now === true)
+                ) {
+                    checkoutNote.setAttribute("data-ads-i18n", "checkout_off");
+                }
                 const el = document.getElementById("adsPayMatrix");
                 if (el && body) {
                     const payable = Number(body.proven_payable_currency_count || 0);
@@ -5325,8 +5333,8 @@
                 const el = document.getElementById("adsPayMatrix");
                 if (el) {
                     el.textContent = adsI18n(
-                        "payment_not_ready",
-                        "No proven payable Ads route is armed."
+                        "checkout_off",
+                        "Ads payment is not available right now."
                     );
                 }
             }
