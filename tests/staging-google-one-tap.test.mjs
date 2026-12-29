@@ -171,7 +171,9 @@ test("Staging sign-in returns to Staging and keeps the token hash there", () => 
   assert.equal(auth.leaveStalePreviewIfNeeded(), false);
   assert.equal(auth.rescueHashToPreviewIfNeeded(), false);
   assert.deepEqual(page.redirects, []);
-  assert.ok(auth.previewLoginUrl().startsWith(STAGING + "/login.html?next="));
+  assert.ok(
+    auth.previewLoginUrl().startsWith(STAGING + "/login.html?havkar_db=staging&next=")
+  );
   auth.goMessengerAfterAuth();
   assert.equal(page.redirects.length, 1);
   assert.ok(page.redirects[0].startsWith(STAGING + "/chat.html?havkar_db=staging"));
