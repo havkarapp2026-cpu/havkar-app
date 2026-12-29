@@ -28,6 +28,7 @@ jobs:
           node --test \
             tests/staging-owner-receipt-gate.test.mjs \
             tests/staging-finance-owner-email.test.mjs \
+            tests/staging-finance-empty-email.test.mjs \
             tests/staging-receipt-login-return.test.mjs \
             tests/staging-owner-session-handoff.test.mjs \
             tests/staging-receipt-test-restriction.test.mjs \
