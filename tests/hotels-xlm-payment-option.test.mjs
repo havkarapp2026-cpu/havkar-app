@@ -34,6 +34,10 @@ assert.equal(armedEnv.HOTELS_LIVE_BOOKING_OFF, true);
 const api = fs.readFileSync("api/create-event-checkout.js", "utf8");
 assert.match(api, /hotels_payment_methods/);
 assert.match(api, /xlm_is_not_a_stripe_currency/);
+assert.match(
+  api,
+  /if \(publicLiveHotelBooking === true\) \{[\s\S]*buildXlmQuote\(quote\.decision/
+);
 
 const page = fs.readFileSync("accommodation.html", "utf8");
 assert.match(page, /payXlmCard/);
