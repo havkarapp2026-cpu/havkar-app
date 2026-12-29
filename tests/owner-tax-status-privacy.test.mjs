@@ -246,10 +246,45 @@ test("real API routes answer without sign-in and without private fields", async 
 });
 
 function matcherCovers(matcher, pathname) {
+  if (matcher === "/((?!api/).*)") {
+    return pathname.startsWith("/") && !pathname.startsWith("/api/");
+  }
   const source = matcher
     .replace(/\./g, (dot, at) => (matcher[at + 1] === "*" ? dot : "\\."))
     .replace("/:path*", "(?:/.*)?");
   return new RegExp("^" + source + "/?$").test(pathname);
+}
+
+function backslashBypassVariants(file) {
+  const slash = "/" + file;
+  const encodedLeading = "/%5C" + file;
+  const encodedSegment = file.includes("/")
+    ? "/" + file.replace("/", "%5C")
+    : null;
+  const literalLeading = "/\\" + file;
+  const literalSegment = file.includes("/")
+    ? "/" + file.replace("/", "\\")
+    : null;
+  const doubledEncoded = "/%5C%5C" + file;
+  const trailingEncoded = encodedLeading + "%5C";
+  return [
+    encodedLeading,
+    literalLeading,
+    doubledEncoded,
+    trailingEncoded,
+    encodedSegment,
+    literalSegment
+  ].filter(Boolean);
+}
+
+function assertGatedOrBlocked(target, variant, file) {
+  assert.equal(Boolean(target), true, variant + " bypassed middleware");
+  if (file && pageGate.PAGE_ROLES[file]) {
+    assert.equal(target.get("havkarAction"), "gatedPage", variant);
+    assert.equal(target.get("page"), file, variant);
+  } else {
+    assert.equal(target.get("havkarAction"), "notFound", variant);
+  }
 }
 
 async function middlewareResponse(pathname, host = "havkar.online") {
@@ -308,6 +343,40 @@ test("no static file with the name is served without the gate, however the path 
 const STAGING_ONLY_PAGE = "owner-staging-receipt-test.html";
 const pathVariants = (page) => ["/" + page, "/" + page + "/", encodeLast("/" + page, ".")];
 
+test("backslash spellings cannot skip the page gate or internal-folder block", async () => {
+  const { servedPath } = await import("../middleware.js");
+  assert.equal(servedPath("/%5Cowner-finance.html"), "owner-finance.html");
+  assert.equal(servedPath("/\\owner-finance.html"), "owner-finance.html");
+  assert.equal(
+    servedPath("/lib%5Chavkar-ads-global-completion.cjs"),
+    "lib/havkar-ads-global-completion.cjs"
+  );
+
+  const gatedTargets = [
+    "owner-finance.html",
+    "admin.html",
+    "havkar-owner-finance-status.js",
+    "havkar-owner-finance-page-i18n.js"
+  ];
+  for (const file of gatedTargets) {
+    for (const variant of backslashBypassVariants(file)) {
+      assertGatedOrBlocked(await middlewareTarget(variant), variant, file);
+    }
+  }
+  for (const variant of backslashBypassVariants(STAGING_ONLY_PAGE)) {
+    assertGatedOrBlocked(
+      await middlewareTarget(variant, "staging.havkar.online"),
+      variant,
+      STAGING_ONLY_PAGE
+    );
+  }
+
+  const libFile = "lib/havkar-ads-global-completion.cjs";
+  for (const variant of backslashBypassVariants(libFile)) {
+    assertGatedOrBlocked(await middlewareTarget(variant), variant, null);
+  }
+});
+
 test("every gated page is also gated for encoded and trailing-slash paths", async () => {
   for (const page of pageGate.gatedPages()) {
     const host = page === STAGING_ONLY_PAGE ? "staging.havkar.online" : "havkar.online";
@@ -328,7 +397,10 @@ test("the Staging receipt page is absent on Production hosts, however the path i
     "testnet.havkar.online",
     "havkar-app.vercel.app"
   ]) {
-    for (const variant of pathVariants(STAGING_ONLY_PAGE)) {
+    for (const variant of [
+      ...pathVariants(STAGING_ONLY_PAGE),
+      ...backslashBypassVariants(STAGING_ONLY_PAGE)
+    ]) {
       const res = await middlewareResponse(variant, host);
       assert.equal(res && res.status, 404, host + variant);
       assert.equal(res.headers.get("x-middleware-rewrite"), null, host + variant);
