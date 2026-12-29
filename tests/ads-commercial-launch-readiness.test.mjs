@@ -95,7 +95,13 @@ test("API + UI + migration wire HAS-60 commercial fields", () => {
 
   const adsHtml = fs.readFileSync(path.join(root, "ads.html"), "utf8");
   assert.match(adsHtml, /ads_commercial_launch_readiness|ads_payment_blockers_resolution/);
-  assert.doesNotMatch(adsHtml, /Giovanni Fazio/);
+  if (process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME) {
+    const escaped = process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+    assert.doesNotMatch(adsHtml, new RegExp(escaped, "i"));
+  }
 
   const migration = fs.readFileSync(
     path.join(

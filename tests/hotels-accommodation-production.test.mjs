@@ -330,7 +330,7 @@ test("Blockers clearance: KYC path, commission proposal, overlap migration, publ
   assert.equal(
     testFixture.isHotelsTestFixture({
       display_name: "Sea View",
-      operator_email: "havkarapp2026@gmail.com"
+      operator_email: "owner-personal-fixture@havkar.test"
     }),
     false
   );

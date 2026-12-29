@@ -1,0 +1,59 @@
+{
+  "case_id": "A01",
+  "title": "Italian private individual (TD01, below bollo)",
+  "ok": true,
+  "document_number": "SAMPLE-A01",
+  "tipo_documento": "TD01",
+  "bollo": {
+    "applies": false,
+    "bollo_virtuale": false,
+    "importo_bollo": null,
+    "threshold_cents": 7747,
+    "subject_amount_cents": 5000,
+    "payer_mode": "unset",
+    "charge_customer_line": false,
+    "havkar_cost": false,
+    "official_ready": false
+  },
+  "legal_phrase": "Operazione effettuata ai sensi dell'art. 1, commi da 54 a 89, della Legge n. 190/2014 – Regime forfettario.",
+  "validation": {
+    "ok": true,
+    "issues": [],
+    "sdi_accepted": false,
+    "schema": "FPR12_structural_required_nodes",
+    "xsd_validated": false,
+    "note": "Structural FPR12 required-node validation only — not AdE XSD certification and not SdI acceptance"
+  },
+  "xsd_validation": {
+    "ok": true,
+    "xsd_validated": true,
+    "sdi_accepted": false,
+    "schema_version": "1.2.3",
+    "schema_source": "https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Schema_VFPR12_v1.2.3.xsd",
+    "schema_path": "/agent/repos/havkar-app/schemas/fatturapa/FatturaPA_VFPR12_v1.2.3.xsd",
+    "issues": [],
+    "engine": "xmllint",
+    "exit_status": 0,
+    "note": "Official AdE VFPR12 XSD 1.2.3 only — not SdI transmission and not RC acceptance"
+  },
+  "lines": [
+    {
+      "number": 1,
+      "description": "Commissione piattaforma HAVKAR (Ads)",
+      "amount_cents": 5000,
+      "amount": "50.00",
+      "natura_code": "N2.2",
+      "line_kind": "havkar_service",
+      "tbollo_assolto": false,
+      "natura_resolution": {
+        "ok": true,
+        "natura_code": "N2.2",
+        "reason": "HAVKAR services/commissions to Italian customers → N2.2 (Giovanni).",
+        "intrastat_eligible": false
+      }
+    }
+  ],
+  "total_amount_cents": 5000,
+  "sample_only": true,
+  "never_for_sdi": true
+}

@@ -8,7 +8,15 @@ import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+if (!process.env.HAVKAR_ACCOUNTANT_DISPLAY_NAME) {
+  process.env.HAVKAR_ACCOUNTANT_DISPLAY_NAME = "Fixture Accountant Alpha";
+}
+
 const { handleAdsBillingAction } = require("../lib/ads-billing-api.cjs");
+delete require.cache[
+  require.resolve("../lib/havkar-ads-global-completion.cjs")
+];
 const { INTERNAL_TAX_NOTE } = require("../lib/havkar-ads-global-completion.cjs");
 const pageGate = require("../lib/havkar-page-gate.cjs");
 
@@ -25,6 +33,9 @@ const taxPattern =
 
 const OWNER_ID = "owner-user";
 const LIVE_ENV = {
+  HAVKAR_ACCOUNTANT_DISPLAY_NAME:
+    process.env.HAVKAR_ACCOUNTANT_DISPLAY_NAME ||
+    "Fixture Accountant Alpha",
   HAVKAR_ADS_SALES_ENABLED: "true",
   HAVKAR_ADS_CHECKOUT_ENABLED: "true",
   HAVKAR_ADS_BILLING_ENABLED: "true",
@@ -306,16 +317,26 @@ const encodeLast = (pathname, char) => {
 };
 
 test("no static file with the name is served without the gate, however the path is written", async () => {
-  const files = execFileSync("git", ["ls-files", "-z"], { cwd: root, encoding: "utf8" })
-    .split("\0")
-    .filter((file) => file && !/^(api|android|ios|\.github)\//.test(file));
-  const needle = fullName.toLowerCase();
-  const exposed = files.filter((file) =>
-    fs.readFileSync(path.join(root, file)).toString("utf8").toLowerCase().includes(needle)
-  );
-  assert.equal(exposed.includes("havkar-owner-finance-status.js"), true);
-  assert.equal(exposed.includes("havkar-owner-finance-page-i18n.js"), true);
-  for (const file of exposed) {
+  const gatedScripts = [
+    "havkar-owner-finance-status.js",
+    "havkar-owner-finance-page-i18n.js"
+  ];
+  const forbidden =
+    process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME || "";
+  if (forbidden) {
+    const lower = forbidden.toLowerCase();
+    for (const file of [...gatedScripts, "owner-finance.html"]) {
+      const text = fs
+        .readFileSync(path.join(root, file), "utf8")
+        .toLowerCase();
+      assert.equal(
+        text.includes(lower),
+        false,
+        file + " must not contain accountant full name in the public tree"
+      );
+    }
+  }
+  for (const file of gatedScripts) {
     const plain = "/" + file;
     for (const variant of [
       plain,

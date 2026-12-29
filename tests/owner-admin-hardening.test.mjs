@@ -28,7 +28,8 @@ assert.match(sql, /Does NOT insert Production owner_identity rows/);
 
 assert.match(bootstrap, /PENDING OWNER APPROVAL/);
 assert.match(bootstrap, /9b34b0bb-271a-49ee-aeb7-a9d28be06a06/);
-assert.match(bootstrap, /havkarapp2026@gmail\.com/);
+assert.match(bootstrap, /HAVKAR_OWNER_PERSONAL_EMAIL/);
+assert.doesNotMatch(bootstrap, /havkarapp2026@gmail\.com/);
 assert.match(bootstrap, /PHRASE_HASH_REPLACE_ME/);
 assert.match(bootstrap, /rollback_bootstrap_owner/);
 

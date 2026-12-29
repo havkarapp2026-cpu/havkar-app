@@ -68,7 +68,7 @@ test("buildLiveVerifyCheckoutSessionParams is Italy B2C BASIC only", () => {
     env: PRICE_ENV,
     origin: "https://havkar.online",
     userId: "9b34b0bb-271a-49ee-aeb7-a9d28be06a06",
-    customerEmail: "havkarapp2026@gmail.com",
+    customerEmail: "owner-personal-fixture@havkar.test",
     adId: 1001,
     paymentIntentId: 42
   });

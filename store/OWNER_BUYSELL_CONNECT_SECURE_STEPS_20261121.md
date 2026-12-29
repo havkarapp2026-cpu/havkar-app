@@ -1,7 +1,7 @@
 # Owner as first Buy & Sell seller — secure Connect steps
 
 **Owner identity (verified in production DB):**  
-`havkarapp2026@gmail.com` · user_id `9b34b0bb-271a-49ee-aeb7-a9d28be06a06` · Amir Jalilnia
+`HAVKAR_OWNER_PERSONAL_EMAIL (Vercel secret — not in git)` · user_id `9b34b0bb-271a-49ee-aeb7-a9d28be06a06` · Amir Jalilnia
 
 **Do not paste IBAN, passwords, Stripe secret keys, or ID documents in chat.**
 
@@ -21,7 +21,7 @@
 https://dashboard.stripe.com/webhooks
 ```
 
-3. Sign in on the **same Preview host** as `havkarapp2026@gmail.com` (do not use `havkar.online` for this Connect Preview test).
+3. Sign in on the **same Preview host** as `HAVKAR_OWNER_PERSONAL_EMAIL (Vercel secret — not in git)` (do not use `havkar.online` for this Connect Preview test).
 4. Open Buy & Sell Preview (UI marker `20261121-owner-connect-v7`):
 
 ```
