@@ -33,14 +33,20 @@ window.HAVKAR_RESOLVE_SUPABASE_CONFIG = function HAVKAR_RESOLVE_SUPABASE_CONFIG(
         sessionStorage.setItem("havkar_db", fromQuery);
       } catch (_e2) {}
     }
-    var isVercelPreview =
-      host.endsWith(".vercel.app") &&
-      host !== "havkar-app.vercel.app";
+    var productionHosts = {
+      "havkar.online": true,
+      "www.havkar.online": true,
+      "testnet.havkar.online": true,
+      "havkar-app.vercel.app": true,
+      "havkar-app-havkarapp2026-4055s-projects.vercel.app": true,
+      "havkar-app-git-main-havkarapp2026-4055s-projects.vercel.app": true
+    };
+    var isVercelPreview = host.endsWith(".vercel.app") && !productionHosts[host];
     var wantStaging =
       host === "staging.havkar.online" ||
+      isVercelPreview ||
       fromQuery === "staging" ||
-      fromStore === "staging" ||
-      (isVercelPreview && fromQuery !== "production" && fromStore !== "production");
+      fromStore === "staging";
     if (wantStaging && staging && staging.url && staging.publishableKey) {
       return {
         url: staging.url,

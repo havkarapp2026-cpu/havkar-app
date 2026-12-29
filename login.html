@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <script src="/havkar-theme-boot.js"></script>
+<script src="/havkar-finance-preview-oauth.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/assets/icons/havkar-icon-16-20261022-v3.png">
@@ -656,8 +657,8 @@ button:disabled {
 
 
 <script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
-<script src="/havkar-canonical-origin.js"></script>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-chat-text-sizes-dec17s"></script>
+<script src="/havkar-canonical-origin.js?v=staging-receipt-return-2"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=staging-receipt-return-2"></script>
 <script src="/havkar-auth-ui.js"></script>
 <script>
 (function(){
@@ -691,6 +692,16 @@ button:disabled {
       window.HAVKAR_CANONICAL &&
       typeof HAVKAR_CANONICAL.isAllowedOwnerFinanceNext === "function" &&
       HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(safeNext);
+    try {
+      if (
+        safeNext &&
+        window.HAVKAR_CANONICAL &&
+        typeof HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext === "function" &&
+        HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext(safeNext)
+      ) {
+        sessionStorage.setItem("havkar_staging_receipt_return_v1", "/owner-staging-receipt-test.html");
+      }
+    } catch (_receiptStore) {}
     var messengerIntent =
       !financeNext &&
       (params.get("havkar_db") === "staging" ||
@@ -716,8 +727,39 @@ import {
    CORRECT PROJECT
 ========================================================= */
 
+const HAVKAR_FINANCE_LOGIN_NEXT =
+    window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
+    typeof HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath === "function"
+        ? (
+            HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath(
+              new URLSearchParams(window.location.search).get("next")
+            ) ||
+            (typeof HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext === "function"
+              ? HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext()
+              : "")
+          )
+        : "";
+
+const HAVKAR_PREVIEW_FINANCE_LOGIN =
+    Boolean(HAVKAR_FINANCE_LOGIN_NEXT) &&
+    window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
+    typeof HAVKAR_FINANCE_PREVIEW_OAUTH.isPreviewHost === "function" &&
+    HAVKAR_FINANCE_PREVIEW_OAUTH.isPreviewHost(window.location.hostname);
+
 const HAVKAR_ACTIVE_SUPABASE =
-    typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+    HAVKAR_PREVIEW_FINANCE_LOGIN && window.HAVKAR_SUPABASE_STAGING_CONFIG
+        ? {
+            url: window.HAVKAR_SUPABASE_STAGING_CONFIG.url,
+            publishableKey: window.HAVKAR_SUPABASE_STAGING_CONFIG.publishableKey,
+            env: "staging"
+          }
+        : HAVKAR_FINANCE_LOGIN_NEXT
+        ? {
+            url: window.HAVKAR_SUPABASE_CONFIG.url,
+            publishableKey: window.HAVKAR_SUPABASE_CONFIG.publishableKey,
+            env: "production"
+          }
+        : typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
         ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
         : {
             url: window.HAVKAR_SUPABASE_CONFIG.url,
@@ -789,8 +831,100 @@ function getAllowedOwnerFinanceNextFromUrl() {
     if (cleaned && HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(cleaned)) {
       return cleaned;
     }
+    if (
+      window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
+      typeof HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext === "function" &&
+      HAVKAR_FINANCE_PREVIEW_OAUTH.isPreviewHost(location.hostname)
+    ) {
+      const remembered = HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext();
+      if (remembered && HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(remembered)) {
+        return remembered;
+      }
+    }
   } catch (_e) {}
   return "";
+}
+
+const STAGING_RECEIPT_RETURN_KEY = "havkar_staging_receipt_return_v1";
+
+function stagingReceiptHost() {
+  const host = String(location.hostname || "").toLowerCase();
+  if (host === "staging.havkar.online") return true;
+  return host.endsWith(".vercel.app") && host !== "havkar-app.vercel.app";
+}
+
+function rememberStagingReceiptTestNext() {
+  try {
+    if (!stagingReceiptHost()) return;
+    const raw = new URLSearchParams(location.search || "").get("next");
+    const cleaned = window.HAVKAR_CANONICAL && typeof HAVKAR_CANONICAL.safeNextPath === "function"
+      ? HAVKAR_CANONICAL.safeNextPath(raw)
+      : "";
+    if (
+      cleaned &&
+      window.HAVKAR_CANONICAL &&
+      typeof HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext === "function" &&
+      HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext(cleaned)
+    ) {
+      sessionStorage.setItem(STAGING_RECEIPT_RETURN_KEY, "/owner-staging-receipt-test.html");
+    }
+  } catch (_e) {}
+}
+
+function rememberedStagingReceiptTestNext() {
+  try {
+    if (!stagingReceiptHost()) return "";
+    const raw = new URLSearchParams(location.search || "").get("next") || "";
+    if (/chat\.html|messenger/i.test(raw)) return "";
+    const saved = sessionStorage.getItem(STAGING_RECEIPT_RETURN_KEY) || "";
+    if (
+      saved &&
+      window.HAVKAR_CANONICAL &&
+      typeof HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext === "function" &&
+      HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext(saved)
+    ) {
+      return "/owner-staging-receipt-test.html";
+    }
+  } catch (_e) {}
+  return "";
+}
+
+function getAllowedStagingReceiptTestNextFromUrl() {
+  try {
+    if (
+      !window.HAVKAR_CANONICAL ||
+      typeof HAVKAR_CANONICAL.safeNextPath !== "function" ||
+      typeof HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext !== "function"
+    ) {
+      return "";
+    }
+    rememberStagingReceiptTestNext();
+    const raw = new URLSearchParams(location.search || "").get("next");
+    const cleaned = HAVKAR_CANONICAL.safeNextPath(raw);
+    if (cleaned && HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext(cleaned)) {
+      return "/owner-staging-receipt-test.html";
+    }
+    return rememberedStagingReceiptTestNext();
+  } catch (_e) {}
+  return "";
+}
+
+function goAllowedStagingReceiptTestNext() {
+  const receiptNext = getAllowedStagingReceiptTestNextFromUrl();
+  if (!receiptNext) return false;
+  try {
+    sessionStorage.removeItem(STAGING_RECEIPT_RETURN_KEY);
+    if (window.HAVKAR_MESSENGER_AUTH && typeof HAVKAR_MESSENGER_AUTH.clearReturn === "function") {
+      HAVKAR_MESSENGER_AUTH.clearReturn();
+    }
+  } catch (_clear) {}
+  const target =
+    window.HAVKAR_CANONICAL &&
+    typeof window.HAVKAR_CANONICAL.sameOriginPathUrl === "function"
+      ? window.HAVKAR_CANONICAL.sameOriginPathUrl(receiptNext)
+      : new URL(receiptNext, window.location.origin).href;
+  window.location.replace(target);
+  return true;
 }
 
 function goAllowedOwnerFinanceNext() {
@@ -813,6 +947,7 @@ function goAllowedOwnerFinanceNext() {
 function isMessengerLoginFlow() {
   try {
     if (getAllowedOwnerFinanceNextFromUrl()) return false;
+    if (getAllowedStagingReceiptTestNextFromUrl()) return false;
     if (healthNextPath(new URLSearchParams(location.search || "").get("next"))) return false;
     const params = new URLSearchParams(location.search || "");
     return (
@@ -874,6 +1009,7 @@ function goAllowedHealthNext() {
 function signedInPublicDestination() {
   try {
     if (goAllowedOwnerFinanceNext()) return true;
+    if (goAllowedStagingReceiptTestNext()) return true;
     if (goAllowedHealthNext()) return true;
     const params = new URLSearchParams(location.search || "");
     const nextRaw = String(params.get("next") || "");
@@ -1207,7 +1343,13 @@ googleBtn.addEventListener("click", async () => {
                 ? nextPath
                 : "";
         const healthNext = !financeNext && typeof healthNextPath === "function" ? healthNextPath(nextPath) : "";
-        const messengerNext = financeNext || healthNext
+        rememberStagingReceiptTestNext();
+        const receiptNext =
+            !financeNext &&
+            !healthNext
+                ? getAllowedStagingReceiptTestNextFromUrl()
+                : "";
+        const messengerNext = financeNext || healthNext || receiptNext
             ? ""
             : nextPath ||
               (HAVKAR_DB_ENV === "staging"
@@ -1217,34 +1359,50 @@ googleBtn.addEventListener("click", async () => {
             HAVKAR_MESSENGER_AUTH.rememberReturn(messengerNext);
         }
         /*
-         * Owner Finance next: OAuth must return to THIS origin with next preserved.
+         * Owner Finance next: Preview uses Staging Auth and the exact branch
+         * login URL that Staging Auth accepts. Production finance stays on
+         * Production Auth and the Production login URL.
          * Messenger Staging Google: previewLoginUrl() (Production-safe messenger path).
          * Do NOT use staging.havkar.online Site-URL bridge here — production still
          * ships a stale bridge PREVIEW (daca79) that delivers OLD Messenger
          * (Buyer/Seller, no build badge). Owner 2026-12-06 12:51 failure.
          */
         let redirectTo;
-        if (financeNext && window.HAVKAR_MESSENGER_AUTH &&
-            typeof HAVKAR_MESSENGER_AUTH.previewLoginUrl === "function") {
-            redirectTo = HAVKAR_MESSENGER_AUTH.previewLoginUrl(financeNext);
-        } else if (financeNext || healthNext) {
+        if (financeNext && window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
+            typeof HAVKAR_FINANCE_PREVIEW_OAUTH.oauthRedirectUrl === "function") {
+            if (typeof HAVKAR_FINANCE_PREVIEW_OAUTH.rememberFinanceNext === "function") {
+                HAVKAR_FINANCE_PREVIEW_OAUTH.rememberFinanceNext(financeNext);
+            }
+            redirectTo = HAVKAR_FINANCE_PREVIEW_OAUTH.oauthRedirectUrl(financeNext);
+            if (!redirectTo) {
+                throw new Error("Preview finance login must start on the branch Preview domain.");
+            }
+        } else if (financeNext || healthNext || receiptNext) {
             const u = new URL("/login.html", window.location.origin);
-            u.searchParams.set("next", financeNext || healthNext);
+            u.searchParams.set("next", financeNext || healthNext || receiptNext);
             if (HAVKAR_DB_ENV === "staging") u.searchParams.set("havkar_db", "staging");
             redirectTo = u.href;
         } else if (HAVKAR_DB_ENV === "staging" || messengerNext) {
-            const pinnedLogin =
-                window.HAVKAR_MESSENGER_AUTH &&
-                typeof HAVKAR_MESSENGER_AUTH.previewLoginUrl === "function"
-                    ? HAVKAR_MESSENGER_AUTH.previewLoginUrl()
-                    : new URL(
-                          "/login.html?havkar_db=staging&next=" +
-                              encodeURIComponent(
-                                  messengerNext ||
-                                      "/chat.html?havkar_db=staging"
-                              ),
-                          window.location.origin
-                      ).href;
+            const previewHost =
+                /\.vercel\.app$/i.test(location.hostname) &&
+                location.hostname !== "havkar-app.vercel.app";
+            // Staging Auth keeps the exact Preview /login.html return.
+            // The same login URL with a query string is stored as staging.havkar.online.
+            const pinnedLogin = previewHost
+                ? (location.origin + "/login.html")
+                : (
+                    window.HAVKAR_MESSENGER_AUTH &&
+                    typeof HAVKAR_MESSENGER_AUTH.previewLoginUrl === "function"
+                        ? HAVKAR_MESSENGER_AUTH.previewLoginUrl()
+                        : new URL(
+                              "/login.html?havkar_db=staging&next=" +
+                                  encodeURIComponent(
+                                      messengerNext ||
+                                          "/chat.html?havkar_db=staging"
+                                  ),
+                              window.location.origin
+                          ).href
+                );
             redirectTo = pinnedLogin;
         } else {
             const redirectUrl = new URL(
@@ -1456,6 +1614,11 @@ async function login() {
             function(){
                 // Owner Finance allowlisted next wins over Staging→Messenger hijack.
                 if (goAllowedOwnerFinanceNext()) {
+                    return;
+                }
+
+                // Staging receipt test must return to the same receipt form.
+                if (goAllowedStagingReceiptTestNext()) {
                     return;
                 }
 
@@ -2148,7 +2311,7 @@ function authCallbackMessage(){
             window.history.replaceState(
                 {},
                 document.title,
-                window.location.pathname
+                window.location.pathname + window.location.search
             );
 
             return;
@@ -2226,6 +2389,10 @@ function authCallbackMessage(){
                 if (goAllowedOwnerFinanceNext()) return;
             }
 
+            if (getAllowedStagingReceiptTestNextFromUrl()) {
+                if (goAllowedStagingReceiptTestNext()) return;
+            }
+
             const messengerFlow =
                 isMessengerLoginFlow() ||
                 hashHasAuth;
@@ -2295,7 +2462,18 @@ function authCallbackMessage(){
   try {
     var cfg = typeof HAVKAR_RESOLVE_SUPABASE_CONFIG === "function" ? HAVKAR_RESOLVE_SUPABASE_CONFIG() : null;
     var el = document.getElementById("stagingLoginBanner");
-    if (el && cfg && cfg.env === "staging") el.style.display = "block";
+    var financeNext = window.HAVKAR_FINANCE_PREVIEW_OAUTH &&
+      typeof HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath === "function"
+        ? (
+            HAVKAR_FINANCE_PREVIEW_OAUTH.financeNextPath(
+              new URLSearchParams(location.search || "").get("next")
+            ) ||
+            (typeof HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext === "function"
+              ? HAVKAR_FINANCE_PREVIEW_OAUTH.rememberedFinanceNext()
+              : "")
+          )
+        : "";
+    if (el && cfg && cfg.env === "staging" && !financeNext) el.style.display = "block";
   } catch (_e) {}
 })();
 </script>

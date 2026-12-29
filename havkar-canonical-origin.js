@@ -124,6 +124,24 @@
     }
   }
 
+  /**
+   * Staging receipt test may return only to this exact page.
+   * The owner gate on that page is unchanged.
+   */
+  function isAllowedStagingReceiptTestNext(raw) {
+    var cleaned = safeNextPath(raw);
+    if (!cleaned) return false;
+    try {
+      var parsed = new URL(cleaned, "https://staging.havkar.online");
+      if (parsed.pathname !== "/owner-staging-receipt-test.html") return false;
+      if (parsed.username || parsed.password) return false;
+      if (parsed.search || parsed.hash) return false;
+      return true;
+    } catch (_e) {
+      return false;
+    }
+  }
+
   root.HAVKAR_CANONICAL = {
     origin: CANONICAL,
     canonicalOrigin: canonicalOrigin,
@@ -131,6 +149,7 @@
     sameOriginPathUrl: sameOriginPathUrl,
     safeNextPath: safeNextPath,
     isAllowedOwnerFinanceNext: isAllowedOwnerFinanceNext,
+    isAllowedStagingReceiptTestNext: isAllowedStagingReceiptTestNext,
     isHavkarProductionHost: isHavkarProductionHost,
     isVercelPreviewHost: isVercelPreviewHost
   };

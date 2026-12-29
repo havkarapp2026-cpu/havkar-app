@@ -1,4 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const require = createRequire(
+    typeof __filename === "string"
+        ? __filename
+        : path.join(process.cwd(), "api/accommodation-review.js")
+);
 
 const REVIEW_DECISIONS = new Set([
     "needs_more_info",
@@ -37,6 +45,11 @@ function bearerToken(req) {
 }
 
 function serviceClient() {
+    const preview = require("../lib/havkar-preview-supabase.cjs");
+    if (preview.isPreviewRuntime()) {
+        const admin = preview.previewAdminClient();
+        return admin.ok ? admin.client : null;
+    }
     if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
         return null;
     }
@@ -53,7 +66,7 @@ function serviceClient() {
     );
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
     if (req.method !== "POST") {
         res.setHeader("Allow", "POST");
         return res.status(405).json({ error: "Method not allowed" });
@@ -124,4 +137,8 @@ export default async function handler(req, res) {
         activation_note:
             "Property decision recorded only. Public publish, Identity Verified, and guest booking/charges stay OFF until Owner+counsel authorize identity bridge (badges alone ≠ legal KYC) and commercial terms."
     });
+}
+
+export default function previewIsolatedAccommodationReview(req, res) {
+    return require("../lib/havkar-preview-supabase.cjs").runWithRequest(req, () => handler(req, res));
 }

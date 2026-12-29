@@ -282,6 +282,25 @@
     if (/^\/?health(?:-[a-z0-9-]+)?\.html(?:[?#].*)?$/i.test(nextParam)) {
       return false;
     }
+    if (
+      root.HAVKAR_CANONICAL &&
+      typeof root.HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext === "function" &&
+      root.HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext(nextParam)
+    ) {
+      return false;
+    }
+    try {
+      if (
+        !nextParam &&
+        root.HAVKAR_CANONICAL &&
+        typeof root.HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext === "function" &&
+        root.HAVKAR_CANONICAL.isAllowedStagingReceiptTestNext(
+          sessionStorage.getItem("havkar_staging_receipt_return_v1") || ""
+        )
+      ) {
+        return false;
+      }
+    } catch (_receiptRemember) {}
     var messengerLike =
       /chat\.html|login\.html|messenger/i.test(path) ||
       /havkar_db=staging|hm_deliv|next=.*chat/i.test(String(location.search || ""));

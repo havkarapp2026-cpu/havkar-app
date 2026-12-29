@@ -18,6 +18,8 @@ process.env.GOOGLE_TRANSLATION_CLIENT_EMAIL = "translate-test@example.com";
 process.env.GOOGLE_TRANSLATION_PRIVATE_KEY = pem;
 process.env.SUPABASE_URL = "https://example.supabase.co";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "test-service-role-value";
+process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY = "staging-service-role";
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon";
 delete process.env.HAVKAR_TRANSLATE_SOFT_KILL;
 delete process.env.HAVKAR_TRANSLATE_FORCE_MOCK;
@@ -25,6 +27,8 @@ delete process.env.TRUSTED_CLIENT_IP_HEADER;
 
 const calls = { rpc: [], fetch: [], getUser: 0 };
 const durable = new Map();
+const claims = new Map();
+let softKillDb = false;
 
 let floodAllowed = true;
 let paidAllowed = true;
@@ -103,7 +107,23 @@ require.cache[supabasePath] = {
             return Promise.resolve({ data: true, error: null });
           }
           if (name === "havkar_translation_get_soft_kill") {
-            return Promise.resolve({ data: false, error: null });
+            return Promise.resolve({ data: softKillDb, error: null });
+          }
+          if (name === "translation_google_claim") {
+            const key = args.p_cache_key;
+            const existing = claims.get(key);
+            if (existing && existing.token !== args.p_claim_token) {
+              return Promise.resolve({ data: false, error: null });
+            }
+            claims.set(key, { token: args.p_claim_token, at: Date.now() });
+            return Promise.resolve({ data: true, error: null });
+          }
+          if (name === "translation_google_release") {
+            const existing = claims.get(args.p_cache_key);
+            if (existing && existing.token === args.p_claim_token) {
+              claims.delete(args.p_cache_key);
+            }
+            return Promise.resolve({ data: true, error: null });
           }
           if (name === "havkar_translation_set_soft_kill") {
             return Promise.resolve({
@@ -136,6 +156,7 @@ global.fetch = async (url, options = {}) => {
   }
   if (href.includes(":translateText")) {
     const body = JSON.parse(options.body);
+    await new Promise((resolve) => setTimeout(resolve, 250));
     return {
       ok: true,
       status: 200,
@@ -291,10 +312,14 @@ for (let i = 0; i < 5; i += 1) {
 const gAfter = googleTranslateCalls();
 assert.equal(gAfter - gBefore, 1, "5 reopen-equivalent calls → 1 Google-bound");
 
-// Preview mock path
+// Preview uses already configured credentials when present.
 process.env.VERCEL_ENV = "preview";
+process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
+process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable";
 delete process.env.HAVKAR_TRANSLATE_ALLOW_GOOGLE;
+assert.equal(handler.mayCallGoogle("https://havkar-app-git-x-havkarapp2026-4055s-projects.vercel.app"), true);
 const gPrev = googleTranslateCalls();
+const previewPhrase = "Preview only " + Date.now();
 res = await invoke(
   "POST",
   {
@@ -302,11 +327,50 @@ res = await invoke(
     authorization: "Bearer user-token",
     "x-vercel-forwarded-for": "203.0.113.10"
   },
-  { body: { text: "Preview only " + Date.now(), targetLanguage: "fa" } }
+  { body: { text: previewPhrase, targetLanguage: "fa" } }
 );
 assert.equal(res.statusCode, 200);
-assert.match(JSON.parse(res.body).translatedText, /^\[mock:fa\]/);
-assert.equal(googleTranslateCalls(), gPrev, "preview never calls Google");
+assert.equal(JSON.parse(res.body).mocked, false);
+assert.equal(JSON.parse(res.body).translatedText, "tr:" + previewPhrase);
+assert.equal(googleTranslateCalls(), gPrev + 1, "preview calls Google when credentials are present");
+
+// Concurrent identical misses must share one mocked Google call.
+durable.clear();
+claims.clear();
+const concurrentPhrase = "Concurrent claim phrase " + Date.now();
+const gConcurrent = googleTranslateCalls();
+const concurrent = await Promise.all([
+  invoke("POST", authHeaders, { body: { text: concurrentPhrase, targetLanguage: "fa" } }),
+  invoke("POST", authHeaders, { body: { text: concurrentPhrase, targetLanguage: "fa" } })
+]);
+assert.equal(concurrent[0].statusCode, 200);
+assert.equal(concurrent[1].statusCode, 200);
+assert.equal(JSON.parse(concurrent[0].body).translatedText, "tr:" + concurrentPhrase);
+assert.equal(JSON.parse(concurrent[1].body).translatedText, "tr:" + concurrentPhrase);
+assert.equal(googleTranslateCalls() - gConcurrent, 1, "concurrent misses call Google once");
+
+// Usage cap rejects before Google.
+dailyAllowed = false;
+const gCap = googleTranslateCalls();
+res = await invoke("POST", authHeaders, {
+  body: { text: "Cap phrase " + Date.now(), targetLanguage: "fa" }
+});
+assert.equal(res.statusCode, 429);
+assert.equal(googleTranslateCalls(), gCap, "daily cap does not call Google");
+dailyAllowed = true;
+
+// Emergency cut-off rejects Google and keeps the original text.
+await new Promise((resolve) => setTimeout(resolve, 5100));
+softKillDb = true;
+const gKill = googleTranslateCalls();
+const killPhrase = "Emergency cutoff phrase " + Date.now();
+res = await invoke("POST", authHeaders, {
+  body: { text: killPhrase, targetLanguage: "fa" }
+});
+assert.equal(res.statusCode, 200);
+assert.equal(JSON.parse(res.body).translatedText, killPhrase);
+assert.equal(googleTranslateCalls(), gKill, "soft kill does not call Google");
+softKillDb = false;
 
 console.log("TRANSLATE_COST_CONTROLS_TEST_OK");
 console.log(

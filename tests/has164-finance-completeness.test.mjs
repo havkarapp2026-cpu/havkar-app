@@ -86,7 +86,9 @@ test("Income split separates HAVKAR income, flow-through, fees, refunds, ceiling
   });
   // Inject synthetic nets via direct object
   const synthetic = Object.assign({}, snap, {
-    ledger_revenue_credits_cents: 500000,
+    ledger_revenue_credits_cents: 580000,
+    commercial_revenue_cents: 500000,
+    owner_test_revenue_cents: 80000,
     processor_fees_cents: 3200,
     refunds_cents: 499,
     flow_through_liability_cents: 70000,
@@ -98,6 +100,7 @@ test("Income split separates HAVKAR income, flow-through, fees, refunds, ceiling
   });
   const split = buildIncomeSplitSummary(synthetic);
   assert.equal(split.havkar_real_income_cents, 500000);
+  assert.equal(split.forfettario_ceiling.ytd_havkar_income_cents, 500000);
   assert.equal(split.payment_processing_costs_cents, 3200);
   assert.equal(split.refunds_cents, 499);
   assert.equal(split.customer_supplier_owned_received_cents, 70000);

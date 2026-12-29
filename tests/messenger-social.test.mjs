@@ -91,6 +91,20 @@ test("chat.html loads social modules without rewriting tip marker wholesale", ()
   assert.match(chat, /hm-wa-20261213r/);
 });
 
+test("messenger-social Production publishable default matches the Production key", () => {
+  const api = read("lib/havkar-messenger-social-api.cjs");
+  const calls = read("lib/havkar-messenger-calls-api.cjs");
+  function productionDefault(source) {
+    const from = source.indexOf("gispovnciifgikvgpzck");
+    assert.notEqual(from, -1);
+    const match = source.slice(from).match(/sb_publishable_[A-Za-z0-9_]+/);
+    return match ? match[0] : "";
+  }
+  assert.equal(Boolean(productionDefault(api)), true);
+  assert.equal(productionDefault(api) === productionDefault(calls), true);
+  assert.equal(api.includes("MyjevwYg"), false);
+});
+
 test("API route + vercel rewrite for messenger-social", () => {
   const api = read("lib/havkar-messenger-social-api.cjs");
   const vercel = read("vercel.json");

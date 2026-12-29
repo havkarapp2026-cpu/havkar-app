@@ -1,7 +1,7 @@
 /**
  * HAVKAR Translation API
  * Server-side Google Cloud Translation (v3) with durable cache, auth,
- * skip rules, mock-on-preview, and Owner usage monitoring.
+ * skip rules, Preview uses configured Google credentials, and Owner usage monitoring.
  *
  * Env (Vercel):
  *   GOOGLE_TRANSLATION_PROJECT_ID | GOOGLE_CLOUD_PROJECT_ID
@@ -10,7 +10,7 @@
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
  *   HAVKAR_STAGING_SUPABASE_URL, HAVKAR_STAGING_SERVICE_ROLE_KEY
  *     → Preview-only JWT fallback (Staging logins). Never used to authorize
- *       Production paid Google; mayCallGoogle still blocks Preview.
+ *       Production Staging sessions stay mock. Preview may call Google when credentials are present.
  *   NEXT_PUBLIC_SUPABASE_ANON_KEY (Owner usage RPC)
  *   HAVKAR_TRANSLATE_SOFT_KILL=1  → no Google; cache/mock only (Owner)
  *   HAVKAR_TRANSLATE_PRICE_PER_MILLION (default 20)
@@ -172,25 +172,27 @@ function isProductionPaidHost(origin) {
 /**
  * Paid Google calls only on Production host (havkar.online).
  * Preview / non-production / soft-kill (env or DB) → mock or cache only.
- * Multi-instance note: in-process singleFlight does not span serverless
- * isolates; durable cache + upsert collapses repeats. Residual window:
- * two cold instances can both miss cache once for the same key, then both
- * store — at most one extra Google call per key until cache warms.
+ * Cross-instance duplicate prevention uses a Staging/Production claim row.
+ * If the claim cannot be taken, this instance waits for the durable cache
+ * and does not call Google. A missing claim function fails closed.
  */
 function mayCallGoogle(origin, softKillDb, authProject) {
   if (softKillDb === true) {
     return false;
   }
-  /* Staging sessions on Production may paint mock translations only.
-     They must never spend Production Google quota. */
-  if (String(authProject || "") === "staging") {
+  /* Staging sessions on Production stay mock-only.
+     Preview may use the already configured translation credentials. */
+  if (
+    String(authProject || "") === "staging" &&
+    String(process.env.VERCEL_ENV || "").toLowerCase() !== "preview"
+  ) {
     return false;
   }
   if (String(process.env.HAVKAR_TRANSLATE_SOFT_KILL || "").trim() === "1") {
     return false;
   }
   if (String(process.env.VERCEL_ENV || "").toLowerCase() === "preview") {
-    return false;
+    return true;
   }
   if (String(process.env.NODE_ENV || "").toLowerCase() === "test") {
     return false;
@@ -340,6 +342,14 @@ function trustedClientIp(req) {
 }
 
 function getSupabaseAdmin() {
+  const preview = require("../lib/havkar-preview-supabase.cjs");
+  if (preview.isPreviewRuntime()) {
+    const admin = preview.previewAdminClient();
+    if (admin.ok && !preview.isProductionSupabaseUrl(admin.url)) return admin.client;
+    const authClient = preview.previewAuthClient();
+    if (!authClient.ok || preview.isProductionSupabaseUrl(authClient.url)) return null;
+    return authClient.client;
+  }
   const url = process.env.SUPABASE_URL || "";
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   if (!url || !serviceRoleKey) return null;
@@ -357,6 +367,16 @@ function getSupabaseAdmin() {
  * env does not carry Staging secrets.
  */
 function getStagingSupabaseAdmin() {
+  const preview = require("../lib/havkar-preview-supabase.cjs");
+  if (preview.isPreviewRuntime()) {
+    const cfg = preview.previewStagingConfig();
+    if (!cfg.ok) return null;
+    const key = cfg.service || cfg.publishable;
+    if (!cfg.url || !key || preview.isProductionSupabaseUrl(cfg.url)) return null;
+    return createClient(cfg.url, key, {
+      auth: { persistSession: false, autoRefreshToken: false }
+    });
+  }
   const url =
     process.env.HAVKAR_STAGING_SUPABASE_URL ||
     process.env.STAGING_SUPABASE_URL ||
@@ -374,6 +394,22 @@ function getStagingSupabaseAdmin() {
   });
 }
 
+function translateUserRpcTarget() {
+  const preview = require("../lib/havkar-preview-supabase.cjs");
+  if (preview.isPreviewRuntime()) {
+    const cfg = preview.previewStagingConfig();
+    if (!cfg.ok) return { url: "", anon: "" };
+    return { url: cfg.url, anon: cfg.publishable };
+  }
+  return {
+    url: process.env.SUPABASE_URL || "",
+    anon:
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+      process.env.SUPABASE_ANON_KEY ||
+      ""
+  };
+}
+
 function bearerToken(req) {
   const authorization = headerValue(req, "authorization");
   if (!authorization.startsWith("Bearer ")) return "";
@@ -384,6 +420,24 @@ async function requireHavkarUser(req) {
   const accessToken = bearerToken(req);
   if (!accessToken) {
     return { user: null, status: 401, error: "Authentication required." };
+  }
+  const preview = require("../lib/havkar-preview-supabase.cjs");
+  if (preview.isPreviewRuntime()) {
+    const staging = getStagingSupabaseAdmin();
+    if (!staging) {
+      return { user: null, status: 503, error: "Translation is temporarily unavailable." };
+    }
+    const staged = await staging.auth.getUser(accessToken);
+    if (!staged.error && staged.data?.user) {
+      return {
+        user: staged.data.user,
+        status: null,
+        error: null,
+        accessToken,
+        authProject: "staging"
+      };
+    }
+    return { user: null, status: 401, error: "Invalid or expired session." };
   }
   const supabase = getSupabaseAdmin();
   if (!supabase) {
@@ -423,12 +477,11 @@ async function requireHavkarUser(req) {
   return { user: null, status: 401, error: "Invalid or expired session." };
 }
 
+
 async function userIsOwner(accessToken) {
-  const url = process.env.SUPABASE_URL || "";
-  const anon =
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    process.env.SUPABASE_ANON_KEY ||
-    "";
+  const target = translateUserRpcTarget();
+  const url = target.url;
+  const anon = target.anon;
   if (!url || !anon || !accessToken) return false;
   try {
     const client = createClient(url, anon, {
@@ -971,6 +1024,63 @@ async function singleFlightRun(key, fn) {
   return promise;
 }
 
+function translationClaimKey(flightKey) {
+  return crypto.createHash("sha256").update(String(flightKey || "")).digest("hex");
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function claimGoogleFlight(claimKey) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) return { ok: false, owned: false, token: "" };
+  const token = crypto.randomUUID();
+  try {
+    const { data, error } = await supabase.rpc("translation_google_claim", {
+      p_cache_key: claimKey,
+      p_claim_token: token,
+      p_ttl_seconds: 20
+    });
+    if (error) return { ok: false, owned: false, token: "" };
+    return { ok: true, owned: data === true, token };
+  } catch (_e) {
+    return { ok: false, owned: false, token: "" };
+  }
+}
+
+async function releaseGoogleFlight(claimKey, token) {
+  const supabase = getSupabaseAdmin();
+  if (!supabase || !token) return;
+  try {
+    await supabase.rpc("translation_google_release", {
+      p_cache_key: claimKey,
+      p_claim_token: token
+    });
+  } catch (_e) {
+    console.error("[HAVKAR Translation] claim release failed");
+  }
+}
+
+async function waitForDurableTexts(texts, sourceLanguage, targetLanguage) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const hits = [];
+    for (const text of texts) {
+      const cached = await lookupDurableCache(
+        makeCacheKey(text, sourceLanguage, targetLanguage)
+      );
+      if (!cached) {
+        hits.length = 0;
+        break;
+      }
+      hits.push(cached);
+    }
+    if (hits.length === texts.length) return hits;
+    await sleep(150);
+  }
+  return null;
+}
+
 async function handler(req, res) {
   const cors = applyCors(req, res);
   if (!cors.allowed) {
@@ -1010,11 +1120,9 @@ async function handler(req, res) {
           90,
           Math.max(1, Number(req.query?.days) || 14)
         );
-        const url = process.env.SUPABASE_URL || "";
-        const anon =
-          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-          process.env.SUPABASE_ANON_KEY ||
-          "";
+        const target = translateUserRpcTarget();
+        const url = target.url;
+        const anon = target.anon;
         const client = createClient(url, anon, {
           global: {
             headers: { Authorization: `Bearer ${auth.accessToken}` }
@@ -1161,11 +1269,9 @@ async function handler(req, res) {
         });
       }
       const enabled = body.softKill === true || body.soft_kill === true;
-      const url = process.env.SUPABASE_URL || "";
-      const anon =
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-        process.env.SUPABASE_ANON_KEY ||
-        "";
+      const target = translateUserRpcTarget();
+      const url = target.url;
+      const anon = target.anon;
       const client = createClient(url, anon, {
         global: {
           headers: { Authorization: `Bearer ${auth.accessToken}` }
@@ -1332,25 +1438,79 @@ async function handler(req, res) {
     if (missingTexts.length) {
       const missChars = missingTexts.reduce((s, t) => s + t.length, 0);
       const softKillDb = await readSoftKillFromDb();
+      const translationDbReady = Boolean(getSupabaseAdmin());
       const allowGoogle =
+        translationDbReady &&
         mayCallGoogle(cors.origin, softKillDb, auth.authProject) &&
         credentialsReady();
 
       if (allowGoogle) {
+        const flightKey = missingTexts
+          .map((t) => makeCacheKey(t, sourceLanguage, targetLanguage))
+          .join("|");
+        const claimKey = translationClaimKey(flightKey);
+        const claim = await claimGoogleFlight(claimKey);
+        if (!claim.ok) {
+          return sendJSON(res, 503, {
+            ok: false,
+            error: "Translation is temporarily unavailable."
+          });
+        }
+        if (!claim.owned) {
+          const waited = await waitForDurableTexts(
+            missingTexts,
+            sourceLanguage,
+            targetLanguage
+          );
+          if (!waited) {
+            return sendJSON(res, 503, {
+              ok: false,
+              error: "Translation is temporarily unavailable."
+            });
+          }
+          for (let position = 0; position < waited.length; position += 1) {
+            results[missingIndexes[position]] = {
+              ...waited[position],
+              cached: true
+            };
+          }
+          cacheHits += waited.length;
+        } else {
+        const already = [];
+        for (const text of missingTexts) {
+          const cached = await lookupDurableCache(
+            makeCacheKey(text, sourceLanguage, targetLanguage)
+          );
+          if (!cached) {
+            already.length = 0;
+            break;
+          }
+          already.push(cached);
+        }
+        if (already.length === missingTexts.length) {
+          await releaseGoogleFlight(claimKey, claim.token);
+          for (let position = 0; position < already.length; position += 1) {
+            results[missingIndexes[position]] = {
+              ...already[position],
+              cached: true
+            };
+          }
+          cacheHits += already.length;
+        } else {
         const daily = await consumeUserDaily(auth.user.id, missChars);
         if (!daily.ok) {
+          await releaseGoogleFlight(claimKey, claim.token);
           return sendBudgetResult(res, daily);
         }
         const paid = await consumePaid(clientIp, auth.user.id, missChars);
         if (!paid.ok) {
+          await releaseGoogleFlight(claimKey, claim.token);
           return sendBudgetResult(res, paid);
         }
 
-        const flightKey = missingTexts
-          .map((t) => makeCacheKey(t, sourceLanguage, targetLanguage))
-          .join("|");
-
-        const googleTranslations = await singleFlightRun(flightKey, () =>
+        let googleTranslations;
+        try {
+        googleTranslations = await singleFlightRun(flightKey, () =>
           translateTextsGoogle({
             texts: missingTexts,
             sourceLanguage,
@@ -1358,8 +1518,13 @@ async function handler(req, res) {
             mimeType
           })
         );
+        } catch (googleError) {
+          await releaseGoogleFlight(claimKey, claim.token);
+          throw googleError;
+        }
 
         if (googleTranslations.length !== missingTexts.length) {
+          await releaseGoogleFlight(claimKey, claim.token);
           throw new Error(
             "Google returned an unexpected number of translations."
           );
@@ -1407,20 +1572,21 @@ async function handler(req, res) {
             sameLanguage
           };
           results[originalIndex] = normalized;
-          if (!sameLanguage) {
-            const cacheKey = makeCacheKey(
-              originalText,
-              sourceLanguage,
-              targetLanguage
-            );
-            await storeDurableCache(
-              cacheKey,
-              sourceLanguage,
-              targetLanguage,
-              originalText,
-              finalText
-            );
-          }
+          const cacheKey = makeCacheKey(
+            originalText,
+            sourceLanguage,
+            targetLanguage
+          );
+          await storeDurableCache(
+            cacheKey,
+            sourceLanguage,
+            targetLanguage,
+            originalText,
+            finalText
+          );
+        }
+        await releaseGoogleFlight(claimKey, claim.token);
+        }
         }
       } else {
         const softKill =
@@ -1520,7 +1686,9 @@ async function handler(req, res) {
   }
 }
 
-module.exports = handler;
+module.exports = function previewIsolatedTranslateHandler(req, res) {
+  return require("../lib/havkar-preview-supabase.cjs").runWithRequest(req, () => handler(req, res));
+};
 module.exports.googleLanguageCode = googleLanguageCode;
 module.exports.havkarLanguageCode = havkarLanguageCode;
 module.exports.shouldSkipTranslation = shouldSkipTranslation;

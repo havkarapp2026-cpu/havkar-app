@@ -184,7 +184,7 @@ main { max-width:760px; margin:auto; padding:18px 14px; }
   width:9px;
   height:9px;
   border-radius:50%;
-  background:var(--green);
+  background:#8A4B08;
   margin-top:5px;
   flex-shrink:0;
 }
@@ -330,11 +330,16 @@ body.dark-mode .notification-message { color:#bdc9bd; }
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
+const HAVKAR_ACTIVE_SUPABASE =
+  typeof window.HAVKAR_RESOLVE_SUPABASE_CONFIG === "function"
+    ? window.HAVKAR_RESOLVE_SUPABASE_CONFIG()
+    : window.HAVKAR_SUPABASE_CONFIG;
+
 const SUPABASE_URL =
-  window.HAVKAR_SUPABASE_CONFIG.url;
+  HAVKAR_ACTIVE_SUPABASE.url;
 
 const SUPABASE_KEY =
-  window.HAVKAR_SUPABASE_CONFIG.publishableKey;
+  HAVKAR_ACTIVE_SUPABASE.publishableKey;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 

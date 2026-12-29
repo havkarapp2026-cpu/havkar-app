@@ -1,7 +1,7 @@
 /**
  * Preview Staging JWT fallback for /api/translate.
  * Production VERCEL_ENV must NOT accept Staging-only tokens.
- * Preview stays mock-Google (no paid calls).
+ * Preview Staging JWT fallback. This harness has no Google credentials, so Preview stays mock.
  */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -13,8 +13,9 @@ process.env.VERCEL = "1";
 process.env.VERCEL_ENV = "preview";
 process.env.SUPABASE_URL = "https://primary.supabase.co";
 process.env.SUPABASE_SERVICE_ROLE_KEY = "primary-service-role";
-process.env.HAVKAR_STAGING_SUPABASE_URL = "https://staging.supabase.co";
+process.env.HAVKAR_STAGING_SUPABASE_URL = "https://keglioewbkgdabsizvys.supabase.co";
 process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY = "staging-service-role";
+process.env.HAVKAR_STAGING_PUBLISHABLE_KEY = "staging-publishable";
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "test-anon";
 delete process.env.HAVKAR_TRANSLATE_ALLOW_GOOGLE;
 delete process.env.HAVKAR_TRANSLATE_SOFT_KILL;
@@ -39,7 +40,7 @@ require.cache[supabasePath] = {
                 error: { message: "invalid for primary" }
               });
             }
-            if (String(url).includes("staging") && token === "staging-jwt") {
+            if (String(url).includes("keglioewbkgdabsizvys") && token === "staging-jwt") {
               return Promise.resolve({
                 data: { user: { id: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee" } },
                 error: null
@@ -115,7 +116,7 @@ async function invoke(env, token) {
   return res;
 }
 
-test("Preview accepts Staging JWT after primary auth miss (mock Google)", async () => {
+test("Preview accepts Staging JWT without calling primary Auth", async () => {
   const res = await invoke("preview", "staging-jwt");
   assert.equal(res.statusCode, 200);
   const body = JSON.parse(res.body);
@@ -123,8 +124,27 @@ test("Preview accepts Staging JWT after primary auth miss (mock Google)", async 
   assert.equal(body.mocked, true);
   assert.match(body.translatedText, /^\[mock:it\]/);
   assert.ok(
-    calls.getUserByUrl.some((c) => String(c.url).includes("staging")),
+    calls.getUserByUrl.some((c) => String(c.url).includes("keglioewbkgdabsizvys")),
     "staging getUser must run on Preview"
+  );
+  assert.equal(
+    calls.getUserByUrl.some((c) => String(c.url).includes("primary")),
+    false,
+    "Preview must not call primary/Production Auth"
+  );
+});
+
+test("Preview rejects unknown tokens without calling primary Auth", async () => {
+  const res = await invoke("preview", "not-a-real-token");
+  assert.equal(res.statusCode, 401);
+  assert.equal(
+    calls.getUserByUrl.some((c) => String(c.url).includes("primary")),
+    false,
+    "Preview must not call primary/Production Auth"
+  );
+  assert.ok(
+    calls.getUserByUrl.some((c) => String(c.url).includes("keglioewbkgdabsizvys")),
+    "Preview Auth must use Staging"
   );
 });
 
@@ -136,7 +156,7 @@ test("Production accepts Staging JWT after primary miss, mock Google only", asyn
   assert.equal(body.mocked, true);
   assert.match(body.translatedText, /^\[mock:it\]/);
   assert.ok(
-    calls.getUserByUrl.some((c) => String(c.url).includes("staging")),
+    calls.getUserByUrl.some((c) => String(c.url).includes("keglioewbkgdabsizvys")),
     "Production may validate Staging JWT for havkar_db=staging sessions"
   );
 });

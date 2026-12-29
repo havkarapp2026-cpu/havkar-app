@@ -1,5 +1,13 @@
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const require = createRequire(
+  typeof __filename === "string"
+    ? __filename
+    : path.join(process.cwd(), "api/create-event-checkout.js")
+);
 import {
   cardPaymentsAllowed,
   stripeSecretMode,
@@ -35,6 +43,7 @@ import {
 } from "../lib/stellar-checkout.cjs";
 let stripeClient = null;
 let supabaseAdminClient = null;
+let supabaseAdminClientPreview = null;
 
 async function loadJobsServicesPayments() {
   return import("../lib/jobs-services-payments.cjs");
@@ -82,46 +91,66 @@ function getStripe() {
   return stripeClient;
 }
 
+function loadPreviewSupabase() {
+  if (typeof require === "function") {
+    return require("../lib/havkar-preview-supabase.cjs");
+  }
+  if (typeof globalThis.require === "function") {
+    return globalThis.require("../lib/havkar-preview-supabase.cjs");
+  }
+  throw new Error("preview_supabase_loader_unavailable");
+}
+
 function getSupabaseAdmin() {
-  if (!supabaseAdminClient) {
-    const { isPreviewRuntime } = require("../lib/stripe-runtime.cjs");
-    let supabaseUrl = process.env.SUPABASE_URL;
-    let serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    // Preview must authenticate and write against Staging only.
-    if (isPreviewRuntime(process.env)) {
-      supabaseUrl =
-        process.env.HAVKAR_STAGING_SUPABASE_URL ||
-        "https://keglioewbkgdabsizvys.supabase.co";
-      serviceRoleKey = process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY || "";
-      let host = "";
-      try {
-        host = new URL(String(supabaseUrl || "")).host;
-      } catch (_err) {
-        host = "";
-      }
-      if (
-        !serviceRoleKey ||
-        host !== "keglioewbkgdabsizvys.supabase.co" ||
-        host === "gispovnciifgikvgpzck.supabase.co"
-      ) {
-        throw new Error("preview_must_not_use_production_supabase");
-      }
-    }
-
-    supabaseAdminClient = createClient(
-      supabaseUrl,
-      serviceRoleKey,
-      {
-        auth: {
-          persistSession: false,
-          autoRefreshToken: false,
-        },
-      }
-    );
+  const preview = loadPreviewSupabase();
+  const previewRuntime = preview.isPreviewRuntime(process.env);
+  if (supabaseAdminClient && supabaseAdminClientPreview === previewRuntime) {
+    return supabaseAdminClient;
   }
 
+  let supabaseUrl = process.env.SUPABASE_URL;
+  let serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  // Preview and test hosts must authenticate and write against Staging only.
+  if (previewRuntime) {
+    const admin = preview.previewAdminClient(process.env);
+    if (!admin.ok) {
+      throw new Error("preview_must_not_use_production_supabase");
+    }
+    supabaseUrl = admin.url;
+    serviceRoleKey = admin.key;
+  }
+
+  supabaseAdminClient = createClient(
+    supabaseUrl,
+    serviceRoleKey,
+    {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false,
+      },
+    }
+  );
+  supabaseAdminClientPreview = previewRuntime;
   return supabaseAdminClient;
+}
+
+function previewOwnershipUrl(options) {
+  const preview = loadPreviewSupabase();
+  if (preview.isPreviewRuntime(process.env)) {
+    const cfg = preview.previewStagingConfig(process.env);
+    return cfg.ok ? cfg.url : "";
+  }
+  return (options && options.fallback) || process.env.SUPABASE_URL;
+}
+
+function previewOwnershipKey(options) {
+  const preview = loadPreviewSupabase();
+  if (preview.isPreviewRuntime(process.env)) {
+    const cfg = preview.previewStagingConfig(process.env);
+    return cfg.ok ? cfg.service : "";
+  }
+  return (options && options.fallback) || process.env.SUPABASE_SERVICE_ROLE_KEY;
 }
 
 function isOwnershipRequest(req) {
@@ -822,8 +851,8 @@ async function buildPaymentActivationStatus() {
     const ownership = await handleMainnetWalletOwnership(
       { action: "mainnet_ownership_status" },
       {
-        supabaseUrl: process.env.SUPABASE_URL,
-        serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY
+        supabaseUrl: previewOwnershipUrl(),
+        serviceRoleKey: previewOwnershipKey()
       }
     );
 
@@ -1262,10 +1291,21 @@ async function authenticateUser(req) {
     };
   }
 
+  const preview = loadPreviewSupabase();
+  const authClient = preview.isPreviewRuntime(process.env)
+    ? preview.previewAuthClient(process.env)
+    : { ok: true, client: getSupabaseAdmin() };
+  if (!authClient.ok || !authClient.client) {
+    return {
+      user: null,
+      error: "Invalid or expired session",
+    };
+  }
+
   const {
     data,
     error,
-  } = await getSupabaseAdmin().auth.getUser(accessToken);
+  } = await authClient.client.auth.getUser(accessToken);
 
   if (error || !data?.user) {
     return {
@@ -2168,7 +2208,7 @@ export const config = {
   maxDuration: 300
 };
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   const gateAction = String((req && req.query && req.query.havkarAction) || "");
   if (gateAction === "notFound") {
     const fs = require("fs");
@@ -2219,6 +2259,11 @@ export default async function handler(req, res) {
     }
     const auth = await authorizePage(req, page);
     if (!auth.ok) {
+      if (auth.status === 404) {
+        res.statusCode = 404;
+        res.setHeader("Content-Type", "text/plain; charset=utf-8");
+        return res.end("Not found");
+      }
       res.statusCode = auth.status === 403 ? 403 : 401;
       if (isGatedScript(page)) {
         res.setHeader("Content-Type", "text/javascript; charset=utf-8");
@@ -8998,8 +9043,8 @@ export default async function handler(req, res) {
         handleMainnetWalletOwnership
       } = await import("../lib/stellar-mainnet-ownership.cjs");
       const result = await handleMainnetWalletOwnership(req.body, {
-        supabaseUrl: process.env.SUPABASE_URL,
-        serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY
+        supabaseUrl: previewOwnershipUrl(),
+        serviceRoleKey: previewOwnershipKey()
       });
 
       return res.status(result.status || 500).json(result);
@@ -9031,14 +9076,18 @@ export default async function handler(req, res) {
     try {
       const { handleWalletOwnership } = await import("../lib/stellar-ownership.cjs");
       const result = await handleWalletOwnership(req.body, {
-        supabaseUrl:
-          process.env.HAVKAR_OWNERSHIP_SUPABASE_URL ||
-          process.env.HAVKAR_STAGING_SUPABASE_URL ||
-          process.env.SUPABASE_URL,
-        serviceRoleKey:
-          process.env.HAVKAR_OWNERSHIP_SUPABASE_SERVICE_ROLE_KEY ||
-          process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY ||
-          process.env.SUPABASE_SERVICE_ROLE_KEY
+        supabaseUrl: previewOwnershipUrl({
+          fallback:
+            process.env.HAVKAR_OWNERSHIP_SUPABASE_URL ||
+            process.env.HAVKAR_STAGING_SUPABASE_URL ||
+            process.env.SUPABASE_URL
+        }),
+        serviceRoleKey: previewOwnershipKey({
+          fallback:
+            process.env.HAVKAR_OWNERSHIP_SUPABASE_SERVICE_ROLE_KEY ||
+            process.env.HAVKAR_STAGING_SERVICE_ROLE_KEY ||
+            process.env.SUPABASE_SERVICE_ROLE_KEY
+        })
       });
 
       return res.status(result.status).json(result);
@@ -9081,9 +9130,14 @@ export default async function handler(req, res) {
       "xlm";
 
   /* XLM is a separate Stellar rail — do not require Stripe secrets for quotes/verify. */
+  const previewRuntime = loadPreviewSupabase().isPreviewRuntime(process.env);
+  const previewCfg = previewRuntime
+    ? loadPreviewSupabase().previewStagingConfig(process.env)
+    : null;
   if (
-    !process.env.SUPABASE_URL ||
-    !process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    (previewRuntime && (!previewCfg || !previewCfg.ok)) ||
+    (!previewRuntime &&
+      (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY)) ||
     (!isXlmPaymentRequest && !process.env.STRIPE_SECRET_KEY)
   ) {
     console.error(
@@ -9092,6 +9146,7 @@ export default async function handler(req, res) {
         has_supabase_url: Boolean(process.env.SUPABASE_URL),
         has_service_role: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
         has_stripe_secret: Boolean(process.env.STRIPE_SECRET_KEY),
+        preview_runtime: previewRuntime,
         xlm_request: isXlmPaymentRequest
       }
     );
@@ -9784,4 +9839,8 @@ export default async function handler(req, res) {
       "Unable to create checkout"
     );
   }
+}
+
+export default function previewIsolatedCheckoutHandler(req, res) {
+  return loadPreviewSupabase().runWithRequest(req, () => handler(req, res));
 }
