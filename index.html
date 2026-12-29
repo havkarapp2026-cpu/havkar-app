@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="en" data-havkar-entry="home">
 <head>
+<script>
+/* Staging Auth sends a reset link here when it does not accept the requested
+   return address. Removing the entry marker stops the first-visit language
+   redirect from replacing this one. */
+if (location.hostname === "staging.havkar.online" && /[#&]type=recovery(?:&|$)/.test(location.hash)) {
+  document.documentElement.removeAttribute("data-havkar-entry");
+  location.replace("/login.html" + location.hash);
+}
+</script>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
