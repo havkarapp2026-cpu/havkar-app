@@ -198,7 +198,19 @@ test("messenger chat next regression: login still remembers messenger intent", (
   assert.match(bridge, /defaultMessengerPath/);
   assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
   assert.doesNotMatch(bridge, /BUILD_DELIVERY = "hm-wa-20261212g"/);
-  assert.match(bridge, /messe-5d57ea-havkarapp2026/);
+  assert.match(bridge, /vercelPreviewMessengerOAuthLoginUrl/);
+  assert.doesNotMatch(bridge, /messe-\(\?!5d57ea\)/);
+});
+
+test("vercelPreviewMessengerOAuthLoginUrl stays on Preview origin", () => {
+  const preview =
+    "https://havkar-app-git-cursor-messe-7e3e4c-havkarapp2026-4055s-projects.vercel.app";
+  const { auth } = loadBridge(preview + "/login.html?havkar_db=staging");
+  const url = auth.vercelPreviewMessengerOAuthLoginUrl();
+  assert.equal(url.startsWith(preview + "/login.html?"), true);
+  assert.match(url, /havkar_db=staging/);
+  assert.doesNotMatch(url, /^https:\/\/havkar\.online\//);
+  assert.doesNotMatch(url, /staging\.havkar\.online/);
 });
 
 test("finance API still rejects unauthenticated and non-owner", () => {

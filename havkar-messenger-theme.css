@@ -2430,9 +2430,13 @@ body[data-hm-theme="dark"] .havkar-call-card-id,
 
 /* Messenger delivery / read indicators + unread badges (Owner #8A4B08) */
 .message-checks,
+.message-checks *,
 .message-checks.sent,
 .message-checks.delivered{
   color:#8A4B08 !important;
+}
+.message-checks svg.hm-tick path{
+  stroke:#8A4B08 !important;
 }
 .message-checks .hm-tick{
   color:#8A4B08 !important;
