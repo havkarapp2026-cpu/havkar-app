@@ -271,5 +271,11 @@ test("payment blockers resolution keeps Checkout OFF and Home 12", () => {
 
   const adsHtml = fs.readFileSync(path.join(root, "ads.html"), "utf8");
   assert.match(adsHtml, /ads_payment_blockers_resolution|ads_sellability_matrix/);
-  assert.doesNotMatch(adsHtml, /Giovanni Fazio/);
+  if (process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME) {
+    const escaped = process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+    assert.doesNotMatch(adsHtml, new RegExp(escaped, "i"));
+  }
 });

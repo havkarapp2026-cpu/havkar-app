@@ -1,0 +1,257 @@
+[
+  {
+    "case_id": "A01",
+    "title": "Italian private individual (TD01, below bollo)",
+    "tipo": "TD01",
+    "total": "50.00",
+    "bollo": {
+      "applies": false,
+      "bollo_virtuale": false,
+      "importo_bollo": null,
+      "threshold_cents": 7747,
+      "subject_amount_cents": 5000,
+      "payer_mode": "unset",
+      "charge_customer_line": false,
+      "havkar_cost": false,
+      "official_ready": false
+    },
+    "lines": [
+      {
+        "desc": "Commissione piattaforma HAVKAR (Ads)",
+        "amount": "50.00",
+        "natura": "N2.2",
+        "kind": "havkar_service"
+      }
+    ]
+  },
+  {
+    "case_id": "A02",
+    "title": "Italian company (TD01, above bollo, HAVKAR pays)",
+    "tipo": "TD01",
+    "total": "120.00",
+    "bollo": {
+      "applies": true,
+      "bollo_virtuale": true,
+      "importo_bollo": "2.00",
+      "importo_bollo_cents": 200,
+      "threshold_cents": 7747,
+      "subject_amount_cents": 12000,
+      "payer_mode": "havkar_pays",
+      "charge_customer_line": false,
+      "havkar_cost": true,
+      "official_ready": true
+    },
+    "lines": [
+      {
+        "desc": "Servizio digitale HAVKAR Ads",
+        "amount": "120.00",
+        "natura": "N2.2",
+        "kind": "havkar_service"
+      }
+    ]
+  },
+  {
+    "case_id": "A03",
+    "title": "EU private individual (TD01, equal 77.47 no bollo)",
+    "tipo": "TD01",
+    "total": "77.47",
+    "bollo": {
+      "applies": false,
+      "bollo_virtuale": false,
+      "importo_bollo": null,
+      "threshold_cents": 7747,
+      "subject_amount_cents": 7747,
+      "payer_mode": "unset",
+      "charge_customer_line": false,
+      "havkar_cost": false,
+      "official_ready": false
+    },
+    "lines": [
+      {
+        "desc": "Commissione HAVKAR servizio digitale",
+        "amount": "77.47",
+        "natura": "N2.2",
+        "kind": "havkar_service"
+      }
+    ]
+  },
+  {
+    "case_id": "A04",
+    "title": "Qualifying EU company N2.1 (TD01, above bollo, customer charged)",
+    "tipo": "TD01",
+    "total": "152.00",
+    "bollo": {
+      "applies": true,
+      "bollo_virtuale": true,
+      "importo_bollo": "2.00",
+      "importo_bollo_cents": 200,
+      "threshold_cents": 7747,
+      "subject_amount_cents": 15000,
+      "payer_mode": "customer_charged",
+      "charge_customer_line": true,
+      "customer_line_description": "Riaddebito imposta di bollo",
+      "customer_line_natura": "N2.2",
+      "customer_line_is_havkar_income": true,
+      "havkar_cost": false,
+      "official_ready": true
+    },
+    "lines": [
+      {
+        "desc": "Commission HAVKAR platform services",
+        "amount": "150.00",
+        "natura": "N2.1",
+        "kind": "havkar_service"
+      },
+      {
+        "desc": "Riaddebito imposta di bollo",
+        "amount": "2.00",
+        "natura": "N2.2",
+        "kind": "bollo_customer_charged"
+      }
+    ]
+  },
+  {
+    "case_id": "A05",
+    "title": "Non-EU customer (TD01, below bollo)",
+    "tipo": "TD01",
+    "total": "49.00",
+    "bollo": {
+      "applies": false,
+      "bollo_virtuale": false,
+      "importo_bollo": null,
+      "threshold_cents": 7747,
+      "subject_amount_cents": 4900,
+      "payer_mode": "unset",
+      "charge_customer_line": false,
+      "havkar_cost": false,
+      "official_ready": false
+    },
+    "lines": [
+      {
+        "desc": "HAVKAR digital advertising credit",
+        "amount": "49.00",
+        "natura": "N2.2",
+        "kind": "havkar_service"
+      }
+    ]
+  },
+  {
+    "case_id": "A06",
+    "title": "700 ticket Art.15 N1 + 30 commission N2.2 + bollo",
+    "tipo": "TD01",
+    "total": "730.00",
+    "bollo": {
+      "applies": true,
+      "bollo_virtuale": true,
+      "importo_bollo": "2.00",
+      "importo_bollo_cents": 200,
+      "threshold_cents": 7747,
+      "subject_amount_cents": 73000,
+      "payer_mode": "havkar_pays",
+      "charge_customer_line": false,
+      "havkar_cost": true,
+      "official_ready": true
+    },
+    "lines": [
+      {
+        "desc": "Rimborso biglietto aereo (Art.15) — intestato al cliente — SAMPLE",
+        "amount": "700.00",
+        "natura": "N1",
+        "kind": "art15_reimbursement"
+      },
+      {
+        "desc": "Commissione HAVKAR intermediation",
+        "amount": "30.00",
+        "natura": "N2.2",
+        "kind": "havkar_service"
+      }
+    ]
+  },
+  {
+    "case_id": "A07",
+    "title": "TD04 credit note / refund referencing SAMPLE-A02",
+    "tipo": "TD04",
+    "total": "120.00",
+    "bollo": {
+      "applies": true,
+      "bollo_virtuale": true,
+      "importo_bollo": "2.00",
+      "importo_bollo_cents": 200,
+      "threshold_cents": 7747,
+      "subject_amount_cents": 12000,
+      "payer_mode": "havkar_pays",
+      "charge_customer_line": false,
+      "havkar_cost": true,
+      "official_ready": true
+    },
+    "lines": [
+      {
+        "desc": "Nota di credito — storno SAMPLE-A02 (campione)",
+        "amount": "120.00",
+        "natura": "N2.2",
+        "kind": "havkar_service"
+      }
+    ]
+  },
+  {
+    "case_id": "B01",
+    "title": "Bollo variant: above threshold, customer charged (IT private)",
+    "tipo": "TD01",
+    "total": "102.00",
+    "bollo": {
+      "applies": true,
+      "bollo_virtuale": true,
+      "importo_bollo": "2.00",
+      "importo_bollo_cents": 200,
+      "threshold_cents": 7747,
+      "subject_amount_cents": 10000,
+      "payer_mode": "customer_charged",
+      "charge_customer_line": true,
+      "customer_line_description": "Riaddebito imposta di bollo",
+      "customer_line_natura": "N2.2",
+      "customer_line_is_havkar_income": true,
+      "havkar_cost": false,
+      "official_ready": true
+    },
+    "lines": [
+      {
+        "desc": "Commissione HAVKAR (bollo a carico cliente)",
+        "amount": "100.00",
+        "natura": "N2.2",
+        "kind": "havkar_service"
+      },
+      {
+        "desc": "Riaddebito imposta di bollo",
+        "amount": "2.00",
+        "natura": "N2.2",
+        "kind": "bollo_customer_charged"
+      }
+    ]
+  },
+  {
+    "case_id": "B02",
+    "title": "Bollo variant: above threshold, HAVKAR pays (IT private)",
+    "tipo": "TD01",
+    "total": "100.00",
+    "bollo": {
+      "applies": true,
+      "bollo_virtuale": true,
+      "importo_bollo": "2.00",
+      "importo_bollo_cents": 200,
+      "threshold_cents": 7747,
+      "subject_amount_cents": 10000,
+      "payer_mode": "havkar_pays",
+      "charge_customer_line": false,
+      "havkar_cost": true,
+      "official_ready": true
+    },
+    "lines": [
+      {
+        "desc": "Commissione HAVKAR (bollo a carico HAVKAR)",
+        "amount": "100.00",
+        "natura": "N2.2",
+        "kind": "havkar_service"
+      }
+    ]
+  }
+]

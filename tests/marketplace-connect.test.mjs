@@ -38,7 +38,7 @@ test("Accounts v2 recipient body requests express + application responsibilities
   assert.equal(body.metadata.havkar_flow, "marketplace_connect");
   assert.equal(body.metadata.havkar_business_url, "https://havkar.online");
   const ownerBody = buildRecipientAccountV2CreateBody({
-    email: "havkarapp2026@gmail.com",
+    email: "owner-personal-fixture@havkar.test",
     displayName: "HAVKAR Owner seller",
     extraMetadata: { havkar_primary_owner: "true" }
   });

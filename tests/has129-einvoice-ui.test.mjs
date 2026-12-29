@@ -97,7 +97,7 @@ test("HAS-129 TEST-ONLY XML export is non-submittable and XSD-valid", () => {
   assert.equal(pack.xsd_validation.ok, true);
   assert.match(pack.xml, /SAMPLE_TEST_ONLY|TEST-ONLY/);
   assert.match(pack.filename, /TEST-ONLY/);
-  assert.equal(pack.candidate_policy.status, "candidate_pending_accountant_giovanni_fazio");
+  assert.equal(pack.candidate_policy.status, "candidate_pending_accountant");
 });
 
 test("HAS-129 draft/status views stay gated and mask customer PII", () => {

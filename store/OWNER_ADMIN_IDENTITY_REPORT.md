@@ -6,7 +6,7 @@ Updated: 2026-11-09
 
 | Check | Result |
 | --- | --- |
-| Account `9b34b0bb-271a-49ee-aeb7-a9d28be06a06` | EXISTS — email `havkarapp2026@gmail.com`, confirmed |
+| Account `9b34b0bb-271a-49ee-aeb7-a9d28be06a06` | EXISTS — email `HAVKAR_OWNER_PERSONAL_EMAIL (Vercel secret — not in git)`, confirmed |
 | Google/`user_metadata` name | `Amir Jalilnia` |
 | `havkar_private.owner_identity` rows | **0** (schema present, no primary Owner assigned) |
 | `havkar_private.role_assignments` rows | **0** |

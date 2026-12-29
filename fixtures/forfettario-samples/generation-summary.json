@@ -1,0 +1,10 @@
+{
+  "ok": true,
+  "out_dir": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples",
+  "zip": "/cursor/stores/bc-ab218e3a-b08b-413a-adc5-bda510bc5f67/media/forfettario-samples/havkar-giovanni-sample-invoices.zip",
+  "zip_error": null,
+  "schema_present": true,
+  "samples_ok": 9,
+  "samples_total": 9,
+  "xsd_ok_count": 9
+}
