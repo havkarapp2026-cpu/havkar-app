@@ -3,7 +3,7 @@
   "buildCommand": "bash scripts/vercel-npm.sh run vercel-build",
   "functions": {
     "api/create-event-checkout.js": {
-      "includeFiles": "*.html"
+      "includeFiles": "{*.html,havkar-owner-finance-*.js}"
     }
   },
   "headers": [
