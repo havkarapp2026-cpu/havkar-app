@@ -254,13 +254,18 @@ for (const [name, address] of [
   ["chat", `${STAGING}/chat.html`],
   ["chat with a recovery hash", `${STAGING}/chat.html${RECOVERY_HASH}`]
 ]) {
-  test(`staging messenger forwarding is unchanged: ${name}`, () => {
+  test(`staging messenger sign-in stays on Staging: ${name}`, () => {
     const page = bridge(address);
-    assert.equal(page.leaves(), true);
-    assert.equal(page.redirects.length, 1);
-    assert.ok(page.redirects[0].startsWith(`${PRODUCTION}/login.html?havkar_db=staging`));
+    assert.equal(page.leaves(), false);
+    assert.deepEqual(page.redirects, []);
   });
 }
+
+test("a Staging Owner Finance recovery link stays on the Staging login page", () => {
+  const page = bridge(`${STAGING}/login.html?next=%2Fowner-finance.html${RECOVERY_HASH}`);
+  assert.equal(page.leaves(), false);
+  assert.deepEqual(page.redirects, []);
+});
 
 function openHome(address) {
   const url = new URL(address);

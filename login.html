@@ -655,10 +655,11 @@ button:disabled {
 </div>
 
 
-<script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
+<script src="/havkar-supabase-config.js?v=staging-google-one-tap-1"></script>
 <script src="/havkar-canonical-origin.js"></script>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-chat-text-sizes-dec17s"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=staging-google-one-tap-1"></script>
 <script src="/havkar-auth-ui.js"></script>
+<script src="/havkar-google-one-tap.js"></script>
 <script>
 (function(){
   try {
@@ -2298,6 +2299,17 @@ function authCallbackMessage(){
             signedInPublicDestination();
             return;
 
+        }
+
+        if (HAVKAR_DB_ENV === "staging" && window.HAVKAR_GOOGLE_ONE_TAP) {
+            window.HAVKAR_GOOGLE_ONE_TAP.start({
+                supabase: supabase,
+                context: "signin",
+                onSignedIn: signedInPublicDestination,
+                onError: function(){
+                    showMessage("Google sign-in could not be completed. Please try again.", "error");
+                }
+            });
         }
 
     } catch(error){
