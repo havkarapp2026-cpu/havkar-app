@@ -662,12 +662,6 @@ button:disabled {
 <script>
 (function(){
   try {
-    if (
-      window.HAVKAR_MESSENGER_AUTH &&
-      HAVKAR_MESSENGER_AUTH.bounceOAuthReturnToPreviewIfNeeded()
-    ) {
-      return;
-    }
     if (window.HAVKAR_MESSENGER_AUTH && HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded()) {
       return;
     }
@@ -1224,10 +1218,9 @@ googleBtn.addEventListener("click", async () => {
         }
         /*
          * Owner Finance next: OAuth must return to THIS origin with next preserved.
-         * Messenger Staging Google: previewLoginUrl() (Production-safe messenger path).
-         * Do NOT use staging.havkar.online Site-URL bridge here — production still
-         * ships a stale bridge PREVIEW (daca79) that delivers OLD Messenger
-         * (Buyer/Seller, no build badge). Owner 2026-12-06 12:51 failure.
+         * Messenger Staging Google: previewLoginUrl() returns THIS preview
+         * origin /login.html?havkar_db=staging&... for redirectTo. Staging Supabase
+         * Auth must allow that URL (see store/OWNER_STAGING_SUPABASE_PREVIEW_REDIRECT_URLS_PR539.md).
          */
         let redirectTo;
         if (financeNext && window.HAVKAR_MESSENGER_AUTH &&
@@ -1272,13 +1265,6 @@ googleBtn.addEventListener("click", async () => {
         });
         if (error) throw error;
         if (!data?.url) throw new Error("Google authorization URL was not returned.");
-        if (
-            window.HAVKAR_MESSENGER_AUTH &&
-            typeof HAVKAR_MESSENGER_AUTH.persistPreviewOAuthOriginBeforeRedirect ===
-                "function"
-        ) {
-            HAVKAR_MESSENGER_AUTH.persistPreviewOAuthOriginBeforeRedirect();
-        }
         window.location.assign(data.url);
         return;
     } catch (error) {

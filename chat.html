@@ -134,14 +134,6 @@ html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="soft"]{background:lin
   try {
     if (
       window.HAVKAR_MESSENGER_AUTH &&
-      typeof HAVKAR_MESSENGER_AUTH.bounceOAuthReturnToPreviewIfNeeded ===
-        "function" &&
-      HAVKAR_MESSENGER_AUTH.bounceOAuthReturnToPreviewIfNeeded()
-    ) {
-      return;
-    }
-    if (
-      window.HAVKAR_MESSENGER_AUTH &&
       typeof HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded === "function"
     ) {
       HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded();

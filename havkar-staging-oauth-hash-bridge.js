@@ -26,57 +26,18 @@
       return;
     }
 
+    /* After Messenger Production publish: bounce staging Site URL → havkar.online */
+    var TARGET = "https://havkar.online";
     var params = new URLSearchParams(location.search || "");
-    var previewOrigin = "";
-    try {
-      var po = params.get("hm_preview_origin") || "";
-      if (po) {
-        var parsed = new URL(po);
-        if (
-          parsed.hostname &&
-          /\.vercel\.app$/i.test(parsed.hostname) &&
-          parsed.hostname !== "havkar-app.vercel.app"
-        ) {
-          previewOrigin = parsed.origin;
-        }
-      }
-    } catch (_po) {}
-    if (!previewOrigin) {
-      var winName = String(window.name || "");
-      var prefix = "havkar_preview_oauth:v1:";
-      if (winName.indexOf(prefix) === 0) {
-        try {
-          var fromWin = decodeURIComponent(winName.slice(prefix.length));
-          var parsedWin = new URL(fromWin);
-          if (
-            /\.vercel\.app$/i.test(parsedWin.hostname) &&
-            parsedWin.hostname !== "havkar-app.vercel.app"
-          ) {
-            previewOrigin = parsedWin.origin;
-          }
-        } catch (_win) {}
-      }
-    }
-
-    var BUILD = "hm-wa-20261213x";
-    var dest =
-      params.get("hm_dest") ||
-      "/chat.html?havkar_db=staging&hm_deliv=" + encodeURIComponent(BUILD);
+    var dest = params.get("hm_dest") || "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261213r";
     if (dest.charAt(0) !== "/") {
-      dest =
-        "/chat.html?havkar_db=staging&hm_deliv=" + encodeURIComponent(BUILD);
+      dest = "/chat.html?havkar_db=staging&hm_deliv=hm-wa-20261213r";
     }
 
-    var targetOrigin = previewOrigin || "https://havkar.online";
     var target =
-      targetOrigin +
-      "/login.html?havkar_db=staging&hm_deliv=" +
-      encodeURIComponent(BUILD) +
-      "&next=" +
+      TARGET +
+      "/login.html?havkar_db=staging&hm_deliv=hm-wa-20261213r&next=" +
       encodeURIComponent(dest) +
-      (previewOrigin
-        ? "&hm_preview_origin=" + encodeURIComponent(previewOrigin)
-        : "") +
       hash;
 
     location.replace(target);
