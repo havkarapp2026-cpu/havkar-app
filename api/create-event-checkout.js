@@ -5060,12 +5060,15 @@ export default async function handler(req, res) {
         if (isXlm && quote && quote.ok && quote.decision && quote.decision.ok) {
           try {
             const { buildXlmQuote, xlmFromEur } = require("../lib/stellar-checkout.cjs");
-            xlmQuote = await buildXlmQuote(quote.decision, {
-              env: process.env,
-              nowMs: Date.now()
-            });
-            // Display-only EUR→XLM conversion when settlement destination
-            // is not yet configured for hotels (live charges remain OFF).
+            // Hotels quotes are not stored in marketplace_payment_intents. Only expose
+            // payable Stellar instructions when public live hotel booking is armed.
+            if (publicLiveHotelBooking === true) {
+              xlmQuote = await buildXlmQuote(quote.decision, {
+                env: process.env,
+                nowMs: Date.now()
+              });
+            }
+            // Display-only EUR→XLM conversion when live hotel charges stay OFF.
             if (!xlmQuote || xlmQuote.ok !== true || !xlmQuote.amount_xlm) {
               const rateRes = await fetch(
                 "https://api.coingecko.com/api/v3/simple/price?ids=stellar&vs_currencies=eur&include_last_updated_at=true",
