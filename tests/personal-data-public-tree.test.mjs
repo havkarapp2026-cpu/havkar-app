@@ -96,11 +96,16 @@ function readBranchText(rel) {
 
 function readBaseText(rel) {
   try {
-    return execFileSync("git", ["show", `${COMPARE_REF}:${rel}`], {
-      cwd: root,
-      encoding: "utf8",
-      maxBuffer: 32 * 1024 * 1024
-    });
+    return execFileSync(
+      "git",
+      ["show", `${COMPARE_REF}:${rel}`],
+      {
+        cwd: root,
+        encoding: "utf8",
+        maxBuffer: 32 * 1024 * 1024,
+        stdio: ["ignore", "pipe", "ignore"]
+      }
+    );
   } catch {
     return "";
   }
