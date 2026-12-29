@@ -21,6 +21,7 @@ assert.doesNotMatch(
   chat,
   /state\.conversationsEnrichPending \|\|\s*state\.loadingConversations \|\|\s*!state\.conversationsLoadedOnce/
 );
+assert.match(chat, /hasStableListShell|conversationsLoadedOnce[\s\S]*\.empty-state/);
 assert.match(js, /applySavedChatAppearance: applySavedChatAppearance/);
 assert.match(js, /sizeSel\.addEventListener\("input"/);
 assert.match(api, /authProject \|\| ""\) === "staging"/);

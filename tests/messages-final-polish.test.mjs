@@ -19,14 +19,15 @@ const calls = read("calls.html");
 const migration = read("supabase/migrations/20261216_messages_block_confirm_rpc.sql");
 const profile = read("profile.html");
 
-assert.match(index, /#4dff8a/);
-assert.match(index, /#f0c14a/);
-assert.match(index, /color:#06351c/);
-assert.doesNotMatch(index, /\.tile-unread\{[\s\S]*background:linear-gradient\(180deg,#f0c14a,#c9a227\)/);
-assert.match(theme, /#4dff8a/);
-assert.match(theme, /\.inbox-tab \.count\{[\s\S]*#4dff8a/);
-assert.match(theme, /\.hm-cat-unread\{[\s\S]*#4dff8a/);
-assert.match(chat, /\.unread\{[\s\S]*#4dff8a/);
+assert.match(index, /#8A4B08/i);
+assert.match(index, /color:#FFFFFF/);
+assert.doesNotMatch(index, /\.tile-unread\{[\s\S]*#f0c14a/);
+assert.match(theme, /#8A4B08/i);
+assert.match(theme, /\.inbox-tab \.count\{[\s\S]*#8A4B08/i);
+assert.match(theme, /\.hm-cat-unread\{[\s\S]*#8A4B08/i);
+assert.match(chat, /\.unread\{[\s\S]*#8A4B08/i);
+assert.match(chat, /stroke="#8A4B08"/);
+assert.doesNotMatch(chat, /\.unread\{[\s\S]*#f0c14a/);
 assert.match(chat, /hm-read-ring/);
 
 assert.match(screens, /restoreSettingsScroll/);

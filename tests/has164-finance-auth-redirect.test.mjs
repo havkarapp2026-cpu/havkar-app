@@ -26,7 +26,7 @@ function loadBridge(locationHref) {
   const u = new URL(href);
   const store = { session: {}, local: {} };
   const sandbox = {
-    window: { HAVKAR_CANONICAL: canonical },
+    window: { HAVKAR_CANONICAL: canonical, name: "" },
     globalThis: {},
     URL,
     location: {
@@ -125,6 +125,7 @@ test("previewLoginUrl() with no args keeps Messenger Production redirect", () =>
   assert.match(url, /next=%2Fchat\.html/);
   assert.match(url, /havkar_db%3Dstaging|havkar_db=staging/);
   assert.match(url, /hm_deliv=hm-wa-20261213x/);
+  assert.doesNotMatch(url, /hm_preview_origin/);
   assert.doesNotMatch(url, /owner-finance/);
 
   const production = loadBridge("https://havkar.online/login.html");
@@ -173,6 +174,8 @@ test("previewLoginUrl ignores evil nextOverride (falls back to messenger)", () =
 
 test("login.html honours finance next before goMessengerAfterAuth", () => {
   const login = read("login.html");
+  assert.match(login, /OWNER_STAGING_SUPABASE_PREVIEW_REDIRECT_URLS_PR539/);
+  assert.doesNotMatch(login, /persistPreviewOAuthOriginBeforeRedirect/);
   assert.match(login, /getAllowedOwnerFinanceNextFromUrl/);
   assert.match(login, /goAllowedOwnerFinanceNext/);
   assert.match(login, /isAllowedOwnerFinanceNext/);
@@ -188,11 +191,26 @@ test("messenger chat next regression: login still remembers messenger intent", (
   assert.match(login, /chat\\.html\|messenger/i);
   assert.match(login, /rememberReturn\(messengerNext\)/);
   const bridge = read("havkar-messenger-auth-bridge.js");
+  assert.match(bridge, /STAGING_SUPABASE_VERCEL_REDIRECT_GLOB/);
+  assert.doesNotMatch(bridge, /bounceOAuthReturnToPreviewIfNeeded/);
+  assert.doesNotMatch(bridge, /hm_preview_origin/);
   assert.match(bridge, /function goMessengerAfterAuth/);
   assert.match(bridge, /defaultMessengerPath/);
   assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
   assert.doesNotMatch(bridge, /BUILD_DELIVERY = "hm-wa-20261212g"/);
-  assert.match(bridge, /messe-5d57ea-havkarapp2026/);
+  assert.match(bridge, /vercelPreviewMessengerOAuthLoginUrl/);
+  assert.doesNotMatch(bridge, /messe-\(\?!5d57ea\)/);
+});
+
+test("vercelPreviewMessengerOAuthLoginUrl stays on Preview origin", () => {
+  const preview =
+    "https://havkar-app-git-cursor-messe-7e3e4c-havkarapp2026-4055s-projects.vercel.app";
+  const { auth } = loadBridge(preview + "/login.html?havkar_db=staging");
+  const url = auth.vercelPreviewMessengerOAuthLoginUrl();
+  assert.equal(url.startsWith(preview + "/login.html?"), true);
+  assert.match(url, /havkar_db=staging/);
+  assert.doesNotMatch(url, /^https:\/\/havkar\.online\//);
+  assert.doesNotMatch(url, /staging\.havkar\.online/);
 });
 
 test("finance API still rejects unauthenticated and non-owner", () => {
