@@ -1562,7 +1562,13 @@
     });
 
 
+    const ui21PackCache = {};
+
     function ui21Pack(language) {
+        const cacheKey = String(language || "");
+        if (ui21PackCache[cacheKey]) {
+            return ui21PackCache[cacheKey];
+        }
         try {
             if (
                 typeof globalThis !== "undefined" &&
@@ -1577,6 +1583,9 @@
                         cleaned[k] = packed[k];
                     }
                 });
+                if (Object.keys(cleaned).length) {
+                    ui21PackCache[cacheKey] = cleaned;
+                }
                 return cleaned;
             }
         } catch (_error) {
@@ -2026,6 +2035,27 @@
         return Object.keys(merged).length ? merged : null;
     }
 
+    const mergedUiGlossaryCache = {};
+
+    function mergedUiGlossary(
+        targetLanguage
+    ) {
+        const cacheKey = String(targetLanguage || "");
+        if (mergedUiGlossaryCache[cacheKey]) {
+            return mergedUiGlossaryCache[cacheKey];
+        }
+        const glossary = Object.assign(
+            {},
+            homepageGlossary(targetLanguage) || {},
+            marketplaceGlossary(targetLanguage) || {},
+            messagingGlossary(targetLanguage) || {}
+        );
+        if (Object.keys(ui21Pack(targetLanguage)).length) {
+            mergedUiGlossaryCache[cacheKey] = glossary;
+        }
+        return glossary;
+    }
+
 
     function applyHomepageGlossary(
         root
@@ -2322,15 +2352,14 @@
         const missing = [];
 
 
+        const glossary =
+            mergedUiGlossary(
+                targetLanguage
+            );
+
         uniqueTexts.forEach(
             text => {
 
-                const glossary = Object.assign(
-                    {},
-                    homepageGlossary(targetLanguage) || {},
-                    marketplaceGlossary(targetLanguage) || {},
-                    messagingGlossary(targetLanguage) || {}
-                );
                 const uiDictionary =
                     typeof window !== "undefined" &&
                     window.HAVKAR_UI_DICTIONARY &&

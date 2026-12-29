@@ -63,8 +63,9 @@ assert.match(chat, /id="personalInboxCount" hidden/);
 assert.match(chat, /id="marketInboxCount" hidden/);
 assert.match(screens, /el\.id === "messageCount"/);
 assert.match(index, /\.tile-unread\[hidden\]/);
-assert.match(index, /#4dff8a/);
-assert.match(index, /#f0c14a/);
+assert.match(index, /\.tile-unread\{[\s\S]*background:#8A4B08/);
+assert.match(index, /\.tile-unread\{[\s\S]*color:#FFFFFF/);
+assert.doesNotMatch(index, /\.tile-unread\{[\s\S]*#f0c14a/);
 
 assert.match(chat, /hmPushStatusCopy/);
 assert.match(chat, /Inactive — not enabled yet/);

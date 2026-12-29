@@ -183,6 +183,48 @@ test("login.html honours finance next before goMessengerAfterAuth", () => {
   assert.match(login, /accountContinueMessenger/);
 });
 
+test("Preview messenger Google return uses the exact Staging login URL", () => {
+  const login = read("login.html");
+  assert.match(login, /location\.origin \+ "\/login\.html"/);
+  assert.match(login, /previewHost/);
+  assert.doesNotMatch(
+    login,
+    /previewHost[\s\S]{0,180}previewLoginUrl\(\)/
+  );
+
+  const financeBranch = login.indexOf("if (financeNext &&");
+  const messengerPreviewBranch = login.indexOf("const previewHost");
+  assert.ok(financeBranch > 0, "finance next must be handled");
+  assert.ok(
+    messengerPreviewBranch > financeBranch,
+    "messenger Preview return must stay behind the finance return"
+  );
+
+  const financeUsesPreviewOauth =
+    /havkar-finance-preview-oauth\.js/.test(login) &&
+    /oauthRedirectUrl\(financeNext\)/.test(login);
+  if (financeUsesPreviewOauth) {
+    assert.match(login, /rememberFinanceNext\(financeNext\)/);
+    assert.doesNotMatch(
+      login,
+      /previewLoginUrl\(financeNext\)/,
+      "finance Preview return must not fall back to the messenger helper"
+    );
+    const financeReturn = login.indexOf("oauthRedirectUrl(financeNext)");
+    assert.ok(
+      financeReturn > financeBranch && financeReturn < messengerPreviewBranch,
+      "finance OAuth return must run before the messenger Preview pin"
+    );
+  } else {
+    assert.match(login, /previewLoginUrl\(financeNext\)/);
+    const financeReturn = login.indexOf("previewLoginUrl(financeNext)");
+    assert.ok(
+      financeReturn > financeBranch && financeReturn < messengerPreviewBranch,
+      "finance return must run before the messenger Preview pin"
+    );
+  }
+});
+
 test("messenger chat next regression: login still remembers messenger intent", () => {
   const login = read("login.html");
   assert.match(login, /chat\\.html\|messenger/i);

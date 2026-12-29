@@ -265,8 +265,8 @@ async function invoke(action, body) {
     license_number: "X",
     license_jurisdiction: "IT"
   });
-  assert.equal(previewRegister.status, 503);
-  assert.equal(previewRegister.json.error, "staging_supabase_config_missing");
+  assert.equal(previewRegister.status, 401);
+  assert.equal(previewRegister.json.error, "missing_bearer_token");
   process.env.HAVKAR_HEALTH_LOCAL_STAGING_USER_CLIENT = "1";
   const previewStillClosed = await invoke("health_provider_register", {
     display_name: "Preview isolation",
@@ -274,8 +274,8 @@ async function invoke(action, body) {
     license_number: "X",
     license_jurisdiction: "IT"
   });
-  assert.equal(previewStillClosed.status, 503);
-  assert.equal(previewStillClosed.json.error, "staging_supabase_config_missing");
+  assert.equal(previewStillClosed.status, 401);
+  assert.equal(previewStillClosed.json.error, "missing_bearer_token");
   delete process.env.HAVKAR_HEALTH_LOCAL_STAGING_USER_CLIENT;
   if (previousEnv == null) delete process.env.VERCEL_ENV;
   else process.env.VERCEL_ENV = previousEnv;

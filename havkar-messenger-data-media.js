@@ -201,7 +201,7 @@
     try {
       if (typeof global.hmUiLang === "function") {
         var L = String(global.hmUiLang() || "").toLowerCase();
-        if (I18N[L]) return L;
+        if (I18N[L] || (global.HAVKAR_MESSENGER_UI_I18N && global.HAVKAR_MESSENGER_UI_I18N[L])) return L;
       }
     } catch (_e) {}
     try {
@@ -217,13 +217,22 @@
       if (raw.indexOf("it") === 0) return "it";
       if (raw.indexOf("sv") === 0) return "sv";
       if (raw.indexOf("en") === 0) return "en";
+      var short = raw.slice(0, 2);
+      if (I18N[short] || (global.HAVKAR_MESSENGER_UI_I18N && global.HAVKAR_MESSENGER_UI_I18N[short])) return short;
+      if (raw.indexOf("zh") === 0) return "zh";
+      if (raw.indexOf("ja") === 0) return "ja";
+      if (raw.indexOf("ko") === 0) return "ko";
     } catch (_e2) {}
     return "en";
   }
 
   function t(key) {
-    var pack = I18N[uiLang()] || I18N.en;
-    return (pack && pack[key]) || (I18N.en && I18N.en[key]) || key;
+    var lang = uiLang();
+    var pack = I18N[lang];
+    if (pack && pack[key]) return pack[key];
+    var extra = global.HAVKAR_MESSENGER_UI_I18N && global.HAVKAR_MESSENGER_UI_I18N[lang];
+    if (extra && extra[key]) return extra[key];
+    return (I18N.en && I18N.en[key]) || key;
   }
 
   function currentUserId() {
@@ -390,8 +399,9 @@
       ".hm-data-usage-card{margin:12px 0}" +
       ".hm-data-usage-grid{display:grid;grid-template-columns:1.2fr repeat(2,1fr);gap:6px;align-items:center;font-size:.85rem}" +
       ".hm-data-usage-grid .hd{font-weight:700;color:var(--hm-muted,#6b7280)}" +
-      ".hm-data-placeholder{display:flex;flex-direction:column;gap:8px;padding:14px;border:1px dashed rgba(26,127,75,.35);border-radius:12px;background:rgba(26,127,75,.06);min-width:160px}" +
-      ".hm-data-placeholder button{align-self:flex-start;border:0;border-radius:10px;padding:8px 12px;background:var(--hm-accent,#1a7f4b);color:#fff;font:inherit;cursor:pointer}" +
+      ".hm-data-placeholder{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px dashed rgba(26,127,75,.45);border-radius:12px;background:#f4fff8;color:#0b2a1a;width:fit-content;max-width:280px;min-width:0}" +
+      ".hm-data-placeholder span{color:#0b2a1a;font-weight:800;line-height:1.35}" +
+      ".hm-data-placeholder button{align-self:stretch;border:0;border-radius:10px;padding:8px 12px;background:#0f3d24;color:#fff;font:inherit;font-weight:800;cursor:pointer}" +
       ".hm-media-mgr-backdrop{position:fixed;inset:0;z-index:13000;background:rgba(4,30,18,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}" +
       ".hm-media-mgr-sheet{width:min(560px,100%);max-height:88vh;overflow:auto;background:var(--hm-surface,#f4fff8);color:var(--hm-text,#0b2a1a);border-radius:18px 18px 12px 12px;padding:14px;box-shadow:0 -8px 40px rgba(0,40,20,.18)}" +
       "html[data-hm-theme='dark'] .hm-media-mgr-sheet,body[data-hm-theme='dark'] .hm-media-mgr-sheet{background:#0f2418;color:#e8fff2}" +
