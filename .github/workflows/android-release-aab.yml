@@ -48,7 +48,7 @@ jobs:
 
     steps:
       - name: Check out HAVKAR
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -318,7 +318,7 @@ jobs:
           echo "Do not upload these artifacts to Google Play."
 
       - name: Upload AAB artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: havkar-app-release-aab-${{ env.BUILD_MODE }}-${{ github.run_id }}
           path: ${{ steps.artifacts.outputs.aab_path }}
