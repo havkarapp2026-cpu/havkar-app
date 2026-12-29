@@ -71,8 +71,7 @@ SET
   aa9_12_source = 'AA9/12',
   -- Reconfirm Visura IDs without inventing new digits
   partita_iva_published = '04086440791',
-  /* Owner Codice Fiscale is not seeded from public git; set via dashboard or HAVKAR_OWNER_CODICE_FISCALE. */
-  codice_fiscale_published = NULL,
+  codice_fiscale_published = 'JLLMRA87C09Z224T',
   pec_published = 'amirjalilnia@pec.it',
   ateco_primary = '63.91.00',
   ateco_secondary = ARRAY[

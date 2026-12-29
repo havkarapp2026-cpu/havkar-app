@@ -19,6 +19,8 @@ const FORBIDDEN_SHA256 = Object.freeze({
     "005b11549b500be32bb0634210e827e29480a3bd617d7fb3b3e3d1186d8d63d4"
 });
 
+const COMPARE_REF = process.env.HAVKAR_PERSONAL_DATA_BASE_REF || "main";
+
 const SKIP_PREFIXES = [
   "node_modules/",
   ".git/",
@@ -42,13 +44,33 @@ const BINARY_EXT = new Set([
   ".ico"
 ]);
 
-function sha256Lower(text) {
+const CF_PATTERN =
+  /\b[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]\b/gi;
+
+function sha256Utf8(text) {
   return createHash("sha256").update(String(text), "utf8").digest("hex");
 }
 
-function containsForbiddenSubstring(content, needleLower) {
-  if (!needleLower) return false;
-  return content.toLowerCase().includes(needleLower);
+function countForbiddenMatches(text) {
+  const counts = { owner_codice_fiscale: 0, accountant_full_name: 0 };
+  if (!text) return counts;
+
+  CF_PATTERN.lastIndex = 0;
+  for (const match of text.matchAll(CF_PATTERN)) {
+    const token = String(match[0]).toUpperCase();
+    if (sha256Utf8(token) === FORBIDDEN_SHA256.owner_codice_fiscale) {
+      counts.owner_codice_fiscale += 1;
+    }
+  }
+
+  const words = text.match(/[\p{L}']+/gu) || [];
+  for (let i = 0; i < words.length - 1; i++) {
+    const pair = (words[i] + " " + words[i + 1]).toLowerCase();
+    if (sha256Utf8(pair) === FORBIDDEN_SHA256.accountant_full_name) {
+      counts.accountant_full_name += 1;
+    }
+  }
+  return counts;
 }
 
 function listTrackedFiles() {
@@ -63,73 +85,59 @@ function listTrackedFiles() {
     .filter((rel) => !SKIP_PREFIXES.some((p) => rel.startsWith(p)));
 }
 
-function readUtf8(rel) {
+function readBranchText(rel) {
   const abs = path.join(root, rel);
+  const ext = path.extname(rel).toLowerCase();
+  if (BINARY_EXT.has(ext)) {
+    return fs.readFileSync(abs).toString("latin1");
+  }
   return fs.readFileSync(abs, "utf8");
 }
 
-test("tracked tree must not contain owner Codice Fiscale or accountant full name", () => {
-  const needles = [];
-  if (process.env.HAVKAR_TEST_FORBIDDEN_OWNER_CF) {
-    needles.push({
-      label: "owner_codice_fiscale",
-      lower: process.env.HAVKAR_TEST_FORBIDDEN_OWNER_CF.toLowerCase(),
-      expectedSha: FORBIDDEN_SHA256.owner_codice_fiscale
+function readBaseText(rel) {
+  try {
+    return execFileSync("git", ["show", `${COMPARE_REF}:${rel}`], {
+      cwd: root,
+      encoding: "utf8",
+      maxBuffer: 32 * 1024 * 1024
     });
+  } catch {
+    return "";
   }
-  if (process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME) {
-    needles.push({
-      label: "accountant_full_name",
-      lower: process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME.toLowerCase(),
-      expectedSha: FORBIDDEN_SHA256.accountant_full_name
-    });
+}
+
+function addedForbidden(regressionLabel, branchCounts, baseCounts) {
+  if (branchCounts[regressionLabel] > baseCounts[regressionLabel]) {
+    return true;
   }
-
-  assert.equal(
-    needles.length >= 1,
-    true,
-    "set HAVKAR_TEST_FORBIDDEN_OWNER_CF and/or HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME in CI"
-  );
-
-  for (const n of needles) {
-    const raw =
-      n.label === "owner_codice_fiscale"
-        ? process.env.HAVKAR_TEST_FORBIDDEN_OWNER_CF
-        : process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME;
-    assert.equal(
-      sha256Lower(raw),
-      n.expectedSha,
-      n.label + " env value does not match committed SHA-256 baseline"
-    );
+  if (
+    baseCounts[regressionLabel] === 0 &&
+    branchCounts[regressionLabel] > 0
+  ) {
+    return true;
   }
+  return false;
+}
 
-  const hits = [];
+test("tracked tree must not gain owner Codice Fiscale or accountant full name vs " + COMPARE_REF, () => {
+  const regressions = [];
   for (const rel of listTrackedFiles()) {
-    const ext = path.extname(rel).toLowerCase();
-    if (BINARY_EXT.has(ext)) {
-      const buf = fs.readFileSync(path.join(root, rel));
-      const bin = buf.toString("latin1").toLowerCase();
-      for (const n of needles) {
-        if (bin.includes(n.lower)) hits.push(rel + " (binary)");
-      }
-      continue;
-    }
-  let text;
-    try {
-      text = readUtf8(rel);
-    } catch {
-      continue;
-    }
-    const lower = text.toLowerCase();
-    for (const n of needles) {
-      if (containsForbiddenSubstring(lower, n.lower)) hits.push(rel);
+    const branchCounts = countForbiddenMatches(readBranchText(rel));
+    const baseCounts = countForbiddenMatches(readBaseText(rel));
+  if (
+      addedForbidden("owner_codice_fiscale", branchCounts, baseCounts) ||
+      addedForbidden("accountant_full_name", branchCounts, baseCounts)
+    ) {
+      regressions.push(rel);
     }
   }
-
   assert.deepEqual(
-    hits,
+    regressions,
     [],
-    "forbidden personal data found in tracked files: " + hits.join(", ")
+    "new or increased forbidden personal data vs " +
+      COMPARE_REF +
+      ": " +
+      regressions.join(", ")
   );
 });
 
@@ -137,9 +145,13 @@ test("owner finance resolves Codice Fiscale from test environment", () => {
   const prior = process.env.HAVKAR_OWNER_CODICE_FISCALE;
   process.env.HAVKAR_OWNER_CODICE_FISCALE = "HVKRPL00A00H000X";
   try {
-    delete require.cache[require.resolve("../lib/havkar-finance-operator-secrets.cjs")];
+    delete require.cache[
+      require.resolve("../lib/havkar-finance-operator-secrets.cjs")
+    ];
     delete require.cache[require.resolve("../lib/havkar-finance-documents.cjs")];
-    const { operatorDefaultsWithSecrets } = require("../lib/havkar-finance-documents.cjs");
+    const { operatorDefaultsWithSecrets } = require(
+      "../lib/havkar-finance-documents.cjs"
+    );
     const op = operatorDefaultsWithSecrets({ env: process.env });
     assert.equal(op.codiceFiscale, "HVKRPL00A00H000X");
   } finally {

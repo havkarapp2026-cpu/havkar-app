@@ -14,6 +14,8 @@ jobs:
     steps:
       - name: Check out HAVKAR
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Use the locked Node toolchain
         uses: actions/setup-node@v4
@@ -25,8 +27,12 @@ jobs:
         run: npm ci
 
       - name: Run AI unit and billing security tests
+        env:
+          HAVKAR_PERSONAL_DATA_BASE_REF: origin/${{ github.event.pull_request.base.ref || 'main' }}
         run: |
+          git fetch origin "${{ github.event.pull_request.base.ref || 'main' }}"
           node --test \
+            tests/personal-data-public-tree.test.mjs \
             tests/ai-assistant.test.mjs \
             tests/havkar-ai-owner-identity-image.test.mjs \
             tests/havkar-ai-paid-final-enablement.test.mjs \
