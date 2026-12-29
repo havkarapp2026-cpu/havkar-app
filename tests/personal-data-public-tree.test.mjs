@@ -11,15 +11,17 @@ const require = createRequire(import.meta.url);
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
-/** SHA-256 of values that must not appear in git-tracked files (no plaintext in repo). */
+/**
+ * SHA-256 of forbidden values (no plaintext in repo).
+ * owner_codice_fiscale: seller CF that was published on origin/main.
+ * accountant_full_name: two-word accountant name from origin/main migration header (case-sensitive).
+ */
 const FORBIDDEN_SHA256 = Object.freeze({
   owner_codice_fiscale:
     "5dab26828aa7f695b79e406946175f9d70b51ddd300a7a9f1c7a7b7ce201290e",
   accountant_full_name:
     "005b11549b500be32bb0634210e827e29480a3bd617d7fb3b3e3d1186d8d63d4"
 });
-
-const COMPARE_REF = process.env.HAVKAR_PERSONAL_DATA_BASE_REF || "main";
 
 const SKIP_PREFIXES = [
   "node_modules/",
@@ -65,7 +67,7 @@ function countForbiddenMatches(text) {
 
   const words = text.match(/[\p{L}']+/gu) || [];
   for (let i = 0; i < words.length - 1; i++) {
-    const pair = (words[i] + " " + words[i + 1]).toLowerCase();
+    const pair = words[i] + " " + words[i + 1];
     if (sha256Utf8(pair) === FORBIDDEN_SHA256.accountant_full_name) {
       counts.accountant_full_name += 1;
     }
@@ -85,7 +87,7 @@ function listTrackedFiles() {
     .filter((rel) => !SKIP_PREFIXES.some((p) => rel.startsWith(p)));
 }
 
-function readBranchText(rel) {
+function readTrackedText(rel) {
   const abs = path.join(root, rel);
   const ext = path.extname(rel).toLowerCase();
   if (BINARY_EXT.has(ext)) {
@@ -94,55 +96,30 @@ function readBranchText(rel) {
   return fs.readFileSync(abs, "utf8");
 }
 
-function readBaseText(rel) {
-  try {
-    return execFileSync(
-      "git",
-      ["show", `${COMPARE_REF}:${rel}`],
-      {
-        cwd: root,
-        encoding: "utf8",
-        maxBuffer: 32 * 1024 * 1024,
-        stdio: ["ignore", "pipe", "ignore"]
-      }
-    );
-  } catch {
-    return "";
-  }
-}
-
-function addedForbidden(regressionLabel, branchCounts, baseCounts) {
-  if (branchCounts[regressionLabel] > baseCounts[regressionLabel]) {
-    return true;
-  }
-  if (
-    baseCounts[regressionLabel] === 0 &&
-    branchCounts[regressionLabel] > 0
-  ) {
-    return true;
-  }
-  return false;
-}
-
-test("tracked tree must not gain owner Codice Fiscale or accountant full name vs " + COMPARE_REF, () => {
-  const regressions = [];
+test("tracked tree must contain zero forbidden owner CF or accountant full name", () => {
+  const hits = [];
+  let totalCf = 0;
+  let totalName = 0;
   for (const rel of listTrackedFiles()) {
-    const branchCounts = countForbiddenMatches(readBranchText(rel));
-    const baseCounts = countForbiddenMatches(readBaseText(rel));
-  if (
-      addedForbidden("owner_codice_fiscale", branchCounts, baseCounts) ||
-      addedForbidden("accountant_full_name", branchCounts, baseCounts)
-    ) {
-      regressions.push(rel);
+    const counts = countForbiddenMatches(readTrackedText(rel));
+    if (counts.owner_codice_fiscale > 0) {
+      totalCf += counts.owner_codice_fiscale;
+      hits.push(rel + " (owner_cf=" + counts.owner_codice_fiscale + ")");
+    }
+    if (counts.accountant_full_name > 0) {
+      totalName += counts.accountant_full_name;
+      hits.push(rel + " (accountant_name=" + counts.accountant_full_name + ")");
     }
   }
   assert.deepEqual(
-    regressions,
+    hits,
     [],
-    "new or increased forbidden personal data vs " +
-      COMPARE_REF +
-      ": " +
-      regressions.join(", ")
+    "forbidden personal data in tracked files (totals cf=" +
+      totalCf +
+      " name=" +
+      totalName +
+      "): " +
+      hits.join(", ")
   );
 });
 
