@@ -1,4 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+const require = createRequire(
+    typeof __filename === "string"
+        ? __filename
+        : path.join(process.cwd(), "api/business-application-notify.js")
+);
 import {
     createSupportRequestHandler,
     isSupportRequest
@@ -23,6 +31,11 @@ const FIELD_LIMITS = {
 };
 
 function createDefaultSupabase() {
+    const preview = require("../lib/havkar-preview-supabase.cjs");
+    if (preview.isPreviewRuntime()) {
+        const authClient = preview.previewAuthClient();
+        return authClient.ok ? authClient.client : null;
+    }
     const url = process.env.SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
