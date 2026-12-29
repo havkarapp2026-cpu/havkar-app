@@ -33,9 +33,11 @@
 <script src="/havkar-supabase-config.js"></script>
 <script src="/havkar-canonical-origin.js"></script>
 <script src="/havkar-auth-ui.js"></script>
+<script src="/havkar-google-one-tap.js"></script>
 <script type="module">
 import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
-const supabase=createClient(window.HAVKAR_SUPABASE_CONFIG.url,window.HAVKAR_SUPABASE_CONFIG.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const authConfig=String(location.hostname||'').toLowerCase()==='staging.havkar.online'&&window.HAVKAR_SUPABASE_STAGING_CONFIG?{url:window.HAVKAR_SUPABASE_STAGING_CONFIG.url,publishableKey:window.HAVKAR_SUPABASE_STAGING_CONFIG.publishableKey,env:'staging'}:{url:window.HAVKAR_SUPABASE_CONFIG.url,publishableKey:window.HAVKAR_SUPABASE_CONFIG.publishableKey,env:'production'};
+const supabase=createClient(authConfig.url,authConfig.publishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const authRedirect=(path)=>window.HAVKAR_CANONICAL?window.HAVKAR_CANONICAL.authRedirectUrl(path):('https://havkar.online/'+String(path||'login.html').replace(/^\//,''));
 const $=id=>document.getElementById(id), form=$('signupForm'),message=$('message'),createBtn=$('createBtn'),googleBtn=$('googleBtn');
 const language=$('language');
@@ -110,5 +112,14 @@ else{show(window.HAVKAR_AUTH_UI?window.HAVKAR_AUTH_UI.signupResult(data).text:'A
 await paint();
 });
 googleBtn.addEventListener('click',async()=>{saveLanguage();googleBtn.disabled=true;show('');try{const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:authRedirect('login.html'),queryParams:{prompt:'select_account'}}});if(error)throw error;}catch(err){console.error('HAVKAR Google OAuth Error:',err);show('Google sign-in could not be started. Please try again.','error');googleBtn.disabled=false;await paint();}});
+if(authConfig.env==='staging'&&window.HAVKAR_GOOGLE_ONE_TAP){
+    const {data}=await supabase.auth.getSession();
+    if(!data.session) window.HAVKAR_GOOGLE_ONE_TAP.start({
+        supabase,
+        context:'signup',
+        onSignedIn(){saveLanguage();location.replace('login.html');},
+        onError(){show('Google sign-in could not be completed. Please try again.','error');paint();}
+    });
+}
 </script><script src="/havkar-theme.js"></script>
 </body></html>

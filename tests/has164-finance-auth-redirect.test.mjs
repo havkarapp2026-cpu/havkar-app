@@ -202,6 +202,21 @@ test("messenger chat next regression: login still remembers messenger intent", (
   assert.doesNotMatch(bridge, /messe-\(\?!5d57ea\)/);
 });
 
+test("pinPreviewMessengerHostIfNeeded clears foreign return URLs on Preview", () => {
+  const preview =
+    "https://havkar-app-git-cursor-messe-7e3e4c-havkarapp2026-4055s-projects.vercel.app";
+  const { auth, store } = loadBridge(
+    preview + "/chat.html?havkar_db=staging"
+  );
+  store.local.havkar_messenger_return_v1 =
+    "https://staging.havkar.online/chat.html?havkar_db=staging";
+  auth.pinPreviewMessengerHostIfNeeded();
+  const remembered = store.local.havkar_messenger_return_v1;
+  assert.ok(remembered);
+  assert.ok(remembered.startsWith(preview + "/"));
+  assert.doesNotMatch(remembered, /staging\.havkar\.online/);
+});
+
 test("vercelPreviewMessengerOAuthLoginUrl stays on Preview origin", () => {
   const preview =
     "https://havkar-app-git-cursor-messe-7e3e4c-havkarapp2026-4055s-projects.vercel.app";

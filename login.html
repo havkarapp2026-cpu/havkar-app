@@ -656,13 +656,20 @@ button:disabled {
 </div>
 
 
-<script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
+<script src="/havkar-supabase-config.js?v=staging-google-one-tap-1"></script>
 <script src="/havkar-canonical-origin.js"></script>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-chat-text-sizes-dec17s"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=staging-google-one-tap-1"></script>
 <script src="/havkar-auth-ui.js"></script>
+<script src="/havkar-google-one-tap.js"></script>
 <script>
 (function(){
   try {
+    if (
+      window.HAVKAR_MESSENGER_AUTH &&
+      typeof HAVKAR_MESSENGER_AUTH.pinPreviewMessengerHostIfNeeded === "function"
+    ) {
+      HAVKAR_MESSENGER_AUTH.pinPreviewMessengerHostIfNeeded();
+    }
     if (window.HAVKAR_MESSENGER_AUTH && HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded()) {
       return;
     }
@@ -739,6 +746,12 @@ const HAVKAR_DB_ENV =
 /* =========================================================
    SUPABASE CLIENT
 ========================================================= */
+
+// Must run before createClient(): the client removes the recovery hash from the address.
+const openedFromRecoveryLink =
+    /[?&#]type=recovery(?:[&#]|$)/.test(
+        window.location.search + window.location.hash
+    );
 
 const supabase =
     createClient(
@@ -1158,6 +1171,19 @@ function showForgotMode() {
 }
 
 
+// Keeps the form open across a reload, without leaving the session tokens in the address.
+function setRecoveryInAddress(active) {
+    const address = new URL(window.location.href);
+    address.hash = "";
+    if (active) {
+        address.searchParams.set("type", "recovery");
+    } else {
+        address.searchParams.delete("type");
+    }
+    window.history.replaceState({}, document.title, address.pathname + address.search);
+}
+
+
 function showResetMode() {
     recoveryModeActive = true;
     accountMode.classList.add("hidden");
@@ -1274,6 +1300,27 @@ googleBtn.addEventListener("click", async () => {
         });
         if (error) throw error;
         if (!data?.url) throw new Error("Google authorization URL was not returned.");
+        if (
+            window.HAVKAR_MESSENGER_AUTH &&
+            typeof HAVKAR_MESSENGER_AUTH.assertOAuthRedirectStaysOnPreview ===
+                "function" &&
+            !HAVKAR_MESSENGER_AUTH.assertOAuthRedirectStaysOnPreview(redirectTo)
+        ) {
+            throw new Error("PREVIEW_OAUTH_REDIRECT_HOST_MISMATCH");
+        }
+        if (
+            window.HAVKAR_MESSENGER_AUTH &&
+            typeof HAVKAR_MESSENGER_AUTH.parseAuthorizeRedirectOrigin ===
+                "function" &&
+            typeof HAVKAR_MESSENGER_AUTH.isPreviewHost === "function" &&
+            HAVKAR_MESSENGER_AUTH.isPreviewHost(location.hostname)
+        ) {
+            const embeddedOrigin =
+                HAVKAR_MESSENGER_AUTH.parseAuthorizeRedirectOrigin(data.url);
+            if (embeddedOrigin && embeddedOrigin !== location.origin) {
+                throw new Error("SUPABASE_OAUTH_WOULD_FALL_BACK_OFF_PREVIEW");
+            }
+        }
         window.location.assign(data.url);
         return;
     } catch (error) {
@@ -1819,6 +1866,7 @@ async function updatePassword() {
                 }
 
                 recoveryModeActive = false;
+                setRecoveryInAddress(false);
                 showLoginMode();
 
                 showMessage(
@@ -2193,6 +2241,7 @@ function authCallbackMessage(){
 
 
         const isRecoveryUrl =
+            openedFromRecoveryLink ||
             hash.includes(
                 "type=recovery"
             ) ||
@@ -2202,6 +2251,10 @@ function authCallbackMessage(){
 
 
         if(isRecoveryUrl){
+
+            if(data && data.session){
+                setRecoveryInAddress(true);
+            }
 
             showResetMode();
 
@@ -2281,6 +2334,17 @@ function authCallbackMessage(){
             signedInPublicDestination();
             return;
 
+        }
+
+        if (HAVKAR_DB_ENV === "staging" && window.HAVKAR_GOOGLE_ONE_TAP) {
+            window.HAVKAR_GOOGLE_ONE_TAP.start({
+                supabase: supabase,
+                context: "signin",
+                onSignedIn: signedInPublicDestination,
+                onError: function(){
+                    showMessage("Google sign-in could not be completed. Please try again.", "error");
+                }
+            });
         }
 
     } catch(error){

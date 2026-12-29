@@ -124,7 +124,7 @@ html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="mint"]{background:rad
 html[data-hm-theme="light"][data-hm-chat-bg="soft"] #chatMessages,
 html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="soft"]{background:linear-gradient(180deg,#f6efe2 0%,#e2d3bb 100%) !important}
 </style>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-chat-text-sizes-dec17s"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=staging-google-one-tap-1"></script>
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
 <script src="/havkar-messages-simple.js?v=hm-chat-text-sizes-dec17s"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
@@ -132,6 +132,12 @@ html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="soft"]{background:lin
 <script>
 (function () {
   try {
+    if (
+      window.HAVKAR_MESSENGER_AUTH &&
+      typeof HAVKAR_MESSENGER_AUTH.pinPreviewMessengerHostIfNeeded === "function"
+    ) {
+      HAVKAR_MESSENGER_AUTH.pinPreviewMessengerHostIfNeeded();
+    }
     if (
       window.HAVKAR_MESSENGER_AUTH &&
       typeof HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded === "function"
