@@ -12,7 +12,8 @@ const staging = {
 };
 
 const previewOrigin =
-  "https://havkar-app-git-cursor-messe-7e3e4c-havkarapp2026-4055s-projects.vercel.app";
+  process.env.PREVIEW_ORIGIN ||
+  "https://havkar-app-git-cursor-combi-3be0e5-havkarapp2026-4055s-projects.vercel.app";
 const redirectTo =
   previewOrigin +
   "/login.html?havkar_db=staging&next=" +

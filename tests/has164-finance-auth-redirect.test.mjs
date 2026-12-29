@@ -199,6 +199,7 @@ test("messenger chat next regression: login still remembers messenger intent", (
   assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);
   assert.doesNotMatch(bridge, /BUILD_DELIVERY = "hm-wa-20261212g"/);
   assert.match(bridge, /vercelPreviewMessengerOAuthLoginUrl/);
+  assert.match(bridge, /pinPreviewMessengerHostIfNeeded/);
   assert.doesNotMatch(bridge, /messe-\(\?!5d57ea\)/);
 });
 
