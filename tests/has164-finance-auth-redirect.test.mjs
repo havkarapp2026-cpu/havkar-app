@@ -26,7 +26,7 @@ function loadBridge(locationHref) {
   const u = new URL(href);
   const store = { session: {}, local: {} };
   const sandbox = {
-    window: { HAVKAR_CANONICAL: canonical },
+    window: { HAVKAR_CANONICAL: canonical, name: "" },
     globalThis: {},
     URL,
     location: {
@@ -109,6 +109,65 @@ test("safeNext + allowlist reject open redirects and encodings", () => {
   assert.equal(api.safeNextPath("//havkar.online/owner-finance.html"), "");
 });
 
+test("persistPreviewOAuthOriginBeforeRedirect stashes preview origin for OAuth return", () => {
+  const preview =
+    "https://havkar-qan49j5et-havkarapp2026-4055s-projects.vercel.app";
+  const { auth, store } = loadBridge(preview + "/login.html?havkar_db=staging");
+  auth.persistPreviewOAuthOriginBeforeRedirect();
+  assert.equal(store.session.havkar_preview_oauth_origin_v1, preview);
+  assert.equal(auth.readStashedPreviewOAuthOrigin(), preview);
+});
+
+test("readStashedPreviewOAuthOrigin reads window.name on staging Site-URL fallback", () => {
+  const preview =
+    "https://havkar-qan49j5et-havkarapp2026-4055s-projects.vercel.app";
+  const canonical = loadCanonical();
+  const href = "https://staging.havkar.online/login.html#access_token=fake";
+  const u = new URL(href);
+  const store = { session: {}, local: {} };
+  const sandbox = {
+    window: {
+      HAVKAR_CANONICAL: canonical,
+      name: "havkar_preview_oauth:v1:" + encodeURIComponent(preview)
+    },
+    globalThis: {},
+    URL,
+    location: {
+      href,
+      origin: u.origin,
+      hostname: u.hostname,
+      pathname: u.pathname,
+      search: u.search,
+      hash: u.hash
+    },
+    sessionStorage: {
+      getItem: (k) => (k in store.session ? store.session[k] : null),
+      setItem: (k, v) => {
+        store.session[k] = String(v);
+      },
+      removeItem: (k) => {
+        delete store.session[k];
+      }
+    },
+    localStorage: {
+      getItem: (k) => (k in store.local ? store.local[k] : null),
+      setItem: (k, v) => {
+        store.local[k] = String(v);
+      },
+      removeItem: (k) => {
+        delete store.local[k];
+      }
+    }
+  };
+  sandbox.globalThis = sandbox;
+  sandbox.window.location = sandbox.location;
+  sandbox.window.sessionStorage = sandbox.sessionStorage;
+  sandbox.window.localStorage = sandbox.localStorage;
+  vm.runInNewContext(read("havkar-messenger-auth-bridge.js"), sandbox);
+  const auth = sandbox.window.HAVKAR_MESSENGER_AUTH;
+  assert.equal(auth.readStashedPreviewOAuthOrigin(), preview);
+});
+
 test("previewLoginUrl() with no args keeps Messenger Production redirect", () => {
   const preview =
     "https://havkar-qan49j5et-havkarapp2026-4055s-projects.vercel.app";
@@ -188,6 +247,8 @@ test("messenger chat next regression: login still remembers messenger intent", (
   assert.match(login, /chat\\.html\|messenger/i);
   assert.match(login, /rememberReturn\(messengerNext\)/);
   const bridge = read("havkar-messenger-auth-bridge.js");
+  assert.match(bridge, /bounceOAuthReturnToPreviewIfNeeded/);
+  assert.match(bridge, /persistPreviewOAuthOriginBeforeRedirect/);
   assert.match(bridge, /function goMessengerAfterAuth/);
   assert.match(bridge, /defaultMessengerPath/);
   assert.match(bridge, /BUILD_DELIVERY = "hm-wa-20261213x"/);

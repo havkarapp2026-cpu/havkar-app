@@ -134,6 +134,14 @@ html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="soft"]{background:lin
   try {
     if (
       window.HAVKAR_MESSENGER_AUTH &&
+      typeof HAVKAR_MESSENGER_AUTH.bounceOAuthReturnToPreviewIfNeeded ===
+        "function" &&
+      HAVKAR_MESSENGER_AUTH.bounceOAuthReturnToPreviewIfNeeded()
+    ) {
+      return;
+    }
+    if (
+      window.HAVKAR_MESSENGER_AUTH &&
       typeof HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded === "function"
     ) {
       HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded();
@@ -6757,11 +6765,12 @@ async function loadConversations(){
 
     /* Keep existing rows visible during background refresh; only show spinner
        when the list is empty / still on the boot loading placeholder. */
-    const hasRows =
+    const hasStableListShell =
+        state.conversationsLoadedOnce ||
         !!list.querySelector(
-            ".chat-item, .conversation-item"
+            ".chat-item, .conversation-item, .empty-state, .error-state"
         );
-    if(!hasRows){
+    if(!hasStableListShell){
         list.innerHTML = `
         <div class="loading">
             <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
