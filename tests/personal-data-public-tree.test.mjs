@@ -13,14 +13,14 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 /**
  * SHA-256 of forbidden values (no plaintext in repo).
- * owner_codice_fiscale: seller CF that was published on origin/main.
- * accountant_full_name: two-word accountant name from origin/main migration header (case-sensitive).
  */
 const FORBIDDEN_SHA256 = Object.freeze({
   owner_codice_fiscale:
     "5dab26828aa7f695b79e406946175f9d70b51ddd300a7a9f1c7a7b7ce201290e",
   accountant_full_name:
-    "005b11549b500be32bb0634210e827e29480a3bd617d7fb3b3e3d1186d8d63d4"
+    "005b11549b500be32bb0634210e827e29480a3bd617d7fb3b3e3d1186d8d63d4",
+  owner_personal_gmail:
+    "b24c7cec513ced87ba3ec113defc37da9c767e0eb7f87c9e3c8db80535ef7cde"
 });
 
 const SKIP_PREFIXES = [
@@ -48,13 +48,18 @@ const BINARY_EXT = new Set([
 
 const CF_PATTERN =
   /\b[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]\b/gi;
+const GMAIL_PATTERN = /[a-zA-Z0-9._%+-]+@gmail\.com/gi;
 
 function sha256Utf8(text) {
   return createHash("sha256").update(String(text), "utf8").digest("hex");
 }
 
 function countForbiddenMatches(text) {
-  const counts = { owner_codice_fiscale: 0, accountant_full_name: 0 };
+  const counts = {
+    owner_codice_fiscale: 0,
+    accountant_full_name: 0,
+    owner_personal_gmail: 0
+  };
   if (!text) return counts;
 
   CF_PATTERN.lastIndex = 0;
@@ -62,6 +67,16 @@ function countForbiddenMatches(text) {
     const token = String(match[0]).toUpperCase();
     if (sha256Utf8(token) === FORBIDDEN_SHA256.owner_codice_fiscale) {
       counts.owner_codice_fiscale += 1;
+    }
+  }
+
+  GMAIL_PATTERN.lastIndex = 0;
+  for (const match of text.matchAll(GMAIL_PATTERN)) {
+    if (
+      sha256Utf8(String(match[0]).toLowerCase()) ===
+      FORBIDDEN_SHA256.owner_personal_gmail
+    ) {
+      counts.owner_personal_gmail += 1;
     }
   }
 
@@ -96,28 +111,31 @@ function readTrackedText(rel) {
   return fs.readFileSync(abs, "utf8");
 }
 
-test("tracked tree must contain zero forbidden owner CF or accountant full name", () => {
+test("tracked tree must contain zero forbidden personal data", () => {
   const hits = [];
-  let totalCf = 0;
-  let totalName = 0;
+  const totals = {
+    owner_codice_fiscale: 0,
+    accountant_full_name: 0,
+    owner_personal_gmail: 0
+  };
   for (const rel of listTrackedFiles()) {
     const counts = countForbiddenMatches(readTrackedText(rel));
-    if (counts.owner_codice_fiscale > 0) {
-      totalCf += counts.owner_codice_fiscale;
-      hits.push(rel + " (owner_cf=" + counts.owner_codice_fiscale + ")");
-    }
-    if (counts.accountant_full_name > 0) {
-      totalName += counts.accountant_full_name;
-      hits.push(rel + " (accountant_name=" + counts.accountant_full_name + ")");
+    for (const key of Object.keys(totals)) {
+      if (counts[key] > 0) {
+        totals[key] += counts[key];
+        hits.push(rel + " (" + key + "=" + counts[key] + ")");
+      }
     }
   }
   assert.deepEqual(
     hits,
     [],
     "forbidden personal data in tracked files (totals cf=" +
-      totalCf +
+      totals.owner_codice_fiscale +
       " name=" +
-      totalName +
+      totals.accountant_full_name +
+      " gmail=" +
+      totals.owner_personal_gmail +
       "): " +
       hits.join(", ")
   );

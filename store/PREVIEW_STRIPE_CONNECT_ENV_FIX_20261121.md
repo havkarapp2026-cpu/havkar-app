@@ -20,7 +20,7 @@ No new keys were created. Values were never printed.
 - Authenticated `marketplace_connect_onboard` returned `onboarding_url` on host **`connect.stripe.com`** (`charged: false`)
 
 ## Owner KYC start (sign in required)
-Sign in as `havkarapp2026@gmail.com`, then open:
+Sign in as `HAVKAR_OWNER_PERSONAL_EMAIL (Vercel secret — not in git)`, then open:
 
 ```
 https://havkar-app-git-cursor-buyse-abdee9-havkarapp2026-4055s-projects.vercel.app/buy-sell.html

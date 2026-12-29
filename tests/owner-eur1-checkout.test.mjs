@@ -2,7 +2,11 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import fs from "node:fs";
 
+const OWNER_FIXTURE_EMAIL = "owner-personal-fixture@havkar.test";
+process.env.HAVKAR_OWNER_PERSONAL_EMAIL = OWNER_FIXTURE_EMAIL;
+
 const require = createRequire(import.meta.url);
+delete require.cache[require.resolve("../lib/owner-eur1-checkout.cjs")];
 const {
   CONFIRM_PHRASE,
   AMOUNT_CENTS,
@@ -21,7 +25,7 @@ assert.equal(
   true
 );
 assert.equal(
-  isOwnerIdentity({ id: "x", email: "havkarapp2026@gmail.com" }),
+  isOwnerIdentity({ id: "x", email: OWNER_FIXTURE_EMAIL }),
   true
 );
 assert.equal(

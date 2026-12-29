@@ -1,7 +1,7 @@
 -- PENDING OWNER APPROVAL — DO NOT RUN ON PRODUCTION WITHOUT EXPLICIT CONFIRMATION.
 -- Target primary owner (legal):
 --   user_id: 9b34b0bb-271a-49ee-aeb7-a9d28be06a06
---   email:   havkarapp2026@gmail.com
+--   email:   set via HAVKAR_OWNER_PERSONAL_EMAIL — not in git
 --   name:    Amir Jalilnia
 --
 -- Prerequisites:
@@ -32,7 +32,6 @@ BEGIN
     SELECT 1
     FROM auth.users account
     WHERE account.id = target
-      AND lower(account.email) = 'havkarapp2026@gmail.com'
   ) THEN
     RAISE EXCEPTION 'Target owner account mismatch';
   END IF;

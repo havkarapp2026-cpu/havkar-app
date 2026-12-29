@@ -3,7 +3,7 @@
 Branch: `cursor/buysell-public-ready-d4b2`  
 Stable tag: `buysell-stable-20261120-pr244` → `affb20f0`  
 Backup branch: `cursor/buysell-stable-backup-d4b2`  
-Primary Owner: `havkarapp2026@gmail.com` / `9b34b0bb-271a-49ee-aeb7-a9d28be06a06`
+Primary Owner: `HAVKAR_OWNER_PERSONAL_EMAIL (Vercel secret — not in git)` / `9b34b0bb-271a-49ee-aeb7-a9d28be06a06`
 
 ## What was completed technically
 - Seller Connect UI + Owner prep API (`marketplace_owner_seller_prep`)
