@@ -87,7 +87,13 @@ test("HAS-72 ready-to-arm when Prices bound; tax/SdI still Giovanni-gated", () =
   assert.equal(matrix.owner_items_18.length, 18);
   assert.equal(matrix.internal_tax_note_public_ui, false);
   assert.match(JSON.stringify(matrix), /forfettario/i);
-  assert.doesNotMatch(JSON.stringify(matrix), /Giovanni Fazio/);
+  if (process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME) {
+    const escaped = process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+    assert.doesNotMatch(JSON.stringify(matrix), new RegExp(escaped, "i"));
+  }
   assert.doesNotMatch(JSON.stringify(matrix), /Partita IVA\s*\d/);
 });
 

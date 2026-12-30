@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="en" data-havkar-entry="home">
 <head>
+<script>
+/* Staging Auth sends a reset link here when it does not accept the requested
+   return address. Removing the entry marker stops the first-visit language
+   redirect from replacing this one. */
+if (location.hostname === "staging.havkar.online" && /[#&]type=recovery(?:&|$)/.test(location.hash)) {
+  document.documentElement.removeAttribute("data-havkar-entry");
+  location.replace("/login.html" + location.hash);
+}
+</script>
 <script src="/havkar-theme-boot.js"></script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/icons/havkar-icon-32-20261022-v3.png">
@@ -253,10 +262,11 @@ h1 {
 .tile-unread{
     position:absolute; top:8px; inset-inline-end:8px; min-width:20px; height:20px;
     padding:0 6px; border-radius:999px;
-    background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a);
-    color:#06351c; border:2px solid #f0c14a;
+    background:#8A4B08;
+    color:#FFFFFF; border:0;
     font-size:12px; font-weight:800; display:inline-flex; align-items:center; justify-content:center;
-    z-index:2; box-shadow:0 0 0 1px #ffe08a, 0 0 10px rgba(240,193,74,.55);
+    z-index:2; box-shadow:none;
+    animation:none;
 }
 .tile-unread[hidden]{ display:none !important; }
 .menu-item {

@@ -75,7 +75,7 @@
 })();
 </script>
 <link rel="stylesheet" href="/havkar-theme.css"><link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-chat-text-sizes-dec17s">
+<link rel="stylesheet" href="/havkar-messenger-theme.css?v=hm-indicator-brown-pr539">
 <style id="hmChatAppearanceCritical">
 /* Inline so Android WebView / installed app cannot keep a stale external stylesheet. */
 html[data-hm-text-size="sm"] #chatMessages .message,
@@ -124,7 +124,7 @@ html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="mint"]{background:rad
 html[data-hm-theme="light"][data-hm-chat-bg="soft"] #chatMessages,
 html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="soft"]{background:linear-gradient(180deg,#f6efe2 0%,#e2d3bb 100%) !important}
 </style>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-chat-text-sizes-dec17s"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=staging-google-one-tap-1"></script>
 <!-- Messages-simple: hard-disable calls/stories/groups before any messenger modules boot. -->
 <script src="/havkar-messages-simple.js?v=hm-chat-text-sizes-dec17s"></script>
 <!-- Load before chat boot so recipient auto-translate is available on first paint/load. -->
@@ -132,6 +132,12 @@ html[data-hm-theme="light"] #chatMessages[data-hm-chat-bg="soft"]{background:lin
 <script>
 (function () {
   try {
+    if (
+      window.HAVKAR_MESSENGER_AUTH &&
+      typeof HAVKAR_MESSENGER_AUTH.pinPreviewMessengerHostIfNeeded === "function"
+    ) {
+      HAVKAR_MESSENGER_AUTH.pinPreviewMessengerHostIfNeeded();
+    }
     if (
       window.HAVKAR_MESSENGER_AUTH &&
       typeof HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded === "function"
@@ -555,10 +561,11 @@ select:focus-visible{
     height:22px;
     padding:0 7px;
     border-radius:999px;
-    background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a);
-    color:#06351c;
-    border:2px solid #f0c14a;
-    box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
+    background:#8A4B08;
+    color:#FFFFFF;
+    border:0;
+    box-shadow:none;
+    animation:none;
     font-size:12px;
     line-height:20px;
     font-weight:800;
@@ -829,10 +836,11 @@ html[dir="ltr"] .chat-item,
     display:flex;
     align-items:center;
     justify-content:center;
-    background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a);
-    color:#06351c;
-    border:2px solid #f0c14a;
-    box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
+    background:#8A4B08;
+    color:#FFFFFF;
+    border:0;
+    box-shadow:none;
+    animation:none;
     font-size:11px;
     font-weight:800;
 }
@@ -1425,8 +1433,18 @@ html[dir="ltr"] .chat-item,
     row-gap:0 !important;
     -webkit-overflow-scrolling:touch;
     overscroll-behavior:contain;
+    /* Stop the UA from anchoring the viewport on mid-thread image/layout growth. */
+    overflow-anchor:none;
     display:flex;
     flex-direction:column;
+}
+
+.hm-chat-bottom-anchor{
+    flex:0 0 1px;
+    width:100%;
+    height:1px;
+    pointer-events:none;
+    overflow-anchor:none;
 }
 
 .message-row{
@@ -1644,7 +1662,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     min-height:16px;
     font-size:15px;
     letter-spacing:0;
-    color:#1b5e20;
+    color:#8A4B08;
     line-height:1;
     font-weight:800;
 }
@@ -1653,11 +1671,15 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
     height:16px;
     display:block;
     flex:0 0 auto;
-    color:#146c2e;
+    color:#8A4B08;
 }
 .message-checks.sent,
 .message-checks.delivered{
-    color:#146c2e;
+    color:#8A4B08;
+}
+.hm-list-receipt-tick{
+    color:#8A4B08;
+    font-weight:800;
 }
 .message-checks .hm-tick-pair{
     display:inline-flex;
@@ -1682,7 +1704,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
    Decorative call glow ring is NOT a read marker. */
 .message-checks.delivered{
     letter-spacing:0;
-    color:#1b5e20;
+    color:#8A4B08;
     width:auto;
     height:auto;
     border:0;
@@ -1694,7 +1716,7 @@ html[data-hm-messages-simple="1"] .hm-main-nav{
 .message-checks.read{
     position:relative;
     letter-spacing:0;
-    color:#2ee54d;
+    color:#8A4B08;
     width:11px;
     height:11px;
     min-width:11px;
@@ -4912,6 +4934,8 @@ const state = {
 
     messageLoadingOlder:false,
 
+    chatOpenScrollLatch:"",
+
     realtimeChannel:null,
 
     reactionChannel:null,
@@ -6751,11 +6775,12 @@ async function loadConversations(){
 
     /* Keep existing rows visible during background refresh; only show spinner
        when the list is empty / still on the boot loading placeholder. */
-    const hasRows =
+    const hasStableListShell =
+        state.conversationsLoadedOnce ||
         !!list.querySelector(
-            ".chat-item, .conversation-item"
+            ".chat-item, .conversation-item, .empty-state, .error-state"
         );
-    if(!hasRows){
+    if(!hasStableListShell){
         list.innerHTML = `
         <div class="loading">
             <i class="fas fa-circle-notch fa-spin" aria-hidden="true"></i>
@@ -8291,15 +8316,21 @@ function createConversationElement(
                 senderId: conversation.lastMessage.sender_id
             }
         );
-        preview.textContent =
-            tick +
-            prefix +
-            previewBody;
+        preview.textContent = "";
+        if(tick){
+            const tickEl = document.createElement("span");
+            tickEl.className = "hm-list-receipt-tick";
+            tickEl.textContent = tick;
+            preview.appendChild(tickEl);
+        }
+        preview.appendChild(
+            document.createTextNode(prefix + previewBody)
+        );
         hmApplyTextDir(
             preview,
             conversation.lastMessage.translation_source_lang ||
                 conversation.lastMessage.detected_lang,
-            previewBody
+            prefix + previewBody
         );
 
     }else{
@@ -9047,6 +9078,10 @@ async function openConversation(
 
     closeAllReactionPickers();
 
+    hmBeginChatOpenScrollLatch(
+        conversation.id
+    );
+
     await loadMessages(
         conversation.id
     );
@@ -9633,13 +9668,22 @@ function ensureOlderMessagesUi(){
             let ticking = false;
             box.addEventListener(
                 "scroll",
-                function(){
+                function(ev){
                     if(ticking){
+                        return;
+                    }
+                    if(
+                        state.chatOpenScrollLatch ||
+                        !ev.isTrusted
+                    ){
                         return;
                     }
                     ticking = true;
                     window.requestAnimationFrame(function(){
                         ticking = false;
+                        if(state.chatOpenScrollLatch){
+                            return;
+                        }
                         if(box.scrollTop < 72){
                             loadOlderMessages();
                         }
@@ -9983,7 +10027,11 @@ function renderMessages(
         hmEnsureIncomingTranslations();
     }catch(_ens){}
 
-    scrollMessagesToBottom();
+    hmEnsureChatBottomAnchor(box);
+
+    scrollMessagesToBottom({
+        force: true
+    });
 
 }
 
@@ -11915,7 +11963,7 @@ function applyMessageChecks(element, message){
         /* Green ring under bubble — replaces ticks. Not the decorative call glow ring. */
         element.innerHTML =
             '<svg class="hm-read-ring" viewBox="0 0 16 16" aria-hidden="true">' +
-            '<circle cx="8" cy="8" r="5.4" fill="none" stroke="#12b832" stroke-width="2.4"/>' +
+            '<circle cx="8" cy="8" r="5.4" fill="none" stroke="#8A4B08" stroke-width="2.4"/>' +
             "</svg>";
         element.setAttribute("aria-label", "Read");
         element.title = hmUiText(
@@ -13725,7 +13773,229 @@ function handleMessageKeydown(
    SCROLL
 ========================================================= */
 
-function scrollMessagesToBottom(){
+var HM_CHAT_NEAR_BOTTOM_PX = 96;
+var hmChatScrollLatchTimer = null;
+var hmChatScrollResizeObserver = null;
+var hmChatScrollMutationObserver = null;
+var hmChatScrollApplyGeneration = 0;
+
+function hmEnsureChatBottomAnchor(box){
+
+    box = box || $("chatMessages");
+
+    if(!box){
+        return null;
+    }
+
+    let anchor =
+        $("hmChatBottomAnchor");
+
+    if(!anchor){
+        anchor = document.createElement("div");
+        anchor.id = "hmChatBottomAnchor";
+        anchor.className = "hm-chat-bottom-anchor";
+        anchor.setAttribute("aria-hidden", "true");
+    }
+
+    if(anchor.parentNode !== box){
+        box.appendChild(anchor);
+    }
+
+    return anchor;
+
+}
+
+function hmTouchChatOpenScrollLatch(){
+
+    if(!state.chatOpenScrollLatch){
+        return;
+    }
+
+    if(hmChatScrollLatchTimer){
+        clearTimeout(hmChatScrollLatchTimer);
+    }
+
+    hmChatScrollLatchTimer =
+        window.setTimeout(
+            hmEndChatOpenScrollLatch,
+            8000
+        );
+
+}
+
+function hmChatNearBottom(box){
+
+    box = box || $("chatMessages");
+
+    if(!box){
+        return true;
+    }
+
+    return (
+        box.scrollHeight -
+            box.scrollTop -
+            box.clientHeight
+    ) <= HM_CHAT_NEAR_BOTTOM_PX;
+
+}
+
+function hmEnsureChatScrollObserver(){
+
+    const box =
+        $("chatMessages");
+
+    if(
+        !box ||
+        typeof ResizeObserver === "undefined" ||
+        hmChatScrollResizeObserver
+    ){
+        return;
+    }
+
+    hmChatScrollResizeObserver =
+        new ResizeObserver(
+            function(){
+
+                if(
+                    state.chatOpenScrollLatch ||
+                    hmChatNearBottom(box)
+                ){
+                    hmTouchChatOpenScrollLatch();
+                    scrollMessagesToBottom({
+                        force: !!state.chatOpenScrollLatch
+                    });
+                }
+
+            }
+        );
+
+    hmChatScrollResizeObserver.observe(box);
+
+    if(
+        typeof MutationObserver !== "undefined" &&
+        !hmChatScrollMutationObserver
+    ){
+        hmChatScrollMutationObserver =
+            new MutationObserver(
+                function(){
+
+                    if(!state.chatOpenScrollLatch){
+                        return;
+                    }
+
+                    hmTouchChatOpenScrollLatch();
+                    scrollMessagesToBottom({
+                        force: true
+                    });
+
+                }
+            );
+
+        hmChatScrollMutationObserver.observe(
+            box,
+            {
+                childList: true,
+                subtree: true,
+                characterData: true
+            }
+        );
+    }
+
+    if(!box.dataset.hmScrollLatchWired){
+
+        box.dataset.hmScrollLatchWired = "1";
+
+        box.addEventListener(
+            "scroll",
+            function(ev){
+
+                if(
+                    state.chatOpenScrollLatch &&
+                    ev.isTrusted &&
+                    !hmChatNearBottom(box)
+                ){
+                    hmEndChatOpenScrollLatch();
+                }
+
+            },
+            { passive: true }
+        );
+
+        box.addEventListener(
+            "load",
+            function(ev){
+
+                const target =
+                    ev.target;
+
+                if(
+                    !target ||
+                    target.tagName !== "IMG"
+                ){
+                    return;
+                }
+
+                if(
+                    !state.chatOpenScrollLatch &&
+                    !hmChatNearBottom(box)
+                ){
+                    return;
+                }
+
+                hmTouchChatOpenScrollLatch();
+                scrollMessagesToBottom({
+                    force: !!state.chatOpenScrollLatch
+                });
+
+            },
+            true
+        );
+
+    }
+
+}
+
+function hmBeginChatOpenScrollLatch(conversationId){
+
+    state.chatOpenScrollLatch =
+        String(conversationId || "");
+
+    hmChatScrollApplyGeneration += 1;
+
+    if(hmChatScrollLatchTimer){
+        clearTimeout(hmChatScrollLatchTimer);
+    }
+
+    hmChatScrollLatchTimer =
+        window.setTimeout(
+            hmEndChatOpenScrollLatch,
+            8000
+        );
+
+    hmEnsureChatScrollObserver();
+
+    hmEnsureChatBottomAnchor(
+        $("chatMessages")
+    );
+
+}
+
+function hmEndChatOpenScrollLatch(){
+
+    state.chatOpenScrollLatch = "";
+    hmChatScrollApplyGeneration += 1;
+
+    if(hmChatScrollLatchTimer){
+        clearTimeout(hmChatScrollLatchTimer);
+        hmChatScrollLatchTimer = null;
+    }
+
+}
+
+function scrollMessagesToBottom(options){
+
+    const opts =
+        options || {};
 
     const box =
         $("chatMessages");
@@ -13734,12 +14004,97 @@ function scrollMessagesToBottom(){
         return;
     }
 
+    const force =
+        !!opts.force ||
+        !!state.chatOpenScrollLatch;
+
+    if(
+        !force &&
+        !hmChatNearBottom(box)
+    ){
+        return;
+    }
+
+    hmEnsureChatBottomAnchor(box);
+
+    const generation =
+        hmChatScrollApplyGeneration;
+
+    const mayApply =
+        function(){
+            if(
+                generation !==
+                hmChatScrollApplyGeneration
+            ){
+                return false;
+            }
+            if(
+                !force &&
+                !state.chatOpenScrollLatch &&
+                !hmChatNearBottom(box)
+            ){
+                return false;
+            }
+            return true;
+        };
+
+    const apply =
+        function(){
+            if(!mayApply()){
+                return;
+            }
+            const targetTop = Math.max(
+                0,
+                box.scrollHeight -
+                    box.clientHeight
+            );
+            try{
+                if(typeof box.scrollTo === "function"){
+                    box.scrollTo({
+                        top: targetTop,
+                        left: 0,
+                        behavior: "auto"
+                    });
+                }else{
+                    box.scrollTop = targetTop;
+                }
+            }catch(_scroll){
+                box.scrollTop = targetTop;
+            }
+        };
+
+    const scheduleApply =
+        function(delayMs){
+            window.setTimeout(
+                function(){
+                    apply();
+                },
+                delayMs
+            );
+        };
+
+    if(force){
+        apply();
+    }
+
     requestAnimationFrame(
-        () => {
-
-            box.scrollTop =
-                box.scrollHeight;
-
+        function(){
+            if(generation !== hmChatScrollApplyGeneration){
+                return;
+            }
+            apply();
+            requestAnimationFrame(
+                function(){
+                    apply();
+                    scheduleApply(0);
+                    scheduleApply(120);
+                    scheduleApply(400);
+                    if(force){
+                        scheduleApply(800);
+                        scheduleApply(1200);
+                    }
+                }
+            );
         }
     );
 

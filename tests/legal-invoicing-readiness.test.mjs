@@ -21,15 +21,22 @@ const {
 } = require("../lib/havkar-finance-tax-engine.cjs");
 
 test("HAS-91 readiness keeps tax/SdI/Ads hard locks OFF and records AA9/12 Owner-declared without confirming regime", () => {
-  const { OPERATOR_DEFAULTS } = require("../lib/havkar-finance-documents.cjs");
+  const { OPERATOR_DEFAULTS, operatorDefaultsWithSecrets } = require(
+    "../lib/havkar-finance-documents.cjs"
+  );
+  const priorCf = process.env.HAVKAR_OWNER_CODICE_FISCALE;
+  process.env.HAVKAR_OWNER_CODICE_FISCALE =
+    process.env.HAVKAR_OWNER_CODICE_FISCALE || "HVKRPL00A00H000X";
+  const resolvedCf = operatorDefaultsWithSecrets({ env: process.env }).codiceFiscale;
   const report = readiness.buildLegalInvoicingReadiness({
+    env: process.env,
     gates: {
       tax_invoicing_enabled: false,
       sdi_enabled: false,
       accountant_approved_at: null,
       /* Presence fixtures only — report must never echo digits. */
       partita_iva_published: OPERATOR_DEFAULTS.partitaIva,
-      codice_fiscale_published: OPERATOR_DEFAULTS.codiceFiscale,
+      codice_fiscale_published: resolvedCf,
       pec_published: OPERATOR_DEFAULTS.pecEmail,
       ateco_primary: OPERATOR_DEFAULTS.atecoPrimary,
       ateco_secondary: OPERATOR_DEFAULTS.atecoSecondary,
@@ -77,7 +84,10 @@ test("HAS-91 readiness keeps tax/SdI/Ads hard locks OFF and records AA9/12 Owner
   assert.equal(report.operator_defaults_presence.digits_exposed, false);
   const dumped = JSON.stringify(report);
   assert.equal(dumped.includes(String(OPERATOR_DEFAULTS.partitaIva)), false);
-  assert.equal(dumped.includes(String(OPERATOR_DEFAULTS.codiceFiscale)), false);
+  assert.equal(
+    resolvedCf ? dumped.includes(String(resolvedCf)) : false,
+    false
+  );
   assert.equal(dumped.includes(String(OPERATOR_DEFAULTS.pecEmail)), false);
   assert.equal(report.hard_locks.ads_public_checkout, "OFF");
   assert.equal(report.hard_locks.sdi_live_submit, "OFF");

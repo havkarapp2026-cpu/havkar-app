@@ -76,7 +76,7 @@ assert.equal(
 );
 
 const buySell = fs.readFileSync("buy-sell.html", "utf8");
-assert.equal(buySell.includes("havkarapp2026@gmail.com"), false);
+assert.doesNotMatch(buySell, /havkarapp2026@gmail\.com/i);
 assert.equal(buySell.includes("this Preview"), false);
 assert.equal(buySell.includes("charges_enabled=true"), false);
 

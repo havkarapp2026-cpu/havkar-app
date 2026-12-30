@@ -12,7 +12,7 @@ const KEY =
   "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imdpc3Bvdm5jaWlmZ2lrdmdwemNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUzNDMxMTYsImV4cCI6MjA5MDkxOTExNn0.IuRX8Wg5r27x8FyTQ_A7tR3mZTbrVjpQiFZYghNn5SA";
 const PROVIDER_EMAIL = "svc.provider.auth.1795414584042@havkar.test";
 const PROVIDER_PW = "HavkarSvcE2E-Auth-2026!";
-const OWNER_EMAIL = "havkarapp2026@gmail.com";
+const OWNER_EMAIL = String(process.env.HAVKAR_OWNER_PERSONAL_EMAIL || "").trim();
 const OWNER_UID = "9b34b0bb-271a-49ee-aeb7-a9d28be06a06";
 const stamp = Date.now();
 

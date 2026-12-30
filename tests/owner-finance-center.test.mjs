@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
 import {
@@ -41,7 +42,10 @@ import {
 import { buildOwnerReportPdf } from "../lib/havkar-finance-pdf.cjs";
 import { extractPdfText } from "./helpers/extract-pdf-text.mjs";
 import { buildZipBuffer } from "../lib/havkar-finance-zip.cjs";
-import { isOwnerIdentity } from "../lib/owner-eur1-checkout.cjs";
+
+process.env.HAVKAR_OWNER_PERSONAL_EMAIL = "owner-personal-fixture@havkar.test";
+const require = createRequire(import.meta.url);
+const { isOwnerIdentity } = require("../lib/owner-eur1-checkout.cjs");
 
 const root = process.cwd();
 
@@ -534,10 +538,16 @@ assert.equal(parts.settlements.length, 1);
 assert.equal(parts.fees.length, 1);
 
 assert.equal(
-  isOwnerIdentity({ email: "havkarapp2026@gmail.com" }),
+  isOwnerIdentity({ email: "owner-personal-fixture@havkar.test" }),
   true
 );
-assert.equal(isOwnerIdentity({ email: "staff@example.com", app_metadata: { role: "owner" } }), false);
+assert.equal(
+  isOwnerIdentity({
+    email: "staff@example.com",
+    app_metadata: { role: "owner" }
+  }),
+  false
+);
 
 // --- Repo wiring ---
 const page = fs.readFileSync(path.join(root, "owner-finance.html"), "utf8");

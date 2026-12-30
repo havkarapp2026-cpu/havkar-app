@@ -236,10 +236,11 @@ body[data-hm-theme="light"] .header .icon-btn{
 }
 
 .inbox-tab .count{
-  background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a) !important;
-  color:#06351c !important;
-  border:2px solid #f0c14a !important;
-  box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
+  border:0 !important;
+  box-shadow:none !important;
+  animation:none !important;
   min-width:1.35rem;
   padding:0 6px;
   border-radius:999px;
@@ -251,9 +252,10 @@ body[data-hm-theme="light"] .header .icon-btn{
 }
 .inbox-tab.on .count,
 .inbox-tab[aria-selected="true"] .count{
-  background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a) !important;
-  color:#06351c !important;
-  border:2px solid #f0c14a !important;
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
+  border:0 !important;
+  box-shadow:none !important;
 }
 .inbox-tab .count[hidden]{ display:none !important; }
 
@@ -329,10 +331,11 @@ body[data-hm-theme="light"] .header .icon-btn{
 
 .unread-count,
 .badge-unread{
-  background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a) !important;
-  color:#06351c !important;
-  border:2px solid #f0c14a !important;
-  box-shadow:0 0 0 1px #ffe08a, 0 0 10px rgba(240,193,74,.5) !important;
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
+  border:0 !important;
+  box-shadow:none !important;
+  animation:none !important;
 }
 
 .bottom-nav{
@@ -469,16 +472,17 @@ html[dir="ltr"] .conversation-item,
 .chat-item .unread,
 .unread-count,
 .badge-unread{
-  background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a) !important;
-  color:#06351c !important;
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
   font-weight:800 !important;
   min-width:20px;
   height:20px;
   border-radius:999px;
   display:inline-grid;
   place-items:center;
-  border:2px solid #f0c14a !important;
-  box-shadow:0 0 0 1px #ffe08a, 0 0 10px rgba(240,193,74,.5);
+  border:0 !important;
+  box-shadow:none !important;
+  animation:none !important;
 }
 .avatar{
   position:relative;
@@ -653,7 +657,8 @@ body.messenger-theme{ font-family:"Vazirmatn","Segoe UI",Tahoma,sans-serif; }
 .tile-unread,
 .unread-count,
 .badge-unread{
-  color:#06351c !important;
+  color:#FFFFFF !important;
+  animation:none !important;
 }
 #hmActionModal[hidden]{ display:none !important; }
 .hm-action-card{
@@ -1559,7 +1564,7 @@ body.hm-chat-open .hm-fab,
 }
 .hm-notif-row i{
   width:40px; height:40px; border-radius:12px; display:grid; place-items:center;
-  background:rgba(46,229,77,.15); color:var(--hm-accent); flex:0 0 auto;
+  background:rgba(138,75,8,.12); color:#8A4B08; flex:0 0 auto;
 }
 .hm-notif-copy{ display:flex; flex-direction:column; gap:4px; min-width:0; flex:1; }
 .hm-notif-title{ display:block; font-size:.92rem; line-height:1.3; }
@@ -2379,11 +2384,12 @@ body.messenger-theme .message-row[data-call-history="1"]{
 .hm-cat-unread{
   display:inline-flex; min-width:1.1rem; margin-inline-start:4px; padding:0 5px;
   border-radius:999px;
-  background:linear-gradient(180deg,#4dff8a,#1ed760 55%,#12b84a);
-  color:#06351c; border:2px solid #f0c14a;
+  background:#8A4B08;
+  color:#FFFFFF; border:0;
   font-size:.72rem; font-weight:800;
   align-items:center; justify-content:center;
-  box-shadow:0 0 0 1px #ffe08a, 0 0 8px rgba(240,193,74,.5);
+  box-shadow:none;
+  animation:none !important;
 }
 .hm-cat-unread[hidden]{ display:none !important; }
 .hm-screen-header{ padding-inline-end:8px; }
@@ -2420,4 +2426,36 @@ body[data-hm-theme="dark"] .havkar-call-card-id,
   body.messenger-theme #shareContentButton{
     display:none !important;
   }
+}
+
+/* Messenger delivery / read indicators + unread badges (Owner #8A4B08) */
+.message-checks,
+.message-checks *,
+.message-checks.sent,
+.message-checks.delivered{
+  color:#8A4B08 !important;
+}
+.message-checks svg.hm-tick path{
+  stroke:#8A4B08 !important;
+}
+.message-checks .hm-tick{
+  color:#8A4B08 !important;
+}
+.message-checks.read{
+  color:#8A4B08 !important;
+}
+.message-checks.read svg.hm-read-ring circle{
+  stroke:#8A4B08 !important;
+}
+.hm-list-receipt-tick{
+  color:#8A4B08;
+  font-weight:800;
+}
+.unread,
+.chat-item .unread{
+  background:#8A4B08 !important;
+  color:#FFFFFF !important;
+  border:0 !important;
+  box-shadow:none !important;
+  animation:none !important;
 }

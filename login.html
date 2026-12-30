@@ -420,6 +420,7 @@ button:disabled {
     <div id="stagingLoginBanner" style="display:none;width:100%;margin:0 0 16px;padding:10px 14px;border-radius:14px;background:#14532d;color:#dcfce7;font-weight:700;text-align:center;font-size:13px">
       Staging sign-in. This page uses the staging account database.
     </div>
+    <div id="previewOAuthHostBanner" hidden style="display:none;width:100%;margin:0 0 12px;padding:8px 12px;border-radius:12px;background:#3d2810;color:#fff8f0;font-weight:600;text-align:center;font-size:12px;line-height:1.45"></div>
 
     <div class="logo-container">
 
@@ -655,13 +656,20 @@ button:disabled {
 </div>
 
 
-<script src="/havkar-supabase-config.js?v=dual-inbox-preview-fix-1"></script>
+<script src="/havkar-supabase-config.js?v=staging-google-one-tap-1"></script>
 <script src="/havkar-canonical-origin.js"></script>
-<script src="/havkar-messenger-auth-bridge.js?v=hm-chat-text-sizes-dec17s"></script>
+<script src="/havkar-messenger-auth-bridge.js?v=staging-google-one-tap-1"></script>
 <script src="/havkar-auth-ui.js"></script>
+<script src="/havkar-google-one-tap.js"></script>
 <script>
 (function(){
   try {
+    if (
+      window.HAVKAR_MESSENGER_AUTH &&
+      typeof HAVKAR_MESSENGER_AUTH.pinPreviewMessengerHostIfNeeded === "function"
+    ) {
+      HAVKAR_MESSENGER_AUTH.pinPreviewMessengerHostIfNeeded();
+    }
     if (window.HAVKAR_MESSENGER_AUTH && HAVKAR_MESSENGER_AUTH.leaveStalePreviewIfNeeded()) {
       return;
     }
@@ -738,6 +746,12 @@ const HAVKAR_DB_ENV =
 /* =========================================================
    SUPABASE CLIENT
 ========================================================= */
+
+// Must run before createClient(): the client removes the recovery hash from the address.
+const openedFromRecoveryLink =
+    /[?&#]type=recovery(?:[&#]|$)/.test(
+        window.location.search + window.location.hash
+    );
 
 const supabase =
     createClient(
@@ -1157,6 +1171,19 @@ function showForgotMode() {
 }
 
 
+// Keeps the form open across a reload, without leaving the session tokens in the address.
+function setRecoveryInAddress(active) {
+    const address = new URL(window.location.href);
+    address.hash = "";
+    if (active) {
+        address.searchParams.set("type", "recovery");
+    } else {
+        address.searchParams.delete("type");
+    }
+    window.history.replaceState({}, document.title, address.pathname + address.search);
+}
+
+
 function showResetMode() {
     recoveryModeActive = true;
     accountMode.classList.add("hidden");
@@ -1218,10 +1245,9 @@ googleBtn.addEventListener("click", async () => {
         }
         /*
          * Owner Finance next: OAuth must return to THIS origin with next preserved.
-         * Messenger Staging Google: previewLoginUrl() (Production-safe messenger path).
-         * Do NOT use staging.havkar.online Site-URL bridge here — production still
-         * ships a stale bridge PREVIEW (daca79) that delivers OLD Messenger
-         * (Buyer/Seller, no build badge). Owner 2026-12-06 12:51 failure.
+         * Messenger Staging Google: previewLoginUrl() returns THIS preview
+         * origin /login.html?havkar_db=staging&... for redirectTo. Staging Supabase
+         * Auth must allow that URL (see store/OWNER_STAGING_SUPABASE_PREVIEW_REDIRECT_URLS_PR539.md).
          */
         let redirectTo;
         if (financeNext && window.HAVKAR_MESSENGER_AUTH &&
@@ -1232,6 +1258,14 @@ googleBtn.addEventListener("click", async () => {
             u.searchParams.set("next", financeNext || healthNext);
             if (HAVKAR_DB_ENV === "staging") u.searchParams.set("havkar_db", "staging");
             redirectTo = u.href;
+        } else if (
+            window.HAVKAR_MESSENGER_AUTH &&
+            typeof HAVKAR_MESSENGER_AUTH.vercelPreviewMessengerOAuthLoginUrl ===
+                "function" &&
+            HAVKAR_MESSENGER_AUTH.vercelPreviewMessengerOAuthLoginUrl()
+        ) {
+            redirectTo =
+                HAVKAR_MESSENGER_AUTH.vercelPreviewMessengerOAuthLoginUrl();
         } else if (HAVKAR_DB_ENV === "staging" || messengerNext) {
             const pinnedLogin =
                 window.HAVKAR_MESSENGER_AUTH &&
@@ -1266,6 +1300,27 @@ googleBtn.addEventListener("click", async () => {
         });
         if (error) throw error;
         if (!data?.url) throw new Error("Google authorization URL was not returned.");
+        if (
+            window.HAVKAR_MESSENGER_AUTH &&
+            typeof HAVKAR_MESSENGER_AUTH.assertOAuthRedirectStaysOnPreview ===
+                "function" &&
+            !HAVKAR_MESSENGER_AUTH.assertOAuthRedirectStaysOnPreview(redirectTo)
+        ) {
+            throw new Error("PREVIEW_OAUTH_REDIRECT_HOST_MISMATCH");
+        }
+        if (
+            window.HAVKAR_MESSENGER_AUTH &&
+            typeof HAVKAR_MESSENGER_AUTH.parseAuthorizeRedirectOrigin ===
+                "function" &&
+            typeof HAVKAR_MESSENGER_AUTH.isPreviewHost === "function" &&
+            HAVKAR_MESSENGER_AUTH.isPreviewHost(location.hostname)
+        ) {
+            const embeddedOrigin =
+                HAVKAR_MESSENGER_AUTH.parseAuthorizeRedirectOrigin(data.url);
+            if (embeddedOrigin && embeddedOrigin !== location.origin) {
+                throw new Error("SUPABASE_OAUTH_WOULD_FALL_BACK_OFF_PREVIEW");
+            }
+        }
         window.location.assign(data.url);
         return;
     } catch (error) {
@@ -1811,6 +1866,7 @@ async function updatePassword() {
                 }
 
                 recoveryModeActive = false;
+                setRecoveryInAddress(false);
                 showLoginMode();
 
                 showMessage(
@@ -2185,6 +2241,7 @@ function authCallbackMessage(){
 
 
         const isRecoveryUrl =
+            openedFromRecoveryLink ||
             hash.includes(
                 "type=recovery"
             ) ||
@@ -2194,6 +2251,10 @@ function authCallbackMessage(){
 
 
         if(isRecoveryUrl){
+
+            if(data && data.session){
+                setRecoveryInAddress(true);
+            }
 
             showResetMode();
 
@@ -2275,6 +2336,17 @@ function authCallbackMessage(){
 
         }
 
+        if (HAVKAR_DB_ENV === "staging" && window.HAVKAR_GOOGLE_ONE_TAP) {
+            window.HAVKAR_GOOGLE_ONE_TAP.start({
+                supabase: supabase,
+                context: "signin",
+                onSignedIn: signedInPublicDestination,
+                onError: function(){
+                    showMessage("Google sign-in could not be completed. Please try again.", "error");
+                }
+            });
+        }
+
     } catch(error){
 
         console.warn(
@@ -2296,6 +2368,22 @@ function authCallbackMessage(){
     var cfg = typeof HAVKAR_RESOLVE_SUPABASE_CONFIG === "function" ? HAVKAR_RESOLVE_SUPABASE_CONFIG() : null;
     var el = document.getElementById("stagingLoginBanner");
     if (el && cfg && cfg.env === "staging") el.style.display = "block";
+    var previewBanner = document.getElementById("previewOAuthHostBanner");
+    var auth = window.HAVKAR_MESSENGER_AUTH;
+    if (previewBanner && auth && typeof auth.vercelPreviewMessengerOAuthLoginUrl === "function") {
+      var target = auth.vercelPreviewMessengerOAuthLoginUrl();
+      if (target) {
+        try {
+          var parsed = new URL(target);
+          previewBanner.hidden = false;
+          previewBanner.style.display = "block";
+          previewBanner.textContent =
+            "Preview Google return host: " +
+            parsed.hostname +
+            " (OAuth must start on this host, not staging.havkar.online)";
+        } catch (_u) {}
+      }
+    }
   } catch (_e) {}
 })();
 </script>

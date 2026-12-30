@@ -1,7 +1,8 @@
 /**
  * HAVKAR Messenger — auth return bridge (Production-safe).
  * On Production hosts: same-origin, Production DB (no forced staging).
- * On Preview / staging.havkar.online: pin / bounce for Messenger delivery.
+ * On Preview: same-origin. On staging.havkar.online: same-origin Staging DB,
+ * except Owner Finance, which still returns to Production login.
  * Never prints tokens.
  */
 (function (root) {
@@ -13,14 +14,22 @@
   var PREVIEW_ALIAS =
     "https://havkar-app-git-cursor-messe-5d57ea-havkarapp2026-4055s-projects.vercel.app";
   var PRODUCTION_ORIGIN = "https://havkar.online";
-  var STALE_PREVIEW_RE = /daca79|fec6f7|havkar-app-git-cursor-messe-(?!5d57ea)/i;
+  /** Retired Vercel deployment ids only — do not mark current PR preview aliases stale. */
+  var STALE_PREVIEW_RE = /daca79|fec6f7/i;
   var BUILD_DELIVERY = "hm-wa-20261213x";
+  /** Supabase Staging Auth allow list (project keglioewbkgdabsizvys). Production Auth unchanged. */
+  var STAGING_SUPABASE_VERCEL_REDIRECT_GLOB =
+    "https://*-havkarapp2026-4055s-projects.vercel.app/**";
 
   function isPreviewHost(host) {
     host = String(host || "").toLowerCase();
     if (!host) return false;
     if (host === "havkar-app.vercel.app") return false;
     return host.endsWith(".vercel.app");
+  }
+
+  function isStagingHost(host) {
+    return String(host || "").toLowerCase() === "staging.havkar.online";
   }
 
   function isProductionHost(host) {
@@ -48,14 +57,13 @@
       if (localStorage.getItem("havkar_db") === "staging") return true;
     } catch (_e) {}
     var host = String(location.hostname || "").toLowerCase();
-    return host === "staging.havkar.online" || isPreviewHost(host);
+    return isStagingHost(host) || isPreviewHost(host);
   }
 
   function messengerOrigin() {
     var host = String(location.hostname || "").toLowerCase();
     if (isProductionHost(host)) return PRODUCTION_ORIGIN;
-    if (isPreviewHost(host)) return location.origin;
-    if (host === "staging.havkar.online") return PRODUCTION_ORIGIN;
+    if (isPreviewHost(host) || isStagingHost(host)) return location.origin;
     return PRODUCTION_ORIGIN;
   }
 
@@ -154,6 +162,17 @@
     );
   }
 
+  /** Staging reset links must open the new-password form here, not on Production. */
+  function isStagingRecoveryPage() {
+    return (
+      String(location.hostname || "").toLowerCase() === "staging.havkar.online" &&
+      /\/login\.html$/i.test(location.pathname || "") &&
+      /[?&#]type=recovery(?:[&#]|$)/.test(
+        String(location.search || "") + String(location.hash || "")
+      )
+    );
+  }
+
   function safeMessengerNext(raw) {
     if (root.HAVKAR_CANONICAL && typeof root.HAVKAR_CANONICAL.safeNextPath === "function") {
       var cleaned = root.HAVKAR_CANONICAL.safeNextPath(raw);
@@ -205,7 +224,9 @@
         if (isProductionHost(location.hostname) && isPreviewHost(u.hostname)) {
           return defaultMessengerPath();
         }
-        if (
+        if (isPreviewHost(location.hostname) && u.hostname !== location.hostname) {
+          /* Drop Staging Site URL return pins when testing on Vercel Preview. */
+        } else if (
           u.origin === messengerOrigin() ||
           u.hostname === location.hostname ||
           (isProductionHost(location.hostname) && isProductionHost(u.hostname))
@@ -234,10 +255,11 @@
    */
   function rescueHashToPreviewIfNeeded() {
     if (!hasAuthHash(location.hash)) return false;
+    if (isStagingRecoveryPage()) return false;
     var host = String(location.hostname || "").toLowerCase();
     if (isProductionHost(host)) return false;
     if (isPinnedPreviewHost(host)) return false;
-    if (isPreviewHost(host)) return false;
+    if (isPreviewHost(host) || isStagingHost(host)) return false;
 
     var intent = "";
     try {
@@ -251,8 +273,7 @@
       /messenger|chat\.html|havkar_db=staging|hm_deliv|hm_return|hm_dest/.test(
         String(location.search || "")
       ) ||
-      STALE_PREVIEW_RE.test(String(location.hostname || "")) ||
-      host === "staging.havkar.online";
+      STALE_PREVIEW_RE.test(String(location.hostname || ""));
     if (!force) return false;
 
     var destOrigin = PRODUCTION_ORIGIN;
@@ -267,25 +288,26 @@
     return true;
   }
 
+  /**
+   * Staging sign-in and Messenger stay on Staging.
+   * Owner Finance still returns to Production login, because those pages
+   * use the Production database on this host.
+   */
   function leaveStalePreviewIfNeeded() {
-    var host = String(location.hostname || "").toLowerCase();
-    if (!host) return false;
-    if (isProductionHost(host)) return false;
-    if (isPinnedPreviewHost(host)) return false;
-    if (host !== "staging.havkar.online") return false;
+    if (!isStagingHost(location.hostname)) return false;
+    if (isStagingRecoveryPage()) return false;
 
-    var path = location.pathname || "/";
     var nextParam = "";
     try {
       nextParam = String(new URLSearchParams(location.search || "").get("next") || "");
     } catch (_next) {}
-    if (/^\/?health(?:-[a-z0-9-]+)?\.html(?:[?#].*)?$/i.test(nextParam)) {
+    if (
+      !root.HAVKAR_CANONICAL ||
+      typeof root.HAVKAR_CANONICAL.isAllowedOwnerFinanceNext !== "function" ||
+      !root.HAVKAR_CANONICAL.isAllowedOwnerFinanceNext(nextParam)
+    ) {
       return false;
     }
-    var messengerLike =
-      /chat\.html|login\.html|messenger/i.test(path) ||
-      /havkar_db=staging|hm_deliv|next=.*chat/i.test(String(location.search || ""));
-    if (!messengerLike) return false;
 
     var destPath =
       "/login.html?havkar_db=staging&next=" +
@@ -306,7 +328,7 @@
       localStorage.setItem(INTENT_KEY, "messenger");
     } catch (_e) {}
     var host = String(location.hostname || "").toLowerCase();
-    if (isProductionHost(host) || isPreviewHost(host)) {
+    if (isProductionHost(host) || isPreviewHost(host) || isStagingHost(host)) {
       location.replace(location.origin + targetPath);
       return;
     }
@@ -347,10 +369,12 @@
       return financeLogin;
     }
 
-    if (isPreviewHost(location.hostname)) {
+    if (isPreviewHost(location.hostname) || isStagingHost(location.hostname)) {
+      /* Google redirectTo for Staging Auth — must match Redirect URLs
+         (Preview: store doc PR539; Staging host: Site URL). */
       return (
         location.origin +
-        "/login.html?next=" +
+        "/login.html?havkar_db=staging&next=" +
         encodeURIComponent(defaultMessengerPath()) +
         "&hm_deliv=" +
         encodeURIComponent(BUILD_DELIVERY)
@@ -358,7 +382,21 @@
     }
     try {
       var params = new URLSearchParams(location.search || "");
-      if (params.get("havkar_db") === "staging") {
+      var host = String(location.hostname || "").toLowerCase();
+      if (
+        params.get("havkar_db") === "staging" &&
+        !isProductionHost(host) &&
+        (host === "staging.havkar.online" || isPreviewHost(host))
+      ) {
+        return (
+          location.origin +
+          "/login.html?havkar_db=staging&next=" +
+          encodeURIComponent(defaultMessengerPath()) +
+          "&hm_deliv=" +
+          encodeURIComponent(BUILD_DELIVERY)
+        );
+      }
+      if (params.get("havkar_db") === "staging" && isProductionHost(host)) {
         return (
           PRODUCTION_ORIGIN +
           "/login.html?havkar_db=staging&next=" +
@@ -367,6 +405,18 @@
       }
     } catch (_st) {}
     return publicProductionLoginUrl("/chat.html");
+  }
+
+  /** Same-origin Google redirectTo for Messenger on Vercel Preview (PR testing). */
+  function vercelPreviewMessengerOAuthLoginUrl() {
+    if (!isPreviewHost(location.hostname)) return "";
+    return (
+      location.origin +
+      "/login.html?havkar_db=staging&next=" +
+      encodeURIComponent(defaultMessengerPath()) +
+      "&hm_deliv=" +
+      encodeURIComponent(BUILD_DELIVERY)
+    );
   }
 
   function hasStoredMessengerSession() {
@@ -388,6 +438,63 @@
       return PRODUCTION_ORIGIN + "/chat.html";
     }
     return location.origin + defaultMessengerPath();
+  }
+
+  /**
+   * Keep Vercel Preview messenger/login on the same preview host.
+   * Does not navigate to staging.havkar.online.
+   */
+  function pinPreviewMessengerHostIfNeeded() {
+    var host = String(location.hostname || "").toLowerCase();
+    if (!isPreviewHost(host)) return false;
+    var path = String(location.pathname || "");
+    if (!/^\/(chat|login)\.html$/i.test(path)) return false;
+    try {
+      var remembered = readReturn();
+      if (remembered) {
+        var rememberedHost = new URL(remembered).hostname;
+        if (rememberedHost !== host) {
+          clearReturn();
+          rememberReturn(defaultMessengerPath());
+        }
+      }
+    } catch (_rem) {}
+    try {
+      var params = new URLSearchParams(location.search || "");
+      if (params.get("havkar_db") !== "staging") {
+        params.set("havkar_db", "staging");
+        history.replaceState(
+          {},
+          "",
+          path + "?" + params.toString() + (location.hash || "")
+        );
+      }
+      sessionStorage.setItem("havkar_db", "staging");
+    } catch (_pin) {}
+    return false;
+  }
+
+  function parseAuthorizeRedirectOrigin(authorizeUrl) {
+    try {
+      var auth = new URL(String(authorizeUrl || ""));
+      var raw =
+        auth.searchParams.get("redirect_to") ||
+        auth.searchParams.get("redirect_to_url") ||
+        "";
+      if (!raw) return "";
+      return new URL(raw).origin;
+    } catch (_e) {
+      return "";
+    }
+  }
+
+  function assertOAuthRedirectStaysOnPreview(redirectToUrl) {
+    if (!isPreviewHost(location.hostname)) return true;
+    try {
+      return new URL(String(redirectToUrl || "")).origin === location.origin;
+    } catch (_e) {
+      return false;
+    }
   }
 
   function bouncePublicPreviewPagesIfNeeded() {
@@ -421,6 +528,12 @@
     defaultMessengerPath: defaultMessengerPath,
     pinnedMessengerUrl: pinnedMessengerUrl,
     previewLoginUrl: previewLoginUrl,
+    vercelPreviewMessengerOAuthLoginUrl: vercelPreviewMessengerOAuthLoginUrl,
+    pinPreviewMessengerHostIfNeeded: pinPreviewMessengerHostIfNeeded,
+    parseAuthorizeRedirectOrigin: parseAuthorizeRedirectOrigin,
+    assertOAuthRedirectStaysOnPreview: assertOAuthRedirectStaysOnPreview,
+    isPreviewHost: isPreviewHost,
+    isStagingHost: isStagingHost,
     publicProductionLoginUrl: publicProductionLoginUrl,
     bouncePublicPreviewPagesIfNeeded: bouncePublicPreviewPagesIfNeeded,
     hasStoredMessengerSession: hasStoredMessengerSession,
@@ -429,9 +542,11 @@
     isProductionHost: isProductionHost,
     PREVIEW_ALIAS: PREVIEW_ALIAS,
     PRODUCTION_ORIGIN: PRODUCTION_ORIGIN,
-    BUILD_DELIVERY: BUILD_DELIVERY
+    BUILD_DELIVERY: BUILD_DELIVERY,
+    STAGING_SUPABASE_VERCEL_REDIRECT_GLOB: STAGING_SUPABASE_VERCEL_REDIRECT_GLOB
   };
   try {
+    pinPreviewMessengerHostIfNeeded();
     bouncePublicPreviewPagesIfNeeded();
   } catch (_bounce) {}
 })(typeof window !== "undefined" ? window : globalThis);

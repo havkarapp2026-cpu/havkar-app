@@ -121,7 +121,13 @@ test("HAS-61 marks forfettario unknowns and EU VAT as format-only", () => {
     ),
     false
   );
-  assert.doesNotMatch(JSON.stringify(report), /JLLMRA87C09Z224T/i);
+  if (process.env.HAVKAR_TEST_FORBIDDEN_OWNER_CF) {
+    const escaped = process.env.HAVKAR_TEST_FORBIDDEN_OWNER_CF.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+    assert.doesNotMatch(JSON.stringify(report), new RegExp(escaped, "i"));
+  }
   assert.doesNotMatch(JSON.stringify(report), /amirjalilnia@pec\.it/i);
   assert.ok(
     fields.seller_fields_unknown_or_blocked.some(
@@ -134,7 +140,13 @@ test("HAS-61 marks forfettario unknowns and EU VAT as format-only", () => {
   assert.equal(report.eu_b2b_vat_validation.validation_mode, "format_only_not_vies");
   assert.equal(report.eu_b2b_vat_validation.vies_live_claimed, false);
   assert.ok(report.accountant_decisions_required.length >= 6);
-  assert.doesNotMatch(JSON.stringify(report), /Giovanni Fazio/);
+  if (process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME) {
+    const escaped = process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+    assert.doesNotMatch(JSON.stringify(report), new RegExp(escaped, "i"));
+  }
   assert.doesNotMatch(JSON.stringify(report), /04086440791/);
 });
 
@@ -165,7 +177,13 @@ test("API + UI wire HAS-61 action without inventing SdI", () => {
 
   const adsHtml = fs.readFileSync(path.join(root, "ads.html"), "utf8");
   assert.match(adsHtml, /ads_invoicing_tax_compliance/);
-  assert.doesNotMatch(adsHtml, /Giovanni Fazio/);
+  if (process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME) {
+    const escaped = process.env.HAVKAR_TEST_FORBIDDEN_ACCOUNTANT_NAME.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+    assert.doesNotMatch(adsHtml, new RegExp(escaped, "i"));
+  }
 
   const commercial = launch.adsCommercialLaunchReadiness(PRICE_ENV);
   assert.equal(commercial.tax_invoice.legal_invoice_provider_connected, false);

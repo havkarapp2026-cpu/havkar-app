@@ -12,7 +12,7 @@ import { hotelsPublishReadiness } from "../lib/hotels-publish-readiness.cjs";
 
 test("test fixture detection never treats E2E as real host", () => {
   assert.equal(isHotelsTestEmail("owner.e2e.1794591957@havkar.test"), true);
-  assert.equal(isHotelsTestEmail("havkarapp2026@gmail.com"), false);
+  assert.equal(isHotelsTestEmail("owner-personal-fixture@havkar.test"), false);
   assert.equal(
     isHotelsTestFixture({
       display_name: "E2E Crotone Flat",
