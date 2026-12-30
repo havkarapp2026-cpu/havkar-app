@@ -1433,8 +1433,18 @@ html[dir="ltr"] .chat-item,
     row-gap:0 !important;
     -webkit-overflow-scrolling:touch;
     overscroll-behavior:contain;
+    /* Stop the UA from anchoring the viewport on mid-thread image/layout growth. */
+    overflow-anchor:none;
     display:flex;
     flex-direction:column;
+}
+
+.hm-chat-bottom-anchor{
+    flex:0 0 1px;
+    width:100%;
+    height:1px;
+    pointer-events:none;
+    overflow-anchor:none;
 }
 
 .message-row{
@@ -9658,13 +9668,22 @@ function ensureOlderMessagesUi(){
             let ticking = false;
             box.addEventListener(
                 "scroll",
-                function(){
+                function(ev){
                     if(ticking){
+                        return;
+                    }
+                    if(
+                        state.chatOpenScrollLatch ||
+                        !ev.isTrusted
+                    ){
                         return;
                     }
                     ticking = true;
                     window.requestAnimationFrame(function(){
                         ticking = false;
+                        if(state.chatOpenScrollLatch){
+                            return;
+                        }
                         if(box.scrollTop < 72){
                             loadOlderMessages();
                         }
@@ -10007,6 +10026,8 @@ function renderMessages(
         hmStripBadTranslationDom($("chatMessages"));
         hmEnsureIncomingTranslations();
     }catch(_ens){}
+
+    hmEnsureChatBottomAnchor(box);
 
     scrollMessagesToBottom({
         force: true
@@ -13755,6 +13776,52 @@ function handleMessageKeydown(
 var HM_CHAT_NEAR_BOTTOM_PX = 96;
 var hmChatScrollLatchTimer = null;
 var hmChatScrollResizeObserver = null;
+var hmChatScrollMutationObserver = null;
+var hmChatScrollApplyGeneration = 0;
+
+function hmEnsureChatBottomAnchor(box){
+
+    box = box || $("chatMessages");
+
+    if(!box){
+        return null;
+    }
+
+    let anchor =
+        $("hmChatBottomAnchor");
+
+    if(!anchor){
+        anchor = document.createElement("div");
+        anchor.id = "hmChatBottomAnchor";
+        anchor.className = "hm-chat-bottom-anchor";
+        anchor.setAttribute("aria-hidden", "true");
+    }
+
+    if(anchor.parentNode !== box){
+        box.appendChild(anchor);
+    }
+
+    return anchor;
+
+}
+
+function hmTouchChatOpenScrollLatch(){
+
+    if(!state.chatOpenScrollLatch){
+        return;
+    }
+
+    if(hmChatScrollLatchTimer){
+        clearTimeout(hmChatScrollLatchTimer);
+    }
+
+    hmChatScrollLatchTimer =
+        window.setTimeout(
+            hmEndChatOpenScrollLatch,
+            8000
+        );
+
+}
 
 function hmChatNearBottom(box){
 
@@ -13793,6 +13860,7 @@ function hmEnsureChatScrollObserver(){
                     state.chatOpenScrollLatch ||
                     hmChatNearBottom(box)
                 ){
+                    hmTouchChatOpenScrollLatch();
                     scrollMessagesToBottom({
                         force: !!state.chatOpenScrollLatch
                     });
@@ -13803,16 +13871,47 @@ function hmEnsureChatScrollObserver(){
 
     hmChatScrollResizeObserver.observe(box);
 
+    if(
+        typeof MutationObserver !== "undefined" &&
+        !hmChatScrollMutationObserver
+    ){
+        hmChatScrollMutationObserver =
+            new MutationObserver(
+                function(){
+
+                    if(!state.chatOpenScrollLatch){
+                        return;
+                    }
+
+                    hmTouchChatOpenScrollLatch();
+                    scrollMessagesToBottom({
+                        force: true
+                    });
+
+                }
+            );
+
+        hmChatScrollMutationObserver.observe(
+            box,
+            {
+                childList: true,
+                subtree: true,
+                characterData: true
+            }
+        );
+    }
+
     if(!box.dataset.hmScrollLatchWired){
 
         box.dataset.hmScrollLatchWired = "1";
 
         box.addEventListener(
             "scroll",
-            function(){
+            function(ev){
 
                 if(
                     state.chatOpenScrollLatch &&
+                    ev.isTrusted &&
                     !hmChatNearBottom(box)
                 ){
                     hmEndChatOpenScrollLatch();
@@ -13820,6 +13919,36 @@ function hmEnsureChatScrollObserver(){
 
             },
             { passive: true }
+        );
+
+        box.addEventListener(
+            "load",
+            function(ev){
+
+                const target =
+                    ev.target;
+
+                if(
+                    !target ||
+                    target.tagName !== "IMG"
+                ){
+                    return;
+                }
+
+                if(
+                    !state.chatOpenScrollLatch &&
+                    !hmChatNearBottom(box)
+                ){
+                    return;
+                }
+
+                hmTouchChatOpenScrollLatch();
+                scrollMessagesToBottom({
+                    force: !!state.chatOpenScrollLatch
+                });
+
+            },
+            true
         );
 
     }
@@ -13831,6 +13960,8 @@ function hmBeginChatOpenScrollLatch(conversationId){
     state.chatOpenScrollLatch =
         String(conversationId || "");
 
+    hmChatScrollApplyGeneration += 1;
+
     if(hmChatScrollLatchTimer){
         clearTimeout(hmChatScrollLatchTimer);
     }
@@ -13838,16 +13969,21 @@ function hmBeginChatOpenScrollLatch(conversationId){
     hmChatScrollLatchTimer =
         window.setTimeout(
             hmEndChatOpenScrollLatch,
-            5000
+            8000
         );
 
     hmEnsureChatScrollObserver();
+
+    hmEnsureChatBottomAnchor(
+        $("chatMessages")
+    );
 
 }
 
 function hmEndChatOpenScrollLatch(){
 
     state.chatOpenScrollLatch = "";
+    hmChatScrollApplyGeneration += 1;
 
     if(hmChatScrollLatchTimer){
         clearTimeout(hmChatScrollLatchTimer);
@@ -13879,16 +14015,86 @@ function scrollMessagesToBottom(options){
         return;
     }
 
+    hmEnsureChatBottomAnchor(box);
+
+    const generation =
+        hmChatScrollApplyGeneration;
+
+    const mayApply =
+        function(){
+            if(
+                generation !==
+                hmChatScrollApplyGeneration
+            ){
+                return false;
+            }
+            if(
+                !force &&
+                !state.chatOpenScrollLatch &&
+                !hmChatNearBottom(box)
+            ){
+                return false;
+            }
+            return true;
+        };
+
     const apply =
         function(){
-            box.scrollTop =
-                box.scrollHeight;
+            if(!mayApply()){
+                return;
+            }
+            const targetTop = Math.max(
+                0,
+                box.scrollHeight -
+                    box.clientHeight
+            );
+            try{
+                if(typeof box.scrollTo === "function"){
+                    box.scrollTo({
+                        top: targetTop,
+                        left: 0,
+                        behavior: "auto"
+                    });
+                }else{
+                    box.scrollTop = targetTop;
+                }
+            }catch(_scroll){
+                box.scrollTop = targetTop;
+            }
         };
+
+    const scheduleApply =
+        function(delayMs){
+            window.setTimeout(
+                function(){
+                    apply();
+                },
+                delayMs
+            );
+        };
+
+    if(force){
+        apply();
+    }
 
     requestAnimationFrame(
         function(){
+            if(generation !== hmChatScrollApplyGeneration){
+                return;
+            }
             apply();
-            requestAnimationFrame(apply);
+            requestAnimationFrame(
+                function(){
+                    apply();
+                    scheduleApply(0);
+                    scheduleApply(120);
+                    scheduleApply(400);
+                    if(force){
+                        scheduleApply(800);
+                        scheduleApply(1200);
+                    }
+                }
+            );
         }
     );
 
